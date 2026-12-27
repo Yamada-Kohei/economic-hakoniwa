@@ -1,8 +1,10 @@
 """検索エンジン向けのサイトマップ（/sitemap.xml）と robots.txt（UI-113）。
 
-公開している固定ページと、全ての国の紹介の URL を並べる。
-サイトが検索エンジンにまだ知られていない状態だったので、発見の入口として置く。
+公開している固定ページ、手引きの話題ごとのページ、紹介文のある国の紹介、掲示板のスレッドの URL を
+並べる。サイトが検索エンジンにまだ知られていない状態だったので、発見の入口として置く。
 検索に載せない画面（server/web/context.py の search_noindex。島の地図・市場・施設など）は並べない。
+中身が変わった時刻（lastmod）は、記録のある物（国の紹介・スレッド）だけに書く。検索エンジンは、
+実際と合わない時刻が混じると、そのサイトの時刻を全部信じなくなる。
 robots.txt はサイトマップの場所を教え、ログインの画面や POST だけの受け口など、
 検索に出しても意味のない所を読みに来ないよう頼む。
 """
@@ -14,9 +16,11 @@ from xml.sax.saxutils import escape
 from django.http import HttpResponse
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
-from server.world.models import Island
+from server.board.models import Thread
+from server.country import services as country_services
+from server.web import help_topics
 
 # (URL 名, 更新の目安, 優先度)。ログインなしで読める固定ページだけを並べる。
 # 建国（found）はログインの画面へ転送されるので入れない（転送される URL は検索エンジンが嫌う）。
@@ -27,7 +31,7 @@ STATIC_PAGES = [
     ("news", "daily", "0.7"),
     ("board", "daily", "0.6"),
     ("hall", "daily", "0.5"),
-    ("help", "weekly", "0.6"),
+    ("help_topics", "weekly", "0.6"),
     ("help_hakoniwa", "weekly", "0.5"),
     ("help_start", "weekly", "0.6"),
     ("help_ai", "weekly", "0.5"),
@@ -35,26 +39,38 @@ STATIC_PAGES = [
     ("help_fx", "weekly", "0.5"),
     ("terms", "monthly", "0.3"),
 ]
+MAX_THREADS = 1000  # 並べる掲示板のスレッドの数（書き込みの新しい順）
 
 
-@require_GET
+@require_safe
 @cache_control(public=True, max_age=3600)
 def sitemap(request) -> HttpResponse:
-    urls = [
-        (request.build_absolute_uri(reverse(name)), changefreq, priority)
-        for name, changefreq, priority in STATIC_PAGES
+    pages = [
+        (reverse(name), changefreq, priority, None) for name, changefreq, priority in STATIC_PAGES
     ]
-    urls += [
-        (request.build_absolute_uri(reverse("island_country", args=[island_id])), "daily", "0.5")
-        for island_id in Island.objects.order_by("id").values_list("id", flat=True)
+    pages += [
+        (reverse("help_topic", args=[topic.slug]), "weekly", "0.6", None)
+        for topic in help_topics.TOPICS
+    ]
+    countries = country_services.introduced().order_by("island_id")
+    pages += [
+        (reverse("island_country", args=[island_id]), "daily", "0.5", updated_at)
+        for island_id, updated_at in countries.values_list("island_id", "updated_at")
+    ]
+    threads = Thread.objects.filter(hidden=False).order_by("-updated_at", "-id")
+    pages += [
+        (reverse("board_thread", args=[thread_id]), "daily", "0.4", updated_at)
+        for thread_id, updated_at in threads.values_list("id", "updated_at")[:MAX_THREADS]
     ]
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ]
-    for loc, changefreq, priority in urls:
+    for path, changefreq, priority, updated_at in pages:
+        changed = updated_at.isoformat(timespec="seconds") if updated_at else ""
         lines.append(
-            f"<url><loc>{escape(loc)}</loc>"
+            f"<url><loc>{escape(request.build_absolute_uri(path))}</loc>"
+            f"{f'<lastmod>{changed}</lastmod>' if changed else ''}"
             f"<changefreq>{changefreq}</changefreq>"
             f"<priority>{priority}</priority></url>"
         )
@@ -75,7 +91,7 @@ ROBOTS_DISALLOW = (
 )
 
 
-@require_GET
+@require_safe
 @cache_control(public=True, max_age=3600)
 def robots_txt(request) -> HttpResponse:
     """検索エンジン向けの robots.txt（UI-113）。全部を読んでよいとし、サイトマップの場所を教える。

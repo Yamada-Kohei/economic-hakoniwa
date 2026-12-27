@@ -89,6 +89,41 @@ def test_the_owner_sees_planned_spent_and_why_goods_could_not_be_bought(client, 
     assert {r["good"] for r in data["rows"]} == {"food", shop}
 
 
+def test_goods_nobody_sells_show_what_the_household_wanted(client, world):
+    """W-374: 誰も売っていない品目は、家計が注文を出さないので取り置きも支払いも無い。買いたかった量
+    （注文に出さなかった量）だけの行を出す。売りが足りずに出さなかった分も同じ欄に出す。"""
+    island = _own_island(client)
+    _households(island)
+    MarketRecord.objects.filter(island=island, turn=4, good="food").update(
+        buyers={"household": [2000, 1500, 200, 700], "state": [500, 500, 0, 0]}
+    )
+    for good, buyers in (
+        ("clothing", {"household": [0, 0, 0, 900]}),
+        ("steel", {"state": [0, 0, 0, 400]}),  # 家計の買いではない
+    ):
+        MarketRecord.objects.create(
+            island=island,
+            turn=4,
+            good=good,
+            price=50,
+            volume=0,
+            demand=900,
+            supply=0,
+            buyers=buyers,
+        )
+    page = client.get(f"/islands/{island.id}/households/")
+    rows = {r["good"]: r for r in page.context["households"]["rows"]}
+    assert rows["food"]["unordered"] == display.amount(700, "food")
+    clothing = rows["clothing"]
+    assert clothing["unordered"] == display.amount(900, "clothing")
+    assert clothing["ordered"] == clothing["bought"] == 0 and clothing["limits"] == ""
+    assert "steel" not in rows
+    row = (
+        page.content.decode().split(f'/islands/{island.id}/market/clothing/"')[1].split("</tr>")[0]
+    )
+    assert f">{display.quantity_text(clothing['unordered'])}<" in row
+
+
 def test_spending_beyond_the_plan_is_shown_as_drawn_from_savings(client, world):
     island = _own_island(client)
     _households(island, planned=500)
@@ -182,14 +217,15 @@ def test_old_buyer_records_and_single_limits_read_safely(client, world):
     food = rows["food"]
     assert food["ordered"] == display.amount(2000, "food")
     assert food["bought"] == display.amount(1500, "food")
-    assert food["short"] is None and food["below"] is None
+    assert food["short"] is None and food["below"] is None and food["unordered"] is None
     currency = page.context["currency"]
     assert rows["clothing"]["limits"] == display.price_text("clothing", 70, currency)
     assert rows["grain"]["limits"] == ""
     assert rows["grain"]["short"] == display.amount(0, "grain")
     html = page.content.decode()
     food_row = html.split(f'/islands/{island.id}/market/food/"')[1].split("</tr>")[0]
-    assert food_row.count('<td class="num">-</td>') == 2  # 品物が足りなかった・指値が届かなかった
+    # 品物が足りなかった・指値が届かなかった・注文に出さなかった量
+    assert food_row.count('<td class="num">-</td>') == 3
     data = client.get(f"/api/islands/{island.id}/households").json()
     api = {r["good"]: r for r in data["rows"]}
     assert api["food"]["short"] is None and api["food"]["below"] is None

@@ -28,7 +28,7 @@
       <thead><tr>
         <th>{% translate "品目" %}</th><th>{% translate "取り置いた額" %}</th><th>{% translate "使った額" %}</th><th>{% translate "預金に戻した額" %}</th>
         <th>{% translate "市場の値段" %}</th><th>{% translate "家計の指値" %}</th>
-        <th>{% translate "買い注文" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "品物が足りなかった" %}</th><th>{% translate "指値が届かなかった" %}</th><th>{% translate "単位" %}</th>
+        <th>{% translate "買い注文" %}</th><th>{% translate "買えた量" %}</th><th>{% translate "品物が足りなかった" %}</th><th>{% translate "指値が届かなかった" %}</th><th>{% translate "注文に出さなかった量" %}</th><th>{% translate "単位" %}</th>
       </tr></thead>
       <tbody>
         {% for r in households.rows %}
@@ -41,6 +41,7 @@
           <td class="num">{% if r.bought is None %}-{% else %}{{ r.bought|qty }}{% endif %}</td>
           <td class="num">{% if r.short is None %}-{% else %}{{ r.short|qty }}{% endif %}</td>
           <td class="num">{% if r.below is None %}-{% else %}{{ r.below|qty }}{% endif %}</td>
+          <td class="num">{% if r.unordered is None %}-{% else %}{{ r.unordered|qty }}{% endif %}</td>
           <td>{{ r.unit }}</td>
         </tr>
         {% endfor %}
@@ -48,6 +49,7 @@
     </table>
   </div>
   <p class="hint">{% translate "「品物が足りなかった」は、指値が市場の値段に届いていたのに物が足りずに買えなかった量です（売りが1つも出ていなければ全部）。「指値が届かなかった」は、指値が市場の値段より低くて買えなかった量です。家計の指値は、買えなかった分があった品目だけ出します。量は品目のページの「家計」の行と同じです。小売りの「預金に戻した額」は出しません（店で買えなかった分の取り置きを直売・屋台の支払いに回し、その残りを預金に戻すので、品目ごとには分けられません）。" %}</p>
+  <p class="hint">{% translate "「注文に出さなかった量」は、買いたかったのに、売りに出ている量が足りない（1つも出ていない）ので注文しなかった量です。小売りは、この分を直売・屋台で買います。" %}</p>
   {% else %}
   <p class="muted">{% translate "家計の記録はまだありません。次のターンの更新から残ります。" %}</p>
   {% endif %}

@@ -23,6 +23,11 @@ farm_luxury_crop_fertilized_mechanized: 嗜好品（肥料あり・機械化）
 farm_fertilized_modern: 穀物（近代化）
 farm_cotton_fertilized_modern: 綿（近代化）
 farm_luxury_crop_fertilized_modern: 嗜好品（近代化）
+lumber_camp_default_mechanized: 木材（機械化）
+lumber_camp_default_modern: 木材（近代化）
+fishing_port_default_mechanized: 魚（機械化）
+ranch_default_mechanized: 肉（機械化）
+ranch_default_modern: 肉（近代化）
 thermal_power_plant_default: 石炭で発電
 thermal_power_plant_fuel: 石油燃料で発電
 automobile_plant_default: 部品を組み立て

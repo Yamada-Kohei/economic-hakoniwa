@@ -126,7 +126,8 @@ class MarketRecord(models.Model):
     kind = models.CharField("値段の種類", max_length=8, blank=True, default="")
     # 買い手と売り手の別（国営・民営・商社・海外の商人・家計・国の倉庫・輸出の契約の分・政府）ごとの
     # [注文した量, 約定した量]（W-72・W-258。空は別を残す前の記録）。買い手は 3 つ目に品物が足りずに
-    # 買えなかった量（W-346・UI-119。2 つだけの値は分けを残す前の記録）
+    # 買えなかった量（W-346・UI-119。2 つだけの値は分けを残す前の記録）、4 つ目に売りが足りずに
+    # 注文に出さなかった量（W-374。3 つまでの値はこれを残す前の記録）
     buyers = models.JSONField("買い手の別ごとの量", default=dict, blank=True)
     sellers = models.JSONField("売り手の別ごとの量", default=dict, blank=True)
     # 市場に買えなかった量（W-365）。買いたかった量は国の倉庫の買い足しと燃料の備えの買いを除き、

@@ -15,8 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from django.db.models import Q
-
+from server.web.reports import LAYER_NAMES
 from server.world import models as m
 
 TREND_TURNS = 24  # 直近2年（報告書の期間の切り替えの最小と同じ）
@@ -31,6 +30,11 @@ SERIES = [
     ("income_per_person", "#2e8b57"),
 ]
 MONEY = {"gdp", "income_per_person"}
+# 線を作るのに読む統計の名前。層の分も名前の頭（layer.）で探さずに、名前を全部書き出して引く。
+# 頭で探すと索引が効かず、画面を開くたびに統計の表（全部の島・全部のターン）を端から読む
+STATS = ("population", "gdp") + tuple(
+    f"layer.{layer}.{field}" for layer in LAYER_NAMES for field in ("income", "persons")
+)
 
 
 def trend_data(
@@ -45,8 +49,7 @@ def trend_data(
     start = max(0, end - TREND_TURNS + 1)
     turns = list(range(start, end + 1))
     rows = m.StatRecord.objects.filter(
-        Q(island__world=world, turn__gte=start)
-        & (Q(name__in=["population", "gdp"]) | Q(name__startswith="layer."))
+        island__world=world, turn__gte=start, name__in=STATS
     ).values_list("island_id", "turn", "name", "value")
     raw: dict[int, dict[str, dict[int, float]]] = {}
     for island_id, turn, name, value in rows:

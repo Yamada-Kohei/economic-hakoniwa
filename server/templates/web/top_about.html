@@ -1,0 +1,33 @@
+{% load i18n static %}{# トップの、ログインしていない人に出す紹介（UI-113）。何のゲームか・できること・始め方と、画面の写真。写真は公開の世界の画面から撮った物（server/static/img/top/） #}
+<section class="top-about" aria-labelledby="about">
+  <h2 class="retro-h" id="about">{% translate "どんなゲームか" %}</h2>
+  <p>{% translate "プレイヤーは、島国の政府になります。施設を建て、予算・税・規制を決め、足りない物は国の倉庫や貿易で補います。働く人・会社・銀行・家計は、それぞれ自分で考えて動きます。その結果が、決まった時刻の更新のたびに出ます。1回の更新（1ターン）が、ゲームの中の1か月です。スマホでもパソコンでも、ブラウザだけで無料で遊べます。" %}</p>
+  <div class="top-shots">
+    <figure><img src="{% static 'img/top/map.jpg' %}" width="800" height="500" alt="{% translate '島の地図の画面。山のふもとに高層ビルの並ぶ都市、港、工場、牧場、森が広がり、沖を貿易の船が進んでいる' %}">
+      <figcaption>{% translate "島の地図。町や工場が育つと、景色も変わっていきます。" %}</figcaption></figure>
+    <figure><img src="{% static 'img/top/economy.jpg' %}" width="800" height="500" loading="lazy" alt="{% translate '経済の画面。国内総生産の内訳を、支出の側と生産の側の円グラフと表で見せている' %}">
+      <figcaption>{% translate "国の経済。GDP の内訳や物価・失業率の動きを、毎月の統計で見られます。" %}</figcaption></figure>
+    <figure><img src="{% static 'img/top/chain.jpg' %}" width="800" height="500" loading="lazy" alt="{% translate '産業のつながりの図。穀物や鉄鉱石などの原料から、鋼鉄・機械・自動車部品をへて自動車ができるまでを線で結んでいる' %}">
+      <figcaption>{% translate "産業のつながり。原料から自動車や電子機器まで、作る順番があります。" %}</figcaption></figure>
+  </div>
+
+  <h2 class="retro-h">{% translate "できること" %}</h2>
+  <dl class="top-can">
+    <dt>{% translate "産業を育てる" %}</dt>
+    <dd>{% translate "農場・鉱山・発電所・工場を建て、原料から製品までのつながりを作ります。気候や地下資源は島ごとに違うので、得意な産業も変わります。" %} <a href="{% url 'help_chain' %}">{% translate "産業のつながりの図" %}</a></dd>
+    <dt>{% translate "お金の流れを決める" %}</dt>
+    <dd>{% translate "税と予算、国債、政策金利を決めます。物価が上がり、銀行や企業が倒れることもあります。" %} <a href="{% url 'help_topic' 'money' %}">{% translate "国庫・銀行・企業のお金" %}</a></dd>
+    <dt>{% translate "ほかの国とやり取りする" %}</dt>
+    <dd>{% translate "ほかのプレイヤーの国と、貿易の契約や貿易圏・条約を結びます。通貨は国ごとに違い、為替のレートも動きます。仲がこじれれば、戦争にもなります。" %} <a href="{% url 'help_topic' 'trade' %}">{% translate "貿易・貿易圏と為替" %}</a></dd>
+    <dt>{% translate "国の形を選ぶ" %}</dt>
+    <dd>{% translate "市場経済・混合経済・計画経済と、民主主義・権威主義・全体主義から選びます。選挙や議会、暴動や反乱もあります。" %} <a href="{% url 'help_topic' 'politics' %}">{% translate "政治・選挙と計画経済" %}</a></dd>
+  </dl>
+
+  <h2 class="retro-h">{% translate "始め方" %}</h2>
+  <ol class="top-start">
+    <li><a href="{% url 'signup' %}">{% translate "登録する" %}</a>{% translate "。要るのはログイン名とパスワードだけです。" %}</li>
+    <li>{% translate "国の名前と体制を選んで、建国します。首都と町、初めの農場・工場・発電所・学校は、もうそろっています。" %}</li>
+    <li>{% translate "命令を出さなくても、国は動きます。何回か更新を待ち、足りない物を見てから手を打ちます。" %}</li>
+  </ol>
+  <p>{% translate "くわしくは" %} <a href="{% url 'help_start' %}">{% translate "手引き：入門" %}</a>{% translate "、従来の箱庭諸国を遊んだ方は" %} <a href="{% url 'help_hakoniwa' %}">{% translate "箱庭民向けの手引き" %}</a> {% translate "をどうぞ。" %}</p>
+</section>
