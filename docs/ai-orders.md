@@ -237,12 +237,21 @@ MCP の `summary` は、答えが大きい国では列の頭の 30 件だけを�
 {"kind":"set_contract_delivery","payload":{"contract":7,"delivery":"warehouse"}}
 ```
 
-量・値段・期間を変えたいときは、変更を申し込み、相手が申し込みの番号を名指しして受けると、受けたターンの次のターンから新しい条件になります。受けるまでは前の条件が続きます。変えたい項目だけ書きます（何も書かずに出すと自分の申し込みの取り下げ）。行き先の切り替え（`set_contract_delivery`）・変更の申し込み・変更の受け入れは、それぞれ行政力 1 を使います。
+量・値段・期間を変えたいときは、変更を申し込み、相手が申し込みの番号を名指しして受けると、受けたターンの次のターンから新しい条件になります。受けるまでは前の条件が続きます。変えたい項目だけ書きます（何も書かずに出すと自分の申し込みの取り下げ）。相手から届いた変更は、番号を名指しして受けるか断ります。断ると申し込みはすぐ消え、前の条件のまま続きます（返事をしなければ 12 ターンで消えます）。行き先の切り替え（`set_contract_delivery`）と変更の申し込みは、それぞれ行政力 1 を使います。受けるのと断るのは行政力を使いません。
 
 ```json
 {"kind":"propose_contract_change","payload":{"contract":7,"quantity":12,"price":110}}
 {"kind":"accept_contract_change","payload":{"change":3}}
+{"kind":"refuse_contract_change","payload":{"change":4,"note":"今の値段のままでお願いします"}}
 ```
+
+荷を運ぶ船と運賃は、契約ごとに、どちらの国が用意するかを `"carriage"` で選べます（`"buyer"` は買う国が用意し、値段に運賃は入りません。`"seller"` は売る国が用意し、値段は買う国の港まで届ける運賃込みです。書かなければ買う国）。用意する国の船に載りきらない荷は、ほかの国の空いた船、外国の船の順に載ります。書けるのは `propose_contract`・`propose_contract_change`・`open_tender` と、`propose_treaty` の契約の条項です。1 単位の運賃の目安は、`get api/islands/4/trade` の `partners` の `freight`（荷 1 トン分）に `goods` の `weight` を掛けた額です。売る国が運ぶ契約を申し込む例です。
+
+```json
+{"kind":"propose_contract","payload":{"partner":5,"side":"sell","good":"grain","quantity":10,"price":120,"currency":4,"turns":12,"carriage":"seller"}}
+```
+
+世界の設定 `trade.contract_carriage` を切に戻した世界では選べず、いつも買う国が用意します。選べる世界かどうかは、`get api/defs/orders` の命令の形に `carriage` があるかで分かります（ない世界で `"seller"` と書いた命令は断られます）。
 
 契約で届いて市場に出す物は、同じ品の決まった買い（国の倉庫の決まった買い）と先に差し引かれます。受け取った量が買いの量より少なければ足りない分だけ買い、多ければ残りだけ市場に出します。内訳はターンログに「契約で受け取った X／決まった買いへ充てた Y／市場に出した Z」で残ります。
 

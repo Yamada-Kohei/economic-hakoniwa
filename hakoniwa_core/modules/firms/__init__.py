@@ -912,6 +912,9 @@ class EntryExit(IslandStage):
                 or not fac.on_map(f)
                 or is_stopped(f)  # 管財人が動かしている施設は見直す（FM-59）
                 or fac.RECIPE_NEXT in f.ext
+                # 受けた注文の船を造り終えるまでは替えない（FX-117。造船所が途中で軍艦に替わると、
+                # 注文は 1 隻も進まずに期日を過ぎる）
+                or (ship_orders.priced(config) and ship_orders.backlog(f) > 0)
                 or (crops_only and not fac.grow_turns(defs, f.kind, f.recipe))
                 or ((ctx.turn + f.id) % settings["recipe_turns"] and not urgent)
             ):
@@ -1170,7 +1173,7 @@ class EntryExit(IslandStage):
             else 0
         )
         wage = f.economy.get("wage", 0)
-        prices = island.economy.prices
+        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
         outlook = variable_profit(ctx.defs, ctx.config, f, prices, wage, rate)
         outlook = dismissal.actual_profit(f, outlook)  # 抱えた人の賃金も入れて見る（LB-43）
         sales = sum(money_of(prices.get(g, 0), q) for g, q in outputs.items())

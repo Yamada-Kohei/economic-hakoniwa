@@ -21,6 +21,7 @@ from hakoniwa_core.diplomacy import treaties
 from hakoniwa_core.game import load_game
 from hakoniwa_core.log import format_log
 from hakoniwa_core.modules import trade as trade_stage
+from hakoniwa_core.modules.trade.carriage import ContractCarriage
 from hakoniwa_core.npc import replies
 from hakoniwa_core.npc.calendar import Calendar
 from hakoniwa_core.npc.mind import Context
@@ -35,6 +36,7 @@ from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of
 from tests.core.test_diplomacy import logs, step
 from tests.core.test_trade import run
+from tests.core.test_trade_charter import _contracts
 
 GOOD = "building_materials"
 # OTHER は、もう 1 つの圏の決済通貨の国
@@ -194,19 +196,19 @@ def test_the_settlement_currency_of_a_bloc_both_belong_to(game, world, on, monke
     assert c["currency"] == ISSUER
     issuer = world.islands[ISSUER]
     moved = []
-    real = trade_stage._Round._fulfil
+    real = ContractCarriage._deliver
 
     def books():
         return ledger.money(issuer, ledger.GOV), dict(balance.flows(issuer))
 
-    def watched(self, contract, seller, buyer):
+    def watched(self, job, loads):
         before = books()
-        real(self, contract, seller, buyer)
+        real(self, job, loads)
         moved.append(books() != before)
 
-    monkeypatch.setattr(trade_stage._Round, "_fulfil", watched)
+    monkeypatch.setattr(ContractCarriage, "_deliver", watched)
     delivers(game, world, c, turns=4)
-    assert moved == [False] * 4
+    assert len(moved) >= 4 and not any(moved)
 
 
 def test_other_currencies_cannot_be_chosen(game, world, on):
@@ -353,7 +355,7 @@ def test_short_of_the_settlement_currency(game, world, on, monkeypatch):
     fxmoney.transfer(world, ISSUER, issuer_cb, buyer_cb, max(1, due // 4 - held), "trade")
     r = trade_stage._Round(world, _context(game, world))
     r._fx()
-    r._contracts()
+    _contracts(r)
     assert 0 < c["delivered"] < c["qty"] and c["short"] == c["qty"] - c["delivered"]
     assert c["short_why"] == "fx"
     assert c["fx"]["need"] == due and c["fx"]["reserve"] > 0 and c["fx"]["short"] > 0
@@ -416,7 +418,7 @@ def test_the_contract_ends_when_the_issuer_leaves_the_world(game, on):
     world_state(world)["blocs"] = []
     r = trade_stage._Round(world, _context(game, world))
     r._fx()
-    r._contracts()
+    _contracts(r)
     assert running["delivered"] == 0 and r.contract_fx == {}
     contracts.close(world, 1)
     assert running["state"] == contracts.ENDED and running["end"] == 2

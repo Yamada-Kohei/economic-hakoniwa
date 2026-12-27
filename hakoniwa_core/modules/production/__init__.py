@@ -81,6 +81,7 @@ from hakoniwa_core.state import (
     TradeRecord,
 )
 from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import staff
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
@@ -992,7 +993,8 @@ class Production(IslandStage):
             f = b.run.f
             rate = freight.facility_rates(island, ctx.defs, config).get(f.id, 0)
             wage = f.economy.get("wage", island.economy.average_wage)
-            prices, band = island.economy.prices, config.get("market.band")
+            prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+            band = config.get("market.band")
             subsidy = production_subsidy_rate(island, ctx.defs, config, f, ctx.turn)
             limit = input_limit(
                 ctx.defs, config, f, power, prices, wage, rate, band, subsidy=subsidy

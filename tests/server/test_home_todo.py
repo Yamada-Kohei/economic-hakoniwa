@@ -455,7 +455,8 @@ def test_fuel_short_farms_contract_changes_and_open_tenders_are_rows(world):
     prefix = display.currency_prefix(c["currency_symbol"])
     terms = f"1ターン {ch['quantity']:,g} {c['unit']}・1単位 {prefix}{ch['price']:,g}・無期限"
     assert f"（変えた後: {terms}）" in change["text"]
-    assert "受けなければ申し込みから 12 ターンで消えます" in change["text"]
+    assert "受けるか断るかを選べます" in change["text"]
+    assert "返事をしなければ、申し込みから 12 ターンで消えます" in change["text"]
     # 入札: 札を入れられる 2 件を 1 行に（締め切りの早い物の日付も）
     [tender] = [r for r in rows if r["kind"] == "tender_open"]
     assert tender["url"] == f"{base}/trade/contracts/#tenders"
@@ -520,8 +521,8 @@ def test_fuel_short_farm_rows_point_others_to_the_fuel_page_and_are_capped(world
 
 def test_rows_stay_for_orders_that_do_not_answer_and_go_with_a_cancel(world):
     """国庫直轄に変えない会計方式の命令や札の取り下げ（値段のない札）を列に入れても、燃料の農場と
-    入札の行は消えない。契約をやめる命令を列に入れた契約の、条件の変更の申し込みは出さない（やめると
-    申し込みも消える）。止まった農場は燃料の農場の行に出さず、止まった施設の行に出す（ネオンの見直し
+    入札の行は消えない。断る命令（FX-119）を列に入れた条件の変更の申し込みと、契約をやめる命令を
+    列に入れた契約の物は出さない（やめると申し込みも消える）。止まった農場は燃料の農場の行に出さず、止まった施設の行に出す（ネオンの見直し
     #9502・#9504）。"""
     made = _fuel_change_tender_world(world)
     island = made["island"]
@@ -542,6 +543,12 @@ def test_rows_stay_for_orders_that_do_not_answer_and_go_with_a_cancel(world):
     [tender] = [r for r in rows if r["kind"] == "tender_open"]
     assert "札を入れられる入札が 2 件あります（石炭・木材。" in tender["text"]
     assert [r for r in rows if r["kind"] == "contract_change"]
+    answer = {"change": made["change"]["id"]}
+    refuse = Order.objects.create(
+        island=island, seq=3, kind="refuse_contract_change", payload=answer
+    )
+    assert not [r for r in _summary(token, island)["todo"] if r["kind"] == "contract_change"]
+    refuse.delete()
     Order.objects.create(island=island, seq=3, kind="cancel_contract", payload={"contract": 4})
     rows = _summary(token, island)["todo"]
     assert not [r for r in rows if r["kind"] == "contract_change"]
