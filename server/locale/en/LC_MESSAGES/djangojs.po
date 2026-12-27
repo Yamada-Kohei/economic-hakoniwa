@@ -819,6 +819,10 @@ msgstr "Opens a state stock exchange on a vacant office-district tile near the c
 msgid "（%(details)s）"
 msgstr "(%(details)s)"
 
+#: server/static/js/help-chain.js:175
+msgid "（%(note)s）"
+msgstr " (%(note)s)"
+
 #: server/static/js/island/orders.js:513
 msgid "（命令に追加）"
 msgstr " (add to orders)"
