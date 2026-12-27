@@ -242,8 +242,7 @@
         <label>{% translate "相手の国" %} <select name="partner" required>{% for p in trade.partners %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></label>
         <label>{% translate "資源" %} <select name="good" required>{% for g in trade.goods %}<option value="{{ g.good }}">{{ g.name }}{% translate "（" %}{{ g.unit }}{% translate "）" %}</option>{% endfor %}</select></label>
         <label>{% translate "1ターンの量" %} <input name="quantity" type="number" min="0.1" step="0.1" required></label>
-        <label>{% translate "期間（ターン）" %} <input name="turns" type="number" min="1" max="600" step="1" value="12"></label>
-        <label><input name="indefinite" type="checkbox" value="true"> {% translate "無期限（どちらかがやめるまで続く）" %}</label>
+        <label>{% translate "期間（ターン）" %} <input name="turns" type="number" min="1" max="600" step="1" value="12" required></label>
         {% if trade.contract_carriage %}
         <p class="hint">{% translate "値段 0 の片道の契約として、次のターンから国の倉庫の物（足りなければ島の市場で買った物）を届けます。船はこちらが手配し、運賃もこちらが払います。相手の承諾は要りません。届いた物は相手の島の市場に出ます。送った国の島の値段で、輸出と移転に入ります。契約の一覧から、どちらの国もやめられます。" %}</p>
         {% else %}

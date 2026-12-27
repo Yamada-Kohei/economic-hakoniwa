@@ -297,6 +297,16 @@ def test_screens_show_nothing_the_ai_cannot_read(played, monkeypatch):
     )
 
 
+def test_map_gives_no_rate_to_firms_without_a_fixed_crew(played):
+    """運送会社・海運会社は運ぶ荷に合わせて雇い、全力がないので、「稼働 0%」と出さない。"""
+    _, ai, own, _ = played
+    lines = _tool(ai, "map").splitlines()
+    for kind in ("transport", "shipping", "services"):
+        number = own.facilities.get(kind=kind).number
+        [line] = [text for text in lines if f"#{number} " in text]
+        assert ("稼働" in line) == (kind == "services"), line
+
+
 def test_summary_has_what_the_island_screen_has(played):
     _, ai, own, other = played
     data = json.loads(_tool(ai, "summary"))
