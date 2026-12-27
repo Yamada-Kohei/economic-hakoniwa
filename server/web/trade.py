@@ -1552,7 +1552,7 @@ def merchant_view(here: IslandState, turn: int) -> dict[str, Any]:
         "tapering": 0 < share < 1,
         "share": round(share * 100),
         "multiplier": round(merchant.multiplier(here, config, coming), 2),
-        "buy_multiplier": settings.get("buy_multiplier", 0),
+        "buy_multiplier": round(merchant.buy_multiplier(here, config), 2),
         "blockaded": bool(here.ext.get(KEY, {}).get(merchant.BLOCKADE)),
         "goods": [
             {

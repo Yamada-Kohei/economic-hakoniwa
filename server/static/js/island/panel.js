@@ -236,7 +236,7 @@ export class TilePanel {
       }
     } else if (f.workers_needed != null && !f.monument) {
       rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
-      rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
+      if (f.operating_rate != null) rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148・W-154・UI-127）: 今月の水・ダムの湖・この先 1 年の見込み。行の文は施設の
       // ページと同じ（server/web/hydro.py）。出る分は今月の水、場所は年の平均で、掛けた数にはならない
       for (const r of water?.rows || []) rows.push([r.label, r.text]);

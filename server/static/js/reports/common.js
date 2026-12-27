@@ -28,8 +28,10 @@ export function formatValue(value, unit, currency = "", exact = false) {
   }
   const prefix = /[A-Za-z0-9]$/.test(currency) ? `${currency} ` : currency;
   switch (unit) {
-    case "money":
-      return `${value < 0 ? "-" : ""}${prefix}${number.format(Math.abs(value))}`;
+    case "money": {
+      const amount = number.format(Math.abs(value));
+      return `${value < 0 && amount !== "0" ? "-" : ""}${prefix}${amount}`;
+    }
     case "fx":
       return value.toFixed(exact ? 4 : 3);
     case "%":

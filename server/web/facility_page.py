@@ -15,6 +15,7 @@ from django.db.models import Max
 from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import services
 from server.economy.models import FacilityBook
 from server.game import get_game
 from server.turns.models import TurnLog
@@ -102,6 +103,9 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         if info["workers_needed"]:
             crew = gettext("{workers} / {needed} 人").format(workers=workers, needed=needed)
             rows += [(gettext("従業者"), crew), (gettext("稼働率"), _pct(info["operating_rate"]))]
+        elif info["kind"] == services.settings(get_game().config)["facility"]:
+            # 商業・サービス業: 売れる物が途絶えて、雇う人数の目安が 0
+            rows.append((gettext("従業者"), gettext("{count} 人").format(count=workers)))
         else:  # 運送会社・海運会社: 全力の人数と稼働率がない
             crew = gettext("{workers} 人（運ぶ荷の量に合わせて雇います）").format(workers=workers)
             rows.append((gettext("従業者"), crew))

@@ -48,6 +48,8 @@ def test_small_falls_are_not_shown_as_minus_zero():
     assert display.stat_text("growth", -0.04, "percent") == "0.0%"
     assert display.stat_text("real_rate", -0.004, "rate") == "0.00%"
     assert display.stat_text("real_rate", -1.25, "rate") == "-1.25%"
+    assert display.stat_text("politics.lean", -0.04, "") == "0.0"
+    assert display.stat_text("politics.lean", -1234.5, "") == "-1,234.5"
 
 
 def test_order_payload_round_trips_between_shown_and_game_units():

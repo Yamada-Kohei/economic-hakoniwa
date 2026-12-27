@@ -105,10 +105,16 @@ def test_the_crew_line_of_firms_without_a_fixed_crew(client, owned):
         assert f"従業者 {f.workers:,} 人（運ぶ荷の量に合わせて雇います）" in text
         assert "/ 0 人" not in text and "稼働率" not in text
         assert rows[f.number]["workers_needed"] == 0 and rows[f.number]["operating_rate"] is None
+        info = client.get(f"/api/islands/{island.id}/facilities/{f.number}").json()["facility"]
+        assert info["workers_needed"] == 0 and info["operating_rate"] is None
     f, text = page("services")
     seats = f.economy["seats"]
     assert seats > 0 and rows[f.number]["workers_needed"] == seats
     assert f"従業者 {f.workers:,} / {seats:,} 人" in text and "稼働率" in text
+    # 売れる物が途絶えて目安が 0 の月は、人数だけ（荷を運ぶ会社の文は出さない）
+    island.facilities.filter(pk=f.pk).update(economy=f.economy | {"seats": 0})
+    f, text = page("services")
+    assert f"従業者 {f.workers:,} 人" in text and "運ぶ荷" not in text and "稼働率" not in text
 
 
 def test_others_see_a_reduced_view(owned):

@@ -547,6 +547,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         if pending in recipes:
             info["recipe_next_name"] = defs.recipe_name(f.kind, pending, defs_lang(defs))
     info["workers_needed"] = crew_needed(defs, f)
+    if f.built and not info["workers_needed"]:
+        info["operating_rate"] = None  # 運送会社・海運会社: 運ぶ荷に合わせて雇い、全力がない
     if f.built:
         # 投入と産出は今の作り方で。畑を作り替えている途中なら、収穫している畑を混ぜた作り方（前の
         # 作物の畑の分も含む。蒔いて育っている畑は何も出さない）と、畑の内訳（Codex の試し遊び）
@@ -3229,7 +3231,7 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
     if quantity:  # 量と数（W-343）
         return f"{quantity_text(value)}{unit}"
     if isinstance(value, float) and not value.is_integer():
-        return f"{value:,.1f}{unit}"
+        return f"{value:z,.1f}{unit}"
     return f"{int(value):,}{unit}"
 
 
