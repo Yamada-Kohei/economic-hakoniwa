@@ -8,20 +8,30 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
 from hakoniwa_core import stock
 from hakoniwa_core.economy import SEIZED, facility_entity
+from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import contracts, island_state, orders, shipping_of, ships, weight
 from hakoniwa_core.trade.contracts import BY_SELLER, SHIP_CALL
+from hakoniwa_core.turn.relief import Relief
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
-from tests.core.test_contract_carriage import _deal, _idle, _load, _purse, carriage_on  # noqa: F401
+from tests.core.test_contract_carriage import (
+    _deal,
+    _idle,
+    _load,
+    _loads,
+    _purse,
+    carriage_on,  # noqa: F401
+)
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
-from tests.core.test_trade import game, run, traded  # noqa: F401
+from tests.core.test_trade import _context, game, run, traded  # noqa: F401
 from tests.core.test_trade_charter import _empty, _round
 
 MILLI = QUANTITY_SCALE
@@ -352,6 +362,27 @@ def test_the_country_asked_before_is_kept_while_it_can_order(game, traded, carri
         mine[SHIP_CALL]["turn"] = world.turn + 1 - ago
         r = _load(game, calm)
         assert _counted(r) == {} and (SHIP_CALL in mine) is remembered, ago
+
+
+@pytest.mark.parametrize("busy", [True, False])
+def test_a_country_left_out_neither_lends_nor_is_asked(game, traded, carriage_on, busy):  # noqa: F811
+    """計算し直しで外した国（タブ 12 GT-54）は、その月は契約の荷に船を貸さず、足りない船を代わりに
+    頼む国にもならない。"""
+    lent = []
+    for out in ((), (3,)):
+        world, c = _crowded(game, traded)
+        c[SHIP_CALL] = {"by": 3, "turn": world.turn, "load": 1}
+        if not busy:
+            _idle(game, world, 3, 5_000)
+        relief = Relief(no_trade=frozenset(out))
+        r = trade_stage._Round(world, replace(_context(game, world), relief=relief))
+        r._contracts()
+        r.carriage.finish()
+        assert c["delivered"] == c["qty"]  # 荷は、ほかの船で届く
+        lent.append(3 in [carrier for carrier, _ in _loads(c)])
+        if busy:
+            assert (c[SHIP_CALL]["by"] == 3) is (not out)
+    assert lent == [not busy, False]
 
 
 def test_a_country_ready_to_order_goes_before_a_cheaper_one(game, traded, carriage_on):  # noqa: F811

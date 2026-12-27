@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 12:33+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 12:53+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:2113
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -1706,11 +1706,11 @@ msgstr "Trading volume of {good}"
 msgid "{good}の生産量"
 msgstr "Production of {good}"
 
-#: hakoniwa_core/trade/caretaker.py:142
+#: hakoniwa_core/trade/caretaker.py:152
 msgid "{good}はもう契約で売っているため、留守の間は増やしません"
 msgstr "We already sell {good} under a contract, so we will not add more while the owner is away"
 
-#: hakoniwa_core/trade/caretaker.py:140
+#: hakoniwa_core/trade/caretaker.py:150
 msgid "{good}はもう契約で買っているため、留守の間は増やしません"
 msgstr "We already buy {good} under a contract, so we will not add more while the owner is away"
 
@@ -1718,11 +1718,11 @@ msgstr "We already buy {good} under a contract, so we will not add more while th
 msgid "{good}は今は要りません"
 msgstr "We do not need {good} now"
 
-#: hakoniwa_core/trade/caretaker.py:151
+#: hakoniwa_core/trade/caretaker.py:161
 msgid "{good}は前に出した売りの申し込みの返事を待っているため、留守の間は増やしません"
 msgstr "We are still waiting for a reply to our earlier offer to sell {good}, so we will not add more while the owner is away"
 
-#: hakoniwa_core/trade/caretaker.py:147
+#: hakoniwa_core/trade/caretaker.py:157
 msgid "{good}は前に出した買いの申し込みの返事を待っているため、留守の間は増やしません"
 msgstr "We are still waiting for a reply to our earlier offer to buy {good}, so we will not add more while the owner is away"
 
@@ -1735,11 +1735,11 @@ msgid "{good}は国内で買い注文の約{share}割が満たされず、値段
 msgstr "About {share}0% of our buy orders for {good} go unfilled and the price is fair, so we accept"
 
 #: hakoniwa_core/npc/replies.py:359
-#: hakoniwa_core/trade/caretaker.py:86
+#: hakoniwa_core/trade/caretaker.py:96
 msgid "{good}は国内で足りているため、今は買いません"
 msgstr "We have enough {good} at home, so we will not buy now"
 
-#: hakoniwa_core/trade/caretaker.py:84
+#: hakoniwa_core/trade/caretaker.py:94
 msgid "{good}は国内で足りないため、売りません"
 msgstr "{good} is short at home, so we will not sell it"
 
@@ -5476,7 +5476,7 @@ msgstr "How to keep promises such as non-aggression and alliance is left to the 
 msgid "不可侵・同盟・停戦など同じ種類の条項は、返事待ちか効いている条約がその相手との間にある間は、重ねて提案できません。"
 msgstr "Clauses of the same kind, such as non-aggression, alliance, and ceasefire, cannot be proposed again while a treaty awaiting a reply or in effect exists with that partner."
 
-#: hakoniwa_core/diplomacy/treaties.py:217
+#: hakoniwa_core/diplomacy/treaties.py:218
 msgid "不可侵条約"
 msgstr "Non-aggression Treaty"
 
@@ -7395,7 +7395,7 @@ msgstr "Peace can be concluded even during a ceasefire. A ceasefire and peace ca
 msgid "停戦中も占領と取り立ては続き、講和で解けます。"
 msgstr "Occupation and requisition continue during a ceasefire, and are lifted by peace."
 
-#: hakoniwa_core/diplomacy/treaties.py:215
+#: hakoniwa_core/diplomacy/treaties.py:216
 msgid "停戦協定"
 msgstr "Ceasefire Agreement"
 
@@ -9226,7 +9226,7 @@ msgstr "Talk about alliances, trade and treaties, or look for partners. For offi
 msgid "同盟国の島にいる部隊と、自国か同盟国の部隊の周り2マスにいる部隊も見えます。"
 msgstr "Units on an ally's island, and units within 2 tiles of your own or an ally's units, are also visible."
 
-#: hakoniwa_core/diplomacy/treaties.py:218
+#: hakoniwa_core/diplomacy/treaties.py:219
 msgid "同盟条約"
 msgstr "Alliance Treaty"
 
@@ -10011,7 +10011,7 @@ msgstr "Fixed Exchange Rate: the pegging country maintains the rate against the 
 msgid "固定相場が外れた通貨の数（1ターン）"
 msgstr "Number of currencies whose peg broke (1 turn)"
 
-#: hakoniwa_core/diplomacy/treaties.py:221
+#: hakoniwa_core/diplomacy/treaties.py:222
 msgid "固定相場の協定"
 msgstr "Fixed Exchange Rate Agreement"
 
@@ -10433,7 +10433,7 @@ msgid "国内の借り入れ・投資・国債の利払いにも効きます。�
 msgstr "It also affects domestic borrowing, investment, and government bond interest. It cannot be ordered if the central bank is independent."
 
 #: hakoniwa_core/npc/replies.py:405
-#: hakoniwa_core/trade/caretaker.py:160
+#: hakoniwa_core/trade/caretaker.py:170
 msgid "国内の食べ物が足りないため、食べ物は売れません"
 msgstr "Food is short at home, so we cannot sell food"
 
@@ -14920,7 +14920,7 @@ msgstr "Clauses on Aid and Movement of People"
 msgid "援助の命令は行政力1を使います。"
 msgstr "An aid order uses 1 administrative power."
 
-#: hakoniwa_core/diplomacy/treaties.py:223
+#: hakoniwa_core/diplomacy/treaties.py:224
 #: server/templates/web/treaty_propose_form.html:60
 msgid "援助の約束"
 msgstr "Aid Promise"
@@ -16797,7 +16797,7 @@ msgstr "Using nuclear weapons kills many surrounding residents, leaves contamina
 msgid "核を使うと、周りの住民の多くが亡くなり、汚染が長く残り、大きな違反として記録されます。"
 msgstr "Using nuclear weapons kills many surrounding residents, leaves contamination for a long time, and is recorded as a major violation."
 
-#: hakoniwa_core/diplomacy/treaties.py:226
+#: hakoniwa_core/diplomacy/treaties.py:227
 #: server/templates/web/help.html:3982
 msgid "核を持たない約束"
 msgstr "Promise Not to Hold Nuclear Weapons"
@@ -17946,7 +17946,7 @@ msgstr "Port"
 msgid "港がありません"
 msgstr "No port"
 
-#: hakoniwa_core/trade/caretaker.py:158
+#: hakoniwa_core/trade/caretaker.py:168
 msgid "港がないため、船で運ぶ品の契約は結べません"
 msgstr "We have no port, so we cannot conclude contracts for goods carried by ship"
 
@@ -19058,19 +19058,19 @@ msgstr "Quantities on screens, in logs and in this guide are already converted b
 msgid "畑へ戻る人と村へ逃れる人"
 msgstr "People returning to fields and people fleeing to villages"
 
-#: hakoniwa_core/trade/caretaker.py:136
+#: hakoniwa_core/trade/caretaker.py:146
 msgid "留守の間は、{currency}建ての契約だけを結びます"
 msgstr "While the owner is away, we conclude only contracts in {currency}"
 
-#: hakoniwa_core/trade/caretaker.py:132
+#: hakoniwa_core/trade/caretaker.py:142
 msgid "留守の間は、{turns} ターンより長い売りの契約は結べません"
 msgstr "While the owner is away, we cannot conclude contracts to sell for longer than {turns} turns"
 
-#: hakoniwa_core/trade/caretaker.py:125
+#: hakoniwa_core/trade/caretaker.py:135
 msgid "留守の間は、{turns} ターンより長い契約は結べません"
 msgstr "While the owner is away, we cannot conclude contracts longer than {turns} turns"
 
-#: hakoniwa_core/trade/caretaker.py:121
+#: hakoniwa_core/trade/caretaker.py:131
 msgid "留守の間は、無期限の契約は結べません"
 msgstr "While the owner is away, we cannot conclude indefinite contracts"
 
@@ -19749,7 +19749,7 @@ msgstr "Immigration and emigration"
 msgid "移民の出入りは、貿易の仕組みが置かれた島（港から船で行き来できる島）どうしの間だけで起こります。"
 msgstr "Immigration occurs only between islands where the trade mechanism is placed (islands reachable by ship from a port)."
 
-#: hakoniwa_core/diplomacy/treaties.py:224
+#: hakoniwa_core/diplomacy/treaties.py:225
 msgid "移民の協定"
 msgstr "Immigration Agreement"
 
@@ -22388,7 +22388,7 @@ msgstr "A peace settlement cannot be denounced. If reparations are written, the 
 msgid "講和は破棄できません（戦争を終えた事実そのものだからです）。賠償の残っている条約は、賠償が払い終わるか、期日を過ぎて違反として記録されるまで、破棄の予告を出せません。"
 msgstr "A peace settlement cannot be denounced (because it is the fact itself that the war ended). A treaty with reparations remaining cannot give notice of denunciation until the reparations are paid in full, or the deadline passes and it is recorded as a violation."
 
-#: hakoniwa_core/diplomacy/treaties.py:216
+#: hakoniwa_core/diplomacy/treaties.py:217
 msgid "講和条約"
 msgstr "Peace Treaty"
 
@@ -22888,7 +22888,7 @@ msgstr "Trade orders are issued from the island's \"Trade\" screen. Rates and th
 msgid "貿易の商船"
 msgstr "Merchant ships: "
 
-#: hakoniwa_core/diplomacy/treaties.py:220
+#: hakoniwa_core/diplomacy/treaties.py:221
 msgid "貿易の契約"
 msgstr "Trade Contract"
 
@@ -22992,7 +22992,7 @@ msgstr "To join, create or leave a trade bloc, open "
 msgid "貿易圏のタブへ"
 msgstr "To the trade bloc tab"
 
-#: hakoniwa_core/diplomacy/treaties.py:219
+#: hakoniwa_core/diplomacy/treaties.py:220
 msgid "貿易圏の協定"
 msgstr "Trade Bloc Agreement"
 
@@ -24273,7 +24273,7 @@ msgstr "Under pressure for the currency to weaken, if selling all foreign curren
 msgid "通貨安は輸出の国には追い風、輸入に頼る国には向かい風です。どちらがよいとは決まっていないので、自国の島が何を輸出し、何を輸入に頼っているかで考えます（島の「産業の鎖」の画面で輸出入の品目が見られます）。"
 msgstr "A weak currency is a tailwind for an exporting country and a headwind for a country that relies on imports. Neither is decided as better; think according to what your island exports and what it relies on imports for (export and import items can be seen on the island's \"Industry Chain\" screen)."
 
-#: hakoniwa_core/diplomacy/treaties.py:222
+#: hakoniwa_core/diplomacy/treaties.py:223
 msgid "通貨融通の協定"
 msgstr "Currency Swap Agreement"
 
@@ -25351,7 +25351,7 @@ msgstr "Tile of the Naval Base to Unload At"
 msgid "降伏した部隊の装備は、捕らえた国の倉庫に入ります。"
 msgstr "Equipment of a surrendered unit goes into the warehouse of the country that captured it."
 
-#: hakoniwa_core/diplomacy/treaties.py:367
+#: hakoniwa_core/diplomacy/treaties.py:368
 msgid "降伏文書"
 msgstr "Instrument of Surrender"
 
@@ -25515,7 +25515,7 @@ msgstr "Chat"
 msgid "雑談・外交・質問・攻略・運営からの告知の板があります。"
 msgstr "There are boards for chat, diplomacy, questions, strategy, and announcements from the operators."
 
-#: hakoniwa_core/diplomacy/treaties.py:225
+#: hakoniwa_core/diplomacy/treaties.py:226
 #: server/templates/web/treaty_propose_form.html:71
 msgid "難民の受け入れ"
 msgstr "Accepting Refugees"
@@ -26393,7 +26393,7 @@ msgstr " (waiting for port unloading capacity)"
 msgid "（生産性 %(v)s 倍）"
 msgstr "(productivity ×%(v)s)"
 
-#: hakoniwa_core/trade/caretaker.py:192
+#: hakoniwa_core/trade/caretaker.py:202
 msgid "（留守を預かる政府）{reason}"
 msgstr "(Caretaker government) {reason}"
 

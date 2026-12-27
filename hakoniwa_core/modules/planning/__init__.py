@@ -24,6 +24,7 @@ from hakoniwa_core.state import (
     OrderState,
 )
 from hakoniwa_core.turn.context import StageContext
+from hakoniwa_core.turn.relief import CALC_ERROR
 
 
 def admin_power(island: IslandState, ctx: StageContext) -> int:
@@ -50,7 +51,6 @@ class ExecuteOrders(IslandStage):
     name = "execute_orders"
 
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
-        registry = ctx.registry
         power = ctx.formula("admin_power")(island, ctx)
         remaining = power
         pending = sorted(
@@ -65,22 +65,34 @@ class ExecuteOrders(IslandStage):
                 break
             remaining -= cost
             order.executed_turn = ctx.turn
-            check = check_order(ctx.defs, registry, island, order.kind, order.payload)
-            if not check.ok:
-                self._fail(island, order, check.reason or "reason_unknown_order", check.args)
+            if ctx.relief.fails(island.id, order.id):
+                # 計算し直しで失敗にする命令（GT-54）。行政力は使ったことにする（戻すと、後ろの命令
+                # が繰り上がって動き、どれがつまずきの元か分からなくなる）
+                self._fail(island, order, CALC_ERROR, {})
                 continue
-            island.scratch[CURRENT] = order.id  # 後の段へ申し送る命令が、どの命令からかを覚える
-            try:
-                for gate in registry.order_gates:
-                    gate(island, order, ctx)
-                registry.orders[order.kind].execute(island, order.payload, ctx)
-            except OrderFailed as e:
-                self._fail(island, order, e.reason, e.args_)
-                continue
-            finally:
-                island.scratch.pop(CURRENT, None)
-            order.status = ORDER_DONE
-            island.log.append(LogEntry("order_done", {"order": order.kind}))
+            ctx.handling = (island.id, order.id)
+            self._execute(island, order, ctx)
+            ctx.handling = None
+
+    def _execute(self, island: IslandState, order: OrderState, ctx: StageContext) -> None:
+        """命令 1 つを確かめて実行し、結果（実行済みか失敗）を書く。"""
+        registry = ctx.registry
+        check = check_order(ctx.defs, registry, island, order.kind, order.payload)
+        if not check.ok:
+            self._fail(island, order, check.reason or "reason_unknown_order", check.args)
+            return
+        island.scratch[CURRENT] = order.id  # 後の段へ申し送る命令が、どの命令からかを覚える
+        try:
+            for gate in registry.order_gates:
+                gate(island, order, ctx)
+            registry.orders[order.kind].execute(island, order.payload, ctx)
+        except OrderFailed as e:
+            self._fail(island, order, e.reason, e.args_)
+            return
+        finally:
+            island.scratch.pop(CURRENT, None)
+        order.status = ORDER_DONE
+        island.log.append(LogEntry("order_done", {"order": order.kind}))
 
     @staticmethod
     def _fail(island: IslandState, order: OrderState, reason: str, args: dict[str, Any]) -> None:

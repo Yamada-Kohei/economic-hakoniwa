@@ -40,6 +40,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Any
 
@@ -197,10 +198,15 @@ def may_buy(
 
 
 def bank_pick(
-    world: WorldState, defs: Defs, config: GameConfig, island: IslandState, turn: int
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    island: IslandState,
+    turn: int,
+    resting: Collection[int] = frozenset(),
 ) -> int | None:
     """市中銀行が外国の国債を買う通貨（値下がりの率を引いた利回りが一番引き合う通貨。
-    なければ None）。"""
+    なければ None）。resting（計算し直しでひと月休ませた国。GT-54）の国債は、この月は買えない。"""
     if not policy.may_hold_foreign(island, defs, ledger.bank_entity(0)):
         return None
     home = mean_yield(island)
@@ -210,7 +216,9 @@ def bank_pick(
     best, best_edge = None, 0
     for key in sorted(fxrates.rates(island), key=int):
         other = world.islands.get(int(key))
-        if other is None or not may_buy(world, defs, island, ledger.bank_entity(0), other):
+        if other is None or other.id in resting:
+            continue
+        if not may_buy(world, defs, island, ledger.bank_entity(0), other):
             continue
         if debt.market_closed(other, config, turn):
             continue
@@ -224,11 +232,16 @@ def bank_pick(
 
 
 def bank_needs(
-    world: WorldState, defs: Defs, config: GameConfig, island: IslandState, turn: int
+    world: WorldState,
+    defs: Defs,
+    config: GameConfig,
+    island: IslandState,
+    turn: int,
+    resting: Collection[int] = frozenset(),
 ) -> dict[str, dict[int, int]]:
     """市中銀行がこのターンに持っていたい外貨（銀行 → 通貨 → 量）。持っている外貨のうちこれを超える
     分は、貿易の段で売る。"""
-    pick = bank_pick(world, defs, config, island, turn)
+    pick = bank_pick(world, defs, config, island, turn, resting)
     if pick is None:
         return {}
     share = to_basis(config.get("banking.foreign_share"))
@@ -273,10 +286,13 @@ class Bid:
 
 
 def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
-    """発行した島ごとの、外国の持ち手の注文。破綻した銀行の外国の資産は、先に政府に移す。"""
-    defs, config = ctx.defs, ctx.config
+    """発行した島ごとの、外国の持ち手の注文。破綻した銀行の外国の資産は、先に政府に移す。計算し直しで
+    ひと月休ませた国（GT-54）は外国の国債を売り買いせず（利子と償還は受け取る）、その国の国債への
+    注文も出さない。"""
+    defs, config, resting = ctx.defs, ctx.config, ctx.relief.resting
     out: dict[int, list[Bid]] = {}
-    for h in sorted(world.islands):  # 番号の順（破綻した銀行の分の付け替えの仕訳の順を決める）
+    # 番号の順（破綻した銀行の分の付け替えの仕訳の順を決める）
+    for h in sorted(world.islands.keys() - resting):
         holder = world.islands[h]
         if not holder.has_economy:
             continue
@@ -284,7 +300,7 @@ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
         for entity in policy.HOLDERS:
             for key, amount in sorted(holder.policy.foreign_bonds.get(entity, {}).items()):
                 issuer = world.islands.get(int(key))
-                if issuer is None or issuer.id == h or not amount:
+                if issuer is None or issuer.id == h or issuer.id in resting or not amount:
                     continue
                 if amount > 0:
                     if not may_buy(world, defs, holder, entity, issuer):
@@ -301,7 +317,9 @@ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
         for bank in banks.active_banks(holder):
             for key, (amount, _) in sorted(fxmoney.holdings(holder).get(bank, {}).items()):
                 issuer = world.islands.get(int(key))
-                if amount <= 0 or issuer is None or not may_buy(world, defs, holder, bank, issuer):
+                if amount <= 0 or issuer is None or issuer.id in resting:
+                    continue
+                if not may_buy(world, defs, holder, bank, issuer):
                     continue
                 if debt.market_closed(issuer, config, ctx.turn):
                     continue
@@ -456,20 +474,23 @@ def trade_payment(
 # --- 時価と統計（国債の段の終わり） ----------------------------------------------------------
 
 
-def revalue(world: WorldState, config: GameConfig, turn: int) -> None:
-    """外国の持ち手の国債の時価を、発行した島の利回りの曲線で付け直し、統計を取る。"""
+def revalue(
+    world: WorldState, config: GameConfig, turn: int, resting: Collection[int] = frozenset()
+) -> None:
+    """外国の持ち手の国債の時価を、発行した島の利回りの曲線で付け直し、統計を取る。resting（計算し
+    直しでひと月休ませた国。GT-54）の国債は前の月の時価のまま。その国の統計も、前の月の分を使う。"""
     terms = banks.bond_terms(config)
     for h in world.island_ids():
         holder = world.islands[h]
         for entity, issuers in table(holder).items():
             for key, entry in issuers.items():
                 issuer = world.islands.get(int(key))
-                if issuer is None:
+                if issuer is None or issuer.id in resting:
                     continue
                 entry[2] = debt.market_value(issuer, holder_name(h, entity), turn, terms)
     for h in world.island_ids():
         island = world.islands[h]
-        if not island.has_economy:
+        if h in resting or not island.has_economy:
             continue
         stats = island.stats
         for who in (ledger.GOV, ledger.CB, BANKS):

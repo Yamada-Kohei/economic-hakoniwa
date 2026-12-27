@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -29,6 +30,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy.freight import GoodsRate, Routes, facility_rates, fee
 from hakoniwa_core.economy.start import fuel_to_buy, next_payments
 from hakoniwa_core.market import auction
+from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.market import CLEARING, FACILITY, Book, Market, Party
 from hakoniwa_core.modules.trade import FOREIGN, check, gov_payer
@@ -56,6 +58,7 @@ from hakoniwa_core.trade import cells as route_cells
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade.contracts import CARRIED, FREIGHT_LOG
+from hakoniwa_core.turn.relief import Relief
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, qty_for, to_basis
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
 from tests.core.test_trade import _blockade, _context, game, run, traded  # noqa: F401
@@ -835,6 +838,31 @@ def test_the_forecast_follows_a_rising_freight(game, traded, carriage_on):  # no
     assert carriage.expected(job, 20 * MILLI) == _with_margin(game, 6_000)  # 上がる間は前のターン
     c[FREIGHT_LOG] = [[10_000, 50 * MILLI], [1_000, 10 * MILLI]]  # 下がったら、合計 ÷ 荷の合計
     assert carriage.expected(job, 60 * MILLI) == _with_margin(game, 11_000)
+
+
+def test_freight_is_set_aside_only_for_contracts_that_move(game, traded, carriage_on, monkeypatch):  # noqa: F811
+    """計算し直しで外した国（タブ 12 GT-54）との契約は、この月は動かないので、運賃も用意しない。"""
+    asked = []  # 契約のために用意する外貨
+    reserve = trade_stage._Round._from_reserve
+
+    def seen(self, island, currency, amount):
+        asked[-1].append(amount)
+        return reserve(self, island, currency, amount)
+
+    monkeypatch.setattr(trade_stage._Round, "_from_reserve", seen)
+    for sellers, out in (((1,), ()), ((1, 3), ()), ((1, 3), (3,))):
+        world = copy.deepcopy(traded[0])
+        contracts.contracts(world).clear()
+        for seller in sellers:
+            _deal(game, world, seller, 2, 60)
+        _idle(game, world, 2, 0)
+        relief = Relief(no_trade=frozenset(out))
+        asked.append([])
+        trade_stage._Round(world, replace(_context(game, world), relief=relief))._fx()
+    [alone], [both], [left] = asked
+    price = money_of(1_000, 60 * MILLI)
+    assert left == alone > price  # 代金と運賃
+    assert both > alone + price
 
 
 def test_ships_are_short_only_when_no_country_could_carry(game, traded, carriage_on, monkeypatch):  # noqa: F811

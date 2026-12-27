@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -20,6 +21,7 @@ from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, traders_of
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import traders as trade_traders
+from hakoniwa_core.turn.relief import Relief
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of
 from tests.core.test_finance import context
 from tests.core.test_trade import _context, run
@@ -697,6 +699,61 @@ def test_money_for_the_swap_debts_is_not_taken_for_the_deposit(game, base, monke
     swap.service(world, game.config)
     assert swap.debt_in(island, currency) == 0
     assert export_plan.deposited(island) == {str(currency): debt // 2}
+
+
+def test_the_plan_of_a_country_left_out_is_not_read(base):
+    """圏の買えなかった量を分ける比に、計算し直しで貿易から外した国（GT-54）の計画を入れない。その国の
+    計画の記録が壊れていても、読まないので落ちない。"""
+    world = copy.deepcopy(base)
+    one, two = planned_islands(world)
+    for island, qty in ((one, 300), (two, 700)):
+        export_plan.state_of(island).update(plan={"cotton": qty}, bloc={"cotton": 1})
+    assert export_plan.shares(world) == {(1, "cotton"): 1000}
+    assert export_plan.shares(world, {two.id}) == {(1, "cotton"): 300}
+    export_plan.state_of(two)["plan"] = "こわれた"
+    assert export_plan.shares(world, {two.id}) == {(1, "cotton"): 300}
+    with pytest.raises(AttributeError):
+        export_plan.shares(world)
+
+
+def test_the_debt_to_a_lender_left_out_is_not_funded(game, base, monkeypatch):
+    """計算し直しで貿易から外した国（GT-54）に借りている分は、この月は払わない（swap.service）ので、
+    国営の商社の外貨を中央銀行に回さない。ほかの貸し手の利子と、1 年を超えた元本の分は回す。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.dates import TURNS_PER_YEAR
+    from hakoniwa_core.trade import swap
+
+    world = copy.deepcopy(base)
+    island = planned_islands(world)[0]
+    [bloc] = blocs.member_of(world, island.id)
+    currency = bloc["currency"]
+    if currency == island.id:
+        pytest.skip("自国の通貨の圏")
+    absent = next(m for m in bloc["members"] if m not in (island.id, currency))
+    for lender, amount in ((currency, 40_000), (absent, 70_000)):
+        swap._book(world, lender, island.id, currency, amount)
+    world.turn += TURNS_PER_YEAR  # 全部が 1 年を超えた元本になる
+    entity = export_plan._entities(island, game.config)[0]
+
+    def funded(relief):
+        """商社の外貨から、中央銀行に回した量（持ち高は手で置く）。"""
+        here = copy.deepcopy(world)
+        mine = here.islands[island.id]
+        export_plan.state_of(mine).pop(export_plan.DEPOSIT, None)
+        for held in fxmoney.holdings(mine).values():
+            held.pop(str(currency), None)
+        fxmoney.holdings(mine).setdefault(entity, {})[str(currency)] = [10**9, 10**9]
+        r = trade_stage._Round(here, replace(_context(game, here), relief=relief))
+        monkeypatch.setattr(r, "_plan_needs", lambda top: {})
+        r._plan_debt_service()
+        return fxmoney.holding(mine, ledger.CB, currency)
+
+    annual = swap.rate(world, game.config, currency)
+    rows = {int(k): v for k, v in swap.owed(island)[str(currency)].items()}
+    assert {currency, absent} <= rows.keys()
+    cost = {lender: v + ledger.interest(v, annual) for lender, v in rows.items()}
+    assert funded(Relief()) == sum(cost.values())
+    assert funded(Relief(no_trade=frozenset([absent]))) == sum(cost.values()) - cost[absent]
 
 
 def test_short_planned_island_borrows_by_swap_and_pays_the_central_bank_back_first(game, base):
