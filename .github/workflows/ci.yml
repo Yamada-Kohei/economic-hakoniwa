@@ -185,6 +185,8 @@ jobs:
         run: python -m hakoniwa_core.defs
       - name: 公開サーバーの台本（shellcheck）
         run: shellcheck -x -e SC1091 -S warning tools/deploy/prod/bin/* tools/deploy/prod/install.sh
+      - name: 公開サーバーの台本の試験
+        run: pytest tests/server/test_prod_scripts.py
       - name: 移行ファイルの作り忘れ
         run: python manage.py makemigrations --check --dry-run
 
