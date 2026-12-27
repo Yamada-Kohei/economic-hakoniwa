@@ -313,6 +313,15 @@ def budget_on(config: GameConfig) -> bool:
     return limits_on(config) and bool(config.get("firms.receiver_limits.budget"))
 
 
+def term_end(config: GameConfig, seized: dict[str, Any]) -> int | None:
+    """管財人の期限（FM-78）のターン: 歯止めが初めて当たったターンから
+    firms.receiver_limits.loan_turns 後。歯止めが切か、まだ一度も当たっていなければ None。"""
+    start = seized.get(LIMITS_FROM)
+    if start is None or not limits_on(config):
+        return None
+    return int(start) + config.get("firms.receiver_limits.loan_turns")
+
+
 def budgeted(ctx: Any, f: Facility) -> bool:
     """資金計画（BK-57）と賃金を払えない管財の清算（FM-79）が当たる施設か: 入のときの、作り方に産出
     のある施設（管財人の運転資金の審査 viable を、全力の変動費の利益で見られる施設）。海運業・商社・
