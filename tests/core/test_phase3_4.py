@@ -1207,6 +1207,9 @@ def test_planned_traders_sell_at_the_bloc_price(game, base):
     island = island_of(world, "planned")
     [bloc] = blocs.member_of(world, island.id)
     good = "coal"
+    # 圏の今の値段を決めておく（圏に買い手がいなくなると圏の値段は消える。30 ターン後の世界に石炭の
+    # 買い手がいるかに頼らない）
+    bloc["prices"][good] = 500
     [f, *_] = traders_of(island, game.config)
     item = trade_traders.entry(f, good)
     item.update({"dir": trade_traders.EXPORT, "bx": bloc["id"], "x": 10 * QUANTITY_SCALE})
@@ -1215,7 +1218,7 @@ def test_planned_traders_sell_at_the_bloc_price(game, base):
     members = [m for m in bloc["members"] if m in r.islands]
     _, sells, _, asks = r._bloc_orders(bloc, members, good, {}, {})
     [order] = [o for o, a in zip(sells, asks, strict=True) if a.facility is f]
-    assert order.limit == blocs.reference(world, bloc, good) > 0
+    assert order.limit == blocs.reference(world, bloc, good) == 500
     bloc.setdefault("fixed", {})[good] = 1234
     _, sells, _, asks = r._bloc_orders(bloc, members, good, {}, {})
     [order] = [o for o, a in zip(sells, asks, strict=True) if a.facility is f]

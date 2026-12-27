@@ -199,14 +199,19 @@ def test_earn_is_need_plus_reserve_gap_minus_unsold(game, base):
     持つ外貨）÷ draw_turns − 売れ残りの稼ぎの平均（本人の B）。"""
     world = copy.deepcopy(base)
     config = game.config
-    island = next(
-        i
+    island, view = next(
+        (i, v)
         for i in planned_islands(world)
-        if (p := trade_traders.prospects(i, game.defs, config).get("coal")) is not None
-        and p.import_bloc is not None
-        and p.import_currency != i.id
+        for v in trade_traders.views(i).values()
+        if v["currency"] != i.id
     )
+    # 前のターンに、外貨の圏に石炭の売りがあったことにする（30 ターン後の世界に売りがあるかは
+    # 道すじで変わる）
+    view["prices"]["coal"] = 500
+    view["supply"] = sorted({*view["supply"], "coal"})
+    view.get(blocs.PLANNED_IMPORT_REFERENCES, {}).pop("coal", None)
     p = trade_traders.prospects(island, game.defs, config)["coal"]
+    assert p.import_bloc is not None and p.import_currency == view["currency"]
     c = str(p.import_currency)
     state = export_plan.state_of(island)
     # 量は直近のターンの平均なので、ほかの財の履歴が 1 ターン進む分の動きを除く（履歴を空にする）

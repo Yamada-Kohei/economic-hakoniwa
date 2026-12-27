@@ -452,10 +452,11 @@ def _run(game, world, turns):  # noqa: F811
 
 def test_an_overlapping_world_buys_from_two_blocs(game, traded, both):  # noqa: F811
     """圏の重なる世界で、注文が 2 つの圏に分かれるターンがあり、段の確かめと外貨の帳尻が合う。
-    分かれ始めるターンは世界の育ち方で変わるので、分かれるまで（多くて TURNS の 2 倍）回す。"""
+    分かれ始めるターンは世界の育ち方で変わる（種 8 つで 3〜21 ターン目）ので、分かれるまで回す
+    （TURNS の 10 倍は、分かれなくなった時に止めるための上限）。"""
     world = copy.deepcopy(traded[0])
     _overlap(world)
-    assert any(_run(game, world, 1) > 0 for _ in range(2 * TURNS))
+    assert any(_run(game, world, 1) > 0 for _ in range(10 * TURNS))
     _run(game, world, 1)  # 段の終わりに決めた分け方で注文を出すのは、次のターン
 
 

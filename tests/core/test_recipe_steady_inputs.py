@@ -1,5 +1,5 @@
 """作り方の見直しで、今より多く使う原料が「続けて買えるか」も見る（MK-61、台帳 W-394。切り替え
-firms.recipe_steady_inputs、既定は切）。
+firms.recipe_steady_inputs、2026-12-27 から既定で入）。
 
 切のときは、直近に売りに出た量 − 買いたい量 だけで見る。売れ残った在庫は毎ターン売りに出るので、
 溜まった在庫を毎ターン来る量と取り違え、数ターンで原料が切れて止まる作り方に替えていた。
@@ -67,8 +67,8 @@ def choices(game, island, f):
     return set(EntryExit._recipe_profits(island, ctx, f, prices, set(game.defs.goods), 0))
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("firms.recipe_steady_inputs") is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("firms.recipe_steady_inputs") is True
 
 
 def test_a_pile_is_not_a_steady_supply(game, plant, switch):
