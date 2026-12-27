@@ -371,7 +371,9 @@ def test_a_trader_turned_treasury_run_brings_its_foreign_money(game, traded, spl
     f.owner = OWNER_STATE
     _give(world, island, entity, currency, 300_000)
     held = fxmoney.holding(island, entity, currency)
-    ledger.pay(island, ledger.CB, entity, 1_000_000, "trade")  # 借入を全部返せるようにする
+    # 借入を全部返せるようにする（いくら借りているかは、試しの世界の動きで変わる）
+    owed = sum(banks.outstanding(island, x) for x in banks.loans_by_borrower(island, entity))
+    ledger.pay(island, ledger.CB, entity, owed + 1_000_000, "trade")
     close_accounts(island, f)
     f.accounting = ACCOUNTING_TREASURY
     assert entity_of(game.config, f) == GOV
