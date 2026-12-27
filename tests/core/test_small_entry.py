@@ -66,7 +66,7 @@ def test_full_facilities_scale_as_before(game):
     assert fac.scaled(f, 1.5) == pytest.approx(4.5)
     assert fac.by_part(7, fac.FULL) == 7
     defs = game.defs
-    assert fac.progress_labor(defs, f) == defs.facilities[MILL]["construction"]["labor"]
+    assert fac.construction_labor(defs, f) == defs.facilities[MILL]["construction"]["labor"] * 3
     assert equipment.kit_of(defs, f) == {
         g: q * 3 for g, q in defs.facilities[MILL]["construction"]["materials"].items()
     }
@@ -90,7 +90,6 @@ def test_small_facility_scales_to_its_share(game):
     assert fac.workers_of(defs, f) == -(-fac.workers_needed(defs, MILL) * 125 // fac.FULL)
     labor = defs.facilities[MILL]["construction"]["labor"]
     assert fac.construction_labor(defs, f) == -(-labor * 125 // fac.FULL)
-    assert fac.progress_labor(defs, f) == fac.construction_labor(defs, f)
     materials = defs.facilities[MILL]["construction"]["materials"]
     assert fac.materials_of(defs, f) == {g: round(q * 0.125) for g, q in materials.items()}
     assert equipment.kit_of(defs, f) == {g: round(q * 0.125) for g, q in materials.items()}
@@ -494,7 +493,8 @@ def test_small_build_carries_the_whole_hookup_line(game, sample):
     with_line, without = fac.materials_of(defs, f), fac.materials_of(defs, plain)
     for good in set(with_line) | set(without):
         assert with_line.get(good, 0) - without.get(good, 0) == hookup["materials"].get(good, 0)
-    assert fac.progress_labor(defs, f) - fac.progress_labor(defs, plain) == -(-100 // turns)
+    with_line, without = (fac.construction_labor(defs, x) for x in (f, plain))
+    assert with_line - without == -(-100 // turns)
 
 
 def test_group_makers_are_sized_to_the_small_user(game, sample):
