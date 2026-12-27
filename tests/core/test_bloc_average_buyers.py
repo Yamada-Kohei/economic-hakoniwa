@@ -174,25 +174,32 @@ def test_switched_on_the_average_leaves_out_members_without_buyers(game, traded,
     """買いも売りもない財の圏の値段は、商社のほかの買い手のいた加盟国の値段の平均へ寄せる（初値の国
     と、商社の輸出の仕入れだけの国を入れない）。"""
     world = copy.deepcopy(traded[0])
-    run(game, world, 1)
-    bloc = _bloc(world)
     checked = 0
-    for good, price in bloc["prices"].items():
-        if bloc["demand"].get(good) or bloc["supply"].get(good) or blocs.fixed_price(bloc, good):
-            continue
-        bidders = [m for m in bloc["members"] if good in market_buyers(world.islands[m])]
-        if not bidders or len(bidders) == len(bloc["members"]):
-            continue
-        target = blocs.home_average(world, bloc, good, bidders)
-        everyone = blocs.home_average(world, bloc, good)
-        before = bloc["history"][good][-2]
-        if target == everyone or before == target:
-            continue
-        # 値幅の中で、買い手のいた加盟国の平均の側へ動いた
-        assert abs(price - target) < abs(before - target) or price == target
-        checked += 1
-    if not checked:
-        pytest.skip("買い手のいない加盟国のある、売り買いのない財がこの世界になかった")
+    # そういう財があるかは世界の様子しだいなので、見つかるまで何ターンか回す
+    for _ in range(12):
+        run(game, world, 1)
+        bloc = _bloc(world)
+        for good, price in bloc["prices"].items():
+            if (
+                bloc["demand"].get(good)
+                or bloc["supply"].get(good)
+                or blocs.fixed_price(bloc, good)
+            ):
+                continue
+            bidders = [m for m in bloc["members"] if good in market_buyers(world.islands[m])]
+            if not bidders or len(bidders) == len(bloc["members"]):
+                continue
+            target = blocs.home_average(world, bloc, good, bidders)
+            everyone = blocs.home_average(world, bloc, good)
+            before = bloc["history"][good][-2]
+            if target == everyone or before == target:
+                continue
+            # 値幅の中で、買い手のいた加盟国の平均の側へ動いた
+            assert abs(price - target) < abs(before - target) or price == target
+            checked += 1
+        if checked:
+            break
+    assert checked, "買い手のいない加盟国のある、売り買いのない財がこの世界になかった"
 
 
 def test_switched_on_unsold_exports_of_a_good_without_a_price_say_no_buyers(game, traded, switched):
