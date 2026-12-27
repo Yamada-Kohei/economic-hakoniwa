@@ -209,11 +209,12 @@
         <label>{% translate "禁輸を" %} <select name="lift"><option value="false">{% translate "始める" %}</option><option value="true">{% translate "やめる" %}</option></select></label>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
-      <form class="actions" data-order="send_aid">
+      <form class="actions" data-order="send_aid" data-island="{{ island.id }}">{% currency_names %}
         <strong>{% translate "お金の援助" %}</strong>
         <label>{% translate "相手の国" %} <select name="partner" required>{% for p in trade.partners %}<option value="{{ p.id }}">{{ p.name }}{% translate "（" %}{{ p.currency_name }}{% translate "）" %}</option>{% endfor %}</select></label>
-        <label>{% translate "額" %} <input name="amount" type="number" min="1" step="1" required></label>
         <label>{% translate "通貨" %} <select name="currency_of"><option value="self">{% translate "自国の通貨" %}</option><option value="partner">{% translate "相手の国の通貨（持っている外貨から）" %}</option></select></label>
+        <label>{% translate "額" %} <input name="amount" type="number" min="1" step="1" required>
+          <span class="warning amount-note" aria-live="polite" data-changed="{% translate "援助の額を入れた後に、援助の通貨が「{was}」から「{now}」に替わりました。援助の額を見直してください。" %}"></span></label>
         <p class="hint">{% translate "国庫から一度だけ送ります。自国の通貨で送ると、相手の国の政府が自国の通貨（相手から見て外貨）を受け取ります。経常収支の移転に入ります。" %}</p>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
