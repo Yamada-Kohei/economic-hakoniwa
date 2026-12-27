@@ -21,7 +21,6 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import producer_services
-from hakoniwa_core.modules.records import shortfall
 from hakoniwa_core.naming import facility_name
 from server.economy.models import MarketRecord, Trade
 from server.game import get_game
@@ -74,7 +73,6 @@ def chain_view(
     game = get_game()
     defs, config = game.defs, game.config
     power = config.get("power.good")
-    share = config.get("records.shortage.share")
     state = display.island_for_naming(island)
     rows = [
         r
@@ -139,10 +137,8 @@ def chain_view(
                 exported[good] += qty
 
     def short(record: MarketRecord | None) -> bool:
-        if record is None or record.demand <= 0 or record.good == upkeep:
-            return False
-        # 売れ残りのある分は品不足に数えない（ターンログの知らせと同じ見方。records.shortfall）
-        return shortfall(record) >= record.demand * share
+        # 売れ残りのある分は品不足に数えない（ターンログの知らせ・市場の一覧と同じ見方。UI-133）
+        return record is not None and record.good != upkeep and display.in_short_supply(record)
 
     goods = []
     for good in display.goods_in_order(defs):
@@ -198,7 +194,7 @@ def chain_view(
         "tiers": [t for t in tiers if t["goods"]],
         "short": [g for g in goods if g["short"]],
         "stalled": _stalled(defs, config, state, facilities),
-        "share": round(share * 100),
+        "share": round(config.get("records.shortage.share") * 100),
     }
 
 

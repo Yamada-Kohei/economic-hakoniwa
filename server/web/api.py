@@ -68,6 +68,7 @@ from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.web import trade as trade_views
 from server.web import views as pages
+from server.web.todo import short_goods
 from server.world import models as m
 from server.world.repository import load_island
 from server.world.services import grid_size
@@ -1045,11 +1046,11 @@ def market_table(request, island_id: int):
     if mine:
         state = display.island_for_naming(island)
         data["short"] = reports.short_facilities(island, state)
-        # 買えなかった財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）
+        # 品不足の財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）。
+        # 売りが残っていて指値が届かなかっただけの財には付けない（UI-133）
         settling = shortage_advice.settling(island)
-        for row in data["rows"]:
-            if row.get("unmet"):
-                row["advice"] = shortage_advice.advice(state, row["good"], settling)
+        for row in short_goods(data["rows"]):
+            row["advice"] = shortage_advice.advice(state, row["good"], settling)
     return _json(data)
 
 

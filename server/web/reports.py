@@ -1289,6 +1289,9 @@ def market_table(
             note = good_note(good)
             if note is None:
                 row["unmet"] = display.amount(display.unmet(record), good)
+                # 買えなかった量のうち、売りに出た量が足りなかった分と、品不足のターンか（UI-133）
+                row["lacking"] = display.amount(display.lacking(record), good)
+                row["short"] = display.in_short_supply(record)
             else:
                 row["note"] = note
             previous = before.get(good)
@@ -1366,6 +1369,8 @@ def market_series(
         }
         if note is None:  # 企業向けサービスは、買えなくても足りない財に数えない（good_note）
             data["latest"]["unmet"] = _qty(good, display.unmet(latest))
+            data["latest"]["lacking"] = _qty(good, display.lacking(latest))
+            data["latest"]["short"] = display.in_short_supply(latest)
     if mine:
         state = display.island_for_naming(island)
         turn = latest.turn if latest is not None else None

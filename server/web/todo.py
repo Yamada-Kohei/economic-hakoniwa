@@ -11,7 +11,8 @@
 2. 飢えている層・食料の不足・飢えの前の合図（食べ物の輸入への頼り方・外貨の残り・作る量の落ち）
 3. 戦争・停戦、体制の選び直し待ち
 4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約、契約の条件の変更の申し込み
-5. 電力の不足、家計が電気料金を払えない、止まった施設、品不足、買えなかった財、失業の急な増え
+5. 電力の不足、家計が電気料金を払えない、止まった施設、続く品不足、このターンの品不足の財、失業の
+   急な増え
 6. 政情・混乱期間・燃料・燃料が足りず手作業の農場・売りに出した施設・赤字の施設・補助金の予算
    （UI-115）・海外の商人・国債の利回りの上限・休止の間の条約
 7. 貿易圏への加盟の申し込み（代表のとき）、札を入れられる入札、最初の 1 年の手順（工業団地・
@@ -24,13 +25,14 @@
 
 同じことを言う行は 1 つにする。止まった施設・条約の提案は 1 件ずつの行が「注意」の件数の文に代わり、
 「次にすること」の行は同じ種類の「注意」に代わる（次にすることには見る所の説明があるため）。
-買えなかった財が全部品不足の行にあれば、買えなかった財の行は出さない。買えなかった財の行の後には、
-買いたかった量のうち買えなかった割合の大きい財を UNMET_ROWS 件まで 1 件ずつ、作る施設の名前と
-一緒に出す（unmet_good。「市場を見る」だけでは何を建てればよいか分からなかった。
-2026-12-06 Steam 版の通しの試しから、ブラウザ版にも）。返事や処理の命令をもう命令の列に
-入れた契約・条件の変更・条約・銀行・入札と、国庫直轄に変える命令を入れた農場は出さない。1 件ずつの
-行は CAP 件までにし、残りは「ほか N 件」の 1 行で一覧へつなぐ。札を入れられる入札は 1 行にまとめ、
-品目の名前を TENDER_GOODS まで添える（燃料の農場・条件の変更・入札の行は掲示板 t/25 #133、
+このターンに品不足の財が全部「品不足が続いています」の行にあれば、品不足の財の名前を並べる行は
+出さない。その行の後には、買いたかった量に売りが足りなかった割合の大きい財を UNMET_ROWS 件まで
+1 件ずつ、作る施設の名前と一緒に出す（unmet_good。「市場を見る」だけでは何を建てればよいか
+分からなかった。2026-12-06 Steam 版の通しの試しから、ブラウザ版にも）。品不足は手引きの数え方で、
+売りが残っていて指値が届かずに買えなかっただけの財は出さない（UI-133）。返事や処理の命令をもう
+命令の列に入れた契約・条件の変更・条約・銀行・入札と、国庫直轄に変える命令を入れた農場は出さない。
+1 件ずつの行は CAP 件までにし、残りは「ほか N 件」の 1 行で一覧へつなぐ。札を入れられる入札は 1 行に
+まとめ、品目の名前を TENDER_GOODS まで添える（燃料の農場・条件の変更・入札の行は掲示板 t/25 #133、
 倭国さん、2026-12-19）。
 
 UI-77 の「大事だがめったに使わない」物は、もとの値が要ると言っているときだけ出す: 首都が落ちて体制の
@@ -140,9 +142,7 @@ PLAIN_LINKS = {
 ITEMIZED = {"stopped", "treaty"}
 
 
-# 買えなかった財を 1 件ずつ出す目安: 買いたかった量のうち買えなかった割合と、出す件数
-UNMET_SHARE = 0.05
-UNMET_ROWS = 4
+UNMET_ROWS = 4  # 品不足の財を 1 件ずつ出す件数
 
 
 class Alert(NamedTuple):
@@ -281,13 +281,16 @@ def _makers(good: str) -> tuple[list[str], list[str]]:
     return free, town
 
 
+def short_goods(goods: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """市場の一覧の行 goods のうち、品不足と知らせる財（UI-133）。足りない分が見せる量（0.1 単位）に
+    届かない財は入れない（何十分の 1 台だけ欲しい機械など。割合も出せない）。"""
+    return [g for g in goods if g.get("short") and g.get("lacking")]
+
+
 def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """買いたかった量のうち買えなかった割合の大きい財を 1 件ずつ、作る施設の名前と一緒に。"""
-    picked = []
-    for g in goods:
-        demand, unmet = g.get("demand") or 0, g.get("unmet") or 0
-        if demand > 0 and unmet / demand >= UNMET_SHARE:
-            picked.append((unmet / demand, g))
+    """品不足の財を、買いたかった量に売りが足りなかった割合の大きい順に 1 件ずつ、作る施設の名前と
+    一緒に。売りが残っていて、指値が届かずに買えなかっただけの財は出さない（UI-133）。"""
+    picked = [(g["lacking"] / g["demand"], g) for g in short_goods(goods)]
     picked.sort(key=lambda p: -p[0])
     out = []
     state = display.island_for_naming(island) if picked else None
@@ -295,9 +298,9 @@ def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str
     for share, g in picked[:UNMET_ROWS]:
         free, town = _makers(g["good"])
         parts = [
-            gettext("{good}が足りません（買いたかった量の {pct}% が買えませんでした）。").format(
-                good=g["name"], pct=round(share * 100)
-            )
+            gettext(
+                "{good}が足りません（売りに出た量は、買いたかった量の {pct}% でした）。"
+            ).format(good=g["name"], pct=round((1 - share) * 100))
         ]
         # 何でも「建てる」と言わない（島で作れない物は輸入、作り方の替え、店の物は商業地。
         # NEC の 3 年の試し、2026-12-06。shortage_advice）
@@ -721,9 +724,9 @@ def rows(
         + _trade_itemized(island, pending)
     )
     covered = set(ITEMIZED)
-    # 買えなかった財が全部品不足の行にあれば、買えなかった財の行は要らない
-    unmet = {g["good"] for g in goods if g.get("unmet")}
-    if unmet and unmet <= short:
+    # 品不足の財が全部「品不足が続いています」の行にあれば、名前を並べるだけの行は要らない
+    now_short = {g["good"] for g in short_goods(goods)}
+    if now_short and now_short <= short:
         covered.add("unmet")
     out = list(itemized)
     step_rows = [
