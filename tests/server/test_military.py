@@ -130,6 +130,11 @@ def test_orders_are_described():
     assert "20" in display.describe_order("recruit", {"count": 20})
     text = display.describe_order("set_defense", {"annual": 1_000_000, "personnel_share": 60})
     assert "1,000,000" in text and "60%" in text
+    # 額だけ・分け方だけを変える命令は、決めていないほうを変えない（書いていない 100% を出さない）
+    text = display.describe_order("set_defense", {"annual": 1_000_000})
+    assert "1,000,000" in text and "今の割合のまま" in text
+    text = display.describe_order("set_defense", {"personnel_share": 60})
+    assert text.endswith("兵の分 60%") and "年 " not in text
     # 備蓄の目標だけを変えた命令も、中身を説明に書く（W-188）
     text = display.describe_order("set_defense", {"reserve": {"fuel": 10, "food": 30}})
     assert "燃料" in text and "食" in text and "250" in text  # 計算の単位 → 見せる単位（倍 25）
