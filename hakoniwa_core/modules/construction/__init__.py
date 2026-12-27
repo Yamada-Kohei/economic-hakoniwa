@@ -47,7 +47,14 @@ from hakoniwa_core.economy.start import fund_facility, init_facility, operating_
 from hakoniwa_core.modules import infrastructure
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
-from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, LogEntry
+from hakoniwa_core.state import (
+    ORDER_PENDING,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    Facility,
+    IslandState,
+    LogEntry,
+)
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
@@ -145,6 +152,31 @@ def build(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> No
         f.ext["material_estimate"] = site_material_cost(island, ctx.defs, ctx.config, f)
     island.facilities.append(f)
     island.log.append(LogEntry("construction_started", {"facility": kind, "x": x, "y": y}))
+
+
+def queued_materials(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+    """命令の列で待っている国の工事（建設・建て増し・森の伐採・埋め立て）が使う資材（財 → 1000
+    分の 1 単位）。まだ工事になっていないので、工事中の施設の残り（autoplan._reserved_materials）
+    には入っていない。国の倉庫に残す量を見るのに使う（MK-64）。"""
+    sites = {
+        "clear_forest": config.get("clearing.facility"),
+        "reclaim": config.get("reclamation.facility"),
+    }
+    total: dict[str, int] = {}
+    for order in island.orders:
+        payload = order.payload
+        kind = payload.get("facility") if order.kind == "build" else sites.get(order.kind)
+        if order.status != ORDER_PENDING or kind not in defs.facilities:
+            continue
+        fdef = defs.facilities[kind]
+        if payload.get("crane"):
+            materials = fdef.get("crane", {}).get("materials", {})
+        else:
+            materials = fac.build_spec(defs, kind, payload.get("recipe"))[1]
+        factor = fdef.get("hide", {}).get("materials_factor", 1) if payload.get("hidden") else 1
+        for good, qty in materials.items():
+            total[good] = total.get(good, 0) + round(qty * factor)
+    return total
 
 
 def start_expansion(

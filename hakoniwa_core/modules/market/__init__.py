@@ -118,7 +118,7 @@ from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import forces
-from hakoniwa_core.modules import infrastructure
+from hakoniwa_core.modules import construction, infrastructure
 from hakoniwa_core.modules.infrastructure import contracts, machines
 from hakoniwa_core.modules.population import (
     FED,
@@ -1331,6 +1331,22 @@ SOLD_OUT = "sold_out"
 # island.scratch: 同じ見方で売れたとみた売れ残りの合計（財 → 量。MK-60）。売り逃した量を作り手に
 # 分けるときの分母（約定した量）に足す（record_missed）
 SOLD_OUT_LEFT = "sold_out_left"
+
+
+def works_keep_needed_on(config: GameConfig) -> bool:
+    """国の工事の備えのうち、軍の施設と現場だけの資材（電子機器・燃料）は、国の工事が使う分だけを
+    残す切り替え（MK-64・W-420、market.works_keep_needed）。古い設定では切。"""
+    return bool(config.get("market").get("works_keep_needed", False))
+
+
+def _special_works(spec: Mapping[str, Any]) -> bool:
+    """軍の施設・軍需の工場・建設の命令では建てない現場（森の伐採・埋め立て）か。どれも、ふだんの
+    工事ではない（MK-64）。"""
+    return (
+        spec.get("category") == "military"
+        or spec.get("industry") == "arms"
+        or spec.get("buildable") is False
+    )
 
 
 def food_share_sold_out_on(config: GameConfig) -> bool:
@@ -3133,7 +3149,9 @@ class Market(IslandStage):
         ときだけ買える）。
 
         使わない物: 工事とインフラと設備の直しの資材（国の工事の備え。_construction_goods）、軍の
-        備蓄、国の穀物の備蓄、今夜捨てられる組、値段のない物。
+        備蓄、国の穀物の備蓄、今夜捨てられる組、値段のない物。market.works_keep_needed が入なら、
+        軍の施設と現場だけの資材（電子機器・燃料）は、国の工事が使う分（_works_keep）だけを残す
+        （MK-64）。
 
         石炭の出ない国でも、建国のときに倉庫にあった石炭で火力発電所が動くように（自動の国は
         autoplan が倉庫の物を売りに出すが、人の国は売りに出さないと発電所が止まった。2026-10-31）。
@@ -3143,7 +3161,7 @@ class Market(IslandStage):
         defs, config = ctx.defs, ctx.config
         power = config.get("power.good")
         prices = island.economy.prices
-        building = self._construction_goods(defs)
+        building = self._construction_goods(defs, config)
         keep: dict[str, int] | None = None
         state = [
             f
@@ -3173,6 +3191,8 @@ class Market(IslandStage):
                 for good in standing.settings(island):
                     if good != grain:
                         keep[good] = keep.get(good, 0) + standing.protected(island, good)
+                for good, qty in self._works_keep(island, defs, config).items():
+                    keep[good] = keep.get(good, 0) + qty
             payer = payer_of(defs, config, f)
             party = Party(FACILITY, facility_entity(f.id), payer, 0, 0, f)
             party.public = is_public_service(defs, f)
@@ -3204,15 +3224,36 @@ class Market(IslandStage):
                 stats[key] = stats.get(key, 0) + from_milli(taken)
 
     @staticmethod
-    def _construction_goods(defs: Defs) -> set[str]:
+    def _construction_goods(defs: Defs, config: GameConfig) -> set[str]:
         """施設の工事・インフラの工事（代わりの資材も）・設備の直しに使う財。国の倉庫のこれらは国の
-        工事の備えなので、国営の施設の原料には回さない。"""
+        工事の備えなので、国営の施設の原料には回さない。
+
+        market.works_keep_needed が入なら、軍の施設・軍需の工場・現場（森の伐採と埋め立て）だけが
+        使う財（電子機器・燃料）は入れない。ふだんの工事に使わないので丸ごとは残さず、国の工事が
+        使う分だけを残す（_works_keep。MK-64）。"""
+        by_need = works_keep_needed_on(config)
         goods: set[str] = set()
         for spec in defs.facilities.values():
+            if by_need and _special_works(spec):
+                continue
             goods |= set(spec.get("construction", {}).get("materials", {}))
         for spec in defs.infrastructure.values():
             goods |= set(spec.get("materials", {})) | set(spec.get("fallback", {}))
         return goods
+
+    @staticmethod
+    def _works_keep(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+        """国の工事がこれから使う分として、国の倉庫に残す量（MK-64）: 工事中の国の施設の残りの資材の
+        うち手元にない分と、命令の列で待っている工事の資材。このターンに要る分は、もう倉庫から先に
+        取っている（_supply_sites_from_warehouse）。切なら空。"""
+        if not works_keep_needed_on(config):
+            return {}
+        from hakoniwa_core import autoplan
+
+        keep = dict(autoplan._reserved_materials(island, defs))
+        for good, qty in construction.queued_materials(island, defs, config).items():
+            keep[good] = keep.get(good, 0) + qty
+        return keep
 
     @staticmethod
     def _switch_recipes(island: IslandState, ctx: StageContext) -> None:
@@ -5476,14 +5517,16 @@ class Market(IslandStage):
         （現実の国の石油の備蓄の放出と同じ。民営の発電所も、建国のときに倉庫にあった石炭を買える）。
         命令 set_warehouse_release で止められる。工事・インフラ・設備の直しの資材、軍の備蓄、国の
         穀物の備蓄（economy/reserve.py が別に放出する）、このターンに命令で売り買いする物は
-        出さない。"""
+        出さない。market.works_keep_needed が入なら、軍の施設と現場だけの資材（電子機器・燃料）は、
+        国の工事が使う分（_works_keep）を残して出す（MK-64）。"""
         from hakoniwa_core import autoplan
 
         if not island.policy.warehouse_release or not island.warehouse:
             return
         defs, config = ctx.defs, ctx.config
         made = {g for f in island.facilities if f.built for g in fac.recipe_of(defs, f)["outputs"]}
-        skip = self._construction_goods(defs) | made | ordered | set(standing.settings(island))
+        building = self._construction_goods(defs, config)
+        skip = building | made | ordered | set(standing.settings(island))
         skip.add(config.get("food_reserve")["good"])
         # 前のターンに原料を買えなかった施設（_record_shortages の short）が、いま要る量。放出を
         # 始めた物は、買えた施設にも続けて出す（出すのをやめると、次のターンにまた買えなくなる）
@@ -5500,7 +5543,9 @@ class Market(IslandStage):
                     unmet[good] = unmet.get(good, 0) + qty
         now = []
         if unmet:
-            keep = autoplan._military_keep(island, config)
+            keep = dict(autoplan._military_keep(island, config))
+            for good, qty in self._works_keep(island, defs, config).items():
+                keep[good] = keep.get(good, 0) + qty
             turns = config.get("household.usual_price_turns")
             for good, qty in sorted(unmet.items()):
                 spare = stock.total(island.warehouse, good) - keep.get(good, 0)
