@@ -509,6 +509,7 @@
 | 契約で届いた物の行き先を替える | Change Destination of Contract Deliveries |
 | 二国間契約の条件の変更を申し込む | Propose Bilateral Contract Change |
 | 二国間契約の条件の変更を受ける | Accept Bilateral Contract Change |
+| 二国間契約の条件の変更を断る | Refuse Bilateral Contract Change |
 | 関税 | Set Tariff |
 | 輸出補助 | Set Export Subsidy |
 | 輸入の割り当て | Set Import Quota |

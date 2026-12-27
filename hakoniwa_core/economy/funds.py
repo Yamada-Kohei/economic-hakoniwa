@@ -92,17 +92,18 @@ def open_treasury(
     state["caps"] = dict(caps)
 
 
-def available(island: IslandState, payer: Payer, capped: bool = True) -> int:
+def available(island: IslandState, payer: Payer, capped: bool = True, extra: int = 0) -> int:
     """payer がいま使えるお金（取り置いた分を除く）。capped が偽なら、年の予算の月割りで止めない
-    （お金が足りないのか、予算で止まっているのかを分ける。賃金の遅配）。"""
+    （お金が足りないのか、予算で止まっているのかを分ける。賃金の遅配）。extra は、払う前に国庫へ
+    入ると分かっているお金（売り手が運ぶ契約の代金。SH-02。国庫の足りない取り置きを先に埋める）。"""
     entity = payer.entity
     if entity == ledger.CB or ledger.is_bank(entity):
         return UNLIMITED
     committed = _committed(island).get(entity, 0)
     if entity != ledger.GOV:
-        return max(0, ledger.money(island, entity) - committed)
+        return max(0, ledger.money(island, entity) + extra - committed)
     state = fiscal_state(island)
-    unclaimed = spendable(island) - committed
+    unclaimed = spendable(island) + extra - committed
     reserved, used = state["reserved"], state["used"]
     item = payer.item or ""
     own = max(0, reserved.get(item, 0) - used.get(item, 0))

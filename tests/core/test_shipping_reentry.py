@@ -44,6 +44,7 @@ from tests.core.test_finance import context, island_of
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
 from tests.core.test_trade import run as trade_run
+from tests.core.test_trade_charter import _empty
 
 
 @pytest.fixture()
@@ -356,9 +357,10 @@ def test_short_load_comes_only_from_what_could_not_be_carried(game, on, monkeypa
     seller, buyer = world.islands[1], world.islands[2]
     good = "building_materials"
     stock.add(seller.warehouse, good, 2000 * QUANTITY_SCALE, world.turn, game.defs.goods)
+    for i in world.islands:  # ほかの国の空いた船も運ぶので（SH-01）、どの国の船もなくす
+        _empty(game, world, i)
     bf = shipping_of(buyer, game.config)
     bf.economy["fleet"] = [[world.turn, 125]]  # 船腹を絞って、一部しか積めない形にする
-    bf.economy["busy"] = {}
     payload = {
         "partner": buyer.id,
         "side": "sell",

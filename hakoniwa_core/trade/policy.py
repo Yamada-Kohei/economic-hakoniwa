@@ -33,7 +33,7 @@ from typing import Any
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.registry import OrderFailed
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
-from hakoniwa_core.trade import currency_label
+from hakoniwa_core.trade import currency_label, ships
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, to_basis
 
@@ -359,7 +359,10 @@ def check_ship_lending(island: IslandState, payload: dict[str, Any], defs: Defs)
 def set_ship_lending(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """海運業の空いている船を、圏の市場のほかの国の荷のために貸すか（タブ 9 FX-56）。"""
     island.policy.lend_ships = bool(payload["lend"])
-    island.log.append(LogEntry("ship_lending_on" if payload["lend"] else "ship_lending_off", {}))
+    kind = "ship_lending_on" if payload["lend"] else "ship_lending_off"
+    if payload["lend"] and ships.contract_carriage_on(ctx.config):
+        kind = "ship_lending_on_contracts"  # 契約と援助の荷にも貸す世界（SH-01）
+    island.log.append(LogEntry(kind, {}))
 
 
 ORDERS = {

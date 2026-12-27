@@ -53,6 +53,7 @@ PRESENTATION = {
     "rates_idle",
     "band",  # 為替の幅の % の文（答えの band）
     "show_guide",  # はじめの手順（MCP は INSTRUCTIONS と guide）
+    "contract_freight",  # 申し込みの欄の計算に渡す数（partners の freight と goods の weight）
 }
 # 画面の値と形が違うもの: 画面の文脈の名前 → 道具の答えの場所（. でたどる）
 ALIASES = {

@@ -634,12 +634,13 @@ def test_contract_change_expires_and_cancel_blocks_changes(game, traded):
 
 
 def test_answering_contracts_uses_no_admin_power(game):
-    """相手の出した条件に答えるだけの命令（契約を受ける・条件の変更を受ける・断る・やめる・札を
+    """相手の出した条件に答えるだけの命令（契約を受ける・断る・やめる、条件の変更を受ける・断る、札を
     入れる）は行政力を使わず、条件を作る命令（申し込む・変更を申し込む・入札を出す）は 1（FX-99。
-    2026-12-19、公開世界の掲示板 t/25 #137・#140、本人のカード「受ける側だけ 0」。断る・札は
-    W-322）。"""
+    2026-12-19、公開世界の掲示板 t/25 #137・#140、本人のカード「受ける側だけ 0」。契約を断る・札は
+    W-322、変更を断るは FX-119）。"""
     cost = {kind: spec["admin_cost"] for kind, spec in game.defs.orders.items()}
-    answers = ("accept_contract", "accept_contract_change", "cancel_contract", "bid_tender")
+    answers = ("accept_contract", "cancel_contract", "bid_tender")
+    answers += ("accept_contract_change", "refuse_contract_change")
     assert all(cost[kind] == 0 for kind in answers)
     proposals = ("propose_contract", "propose_contract_change", "open_tender")
     assert all(cost[kind] == 1 for kind in proposals)

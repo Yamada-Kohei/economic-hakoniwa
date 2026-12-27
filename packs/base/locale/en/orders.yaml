@@ -59,6 +59,7 @@ settle_tender_default: Settle Tender Penalty
 set_contract_delivery: Change Destination of Contract Deliveries
 propose_contract_change: Propose Bilateral Contract Change
 accept_contract_change: Accept Bilateral Contract Change
+refuse_contract_change: Refuse Bilateral Contract Change
 set_tariff: Set Tariff
 set_export_subsidy: Set Export Subsidy
 set_import_quota: Set Import Quota

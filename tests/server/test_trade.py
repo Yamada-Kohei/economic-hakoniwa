@@ -658,6 +658,17 @@ def test_help_tells_of_the_second_bloc_only_with_the_switches(client, world, mon
         assert (text in client.get("/help/").content.decode()) is (fresh and second)
 
 
+def test_help_tells_of_whole_cargoes_only_with_the_switch(client, world, monkeypatch):
+    """圏の荷は最低 1 単位（MK-53）は、切り替えが入の世界だけ手引きに出す。"""
+    trade = get_game().config.raw["trade"]
+    for least, shown in ((0, None), (1, "1 単位"), (0.5, "0.5 単位")):
+        monkeypatch.setitem(trade, "min_shipment", least)
+        page = client.get("/help/").content.decode()
+        assert ("貿易圏の市場で売り買いする荷は" in page) is (shown is not None)
+        if shown:
+            assert f"どの財も {shown}（" in page
+
+
 def test_every_import_shortfall_reason_has_a_name():
     """商社が輸入の狙う量を買えなかったわけ（貿易の段の WHY_*）は、どれも貿易の画面に名前がある。"""
     from hakoniwa_core.modules import trade as trade_stage
@@ -843,6 +854,7 @@ def test_trade_orders_are_accepted(client, world):
         ("cancel_contract", {"contract": 1}),
         ("propose_contract_change", {"contract": 1, "quantity": 2}),
         ("accept_contract_change", {"change": 1}),
+        ("refuse_contract_change", {"change": 2, "note": "今の条件のままで"}),
     ]
     # 圏を抜ける・契約をやめるは戻せない命令なので、確かめた印を付ける（UI-75）
     body = {"orders": [{"kind": k, "payload": p} for k, p in orders], "confirm": True}
@@ -1048,10 +1060,11 @@ def test_contract_change_form_on_an_active_contract(client, world):
     assert change["mine"] is True and change["quantity"] == 3.0 and change["price"] == 600
 
 
-def test_contract_change_from_the_screen_keeps_its_values_and_can_be_accepted(client, world):
+def test_contract_change_from_the_screen_keeps_its_values_and_can_be_answered(client, world):
     """画面の欄から送る変更の申し込み（G-1）: 欄の値は文字列で、trade.js が形を直してから
     1 件ずつの入り口へ送る。見せる単位（石炭は 25 倍）の量 400・値段 33,000 がずれない値で
-    保存され、相手の変更を受ける命令が列に入り、受けた変更が契約に効くところまでを通す。"""
+    保存され、相手の変更を受ける命令が列に入り、受けた変更が契約に効くところまでを通す。次に届いた
+    変更は断れて、すぐ消える（FX-119）。"""
     own, second, _ = _trading_world(client)
     body = {"orders": [{"kind": "accept_contract", "payload": {"contract": 1}}]}
     res = client.put(f"/api/islands/{own.id}/orders", body, content_type="application/json")
@@ -1105,6 +1118,31 @@ def test_contract_change_from_the_screen_keeps_its_values_and_can_be_accepted(cl
     [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
     assert contract["quantity"] == 200 and contract["price"] == 20000
     assert contract["changes"] == []
+
+    # 断る: 届いた変更の横に「変更を受ける」と「変更を断る」が並ぶ。断ると次の更新で消え、前の
+    # 条件のまま続く
+    Order.objects.create(
+        island=second, seq=1, kind="propose_contract_change", payload={"contract": 1, "price": 1}
+    )
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    [theirs] = contract["changes"]
+    html = client.get(f"/islands/{own.id}/trade/contracts/").content.decode()
+    for kind, label in (("accept", "変更を受ける"), ("refuse", "変更を断る")):
+        form = html.split(f'data-order="{kind}_contract_change">')[1].split("</form>")[0]
+        assert f'name="change" value="{theirs["id"]}"' in form and label in form
+    order = {"kind": "refuse_contract_change", "payload": {"change": theirs["id"]}}
+    res = client.post(items, order, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    pending = Order.objects.get(island=own, kind="refuse_contract_change", status="pending")
+    assert display.describe_order(pending.kind, pending.payload).endswith(
+        f": 変更 {theirs['id']} 番"
+    )
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    assert contract["changes"] == [] and contract["price"] == 20000
+    log = client.get(f"/islands/{own.id}/log/").content.decode()
+    assert f"条件の変更の申し込み（{theirs['id']}番）を断りました" in log
 
 
 def test_help_explains_the_export_plan_and_shop_prices(client, world):
