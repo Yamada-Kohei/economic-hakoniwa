@@ -292,6 +292,8 @@ export class TilePanel {
       const run = s.running ? "管財人として動かしながら売りに出しています" : "止めたまま売りに出しています";
       const cut = s.next_cut != null ? `売れなければ${turnDate(s.next_cut)}に下げます` : "売り値は下限です";
       rows.push(["管財人", `${s.bank}が${run}。売り値 ${s.price}（${cut}）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します`]);
+      // 期限と取り壊す時（歯止めが入の世界だけ。文はサーバーが作る）
+      for (const note of s.notes || []) rows.push([note.label, note.text]);
     }
     if (f.stock.length) rows.push(["施設在庫", goodsText(f.stock)]);
     for (const fuel of f.fuel_reserves || []) {
