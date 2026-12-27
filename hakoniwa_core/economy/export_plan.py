@@ -661,7 +661,7 @@ def _needs(
         p = found.get(good)
         if p is None or p.import_bloc is None or p.import_currency in (None, island.id):
             continue
-        queue = traders.home_unmet(island, records.get(good))  # 商社の輸出の買いは除く
+        queue = traders.home_unmet(island, config, records.get(good))  # 商社の輸出の買いは除く
         bloc = blocs_.find(world, p.import_bloc)
         if bloc is not None:
             queue = min(queue, bloc.get("supply", {}).get(good, 0))

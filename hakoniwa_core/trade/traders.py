@@ -384,12 +384,24 @@ FOREIGN_SUPPLY = "foreign_supply"
 TRADER_SHORT = "trader_short"
 
 
-def home_unmet(island: IslandState, record: MarketRecord | None) -> int:
+def unmet_of(config: GameConfig, record: MarketRecord) -> int:
+    """市場の記録 record の、島の買い手が買えなかった量（貿易と国の返事の側の見方。W-378）。
+
+    記録の需要（demand）は国の倉庫の備蓄の買い足しと発電所の燃料の備えの買いを除いた量なのに、
+    約定量（volume）はそれを含むので、引き算では備えの買いが約定した分だけ小さく出て、0 にもなる。
+    切り替え trade.unmet_without_stockpile が入なら、市場の段が記録に残した本当の量（unmet）を使う。
+    量を残していない記録は、今までどおり引き算。"""
+    if record.unmet is not None and config.get("trade").get("unmet_without_stockpile", False):
+        return record.unmet
+    return max(0, record.demand - record.volume)
+
+
+def home_unmet(island: IslandState, config: GameConfig, record: MarketRecord | None) -> int:
     """島の市場で買えなかった量のうち、商社自身の輸出の買いを除いた分（輸入が要る量。PL-62）。"""
     if record is None:
         return 0
     own = island.scratch.get(TRADER_SHORT, {}).get(record.good, 0)
-    return max(0, record.demand - record.volume - own)
+    return max(0, unmet_of(config, record) - own)
 
 
 @dataclass
@@ -881,7 +893,8 @@ def importable(p: Prospect | None) -> bool:
 @dataclass
 class HomeOrder:
     """商社が島の市場に出す注文。limit は買いなら運賃を含めて払える額、売りなら手元に残したい額
-    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。"""
+    （None は指値なし）。clearance は持ちすぎの分の値下げの売り（アウトレットに出す。FX-64）。
+    keeps は、指値なしでも今夜は傷まず、売れ残れば次のターンへ持ち越す売り（W-381）。"""
 
     facility: Facility
     good: str
@@ -890,6 +903,7 @@ class HomeOrder:
     limit: int | None
     plan: bool = False  # 計画経済の輸出の計画の分の買い（PL-62。配る順が国営施設と同じ）
     clearance: bool = False
+    keeps: bool = False
 
 
 def _dispose_price(config: GameConfig, item: dict[str, Any], price: int, held: int) -> int | None:
@@ -974,7 +988,18 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             if item.get("dir") == EXPORT and held > 0 and (item["age"] >= 2 * clearance or banned):
                 # 圏で長く売れ残った輸出の荷は、島の市場に戻して売る（お金を寝かせないように）。
                 # 輸出の上限を 0 にした財の荷も（W-348）
-                if cheap is None:
+                if config.get("trade.returned_cargo_keeps"):  # 輸入の荷と同じ形で売る（W-381）
+                    expiring = min(held, stock.expiring(f.stock, good, turn, defs.goods))
+                    if expiring > 0:  # 今夜傷む分だけ指値なし
+                        out.append(HomeOrder(f, good, "sell", expiring, None))
+                    if held - expiring > 0 and planned:  # 公定価格で売る（仕入れ値によらず）
+                        out.append(HomeOrder(f, good, "sell", held - expiring, None, keeps=True))
+                    elif held - expiring > 0:
+                        price = prices.get(good, 1)
+                        out.extend(
+                            _returned_orders(config, f, good, item, held - expiring, price, cheap)
+                        )
+                elif cheap is None:
                     out.append(HomeOrder(f, good, "sell", held, None))
                 else:  # 狙う量が 0 で長く残る荷は値下げもする（アウトレットはふだんの指値が要る）
                     out.append(HomeOrder(f, good, "sell", held, low))
@@ -1161,6 +1186,39 @@ def _clearance_order(
     return qty, max(1, stop, min(limit, price))
 
 
+def _returned_orders(
+    config: GameConfig,
+    f: Facility,
+    good: str,
+    item: dict[str, Any],
+    qty: int,
+    price: int,
+    cheap: int | None,
+) -> list[HomeOrder]:
+    """島の市場に戻した輸出の荷のうち、次のターンへ持ち越せる分の売り（FX-20。台帳 W-381。計画経済の
+    島を除く）。輸入した荷（FX-63・FX-64）と同じ形にして、島の値段を引き下げないようにする。
+
+    ふだんの売りの指値は、仕入れ値と今の島の値段（仕入れ直しの値に当たる）の安い方（値幅の下端の方が
+    高ければ下端）。前は指値なしか値幅の下端だったので、島の買い手より荷が多いと、値段が売り切れるまで
+    毎ターン値幅ずつ下がり、売り切れた後は、作り手の指値に届くまで取引が止まった（公開世界の島 10 の
+    銅で、14 ターンに 16,000 両から 4,462 両へ）。
+
+    売れ残りが trade.clearance_turns ターン続いたら（record_home_sales が数える）、全部を
+    アウトレットにも出す（_clearance_order。圏で売れなかった荷は輸出し直さないので、止まりは下限の
+    market.clearance_floor 倍だけ）。狙う量が 0 のまま長く残った荷は、trade.dispose の値段 cheap
+    まで下げる。"""
+    low, _ = auction.band(price, to_basis(config.get("market.band")))
+    book = unit_cost(f, good)
+    floor = min(book, price) if book > 0 else price
+    limit = max(floor, low)
+    orders = [HomeOrder(f, good, "sell", qty, limit)]
+    cut = _clearance_order(config, item, None, floor, limit, qty, {})
+    if cut is not None or cheap is not None:
+        outlet = min(value for value in (limit, cut and cut[1], cheap) if value is not None)
+        orders.append(HomeOrder(f, good, "sell", qty, outlet, clearance=True))
+    return orders
+
+
 def record_home_sales(
     island: IslandState,
     defs: Defs,
@@ -1177,11 +1235,21 @@ def record_home_sales(
     market.inventory_turns × market.clearance_ratio。値下げを始めた後は始めたときの線）を超えて
     いれば数え、超えていなければ値下げをやめる。値下げで出した分が売れ残れば値下げの段を1つ進め、止まりの
     値で売れ残ったターンが trade.clearance_turns の 2 倍になれば、超えた分を輸出の荷に替える。
-    clearance_ratio が 0 か計画経済の島なら値下げしない。"""
+    clearance_ratio が 0 か計画経済の島なら値下げしない。
+
+    trade.returned_cargo_keeps が入なら、島の市場に戻した輸出の荷（FX-20。W-381）も同じに数える。
+    線は 0（島で売るために持つ荷ではないので、売れ残りの全部を値下げに回す）。もともと輸出の荷
+    なので、輸出の荷に替える所は通らない。"""
     item = goods_of(f).get(good)
-    if item is None or item.get("dir") != IMPORT:
+    if item is None:
         return
     offered, sold, cut_offered, cut_sold = sales
+    returned = item.get("dir") == EXPORT and bool(config.get("trade.returned_cargo_keeps"))
+    if item.get("dir") != IMPORT and not returned:
+        return
+    if returned and offered <= 0:  # 島に戻していない（圏で売れ始めた）
+        item.pop(OUTLET, None)
+        return
     ratio = config.get("market.clearance_ratio")
     state = item.get(OUTLET)
     if not ratio or is_planned(island):
@@ -1189,7 +1257,7 @@ def record_home_sales(
         return
     if state is None:
         turns = stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
-        line = round_money(item["m"] * turns * ratio)
+        line = 0 if returned else round_money(item["m"] * turns * ratio)
     else:
         line = state["line"]
     left = offered - sold - cut_sold
@@ -1205,7 +1273,7 @@ def record_home_sales(
             state["stuck"] = state.get("stuck", 0) + 1
         else:
             state["steps"] += 1
-    if state.get("stuck", 0) >= 2 * config.get("trade.clearance_turns"):
+    if state.get("stuck", 0) >= 2 * config.get("trade.clearance_turns") and not returned:
         bloc = resale_bloc(item, views(island))
         # 輸出し直す圏がないか、輸出の上限が 0（W-348）: 止まりの値で売りに出し続ける
         if bloc is None or policy.export_banned(island, good):
@@ -1468,7 +1536,7 @@ def update_targets(
                 and p is not None
                 and p.import_price_capped
                 and not viable_import
-                and home_unmet(island, record) > 0
+                and home_unmet(island, config, record) > 0
                 and not (now is not None and tried[0] == now and tried[1] > 0)
             )
             if (
@@ -1492,7 +1560,8 @@ def update_targets(
                 can_import = (
                     p is not None
                     and p.import_bloc is not None
-                    and home_unmet(island, record) > 0  # 商社自身の輸出の買いは除く（PL-62）
+                    # 商社自身の輸出の買いは除く（PL-62）
+                    and home_unmet(island, config, record) > 0
                 )
             direction = item.get("dir")
             if held <= 0:  # 荷が残っている間は向きを変えない（売り切ってから）
@@ -1509,6 +1578,8 @@ def update_targets(
                     direction = EXPORT
                 else:
                     direction = None
+            if direction != EXPORT and item.get("dir") == EXPORT:
+                item.pop(OUTLET, None)  # 島に戻した荷の値下げの数え（W-381）を持ち越さない
             item["dir"] = direction
             if price_blocked and direction != EXPORT:
                 item["why"] = WHY_PRICE
@@ -1552,7 +1623,7 @@ def update_targets(
             elif direction == IMPORT and can_import:
                 assert record is not None
                 if planned:  # 商社自身の輸出の買いの届かない分は除く（PL-62）
-                    unmet = home_unmet(island, record)
+                    unmet = home_unmet(island, config, record)
                 else:
                     # 足りない量は、約定の値段以上を付けたのに買えなかった量（本当の品不足。FX-65。
                     # 自分の売りの指値が高くて買われなかった分を品不足に数えない）

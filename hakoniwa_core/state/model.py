@@ -147,9 +147,9 @@ class MarketRecord:
     # 買えなかった量と、売りが足りずに注文に出さなかった量が続く（W-346・W-374）
     buyers: dict[str, list[int]] = field(default_factory=dict)
     sellers: dict[str, list[int]] = field(default_factory=dict)
-    # 市場に買えなかった量（W-365。画面で使う記録）。demand は国の倉庫の買い足しと燃料の備えの
-    # 買いを除いた量なのに volume はそれを含むので、demand − volume では小さく出る。None は量を
-    # 残さない記録
+    # 市場に買えなかった量（W-365。画面と、trade.unmet_without_stockpile が入の貿易と国の返事の側で
+    # 使う）。demand は国の倉庫の買い足しと燃料の備えの買いを除いた量なのに volume はそれを
+    # 含むので、demand − volume では小さく出る。None は量を残さない記録
     unmet: int | None = None
 
 

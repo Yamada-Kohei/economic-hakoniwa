@@ -352,8 +352,10 @@ def test_construction_wage_messages_explain_funding():
     args = {"x": 1, "y": 2, "facility": "farm"}
     public = format_log(defs, "construction_no_wages", args)
     private = format_log(defs, "construction_no_wages_private", args)
-    assert "今月の公共事業費（年の予算の月割り）を使い切った" in public
-    assert "財政の画面で公共事業費を上げると進みます" in public
+    # 月割りはほかの仕事の分に取り置いただけで、月の終わりに余ることもある（W-406）
+    assert "今月の公共事業費（年の予算の月割り）がインフラの維持" in public
+    assert "使い切った" not in public
+    assert "財政の画面で公共事業費を上げるか、この工事の優先度を上げると進みます" in public
     assert "会社の資金が足りない" in private and "会社の資金が増えると進みます" in private
     assert "公共事業費" not in private
 
