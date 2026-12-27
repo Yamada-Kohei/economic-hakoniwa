@@ -400,6 +400,8 @@ class Construction(IslandStage):
     name = "construction"
 
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
+        from hakoniwa_core.modules.labor import pay_crew
+
         defs = ctx.defs
         for f in sorted(island.facilities, key=lambda f: f.id):
             if f.built:
@@ -429,6 +431,7 @@ class Construction(IslandStage):
             # 伐採と埋め立ての現場は建って動く施設にならない。済んだら段 clearing・reclamation が
             # 平地にして取り除く
             if f.progress >= total and f.kind not in _land_works(ctx.config):
+                pay_crew(island, ctx, f)
                 self._complete(island, f, ctx)
         infrastructure.progress(island, ctx)
 

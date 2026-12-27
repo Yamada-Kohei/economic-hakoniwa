@@ -273,8 +273,14 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # のは値段でなく、足りない分の手当て（燃料なら畑が手作業に戻って人手が増える）。境目は値段や
     # 落ちたターンからは決めない
     # 国の倉庫に売りに出せる荷が戻って足りるターンが続けば、品不足を抜けて値段を見る（#4429）
+    # 島で少し作った後に作るのが止まり、商人が去るまで戻らない財も、止まった後は「島で作らない財」と
+    # 同じ（GT-58。MK-60 と MK-63 を入にした種 1 で、民営の製油所が T31・T32 の 2 ターンだけ燃料を
+    # 作って止まり、T211 から商人の売りだけでは足りないのに、値段の目安で落ちた）
+    ended = _ended(made_turns, leave)
     scarce = {
-        g: t0 for g in unmade if (t0 := _shortage_from(offered, needed, g, leave)) is not None
+        g: t0
+        for g in unmade | set(ended)
+        if (t0 := _shortage_from(offered, needed, g, leave)) is not None and t0 > ended.get(g, 0)
     }
     short_turns = {g: _shortage_turns(stored, needed, g, t0, leave) for g, t0 in scarce.items()}
     priced = [
@@ -321,8 +327,10 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         mark = f"）: {good} の値段が"
         calm = _priced_from(first_made, good)
         priced = [m for m in priced if mark not in m]
-        if calm <= leave - tail - 1:
-            priced += [m for m in recorder.failures(start=calm, end=leave - tail - 1) if mark in m]
+        # 品不足に切り替えたターンは見ない（GT-58）
+        seen = [t for t in range(calm, leave - tail) if t not in short_turns.get(good, ())]
+        for lo, hi in _spans(seen):
+            priced += [m for m in recorder.failures(start=lo, end=hi) if mark in m]
         priced += late_failures(max(calm, leave + MERCHANT_CALM), good)
     failures = [m for m in recorder.failures() if any(h in m for h in hard) and "の値段が" not in m]
     failures += [m for m in priced if "の値段が" in m]
@@ -586,6 +594,28 @@ def _excuse_dead_end(rec, initial: dict[str, int], stuck: dict) -> list[str]:
             f"{max(rates):.3f}・原料の手元 {min(haves)}〜{max(haves)}、{recovery}"
         )
     return notes
+
+
+def _ended(made_turns: dict[str, set[int]], leave: int) -> dict[str, int]:
+    """島で作るのが止まり、商人が去る（leave）まで戻らなかった財 → 最後に作ったターン（GT-58）。
+    止まってから MERCHANT_CALM ターン以上たっている物だけ（作り方の切り替えなどの短い休みは
+    入れない）。去った後に作り始めた物も、去る前は「作らない財」と同じ。"""
+    out = {}
+    for good, turns in made_turns.items():
+        before = [t for t in turns if t < leave]
+        if before and leave - max(before) > MERCHANT_CALM:
+            out[good] = max(before)
+    return out
+
+
+def test_goods_made_for_a_while_count_as_unmade_after_the_maker_stops():
+    """少し作って止まった財は、止まった後は「島で作らない財」と同じに見る（GT-58）。"""
+    leave = 241
+    made = {"fuel": {31, 32}, "steel": set(range(50, 300)), "chemicals": set(range(20, 235))}
+    assert _ended(made, leave) == {"fuel": 32}  # 短い休みと、作り続けている物は入れない
+    assert _ended({"fuel": {31, 32, 260}}, leave) == {
+        "fuel": 32
+    }  # 去った後に戻っても、去る前は同じ
 
 
 def _shortage_from(

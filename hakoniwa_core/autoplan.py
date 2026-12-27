@@ -1571,8 +1571,9 @@ def _candidates(
     # 人手の足りない施設が多いか、雇える人（失業者と店で働く人）が少ないうちは増やさない
     # （住宅が育って人が移ってくるのを待つ）
     power = config.get("power.good")
+    fit = config.get("labor.pay_finishing_crew")
     missing = sum(
-        max(0, fac.labor_demand(defs, f, turn, power) - f.workers)
+        max(0, fac.labor_demand(defs, f, turn, power, fit) - f.workers)
         for f in island.facilities
         if not services.is_services(config, f)
     )

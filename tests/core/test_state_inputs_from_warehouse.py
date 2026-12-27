@@ -26,7 +26,8 @@ def _run(game, economy, turns=6, release=True):
     for _ in range(turns):
         game.engine.run_turn(world)
         island_.ext["_coal_bought"] += island_.stats.get("volume.coal", 0)
-        shortage.append(world.islands[1].stats.get("power.shortage", 0))
+        # 発電が足りずに届かなかった割合だけを見る（値段が上がって家庭が控えた分は入れない。LB-47）
+        shortage.append(world.islands[1].stats.get("power.short_supply", 0))
         gaps.append(abs(world.islands[1].stats.get("gdp.gap", 0)))
     # 倉庫から渡した分も、GDP の生産の側と支出の側が合う
     assert max(gaps) < 0.001
