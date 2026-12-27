@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -24,6 +25,7 @@ from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
 from hakoniwa_core.units import to_milli
 from server.game import get_game
 from server.orders.models import Order, OrderQueueLock
+from server.turns import relief as rescue
 from server.turns.models import Backup, TurnLog
 from server.world import models as m
 from server.world.bulk import update_rows
@@ -48,6 +50,7 @@ class TurnResult:
     message: str
     turn: int
     seconds: float = 0.0
+    relief: str = ""  # 守り（GT-54）を使って進めたなら、外した所とつまずき（1 行）
 
 
 def get_world() -> m.World:
@@ -109,10 +112,12 @@ def _lock_order_queues(world: m.World) -> None:
         )
 
 
-def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
+def run_turn(force: bool = False, now: datetime | None = None, guarded: bool = True) -> TurnResult:
     """次の更新時刻になっていれば1ターン進める。なっていなければ何もしない。
 
-    短い間隔で何度呼んでも二重に進まない。force=True なら時刻と一時停止を無視する。
+    短い間隔で何度呼んでも二重に進まない。force=True なら時刻と一時停止を無視する。計算がつまずい
+    たら、そこを外して計算し直す（GT-54。turn.relief.enabled）。guarded=False なら計算し直さず、
+    最初の例外で止まる。
     """
     # ターン処理の中で計算側が組み立てる文言は、既定の言語で出す
     core_i18n.set_language(settings.LANGUAGE_CODE)
@@ -140,7 +145,8 @@ def run_turn(force: bool = False, now: datetime | None = None) -> TurnResult:
             logger.exception("更新中の印を外したことのメールを送れませんでした")
     if result is not None:
         return result
-    return _run_update(world, game, started_at, orders_until=now)
+    guarded = guarded and game.config.get("turn.relief.enabled")
+    return _run_update(world, game, started_at, orders_until=now, guarded=guarded)
 
 
 def _begin_update(world: m.World, force: bool, now: datetime) -> TurnResult | None:
@@ -157,9 +163,10 @@ def _begin_update(world: m.World, force: bool, now: datetime) -> TurnResult | No
 
 
 def _run_update(
-    world: m.World, game, started_at: datetime, *, orders_until: datetime | None
+    world: m.World, game, started_at: datetime, *, orders_until: datetime | None, guarded: bool
 ) -> TurnResult:
-    started = timezone.now()
+    started = time.monotonic()
+    report = None
     try:
         # 2. 読み込み → バックアップ → 計算 → 書き戻しを1つのトランザクションで行う。
         #    途中で失敗したら何も書かれず、ターンも進まない。
@@ -175,11 +182,21 @@ def _run_update(
             repo = WorldRepository(world)
             state = repo.load(orders_until=cutoff)
             _check_defs_cover(state)
-            _make_backup(world, state)
-            _start_economies(state)
-            _fill_experience_start(state)
-            report = game.engine.run_turn(state)
-            logger.info("ターン %s の段ごとの時間（秒）: %s", report.turn, report.seconds)
+            backup = _make_backup(world, state)
+            _migrate(state)
+            if guarded:
+                # 1 回目は今読んだ世界、2 回目からはバックアップから作った世界で計算する。読んだ
+                # 世界は、渡したら手放す（途中まで動いた世界を、計算し直す間も持ち続けないように）
+                first = [state]
+                del state
+
+                def make() -> WorldState:
+                    return first.pop() if first else _migrate(load_backup(backup))
+
+                state, timing, report = rescue.advance(game.engine, make, started)
+            else:
+                timing = game.engine.run_turn(state)
+            logger.info("ターン %s の段ごとの時間（秒）: %s", timing.turn, timing.seconds)
             repo.save(state)
             world.packs = game.defs.pack_versions()
             world.next_turn_at = _next_turn_time(world.next_turn_at, started_at)
@@ -190,8 +207,14 @@ def _run_update(
         logger.exception("ターン更新に失敗しました")
         mail_admins("ターン更新に失敗しました", f"ターン {world.turn} → {world.turn + 1}: {e!r}")
         raise
-    seconds = (timezone.now() - started).total_seconds()
-    return TurnResult(True, f"ターン {state.turn} に進めました", state.turn, seconds)
+    if report is not None:  # メールは保存の後に。送れなくても、進めたことは変わらない
+        try:
+            mail_admins(report.title, "\n".join([report.line, "", *report.faults]))
+        except Exception:
+            logger.exception("つまずいた所を外して進めたことのメールを送れませんでした")
+    seconds = time.monotonic() - started
+    message = f"ターン {state.turn} に進めました"
+    return TurnResult(True, message, state.turn, seconds, "" if report is None else report.line)
 
 
 def _next_turn_time(previous: datetime | None, now: datetime) -> datetime:
@@ -219,6 +242,13 @@ def _check_defs_cover(state: WorldState) -> None:
         missing.update(f"財 {g}" for g in island.warehouse if g not in defs.goods)
     if missing:
         raise TurnError("定義データから消えたものがあります: " + "、".join(sorted(missing)))
+
+
+def _migrate(state: WorldState) -> WorldState:
+    """計算の前に、世界の移し替えをする（その世界をそのまま返す）。バックアップの後に行う。"""
+    _start_economies(state)
+    _fill_experience_start(state)
+    return state
 
 
 def _start_economies(state: WorldState) -> None:
@@ -284,12 +314,12 @@ def _fill_experience_start(state: WorldState) -> None:
 # --- バックアップと巻き戻し ---------------------------------------------------
 
 
-def _make_backup(world: m.World, state: WorldState) -> None:
+def _make_backup(world: m.World, state: WorldState) -> Backup:
     # 圧縮の強さは 6（既定の 9 より1割ほど大きくなるが、時間は4分の1ほど。W-35）
     data = gzip.compress(
         json.dumps(world_to_dict(state), ensure_ascii=False).encode(), compresslevel=6
     )
-    Backup.objects.create(world=world, turn=state.turn, data=data)
+    backup = Backup.objects.create(world=world, turn=state.turn, data=data)
     keep = get_game().config.get("backups.keep")
     old = (
         Backup.objects.filter(world=world)
@@ -297,6 +327,7 @@ def _make_backup(world: m.World, state: WorldState) -> None:
         .values_list("id", flat=True)[keep:]
     )
     Backup.objects.filter(id__in=list(old)).delete()
+    return backup
 
 
 def load_backup(backup: Backup) -> WorldState:
