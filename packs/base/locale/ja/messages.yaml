@@ -237,7 +237,7 @@ expansion_dropped: "({x}, {y}) の{facility}の建て増しをやめ、資材を
 construction_no_workers: "({x}, {y}) の{facility}の工事は、通勤圏で労働者を雇えないため進んでいません"
 construction_no_materials: "({x}, {y}) の{facility}の工事は、資材（{goods}）が手に入らないため進んでいません"
 construction_no_funds: "({x}, {y}) の{facility}の工事は、公共事業費が足りず資材（{goods}）を買えないため進んでいません"
-construction_no_wages: "({x}, {y}) の{facility}の工事は、今月の公共事業費（年の予算の月割り）を使い切ったため、作業員を雇えず進んでいません。財政の画面で公共事業費を上げると進みます"
+construction_no_wages: "({x}, {y}) の{facility}の工事は、今月の公共事業費（年の予算の月割り）がインフラの維持・設備の修理・先に払うほかの工事の賃金と資材に回って残らないため、作業員を雇えず進んでいません。財政の画面で公共事業費を上げるか、この工事の優先度を上げると進みます"
 construction_no_funds_private: "({x}, {y}) の{facility}の工事は、会社の資金が足りず資材（{goods}）を買えないため進んでいません"
 construction_no_wages_private: "({x}, {y}) の{facility}の工事は、会社の資金が足りないため、作業員を雇えず進んでいません。会社の資金が増えると進みます"
 facility_started: "({x}, {y}) の{facility}が稼働を開始しました"

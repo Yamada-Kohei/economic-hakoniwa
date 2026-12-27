@@ -11,7 +11,7 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import GENERAL, OWNERS, Payer, banks, funds, household, layers
+from hakoniwa_core.economy import GENERAL, OWNERS, Payer, banks, funds, household, layers, stocks
 from hakoniwa_core.economy import companies as co
 from hakoniwa_core.economy.households import living_keep, owners_spare, wealth_propensity
 from hakoniwa_core.modules.banking import Banking
@@ -223,7 +223,9 @@ def test_margin_call_and_write_off(game, base):
     config = game.config
     owners = household(OWNERS)
     bank = banks.active_banks(island)[0]
-    cover = int(co.owners_collateral(island) * config.get("firms.pledge_ratio"))
+    # 担保の上場株は、追い証と同じく市場の値段で数える（SM-20。道筋で上場企業のある世界もある）
+    worth = co.owners_collateral(island, stocks.enabled(config))
+    cover = int(worth * config.get("firms.pledge_ratio"))
     open_books(island)
     amount = cover - _pledged(island) + 1000
     loan = banks.lend(island, bank, owners, amount, banks.PLEDGE, 60, ctx.turn, 300)
