@@ -613,7 +613,7 @@
 | FX-113 | 貿易と国の返事の側が見る「島で買えなかった量」（2026-12-23、台帳 W-378 | 実装済み・既定は入（2026-12-27） | tests/core/test_trade_unmet_without_stockpile.py |
 | FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
 | FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定は切（測りとネオンの見直しの後に決める） | tests/core/test_treasury_trade_fx.py |
-| FX-117 | 造船所は、頼まれた値段で採算を見る（2026-12-27、台帳 W-389 | 実装済み・既定は切（2026-12-27 | tests/core/test_order_price.py |
+| FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は切（2026-12-27 | tests/core/test_order_price.py |
 
 ## [10 政治と体制](10-politics.md)
 

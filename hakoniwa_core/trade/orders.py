@@ -36,6 +36,10 @@ trade.order_deposit、造船所が作り上げた割合に合わせて trade.ord
 注文のある造船所は、動かし続けるかを頼まれた値段で決め（prices_for）、注文の値段は、造る費用にもう
 け（trade.order_price.markup）を足した見積もりより安くしない（quote）。民営の造船所は、注文の船を造
 り終えるまで作り方を見直さない（modules/firms の _recipe_choices）。
+入なら、海運業は、造れる見込みのない造船所には頼まず、市場で買う（_can_build）: 期日に届けられずに注
+文を取り消した造船所（取り消した月から trade.order_late_turns ターンの間）と、1 隻を造る原料が、手元
+の分に、造る間に島の市場で買える分を足しても足りない造船所。切なら、取り消したその月に、同じ造船所へ
+また頼む。
 
 取り消し:
 - 届く見込みのターン（注文のときの造船所の全力で、前の注文を作り終えてから作る見込み）を
@@ -90,6 +94,7 @@ REFUNDS = "order_refunds"  # 造船所の economy: 返しきれなかった前�
 DUE = "ship_order_due"  # 海運業の economy: 次のターンに払う前注文の代金の見込み
 SHORT_LOAD = "ships_short_load"  # 海運業の economy: 載せられなかった荷を運ぶのに要った船の重さ
 FAILED = ships.FAILED  # 海運業の economy: 届かないか払えない注文を取り消したターン（SH-24）
+LATE = "order_late"  # 造船所の economy: 期日に届けられずに注文を取り消したターン（FX-117）
 PAYMENT = "ship_order"  # 仕訳の種類: 前注文の代金
 REFUND = "ship_order_refund"  # 仕訳の種類: 前払いの返金
 
@@ -207,8 +212,10 @@ def takers(
     船の値段の上げ止め（FX-110）の働く島では、海運業は上限より高くは払わず、造船所は造る費用より安く
     は受けない（市場の売りと同じ）ので、費用が上限より高い造船所は受けない。働かない島（船が公定価格
     の計画経済など）では、どの造船所も受け、費用も見積もりも見ない（空の表。注文の値段は島の値段）。
-    """
+    FX-117 が入なら、どの島でも、造れる見込みのない造船所（_can_build）には頼まない。"""
     open_ = yards(island, defs, config)
+    if priced(config):
+        open_ = [y for y in open_ if _can_build(island, defs, config, y)]
     top = ships.most_to_pay(island, defs, config)
     if top is None:
         return open_, {}
@@ -232,6 +239,32 @@ def quote(config: GameConfig, cost: int, top: int) -> int:
     if not priced(config):
         return cost
     return min(round_money(cost * (1 + config.get("trade.order_price.markup"))), top)
+
+
+def _can_build(island: IslandState, defs: Defs, config: GameConfig, yard: Facility) -> bool:
+    """造船所 yard に、船を 1 隻造れる見込みがあるか（FX-117）。渡せる船が手元にあれば真。なけれ
+    ば、次のどちらかのとき偽:
+
+    - 期日に届けられずに注文を取り消したばかり（LATE。run が trade.order_late_turns ターンで消す）。
+      取り消したその月に頼み直しても、人や材料が足りないわけは変わっていない。
+    - 1 隻を造る原料（電気を除く）のどれかが、手元の分に、全力で造る間に島の市場で買える分（前の
+      ターンの売りが続くと見る）を足しても足りない。市場の記録がまだない島では見ない。"""
+    left = MILLI - _free(config, yard)  # 作りかけがあれば、その残りだけ
+    if left <= 0:
+        return True
+    if LATE in yard.economy:
+        return False
+    offered = island.economy.finance.get("supply")
+    if not offered:
+        return True
+    made = max(1, _out(defs, config, yard))
+    turns = -(-left // made)
+    return all(
+        stock.total(yard.stock, good) + turns * (offered.get(good) or [0])[-1]
+        >= -(-qty * left // made)
+        for good, qty in fac.recipe_of(defs, yard)["inputs"].items()
+        if good != config.get("power.good")
+    )
 
 
 def prices_for(
@@ -369,7 +402,7 @@ def place(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn
         return 0
     price = ships.ship_value(island, defs, config)
     candidates, quotes = takers(island, defs, config, turn)
-    if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110）
+    if not candidates:  # どこも受けなければ市場で買う（輸入の船を待つ。FX-110・FX-117）
         return -1
     yard = min(candidates, key=lambda y: (_due_turn(defs, config, y, want, turn), y.id))
     price = max(price, quotes.get(yard.id, 0))
@@ -614,6 +647,8 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
         shipping.economy.pop(DUE, None)
     for yard in sorted(island.facilities, key=lambda f: f.id):
         _pay_refunds(island, config, yard)
+        if turn - yard.economy.get(LATE, turn) >= late:
+            yard.economy.pop(LATE, None)
         if not orders_of(yard):
             continue
         if not yard.built:  # 念のため（工事に戻った施設は注文を受けていられない）
@@ -627,6 +662,8 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
             elif o["built"] < o["qty"] and turn > o["due"] + late:
                 _cancel(island, config, yard, o, True, claims)
                 _keep_failure(config, buyer, turn)
+                if priced(config):
+                    yard.economy[LATE] = turn
             elif turn > o["due"] + late:  # 作り上げたのに残りの代金が払われない
                 _cancel(island, config, yard, o, False)
                 _keep_failure(config, buyer, turn)

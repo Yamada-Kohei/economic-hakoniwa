@@ -1,7 +1,8 @@
 """前注文の値段と造船所の採算（FX-117、W-389。trade.order_price、既定は切）: 作り終えていない注文
 のある造船所は、輸送船を、島の値段と頼まれた値段の高いほうで見て、材料を買うかや賃金・借入・直しを
 決める。注文の値段は、造る費用に 1 割を足した見積もりより安くしない（海運業の払う上限 FX-110 が天
-井）。
+井）。海運業は、期日に届けられなかったばかりの造船所と、材料の当てのない造船所には頼まず、市場で買
+う。
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import pytest
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core import stock
 from hakoniwa_core.economy import (
     OWNERS,
     SEIZED,
@@ -33,7 +35,7 @@ from hakoniwa_core.modules.production import Production, _Buyer, _Run
 from hakoniwa_core.state import OWNER_PRIVATE
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import orders
-from hakoniwa_core.units import round_money
+from hakoniwa_core.units import QUANTITY_SCALE, round_money
 from tests.core.test_balance_round4 import _ctx_of
 from tests.core.test_balance_round7b import join
 from tests.core.test_finance import context
@@ -168,6 +170,133 @@ def test_order_is_placed_at_the_quote_unless_the_island_price_is_higher(game, ba
     assert placed[False, "low"] == cost
     assert placed[True, "low"] == round_money(cost * 1.1)
     assert placed[False, "high"] == placed[True, "high"] == cost * 6 // 5
+
+
+# --- 頼む造船所を選ぶ ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("on", [False, True], ids=["off", "on"])
+def test_shipping_turns_to_the_market_after_a_yard_fails_to_deliver(game, base, monkeypatch, on):
+    """期日に届けられずに注文を取り消した造船所には、入なら、trade.order_late_turns ターンの間は頼ま
+    ず、市場で買う。切なら、取り消したその月に同じ造船所へまた頼む。"""
+    _switch(monkeypatch, game, on)
+    world, island, f, yard = _setup(game, base)
+    defs, config = game.defs, game.config
+    late = config.get("trade.order_late_turns")
+
+    def place(turn):
+        orders.run(island, defs, config, turn)
+        return orders.place(island, defs, config, f, turn)
+
+    assert place(world.turn + 1) > 0
+    failed = yard.economy[orders.ORDERS][0]["due"] + late + 1  # 1 隻も造れないまま期日を過ぎた
+    if not on:
+        assert place(failed) > 0
+        assert orders.LATE not in yard.economy
+        return
+    assert place(failed) == place(failed + late - 1) == -1  # -1 は「市場で買う」
+    assert yard.economy[orders.LATE] == failed
+    assert place(failed + late) > 0
+    assert orders.LATE not in yard.economy
+
+
+def test_country_cannot_order_until_a_ship_comes_even_if_the_yard_is_asked_again(
+    game, base, monkeypatch
+):
+    """取り消した後、市場で 1 隻も買えないまま、12 ターン待って同じ造船所へ頼み直しても、船が入るま
+    では「船を頼めない国」（SH-24。契約の荷の足りない船を、貸している国に数える）のまま。"""
+    _switch(monkeypatch, game, True)
+    monkeypatch.setitem(game.config.raw["trade"]["contract_carriage"], "enabled", True)
+    world, island, f, yard = _setup(game, base)
+    defs, config = game.defs, game.config
+    late = config.get("trade.order_late_turns")
+    assert orders.place(island, defs, config, f, world.turn + 1) > 0
+    failed = yard.economy[orders.ORDERS][0]["due"] + late + 1
+    asked = []
+    for turn in range(failed, failed + late + 4):
+        orders.run(island, defs, config, turn)
+        orders.place(island, defs, config, f, turn)
+        assert orders.cannot_order(island, config, turn)
+        asked.append(orders.on_order(island, f) > 0)
+    assert asked == [False] * late + [True] * 4
+
+
+@pytest.mark.parametrize("on", [False, True], ids=["off", "on"])
+def test_ship_is_bid_for_on_the_market_while_the_yard_is_not_asked(game, base, monkeypatch, on):
+    """頼まない間は、造船所のない島と同じく、市場に船の買いを出す（ターンを通して回す）。"""
+    _switch(monkeypatch, game, on)
+    world, island, f, yard = _setup(game, base)
+    yard.economy[orders.LATE] = world.turn
+    run(game, world, 1)
+    assert (f.economy["ships_wanted"] > 0) is on
+    assert (orders.ORDERS in yard.economy) is not on
+
+
+def test_late_yard_with_a_finished_ship_is_asked_again(game, base, monkeypatch):
+    """期日に届けられなかった造船所でも、渡せる船が手元にできれば頼む。"""
+    _switch(monkeypatch, game, True)
+    world, island, _, yard = _setup(game, base)
+    good, turn = game.config.get("trade.ship_good"), world.turn + 1
+    yard.economy[orders.LATE] = turn
+
+    def asked():
+        return orders.takers(island, game.defs, game.config, turn)[0]
+
+    stock.add(yard.stock, good, QUANTITY_SCALE - 1, turn, game.defs.goods)
+    assert asked() == []
+    stock.add(yard.stock, good, 1, turn, game.defs.goods)
+    assert asked() == [yard]
+
+
+@pytest.mark.parametrize("on", [False, True], ids=["off", "on"])
+@pytest.mark.parametrize("capped", [False, True], ids=["official", "capped"])
+def test_yard_without_materials_is_not_asked(game, base, monkeypatch, on, capped):
+    """入なら、船 1 隻を造る原料のどれかが、手元の分に、造る間（4 ターン）に島の市場で買える分を足し
+    ても足りない造船所には頼まない（船の値段の上げ止めの働かない島でも同じ）。切なら見ない。"""
+    _switch(monkeypatch, game, on)
+    monkeypatch.setitem(game.config.raw["trade"]["foreign_carrier"], "caps_ship_price", capped)
+    world, island, _, yard = _setup(game, base)
+    good, turn = game.config.get("trade.ship_good"), world.turn + 1
+    recipe = fac.recipe_of(game.defs, yard)
+    assert recipe["outputs"][good] * 4 == QUANTITY_SCALE
+    needs = {g: qty for g, qty in recipe["inputs"].items() if g != game.config.get("power.good")}
+    assert set(needs) == {"steel", "machinery"}
+    supply = island.economy.finance["supply"]
+
+    def asked():
+        return orders.takers(island, game.defs, game.config, turn)[0] == [yard]
+
+    supply |= {g: [0, qty] for g, qty in needs.items()}  # 前のターンに、1 ターンに使う分の売り
+    assert asked()
+    for g, qty in needs.items():
+        supply[g] = [0, qty - 1]  # 4 ターンでは 4 足りない
+        assert asked() is not on
+        stock.add(yard.stock, g, 4, turn, game.defs.goods)
+        assert asked()
+        supply[g] = [qty, 0]  # 前のターンには売りがなかった
+        assert asked() is not on
+        stock.add(yard.stock, g, 4 * qty - 4, turn, game.defs.goods)  # 1 隻分が手元にある
+        assert asked()
+        stock.take(yard.stock, g, 2 * qty)
+        assert asked() is not on
+        yard.economy["wip"] = {good: QUANTITY_SCALE // 2}  # 半分まで造ってあれば、残りの分で足りる
+        assert asked()
+        del yard.economy["wip"], yard.stock[g]
+        supply[g] = [0, qty]
+    island.economy.finance["supply"] = {}  # 市場の記録がまだない島では見ない
+    assert asked()
+
+
+def test_failed_yard_is_not_counted_as_a_place_to_add_ships(game, base, monkeypatch):
+    """契約の荷の船（SH-24）が足りない船を数える先も同じ見方で選ぶ: 海運業が今は頼まない造船所しかな
+    い島は、船を増やせる国に数えない。"""
+    _switch(monkeypatch, game, True)
+    world, island, f, yard = _setup(game, base)
+    f.economy.pop("ships_short")
+    turn = world.turn + 1
+    assert orders.can_add_ships(island, game.defs, game.config, turn)
+    yard.economy[orders.LATE] = turn
+    assert not orders.can_add_ships(island, game.defs, game.config, turn)
 
 
 # --- 採算を見る所 ----------------------------------------------------------------------
