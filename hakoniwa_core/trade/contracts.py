@@ -200,6 +200,10 @@ def propose(
     }
     contracts(world).append(contract)
     args = _args(world, contract)
+    if contract["indefinite"]:  # 期間も知らせる（公電の約束と違う期間に気付けるように。W-395）
+        args["period"] = "indefinite"
+    else:
+        args["turns"] = contract["turns"]
     island.log.append(LogEntry("contract_proposed", args))
     world.islands[partner].log.append(LogEntry("contract_offer", args))
     return None

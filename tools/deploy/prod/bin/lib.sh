@@ -39,12 +39,12 @@ notify() {
 # 次を送らない。直ったら clear_alert 名前 で印を消す（次に起きたときは、すぐに知らせる）。送り先には 1 日の数の
 # 上限があり、続けて送って使い切ると、別の知らせまで届かなくなる（2026-12-26 にターンの失敗の知らせで起きた）。
 alert_once() {
-  local title="$2" body="$3" stamp="$STAMP_DIR/$1"
+  local title="$2" body="$3" stamp="${STAMP_DIR:?印の置き場を決めてから呼ぶ}/$1"
   if [[ -e "$stamp" && -n "$(find "$stamp" -mmin -360 2>/dev/null)" ]]; then return 0; fi
   touch "$stamp"
   notify "$title" "$body" 4
 }
-clear_alert() { rm -f "$STAMP_DIR/$1"; }
+clear_alert() { rm -f "${STAMP_DIR:?印の置き場を決めてから呼ぶ}/$1"; }
 
 # Django の管理命令を、ゲームの環境で回す。
 manage() { (cd "$APP_DIR" && "$VENV/bin/python" manage.py "$@"); }

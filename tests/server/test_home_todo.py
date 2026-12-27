@@ -134,6 +134,7 @@ def test_each_signal_is_a_row_in_urgency_order_with_a_link_to_act(world):
         "木材" in by_kind["contract"][0]["text"]
         and "こちらが買う" in by_kind["contract"][0]["text"]
     )
+    assert "・期間 12 ターン）" in by_kind["contract"][0]["text"]  # 期間も書く（W-395）
     assert any(r["url"] == f"{base}/facilities/{farm.number}/" for r in by_kind["stopped"])
     assert [r["url"] for r in by_kind["shortage"]] == [
         f"{base}/market/grain/",
