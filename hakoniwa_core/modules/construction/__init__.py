@@ -407,8 +407,7 @@ class Construction(IslandStage):
             if f.built:
                 continue
             materials = fac.material_ratio(defs, f)
-            # 空き地の工場は造成の分（FM-61）、小さく建てた施設はその大きさの分（FM-85）
-            labor = fac.progress_labor(defs, f)
+            labor = fac.construction_labor(defs, f)  # 雇いたい人数がそろえば 1 ターンに 1000 進む
             # 土木業者が届けた工事（1 単位は作業員 1 人・ターン分。W-284）を直に雇った人に足す。
             # 代金は、済んで建ち上がる（建て増しは元の施設へ移る）前に出来高で払う
             contracted = f.ext.pop(infrastructure.contracts.SITE_DONE, 0)
