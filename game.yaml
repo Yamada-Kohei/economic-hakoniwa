@@ -274,6 +274,10 @@ labor:
   # 休業（回7 後半）: 電気・送電網・原料が足りずに動けなかった分の働き手に払う賃金の割合（労働基準法の休業
   # 手当は平均賃金の 6 割）。働き手は辞めずに残る
   furlough_pay: 0.6
+  # 工事が仕上がるターンの作業員（LB-51。modules/labor の pay_crew）: true なら、残りの工事の分だけを雇い（土木業者に
+  # 頼む分も）、仕上げる直前にそのターンの賃金を工事の持ち主が払う。民営の工事が集める、動き出すときの手元の資金も
+  # firms.opening_turns ターン分にする（FM-98）
+  pay_finishing_crew: false
   # 解雇の決まり（LB-43。2026-11-10、W-251。hakoniwa_core/economy/dismissal.py）: 雇いたい人数が減っても、施設が
   # 1か月に減らせるのは前のターンの人数の rate と自然に辞める分（attrition）まで。余った人は雇ったまま賃金を
   # 払う。解雇した人には月の賃金の months か月分の手当。段は国の政策（命令 set_labor_policy の dismissal。
@@ -1011,6 +1015,9 @@ firms:
   # 品切れ続きの島では上げない。2026-12-23 に既定で入（測り clgr-flow-1223）
   grade_checks: true
   operating_turns: 2    # 独立採算の施設に、出資で初めに持たせる手元の資金（支払いのターン数分）
+  # 民営の工事が、動き出すときの手元の資金として、建設費と一緒に集める支払いのターン数分（FM-98）。
+  # labor.pay_finishing_crew（LB-51）が入のときだけ使い、切なら上の operating_turns を使う
+  opening_turns: 3
   depreciation_turns: 240  # 設備の減価償却のターン数（20年）
   payout: 0.5           # 税引き後の利益のうち、配当（民営）・国庫への納付（国営）に回す割合
   cash_turns: 6         # 手元の資金がこのターン数分の支払いを超えたら、超えた分も配当・納付に回す
