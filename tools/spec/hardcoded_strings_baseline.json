@@ -10,7 +10,7 @@
    "（直下）": 94
   },
   "python": {
-   "hakoniwa_core": 393,
+   "hakoniwa_core": 411,
    "server/accounts": 94,
    "server/board": 191,
    "server/country": 155,
@@ -21,9 +21,9 @@
    "server/letters": 70,
    "server/orders": 26,
    "server/settings.py": 7,
-   "server/turns": 76,
+   "server/turns": 100,
    "server/web": 1446,
-   "server/world": 149
+   "server/world": 150
   },
   "template": {
    "accounts": 1,
@@ -110,12 +110,15 @@
    "hakoniwa_core/simulate.py": 45,
    "hakoniwa_core/snapstate.py": 4,
    "hakoniwa_core/state/generate.py": 4,
+   "hakoniwa_core/state/widths.py": 14,
    "hakoniwa_core/trade/__init__.py": 1,
    "hakoniwa_core/trade/abroad.py": 1,
    "hakoniwa_core/trade/money.py": 2,
    "hakoniwa_core/trade/swap.py": 1,
    "hakoniwa_core/turn/context.py": 1,
    "hakoniwa_core/turn/engine.py": 5,
+   "hakoniwa_core/turn/relief.py": 2,
+   "hakoniwa_core/turn/rerun.py": 2,
    "hakoniwa_core/warscene.py": 31,
    "server/accounts/apps.py": 1,
    "server/accounts/clientip.py": 2,
@@ -195,10 +198,11 @@
    "server/turns/apps.py": 1,
    "server/turns/management/commands/profile_turn.py": 17,
    "server/turns/management/commands/rollback_turn.py": 3,
-   "server/turns/management/commands/run_turn.py": 3,
+   "server/turns/management/commands/run_turn.py": 4,
    "server/turns/migrations/0001_initial.py": 9,
    "server/turns/models.py": 9,
-   "server/turns/services.py": 29,
+   "server/turns/relief.py": 22,
+   "server/turns/services.py": 30,
    "server/web/admin.py": 1,
    "server/web/api.py": 20,
    "server/web/apps.py": 1,
@@ -228,7 +232,7 @@
    "server/web/top.py": 4,
    "server/web/trade.py": 49,
    "server/web/views.py": 70,
-   "server/world/admin.py": 17,
+   "server/world/admin.py": 18,
    "server/world/apps.py": 1,
    "server/world/management/commands/check_defs.py": 3,
    "server/world/management/commands/create_sample_world.py": 5,
@@ -277,9 +281,9 @@
   }
  },
  "totals": {
-  "all": 3501,
+  "all": 3544,
   "js": 528,
-  "python": 2862,
+  "python": 2905,
   "template": 111
  },
  "version": 1
