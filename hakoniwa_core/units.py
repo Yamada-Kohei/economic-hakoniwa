@@ -70,8 +70,9 @@ def round_money(value: float) -> int:
 
 def quantity_text(value: float | int) -> str:
     """画面と文面に出す量と数の書き方（W-343・UI-116）: 10 以上は整数に四捨五入して三桁区切り、
-    10 未満は小数第 1 位まで（末尾の .0 は付けない）。四捨五入で 0 になってしまう小さな量（0.04
-    トンなど）だけ有効数字 2 桁で書く。計算には使わない。数でない物はそのまま文字にする。"""
+    10 未満は小数第 1 位まで（末尾の .0 は付けない）。1 に満たない量は有効数字 2 桁で書く（小数第
+    1 位まででは、0.05 トンが倍の 0.1 トンに、0.04 トンが 0 になる）。計算には使わない。数でない
+    物はそのまま文字にする。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return str(value)
     if isinstance(value, int):
@@ -86,7 +87,7 @@ def quantity_text(value: float | int) -> str:
     if abs(value) >= 10:
         return f"{exact.quantize(Decimal(1), rounding=ROUND_HALF_UP):,}"
     digits = 1
-    if exact.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP) == 0:
+    if abs(value) < 1:
         digits = 1 - math.floor(math.log10(abs(value)))  # 有効数字 2 桁
     text = f"{exact.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP):f}"
     return text.rstrip("0").rstrip(".")

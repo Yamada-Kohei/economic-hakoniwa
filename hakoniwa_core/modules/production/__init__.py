@@ -69,7 +69,7 @@ from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import curve_cost, elastic_orders
+from hakoniwa_core.modules.market import SOLD_OUT, curve_cost, elastic_orders
 from hakoniwa_core.modules.population import layer_food_needs
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
@@ -252,6 +252,7 @@ class Production(IslandStage):
             power_fuel.reconcile_book(defs, f, island.economy.prices, ctx.turn)
             f.economy.pop("sales", None)
             f.economy.pop("late_sales", None)
+            f.economy.pop(SOLD_OUT, None)
             fac.step_fields(defs, f, ctx.turn)  # 畑の作付けを進める（回3）
             fac.fit_fields(defs, f, power)  # 肥料の届かない前の作物の畑は肥料なしで（回7）
             nature.start_flow(island, defs, f, month_of(ctx.turn))  # その月の川の水と湖（W-154）

@@ -33,6 +33,10 @@ YEAR = TURNS_PER_YEAR  # 値段の動きを比べるターン数（1年）
 STREAK_TURNS = 12  # 品不足の続いたターン数を数える上限
 TIERS = [(1, gettext_lazy("原料")), (2, gettext_lazy("中間財")), (3, gettext_lazy("最終財"))]
 MERCHANT = "merchant"  # 海外の商人（約定の記録の売り手）
+# これより少ない売れ残り（1000 分の 1 単位。計算の単位で 0.01、トンで見せる財では 0.25 トン）は、
+# 売り切れとみる: 飢えていない家計は食料を取り分（端は切り捨て、LB-20）までしか頼まないので、
+# 足りない食料でも 1〜4 残る（W-393）
+LEFTOVER = 10
 
 # 止まっている工場のわけの分け方は、理由の表（hakoniwa_core/stops.py）の組（W-34）。工事は別
 CAUSE_NAMES = {
@@ -176,8 +180,8 @@ def chain_view(
                 volume=display.amount(now.volume, good),
                 demand=display.amount(now.demand, good),
                 bought=round(now.volume * 100 / now.demand) if now.demand else None,
-                # 売りも買いも残った: 売りの値段が買い手の指値より高くて約定しなかった
-                unmatched=now.demand > now.volume and now.supply > now.volume,
+                # 売りも買いも残った: 売りの値段が買い手の指値より高くて約定しなかった（端数は別）
+                unmatched=now.demand > now.volume and now.supply - now.volume >= LEFTOVER,
                 supply=display.amount(now.supply, good),
             )
             before = by_turn.get(turn - YEAR)
