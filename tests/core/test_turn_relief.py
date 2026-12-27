@@ -35,6 +35,7 @@ from hakoniwa_core.trade import (
     traders_of,
     world_state,
 )
+from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.turn import rerun
 from hakoniwa_core.turn.relief import (
@@ -409,52 +410,107 @@ def test_money_for_a_contract_with_a_country_left_out_is_left_alone(game, linked
     assert fxmoney.holding(world.islands[buyer], ledger.GOV, SICK) == mine
 
 
-def test_the_split_of_the_treasury_counts_a_contract_with_a_country_left_out(
-    game, linked, monkeypatch
-):
-    """国庫の外貨から貿易の分を分け始める月（FX-115）に契約の相手が外れていても、次の月からの払いの
-    分は政府に残す。"""
+def test_the_split_of_the_treasury_keeps_what_is_paid_next_month(game, linked, monkeypatch):
+    """国庫の外貨から貿易の分を分け始める月（FX-115）に相手の国が外れていても、次の月からの契約の
+    払いの分と、買うのが次の月になった国債の分は、政府に残す。"""
     monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", True)
     world = copy.deepcopy(linked)
     [contract] = [c for c in contracts.contracts(world) if c["seller"] == SICK]
     island, due = world.islands[contract["buyer"]], money_of(contract["price"], contract["qty"])
     for f in traders_of(island, game.config):
         f.owner, f.accounting = OWNER_STATE, ACCOUNTING_TREASURY
-    ahead = due * (game.config.get("fx.keep_turns") - 1)
-    hold(world, island.id, ledger.GOV, SICK, 3 * due)
+    ahead, bonds = due * (game.config.get("fx.keep_turns") - 1), 3 * due
+    island.policy.foreign_bonds = {"gov": {str(SICK): bonds}}
+    hold(world, island.id, ledger.GOV, SICK, 9 * due)
     hold(world, island.id, ledger.CB, SICK, export_plan.deposits_held(island, SICK))
     kept = {}
-    for name, relief in (("usual", NONE), ("left out", left_out(no_trade=[SICK]))):
+    for name in ("", "no_trade", "resting"):
+        relief = left_out(**{name: [SICK]}) if name else NONE
         there = copy.deepcopy(world)
         with monkeypatch.context() as patch:  # 分けた後の、板での売り買いは見ない
             patch.setattr(trade._Round, "_fx_orders", staticmethod(lambda *a, **k: None))
             exchange(game, there, relief)
         kept[name] = fxmoney.holding(there.islands[island.id], ledger.GOV, SICK)
-    assert kept == {"usual": due + ahead, "left out": ahead}
+    assert kept == {"": due + ahead + bonds, "no_trade": ahead + bonds, "resting": ahead + bonds}
 
 
-@pytest.mark.parametrize("mine", [0, 80_000])
-def test_money_for_the_bonds_of_a_resting_country_waits(game, linked, mine):
+@pytest.fixture
+def placed(monkeypatch):
+    """為替の板に出た注文の量を書き留める: (国, 主体, 通貨) → [買い, 売り]。"""
+    out = {}
+    clear = fxrates.clear
+
+    def record(world, island, currency, book, width):
+        for side, orders in enumerate((book.buys, book.sells)):
+            for order, entity, _ in orders:
+                out.setdefault((island.id, entity, currency), [0, 0])[side] += order.quantity
+        return clear(world, island, currency, book, width)
+
+    monkeypatch.setattr(fxrates, "clear", record)
+    return out
+
+
+@pytest.mark.parametrize("mine", [0, 30_000, 80_000])
+def test_money_for_the_bonds_of_a_resting_country_waits(game, linked, placed, mine):
     """休んだ国の国債は、この月は買えない。国も銀行も、買うための外貨を新しく買わず、持っている分は
-    売らずに次の月まで持つ。"""
-    holder = 4
+    売らずに次の月まで持つ。国が持つのは買うはずだった額までで、それを超える分はふだんどおり売る。"""
+    holder, price = 4, 50_000
     world = copy.deepcopy(linked)
     island = world.islands[holder]
-    island.policy.foreign_bonds = {"gov": {str(SICK): 50_000}}
-    owners = (ledger.GOV, banks.active_banks(island)[0])
-    for entity in owners:
+    island.policy.foreign_bonds = {"gov": {str(SICK): price}}
+    bank = banks.active_banks(island)[0]
+    for entity in (ledger.GOV, bank):
         hold(world, holder, entity, SICK, mine)
+    over = max(0, mine - price)
+    for relief, bought, sold in (
+        (NONE, max(0, price - mine), mine),  # ふだんは、足りない分を買い、銀行は当てのない分を売る
+        (left_out(resting=[SICK]), 0, 0),
+    ):
+        placed.clear()
+        exchange(game, copy.deepcopy(world), relief)
+        assert placed.get((holder, ledger.GOV, SICK), [0, 0]) == [bought, over]
+        assert placed.get((holder, bank, SICK), [0, 0]) == [0, sold]
 
-    def held(world):
-        return [fxmoney.holding(world.islands[holder], entity, SICK) for entity in owners]
 
-    usual = copy.deepcopy(world)
-    exchange(game, usual)
-    gov, bank = held(usual)  # ふだんは、国は要る分に近づけ、銀行は当てのない分を売る
-    assert mine < gov if mine == 0 else gov < mine
-    assert bank < mine or bank == mine == 0
-    exchange(game, world, left_out(resting=[SICK]))
-    assert held(world) == [mine, mine]
+@pytest.mark.parametrize("why", ["no order", "to sell", "closed", "embargo"])
+def test_money_not_for_the_bonds_of_a_resting_country_is_sold(game, linked, placed, why):
+    """休んだ国の国債を買う予定のない国は、その国の通貨の余りを、ふだんどおり売る。"""
+    holder = 4
+    world = copy.deepcopy(linked)
+    rules = world.islands[holder].policy
+    if why != "no order":
+        rules.foreign_bonds = {"gov": {str(SICK): -50_000 if why == "to sell" else 50_000}}
+    if why == "closed":
+        rules.capital_controls = policy.CLOSED
+    if why == "embargo":
+        rules.embargoes = {str(SICK): []}
+    hold(world, holder, ledger.GOV, SICK, 80_000)
+    for relief in (NONE, left_out(resting=[SICK])):
+        placed.clear()
+        exchange(game, copy.deepcopy(world), relief)
+        assert placed[(holder, ledger.GOV, SICK)] == [0, 80_000]
+
+
+@pytest.mark.parametrize("bonds", [0, 50_000])
+def test_contracts_in_the_currency_of_a_resting_country_are_paid_as_usual(
+    game, linked, placed, bonds
+):
+    """休んだ国の通貨で払う、休んでいない国どうしの契約（圏の決済通貨で払う契約。FX-112）は、
+    ふだんどおり動く。この月の払いの分も、次の月からの分も買う。"""
+    world = copy.deepcopy(linked)
+    [contract] = [c for c in contracts.contracts(world) if c["seller"] == 3]
+    buyer, due = contract["buyer"], money_of(contract["price"], contract["qty"])
+    contract["currency"] = SICK
+    island = world.islands[buyer]
+    island.policy.foreign_bonds = {"gov": {str(SICK): bonds}}
+    hold(world, buyer, ledger.GOV, SICK, 0)
+    hold(world, buyer, ledger.CB, SICK, export_plan.deposits_held(island, SICK))
+    need = due * game.config.get("fx.keep_turns")
+    assert need > due > 0
+    for relief, wanted in ((NONE, need + bonds), (left_out(resting=[SICK]), need)):
+        placed.clear()
+        exchange(game, copy.deepcopy(world), relief)
+        assert placed[(buyer, ledger.GOV, SICK)] == [wanted, 0]
 
 
 def test_banks_do_not_look_at_the_bonds_of_a_resting_country(game, linked, monkeypatch):
@@ -471,8 +527,8 @@ def test_banks_do_not_look_at_the_bonds_of_a_resting_country(game, linked, monke
 
 
 def test_the_finances_of_a_resting_country_are_not_read(game, linked):
-    """休んだ国の利回りや国債の記録が壊れていても、よその国の為替と国債の売り買いは落ちない（その国を
-    休ませるだけで進める）。持っている国債の時価と、その国の統計は、前の月のまま。"""
+    """休んだ国の利回り・国債・禁輸の記録が壊れていても、よその国の為替と国債の売り買いは落ちない
+    （その国を休ませるだけで進める）。持っている国債の時価と、その国の統計は、前の月のまま。"""
     issuer, holder = 3, SICK
     world = copy.deepcopy(linked)
     for i in (holder, 4):
@@ -481,6 +537,7 @@ def test_the_finances_of_a_resting_country_are_not_read(game, linked):
             hold(world, i, entity, issuer, 1_000)
     sick = world.islands[issuer]
     sick.economy.finance = {"yields": "こわれた", "default_turn": "こわれた"}
+    sick.policy.embargoes = {str(i): 1 for i in world.islands}  # 財の一覧があるはずの所に数
     for bond in sick.bonds:
         bond.term = "こわれた"
     table = copy.deepcopy(abroad.table(world.islands[holder]))

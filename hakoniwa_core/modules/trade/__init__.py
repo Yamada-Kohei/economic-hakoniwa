@@ -1051,6 +1051,7 @@ class _Round:
                 int(k) for k in island.policy.fx_peg
             }
             currencies |= steered
+            put_off = self._bonds_put_off(island)
             for currency in sorted(currencies - {i}):
                 if currency not in self.world.islands:
                     continue
@@ -1077,8 +1078,9 @@ class _Round:
                 )
                 reference = fxrates.rate(island, currency)
                 for entity in sorted(payers):
-                    # ひと月休ませた国（GT-54）の国債を買うための外貨は、売らずに次の月へ持ち越す
-                    waits = currency in resting and (entity == ledger.GOV or ledger.is_bank(entity))
+                    # ひと月休ませた国（GT-54）の国債を買うための外貨は、次の月まで売らない: 銀行は
+                    # その通貨の全部、政府はこの月に買うはずだった額（put_off）まで
+                    waits = currency in resting and ledger.is_bank(entity)
                     self._fx_orders(
                         island,
                         book,
@@ -1094,6 +1096,7 @@ class _Round:
                         waits or entity in keep_all,
                         caps.get(entity, {}).get(currency),
                         dues_now.get(entity, {}).get(currency),
+                        hold=put_off.get(currency, 0) if entity == ledger.GOV else 0,
                     )
                     if short.get(entity, 0) > 0:  # 売る分は、次の通貨の分から引く
                         have = fxmoney.holding(island, entity, currency)
@@ -1453,6 +1456,21 @@ class _Round:
                     out.append((other.id, amount))
         return out
 
+    def _bonds_put_off(self, island: IslandState) -> dict[int, int]:
+        """計算し直しでひと月休ませた国（GT-54）の国債のうち、政府がこのターンに買うはずだった分:
+        {国 = 通貨: 額面}。買うのは次の月になるので、そのための外貨は、新しく買わず、持っている分を
+        売らずに持ち越す。休ませた国の状態は、そこでまたつまずかないように読まない（その国の側が国債を
+        売らないと決めているときは、持ち越した外貨を次の月に売る）。"""
+        resting = self.ctx.relief.resting
+        if not resting or not policy.may_hold_foreign(island, self.defs, ledger.GOV):
+            return {}
+        orders = island.policy.foreign_bonds.get(ledger.GOV, {})
+        return {
+            issuer: orders[str(issuer)]
+            for issuer in sorted(resting)
+            if orders.get(str(issuer), 0) > 0 and not policy.embargoes(island, issuer, "")
+        }
+
     def _contracts_ahead(self, island: IslandState, currency: int, due: int) -> int:
         """1 ターンの払いが due の国の契約の、次のターンから fx.keep_turns ターン目までの分として、
         政府が前もって持っておく外貨。その分も中央銀行の外貨から先に受け取る（_from_reserve）ので、
@@ -1469,9 +1487,10 @@ class _Round:
 
         分け始めるターンに 1 度だけ、政府の外貨のうち、政府がこのターンに持っておく分（契約のこの
         ターンの払いと、次のターンからの分のうち中央銀行の外貨で足りない分、このターンに買う外国の
-        国債）を超える分を貿易の分に移す（それまで商社の稼ぎを一緒に持っていた）。それより多く
-        残すと、政府が余りとしてすぐ為替で売ってしまう。monthly は、計算し直しで外した国との契約も
-        入れた 1 ターン分の払い（_fx。前もって持つ分はこちらで数える）。
+        国債、計算し直しで買うのが次の月になった国債）を超える分を貿易の分に移す（それまで商社の
+        稼ぎを一緒に持っていた）。それより多く残すと、政府が余りとしてすぐ為替で売ってしまう。
+        monthly は、計算し直しで外した国との契約も入れた 1 ターン分の払い（_fx。前もって持つ分は
+        こちらで数える）。
         国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
         独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨（と、それを売った自国通貨）は、
         会計を替えた時の預金と同じく国庫に入れる。"""
@@ -1494,7 +1513,8 @@ class _Round:
                 currency: due.get(currency, 0) + self._contracts_ahead(island, currency, amount)
                 for currency, amount in monthly.items()
             }
-            for currency, amount in self._bond_orders(island):
+            waiting = self._bonds_put_off(island).items()
+            for currency, amount in (*self._bond_orders(island), *waiting):
                 kept[currency] = kept.get(currency, 0) + amount
             self._move_fx(island, ledger.GOV, fxmoney.GOV_POCKET, kept)
         for f in direct:
@@ -1593,12 +1613,15 @@ class _Round:
         keep: bool = False,
         cap: int | None = None,
         now: list[int] | None = None,
+        *,
+        hold: int = 0,
     ) -> None:
         """1つの主体の、1つの通貨の注文。持ち高をこのターンに払う代金 due（政府の契約）と引き合う
         輸入から順に当て、足りない分を買い、余った分を売る。due の足りない分は、値幅の上端の1つの
         指値で、ほかの買いより先に買う（fxrates.add_buy）。keep（計画経済の商社）なら、余った分を
         売らず、輸入のための外貨も買わない（輸入は持っている外貨の範囲。設計「計画経済（3-4）」）。
-        cap は needs のために買ってよい量の上限（商社の1ターン分と使えるお金。FX-61）。
+        cap は needs のために買ってよい量の上限（商社の1ターン分と使えるお金。FX-61）。hold は、
+        余った分のうち売らずに持っておく額（足りなくても、そのためには買わない。_bonds_put_off）。
 
         now（FX-102。fx.import_due_bid が入のときの商社）は needs と同じ並びの、そのうちこのターンに
         払う輸入の代金: 持ち高を全部の財のこのターンの分へ先に当て、足りない分は段に分けず 1 つの
@@ -1616,7 +1639,8 @@ class _Round:
         total = due + sum(amount for amount, _ in needs)
         if have > total:
             if not keep:
-                fxrates.add_sell(book, entity, payer, have - total, reference, width, floor)
+                over = have - total - hold
+                fxrates.add_sell(book, entity, payer, over, reference, width, floor)
             return
         left = have - min(have, due)
         if due > have:

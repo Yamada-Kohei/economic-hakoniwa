@@ -115,11 +115,11 @@ def _exchange(game, world, island, currency, monkeypatch):  # noqa: F811
                     orders.setdefault(who, [0, 0])[side] += order.quantity
         return clear(w, isl, cur, book, width)
 
-    def spy_place(isl, book, entity, payer, cur, needs, *rest):
+    def spy_place(isl, book, entity, payer, cur, needs, *rest, **more):
         if (isl.id, cur) == (island.id, currency):
             # needs・due・cap・now・floor
             given[entity] = (needs, rest[4], rest[-2], rest[-1], rest[0])
-        return place(isl, book, entity, payer, cur, needs, *rest)
+        return place(isl, book, entity, payer, cur, needs, *rest, **more)
 
     with monkeypatch.context() as patch:
         patch.setattr(fxrates, "clear", spy_clear)
