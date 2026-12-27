@@ -521,6 +521,8 @@ def accept_change(
     contract = find(world, change["contract"])
     if contract is None:
         return "reason_contract_unknown"
+    if change.get("accepted") is not None:  # もう受けた変更は返事待ちでない（W-428）
+        return "reason_contract_change_unknown"
     if island.id not in (contract["seller"], contract["buyer"]) or island.id == change["proposer"]:
         return "reason_contract_party"
     if (
