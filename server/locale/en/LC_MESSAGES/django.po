@@ -2376,6 +2376,10 @@ msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,}
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
+#: server/web/facility_page.py:110
+msgid "{workers} 人（運ぶ荷の量に合わせて雇います）"
+msgstr "{workers} people (hired to match the cargo carried)"
+
 #: server/web/views.py:1527
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
@@ -13312,6 +13316,10 @@ msgstr "Declaration (war starts next turn)"
 #: server/web/slowdown.py:293
 msgid "希望価格が市場の値段 {price} より高く、{qty}が売れ残りました。"
 msgstr "The asking price was higher than the market price {price}, and {qty} remained unsold."
+
+#: server/templates/web/help.html:157
+msgid "希望価格が高すぎて1つも売れなかった売り手は、買えなかった買い手が残っていれば、その人が払える値段（ほかの売り手が売れた月は、その値段）まで希望価格を下げます（1ターンに最大1割まで、作る費用は下回りません）。"
+msgstr "A seller whose asking price was too high to sell anything lowers it, as long as there are buyers left who could not buy, to what those buyers can pay (or, in months when other sellers did sell, to the price they got). It drops by at most 10% per turn and never below the cost of production."
 
 #: server/templates/web/help.html:3366
 msgid "席は全力の人数まで（人員の枠があれば枠まで）で、国庫や施設のお金で払える人数までです。"

@@ -402,10 +402,9 @@ def test_every_office_charges_the_going_rate_and_shares_a_slump(game, world):
     assert result.sold == [15_000, 5_000]
 
 
-def test_a_dear_office_sells_at_the_going_rate_too(game, world, monkeypatch):
-    """自分の変動費が島の料金より高い事業所も、同じ値段で売る。人件費は払い終えていて人月はためて
-    おけないので、変動費を値下げの下限にする決まり（W-297）が入の世界でも、下限を付けない。"""
-    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", True)
+def test_a_dear_office_sells_at_the_going_rate_too(game, world):
+    """自分の費用が島の料金より高い事業所も、同じ値段で売る。人件費は払い終えていて人月はためて
+    おけないので、売り値を費用で止めない。"""
     island = island_of(world, "market")
     (office,) = offices(island)
     twin = copy.deepcopy(office)
@@ -424,7 +423,6 @@ def test_a_dear_office_sells_at_the_going_rate_too(game, world, monkeypatch):
         island.economy.prices,
         twin.economy["wage"],
         0,
-        include_wear=False,
     )
     assert own > going
     market, table = Market(), {}
@@ -939,7 +937,6 @@ def test_refused_orders_bring_the_office_back(game, world, monkeypatch):
     island, office, full = _shrunk(game, world)
     island.scratch.clear()
     ctx = context(game, world)
-    assert game.config.get("market.shortage_response") is False
     assert shortage_shares(island, ctx) == {(office.id, GOOD): full - fac.scale(full, 500)}
     asked = operating_target(island, copy.deepcopy(office), ctx)
     monkeypatch.setitem(island.scratch, SHORTAGE_SHARES, {})  # 断った注文を知らない事業所

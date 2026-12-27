@@ -16,7 +16,7 @@ import copy
 
 import pytest
 
-from hakoniwa_core import ledger
+from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import arrears, banks, entity_of, export_plan, facility_entity, funds
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.construction import close_accounts
@@ -78,6 +78,22 @@ def _setup(game, traded, foreign=0):  # noqa: F811
     if foreign:
         _give(world, island, GOV, currency, foreign)
     return world, island, f, currency
+
+
+def _offer(game, world, f, currency):  # noqa: F811
+    """商社 f が輸入している財を、通貨を発行した国の商社が、安く、たっぷり売りに出す（このターンの
+    輸入が、試しの世界の動きによらず起きるように）。f は輸出しない（政府の外貨の動きが輸入だけに
+    なるように）。"""
+    seller = traders_of(world.islands[currency], game.config)[0]
+    for good, item in sorted(traders.goods_of(f).items()):
+        if item.get("dir") == traders.EXPORT:
+            item["dir"] = None
+        elif item.get("dir") == traders.IMPORT and item["m"] > 0:
+            qty = 10 * item["m"]
+            goods = traders.entry(seller, good)
+            goods.update(dir=traders.EXPORT, bx=item["bm"], age=0, held=[qty, qty // 100])
+            seller.stock[good] = []
+            stock.put_batches(seller.stock, good, [[world.turn, qty]])
 
 
 def _contract(world, island, currency, amount):
@@ -188,6 +204,7 @@ def test_the_money_for_bonds_is_not_spent_on_imports(game, traded, split):  # no
     """国債のための外貨は、商社の輸入に使わない（商社が払うのは貿易の分から）。"""
     world, island, f, currency = _setup(game, traded, foreign=10**9)
     _bonds(island, currency, 10**9)
+    _offer(game, world, f, currency)
     stage = _round(game, world)
     before = {e: fxmoney.holding(island, e, currency) for e in (GOV, POCKET)}
     stage._fx()

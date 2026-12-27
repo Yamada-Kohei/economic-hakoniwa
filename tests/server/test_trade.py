@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 
 from hakoniwa_core import ledger
+from hakoniwa_core.economy.stats import SPENDING
 from hakoniwa_core.trade import unit_weight
 from server.economy.models import Account
 from server.game import get_game
@@ -22,6 +23,7 @@ from server.turns.services import run_turn
 from server.web import display, reports
 from server.web import trade as trade_views
 from server.world import models as m
+from server.world.repository import load_island
 from tests.server.test_phase1 import _login, _own_island
 
 pytestmark = pytest.mark.django_db
@@ -256,6 +258,25 @@ def test_merchant_tapering_on_trade_page_and_alerts(client, world):
 
     data, alerts = alerts_at(end)  # 去った
     assert data["active"] is False and data["goods"] == [] and alerts == []
+
+
+def test_merchant_multipliers_include_the_price_level(client, world):
+    """商人の買い値の倍率も、売り値の倍率と同じく島の物価を入れて出す（買い値だけ物価を入れる前の
+    倍率が出て、下の表の買い値と食い違っていた）。"""
+    config = get_game().config
+    own = _own_island(client)
+    run_turn(force=True)  # 商人が来始める
+    here = load_island(own)
+    here.economy.cpi_history = [200.0]  # 物価が建国の時の 2 倍
+    here.economy.ext.pop(SPENDING, None)  # 払った代金の記録（FX-118）があると、指数より先に使う
+    view = trade_views.merchant_view(here, m.World.objects.get().turn)
+    assert view["active"] is True
+    for name in ("multiplier", "buy_multiplier"):
+        assert view[name] == round(config.get(f"foreign_merchant.{name}") * 2, 2)
+    row = next(g for g in view["goods"] if g["buy_price"] and g["price"] >= 100)
+    assert row["buy_price"] / row["price"] == pytest.approx(
+        view["buy_multiplier"] / view["multiplier"], rel=0.02
+    )
 
 
 def test_food_merchant_on_merchant_page_and_alerts(client, world):

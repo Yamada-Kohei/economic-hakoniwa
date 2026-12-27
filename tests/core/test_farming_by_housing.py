@@ -96,7 +96,7 @@ def test_the_world_runs_with_the_switch_on(game, switch):  # noqa: F811
 
 def test_town_housing_stays_a_town_whatever_its_size(game, switch):  # noqa: F811
     """町の段階の住宅地は、人数が村の住宅地の上限や町の下限を切っても町のまま（人数の幅は使わない。
-    会議 #4109）。人の減った町の仕事のない人は、帰農（population.return_to_land）で村へ移る。"""
+    会議 #4109）。"""
     from hakoniwa_core.modules.population import village_capacity
 
     switch()

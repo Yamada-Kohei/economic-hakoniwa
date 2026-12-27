@@ -18,6 +18,19 @@ test("通貨記号の英数字と額を分け、記号一字と負数も整え�
   }
 });
 
+test("丸めて 0 になる小さな減りに「-」を付けない", () => {
+  assert.equal(formatValue(-0.0004, "%", "", true), "0.0%");
+  assert.equal(formatValue(-0.004, "%"), "0%");
+  assert.equal(formatValue(-0.034, "%", "", true), "-3.4%");
+  assert.equal(formatValue(-0.004, "rate"), "0.00%");
+  assert.equal(formatValue(-0.04, "percent"), "0.0%");
+  assert.equal(formatValue(-0.04, "index"), "0.0");
+  assert.equal(formatValue(-0.004, "", "", true), "0");
+  assert.equal(formatValue(-0.4, "", "", true), "-0.4");
+  assert.equal(formatValue(-0.04, "money", "¤"), "¤0");
+  assert.equal(formatValue(-1234, "money", "¤", true), "-¤1,234");
+});
+
 test("建設の見積もりは選んだ方式の人手と現行の建設費を出す", () => {
   const panel = Object.create(TilePanel.prototype);
   panel.defs = { facilities: { farm: {

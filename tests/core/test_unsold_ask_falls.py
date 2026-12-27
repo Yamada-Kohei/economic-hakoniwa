@@ -1,6 +1,6 @@
 """値札（希望価格）が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ
-在庫の内でも値札を下げる（MK-63、台帳 W-410。切り替え market.unsold_ask_falls、既定は切）。下げる
-先は買えなかった買い手の一番高い指値で、ほかの売り手が売れたターンは約定した値段まで。
+在庫の内でも値札を下げる（MK-63、台帳 W-410。切り替え market.unsold_ask_falls、2026-12-28 から
+既定で入）。下げる先は買えなかった買い手の一番高い指値で、ほかの売り手が売れたターンは約定した値段まで。
 
 切のときは、値段のせいで売れ残った分を売れ行きの見込みに数え（減産しないため）、その見込みから決まる
 在庫の目安の内なので値札も動かさない。2 つの決まりが重なって、買い手が残っているのに、1% 高いだけの
@@ -13,18 +13,68 @@ from dataclasses import replace
 
 import pytest
 
-from hakoniwa_core.economy import GENERAL, freight, household
+from hakoniwa_core.economy import GENERAL, freight, funds, household
+from hakoniwa_core.economy.prices import unit_floor
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules import market as market_mod
-from hakoniwa_core.modules.market import CLEARING, Market
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE
+from hakoniwa_core.modules.market import CLEARANCE, CLEARING, Market
+from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, WorldState
 from hakoniwa_core.units import QUANTITY_SCALE, part, to_basis
 from tests.core.test_finance import context
-from tests.core.test_rules import add
+from tests.core.test_rules import add, home, make_island, with_economy
 from tests.core.test_rules import game as game  # noqa: F401  （試験の部品を使い回す）
-from tests.core.test_w297_ask_floor import GOOD, _factory, _floors, _market
 
+GOOD = "consumer_goods"
 Q = QUANTITY_SCALE
+
+
+def _factory(game, regime="market", accounting=ACCOUNTING_SELF):  # noqa: F811
+    island = make_island(game)
+    island.regime["economy"] = regime
+    home(game, island, 5, 6, 6000)
+    factory = add(
+        island, "consumer_goods_factory", 10, 13, owner=OWNER_PRIVATE, accounting=accounting
+    )
+    with_economy(game, island)
+    factory.accounting = accounting
+    factory.economy["target"] = 200
+    factory.economy["expected"] = {GOOD: 20 * Q}
+    factory.economy[CLEARANCE] = {GOOD: {"turns": 2, "steps": 0}}
+    world = WorldState(seed=1, turn=0, islands={island.id: island})
+    return world, island, factory
+
+
+def _floor(game, island, factory, rate):  # noqa: F811
+    """工場の 1 単位の費用の下限。"""
+    wage = factory.economy["wage"]
+    return unit_floor(game.defs, game.config, factory, GOOD, island.economy.prices, wage, rate)
+
+
+def _market(game, world, island, factory, bid, rate=0):  # noqa: F811
+    """生産・家計の予算を固定し、注文・板寄せ・精算・値段の更新は実際の市場の処理で回す。"""
+    ctx = context(game, world, "market")
+    island.scratch.clear()
+    island.markets.clear()
+    factory.stock = {GOOD: [[world.turn, 3 * Q]]}
+    market = Market()
+    books = {}
+    market._facility_orders(island, ctx, books, {factory.id: rate})
+    book = books[GOOD]
+    order = next(o for o, p in book.sells if not p.clearance)
+    market._household_buy(island, books, GOOD, 2 * Q, bid, 0, 0, GENERAL, 8)
+    assert len(book.buys) == 1 and book.buys[0][0].quantity == 2 * Q
+    island.scratch[CLEARING] = (
+        market._transport_entity(island, ctx),
+        freight.Routes(island, game.defs),
+    )
+    results = {}
+    market._clear(island, ctx, GOOD, books, {}, {GENERAL: 6000}, results, {})
+    for _, buyer in book.buys:
+        funds.release(island, buyer.payer, buyer.reserved)
+    market._record(island, ctx, {GOOD: book}, results, {})
+    market._update_prices(island, ctx, {GOOD: book}, results)
+    world.turn += 1
+    return order, island.markets[0], [o for o, p in book.sells if p.clearance]
 
 
 @pytest.fixture
@@ -38,7 +88,7 @@ def switch(game, monkeypatch):  # noqa: F811
 def _stand(game, ask_over_cost=1.5, bid_over_ask=0.99, rate=0):  # noqa: F811
     """値札が費用の下限の ask_over_cost 倍の消費財工場と、その bid_over_ask 倍まで払う家計。"""
     world, island, factory = _factory(game)
-    cost, _ = _floors(game, island, factory, rate)
+    cost = _floor(game, island, factory, rate)
     ask = round(cost * ask_over_cost)
     bid = round(ask * bid_over_ask)
     island.economy.prices[GOOD] = bid
@@ -47,8 +97,8 @@ def _stand(game, ask_over_cost=1.5, bid_over_ask=0.99, rate=0):  # noqa: F811
     return world, island, factory, ask, bid
 
 
-def test_switch_is_off_by_default(game):  # noqa: F811
-    assert game.config.get("market")["unsold_ask_falls"] is False
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("market")["unsold_ask_falls"] is True
 
 
 @pytest.mark.parametrize("on", [False, True])
