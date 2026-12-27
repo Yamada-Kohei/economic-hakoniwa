@@ -12,7 +12,9 @@ import json
 import pytest
 from django.contrib.auth import get_user_model
 from django.test import Client
+from django.urls import reverse
 
+from hakoniwa_core.i18n import get_language, set_language
 from hakoniwa_core.trade import freight, shipping_of, traders
 from server.accounts import keys
 from server.game import get_game
@@ -22,6 +24,8 @@ from server.web import carriage, display, mcp
 from server.world import models as m
 from server.world.repository import WorldRepository
 from tests.server.test_ai_parity import _tool
+from tests.server.test_all_screens import ISLAND_APIS, ISLAND_PAGES
+from tests.server.test_english_pages import ALLOWED, BOTH, JAPANESE, STUCK, _stored, _texts
 from tests.server.test_phase1 import _own_island
 
 pytestmark = pytest.mark.django_db
@@ -338,6 +342,57 @@ def test_the_country_that_adds_ships_is_shown_to_both_sides(client, world, carri
     assert lender.get(f"/api/islands/{third.id}/summary").json()["contract_cargo"] is None
     trade = lender.get(f"/api/islands/{third.id}/trade").json()
     assert trade["fleet"]["shipping"]["short_for"] == []
+
+
+@pytest.fixture
+def both_languages():
+    """英語の画面も出す設定にし、終わったら計算側の言語を前の値に戻す。"""
+    before = get_language()
+    with BOTH:
+        yield
+    set_language(before)
+
+
+def test_no_japanese_is_left_on_the_english_screens(client, world, carriage_on, both_languages):
+    """英語で開くと、名前のほかに日本語が残らない（test_english_pages.py と同じ見方。あちらは設定が
+    既定の世界なので、契約の荷の船の文が出ない）。"""
+    own, second, third = _sailing_world(client)
+    turn = m.World.objects.get().turn
+    load = 2 * get_game().config.get("trade.ship_capacity") * MILLI
+    seller = {"currency": own.id, "carriage": "seller"}
+    offered = _contract(6, second.id, own.id, "steel", 1, 500, **seller)
+    offered |= {"state": "proposed", "start": 0, "end": 0}
+    change = {"id": 1, "contract": 1, "proposer": second.id, "qty": None, "price": 700}
+    change |= {"turns": None, "indefinite": False, "created": 1, "accepted": None}
+
+    def fill(t):
+        rows = {c["id"]: c for c in t["contracts"]}
+        rows[1]["ship_call"] = {"by": third.id, "turn": turn, "load": load}
+        rows[3]["ship_call"] = {"by": own.id, "turn": turn, "load": load}
+        t["contracts"].append(offered)
+        t["contract_changes"] = [change | {"carriage": "seller"}]
+
+    _trade_state(fill)
+    third.owner = get_user_model().objects.create_user("carriage-english")
+    third.save(update_fields=["owner"])
+    texts = set()
+    for island in (own, third):
+        reader = Client(HTTP_ACCEPT_LANGUAGE="en")
+        reader.force_login(island.owner)
+        urls = [reverse(name, args=[island.id]) for name in ISLAND_PAGES + ISLAND_APIS]
+        for url in [*urls, f"/api/islands/{island.id}/changes?since={turn - 1}"]:
+            texts |= {(url, text) for text in _texts(reader, url)}
+    shown = {text for _, text in texts}
+    assert "The selling country arranges the ships (price includes freight)" in shown
+    assert "Ships short for other countries' cargo" in shown
+    names, left = [*ALLOWED, *_stored()], set()
+    for url, text in texts:
+        plain = text
+        for name in names if JAPANESE.search(text) else ():
+            plain = plain.replace(name, "")
+        if JAPANESE.search(plain) or ("html" not in url and STUCK.search(plain)):
+            left.add((url, text[:200]))
+    assert left == set()
 
 
 # --- 申し込みの欄と命令 ----------------------------------------------------------------------

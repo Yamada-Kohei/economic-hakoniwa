@@ -16,6 +16,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.diplomacy import clauses as cl
 from server.game import get_game
+from server.hall.services import shown_text
 from server.web import carriage, display
 from server.world import models as m
 
@@ -151,8 +152,8 @@ def _treaty_row(t: dict[str, Any], names: dict[int, str]) -> dict[str, Any]:
     a, b = t["parties"]
     return {
         "id": t["id"],
-        "title": t["title"],
-        "text": t.get("text", ""),
+        "title": shown_text(t["title"]),
+        "text": shown_text(t.get("text", "")),
         "parties": [_ref(names, a), _ref(names, b)],
         "proposer": _ref(names, t["proposer"]),
         "clauses": [_clause_row(c, names) for c in t["clauses"]],
@@ -204,11 +205,14 @@ def diplomacy_data(island: m.Island, mine: bool) -> dict[str, Any]:
         "violations": [
             {
                 **v,
-                "treaty_title": v.get(
-                    "title",
-                    next(
-                        (t["title"] for t in raw.get("treaties", []) if t["id"] == v["treaty"]), ""
-                    ),
+                "treaty_title": shown_text(
+                    v.get(
+                        "title",
+                        next(
+                            (t["title"] for t in raw.get("treaties", []) if t["id"] == v["treaty"]),
+                            "",
+                        ),
+                    )
                 ),
                 "clause_name": display.message(f"clause_{v['clause']}"),
                 "reason_name": display.message(f"why_{v['reason']}"),

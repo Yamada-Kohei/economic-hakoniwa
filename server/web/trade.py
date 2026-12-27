@@ -312,23 +312,31 @@ def bloc_goods(bloc: dict[str, Any]) -> list[dict[str, Any]]:
     defs = get_game().defs
     rows = []
     for good in display.goods_in_order(defs):
-        price = bloc.get("prices", {}).get(good)
-        if not price:
+        numbers = _bloc_good(bloc, good)
+        if numbers is None:
             continue
-        row: dict[str, Any] = {
-            "good": good,
-            "name": defs.name("goods", good, display.defs_lang(defs)),
-            "unit": defs.unit_name(good, display.defs_lang(defs)),
-            "price": display.price(good, price),
-            "volume": display.amount(bloc.get("volume", {}).get(good, 0), good),
-            "demand": display.amount(bloc.get("demand", {}).get(good, 0), good),
-            "supply": display.amount(bloc.get("supply", {}).get(good, 0), good),
-        }
-        history = bloc.get("history", {}).get(good, [])
-        if len(history) >= 2 and history[-2]:
-            row["change"] = _percent(history[-1], history[-2], 1)
-        rows.append(row)
+        name = defs.name("goods", good, display.defs_lang(defs))
+        unit = defs.unit_name(good, display.defs_lang(defs))
+        rows.append({"good": good, "name": name, "unit": unit, **numbers})
     return rows
+
+
+def _bloc_good(bloc: dict[str, Any], good: str) -> dict[str, Any] | None:
+    """圏の市場の 1 つの財の値段（決済通貨）・前のターンからの変わり方・約定した量・買い・売り。
+    圏の値段がなければ None。"""
+    price = bloc.get("prices", {}).get(good)
+    if not price:
+        return None
+    row: dict[str, Any] = {
+        "price": display.price(good, price),
+        "volume": display.amount(bloc.get("volume", {}).get(good, 0), good),
+        "demand": display.amount(bloc.get("demand", {}).get(good, 0), good),
+        "supply": display.amount(bloc.get("supply", {}).get(good, 0), good),
+    }
+    history = bloc.get("history", {}).get(good, [])
+    if len(history) >= 2 and history[-2]:
+        row["change"] = _percent(history[-1], history[-2], 1)
+    return row
 
 
 def bloc_view(
@@ -446,11 +454,19 @@ def world_trade(world: m.World, own: set[int]) -> dict[str, Any]:
 
 
 def trade_data(
-    island: m.Island, mine: bool, currency: str, stats: dict[str, float] | None = None
+    island: m.Island,
+    mine: bool,
+    currency: str,
+    stats: dict[str, float] | None = None,
+    bloc: Any = None,
+    good: Any = None,
 ) -> dict[str, Any]:
     """島の貿易の API の中身。国全体の数・貿易圏の加盟・入札と落札結果は公開する。持ち主には
     自国の札と罰金・貿易圏の値段と自国の値段の比べ・契約・商社・船団と港・運ぶ途中の荷・
-    海外の商人・命令の入力に使う一覧も返す。"""
+    海外の商人・命令の入力に使う一覧も返す。
+
+    持ち主が選べば（UI-126）、島の入っていない貿易圏 bloc（番号）の財ごとの値段 other_bloc と、
+    財 good の値段を全部の貿易圏で比べた compare も返す。違う番号や財なら、その値は None。"""
     config = get_game().config
     world = island.world
     turn, latest = display.latest_stats(island)
@@ -498,6 +514,7 @@ def trade_data(
             "members": len(b["members"]),
             "currency_name": _currency(islands, b["currency"]),
             "applied": island.id in b.get("applicants", []),
+            "priced": sum(1 for p in b.get("prices", {}).values() if p),  # 値段のある財の数
         }
         for b in state["blocs"]
         if island.id not in b["members"]
@@ -544,6 +561,24 @@ def trade_data(
     # 輸出の上限（W-348）を決められる財: 商社が扱う財（軍事品は契約と援助だけ。MI-17）
     by_trader = set(tradable_goods(defs))
     data["export_cap_goods"] = [g for g in data["goods"] if g["good"] in by_trader]
+    # 貿易圏の値段の比べ（UI-126）で選べる財: 商社が扱い、どこかの圏に値段のある財
+    data["priced_goods"] = [
+        g["good"]
+        for g in data["export_cap_goods"]
+        if any(b.get("prices", {}).get(g["good"]) for b in state["blocs"])
+    ]
+    # 入っている圏のどこにも売りのない財を、ほかの圏から買えるか（FX-89）
+    data["far_import"] = bool(config.get("trade.far_import"))
+    if bloc is not None or good is not None:
+        rates = _rates_view(world, here)
+        if bloc is not None:
+            others = (b for b in state["blocs"] if island.id not in b["members"])
+            chosen = next((b for b in others if str(b["id"]) == str(bloc)), None)
+            data["other_bloc"] = _other_bloc(chosen, here, islands, rates) if chosen else None
+        if good is not None:
+            data["compare"] = (
+                _compare(good, state["blocs"], here, islands, rates) if good in by_trader else None
+            )
     data["cancel_turns"] = config.get("trade.contract_cancel_turns")
     data["tenders"]["goods"] = [
         g for g in data["goods"] if data["port"] or unit_weight(defs, g["good"]) <= 0
@@ -857,15 +892,8 @@ def _member_bloc(
     比べ。代表なら申し込みの一覧も。"""
     view = bloc_view(bloc, islands)
     e = fxrates.rate(here, bloc["currency"])
-    prices = here.economy.prices
     for row in view["goods"]:
-        good = row["good"]
-        own = bloc["prices"][good] * e // BASIS
-        home = prices.get(good)
-        row["price_own"] = display.price(good, own)
-        row["home_price"] = _price_or_none(good, home)
-        if home:
-            row["gap"] = _percent(own, home, 1)  # 圏が島より何 % 高いか
+        row.update(_against_home(bloc, row["good"], here, e))
     rep = islands.get(bloc["rep"], {})
     other_rep = bloc["rep"] != here.id
     inactive = bool(rep.get("inactive"))
@@ -882,6 +910,79 @@ def _member_bloc(
         applicants=[{"id": i, "name": _name(islands, i)} for i in bloc.get("applicants", [])],
     )
     return view
+
+
+def _against_home(bloc: dict[str, Any], good: str, here: IslandState, e: int) -> dict[str, Any]:
+    """圏の値段をレート e（決済通貨 1 が自国通貨でいくらか × BASIS。決まらなければ 0）で自国通貨に
+    直したものと、島の値段、圏が島より何 % 高いか。"""
+    home = here.economy.prices.get(good)
+    out: dict[str, Any] = {"home_price": _price_or_none(good, home)}
+    if e:
+        own = bloc["prices"][good] * e // BASIS
+        out["price_own"] = display.price(good, own)
+        if home:
+            out["gap"] = _percent(own, home, 1)
+    return out
+
+
+def _other_bloc(
+    bloc: dict[str, Any],
+    here: IslandState,
+    islands: dict[int, dict[str, Any]],
+    rates: WorldState,
+) -> dict[str, Any]:
+    """島の入っていない圏の様子（UI-126。持ち主向け）: 加盟している圏と同じ品目の表。決済通貨を
+    この国がまだ使っていなければ、使い始めるときの初めのレートの目安（estimate）で直す。"""
+    view = bloc_view(bloc, islands)
+    e, estimate = _own_rate(rates, here, bloc["currency"])
+    for row in view["goods"]:
+        row.update(_against_home(bloc, row["good"], here, e))
+    view.update(rate=e / BASIS if e else None, estimate=estimate)
+    return view
+
+
+def _compare(
+    good: str,
+    rows: list[dict[str, Any]],
+    here: IslandState,
+    islands: dict[int, dict[str, Any]],
+    rates: WorldState,
+) -> dict[str, Any]:
+    """1 つの財の値段と売り買いを、全部の貿易圏 rows で並べた物（UI-126。持ち主向け）。rows は自国
+    通貨に直した値段の高い順。値段のない圏は名前だけを unpriced に並べる。"""
+    defs = get_game().defs
+    priced, unpriced = [], []
+    for bloc in rows:
+        head = {"id": bloc["id"], "name": bloc["name"], "member": here.id in bloc["members"]}
+        numbers = _bloc_good(bloc, good)
+        if numbers is None:
+            unpriced.append(head)
+            continue
+        e, estimate = _own_rate(rates, here, bloc["currency"])
+        against = _against_home(bloc, good, here, e)
+        del against["home_price"]  # どの圏の行でも同じなので、表の外に 1 度だけ出す
+        priced.append(
+            {
+                **head,
+                "currency": bloc["currency"],
+                "currency_name": _currency(islands, bloc["currency"]),
+                "currency_symbol": islands.get(bloc["currency"], {}).get("symbol", ""),
+                "estimate": estimate,
+                "fixed": good in bloc.get("fixed", {}),
+                **numbers,
+                **against,
+            }
+        )
+    priced.sort(key=lambda row: (-row.get("price_own", 0), row["id"]))
+    return {
+        "good": good,
+        "name": defs.name("goods", good, display.defs_lang(defs)),
+        "unit": defs.unit_name(good, display.defs_lang(defs)),
+        "home_price": _price_or_none(good, here.economy.prices.get(good)),
+        "rows": priced,
+        "estimated": any(row["estimate"] for row in priced),
+        "unpriced": unpriced,
+    }
 
 
 def contract_rows(
@@ -1045,8 +1146,12 @@ TENDER_WHY_NAMES = {
 }
 
 
-def _rates_view(world: m.World, here: IslandState, trading: dict[int, IslandState]) -> WorldState:
-    """レートを引くためだけの世界の状態。"""
+def _rates_view(
+    world: m.World, here: IslandState, trading: dict[int, IslandState] | None = None
+) -> WorldState:
+    """レートを読むだけの世界（貿易の仕組みを置き終えた島 trading。省けば読む）。見る島は here。"""
+    if trading is None:
+        trading = trading_islands(world)
     return WorldState(
         turn=world.turn,
         seed=world.seed,
@@ -1055,15 +1160,15 @@ def _rates_view(world: m.World, here: IslandState, trading: dict[int, IslandStat
     )
 
 
-def _own_rate(view: WorldState, here: IslandState, other: int) -> tuple[int | None, bool]:
-    """通貨 other の 1 が自国の通貨でいくらか（× BASIS。決まらなければ None）と、まだ使っていない通
-    貨の初めのレート（賃金の比）で見た目安か。"""
-    if fxrates.has_rate(here, other):
-        return fxrates.rate(here, other), False
-    e = fxrates.cross(view, here, other)
-    if e is None and other in view.islands:
-        return fxrates.initial_rate(here, view.islands[other]), True
-    return e, False
+def _own_rate(rates: WorldState, here: IslandState, currency: int) -> tuple[int, bool]:
+    """通貨 currency の 1 が自国通貨でいくらか（× BASIS。決まらなければ 0）と、目安か。この国がまだ
+    使っていない通貨は、両方が使っている通貨を通したレート。それもなければ、使い始めるときに置く
+    初めのレート（賃金の比。fx.ensure）で、目安にする。"""
+    e = fxrates.cross(rates, here, currency)
+    if e is not None:
+        return e, False
+    other = rates.islands.get(currency)
+    return (fxrates.initial_rate(here, other), True) if other is not None else (0, False)
 
 
 def _add_freight(
@@ -1076,13 +1181,13 @@ def _add_freight(
     """契約の申し込みの欄の相手の国と財に、運賃の目安と荷の重さを足す（SH-09）。"""
     others = {p["id"]: trading[p["id"]] for p in data["partners"]}
     carriage.load_ships(world, others)
-    view = _rates_view(world, here, others)
+    rates = _rates_view(world, here, others)
     for partner in data["partners"]:
-        rate, _ = _own_rate(view, here, partner["id"])
+        rate, _ = _own_rate(rates, here, partner["id"])
         partner["currency_symbol"] = islands[partner["id"]]["symbol"]
         partner["freight"] = carriage.freight_per_ton(here, others[partner["id"]], rate or BASIS)
         for row in partner.get("currencies", ()):  # 貿易圏の決済通貨（FX-112）
-            settled, _ = _own_rate(view, here, row["currency"])
+            settled, _ = _own_rate(rates, here, row["currency"])
             row["symbol"] = islands[row["currency"]]["symbol"]
             row["rate"] = (settled or BASIS) / BASIS  # その通貨 1 が自国の通貨でいくらか
     for good in data["goods"]:
@@ -1100,9 +1205,9 @@ def own_prices(world: m.World, here: IslandState, rows: list[dict[str, Any]]) ->
     foreign = [r for r in rows if r["currency"] != here.id]
     if not foreign:
         return
-    view = _rates_view(world, here, trading_islands(world))
+    rates = _rates_view(world, here)
     for row in foreign:
-        e, estimate = _own_rate(view, here, row["currency"])
+        e, estimate = _own_rate(rates, here, row["currency"])
         if not e:
             continue
         rate = e / BASIS

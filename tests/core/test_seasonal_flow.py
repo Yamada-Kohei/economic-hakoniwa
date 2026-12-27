@@ -233,3 +233,35 @@ def test_a_new_dam_starts_empty_and_the_plan_counts_the_yearly_outlook(game):
     supply, _ = autoplan._flows(island, game.defs, game.config)
     power = game.config.get("power.good")
     assert supply[power] == round(fac.recipe_of(game.defs, f)["outputs"][power] * outlook)
+
+
+@pytest.mark.parametrize("climate", ["cold", "temperate", "tropical"])
+def test_the_months_ahead_are_what_the_plant_then_gets(game, climate):
+    """画面の「この先 1 年の水」（W-404）は、今の湖の水から全力で動かし続けたときに、その後の月に
+    本当に使う水と同じ。雨の多さは年末まで今の年のぶれ、年が明けた後は平年。"""
+    island = _island(game, climate)
+    island.ext[nature.RAIN] = {"factor": 800, "turn": 24}
+    f = _plant(island, 12, 12)
+    turn = 24 + 5  # 3 年目の 5 月まで動かした後
+    for month in range(1, 6):
+        nature.start_flow(island, game.defs, f, month)
+        nature.end_flow(game.defs, f, 1000)
+    seen = nature.months_ahead(island, game.defs, 12, 12, turn)
+    real = []
+    for coming in range(turn + 1, turn + 13):
+        nature.start_flow(island, game.defs, f, (coming - 1) % 12 + 1)
+        real.append(f.ext[nature.FLOW]["release"] / 1000)
+        nature.end_flow(game.defs, f, 1000)
+        if coming % 12 == 0:
+            island.ext[nature.RAIN] = {"factor": 1000, "turn": coming}
+    assert seen == pytest.approx(real, abs=0.003)
+    assert min(seen) < 1.0
+
+
+def test_there_is_nothing_ahead_without_a_plant_or_the_seasons(game):
+    island = _island(game)
+    assert nature.months_ahead(island, game.defs, 12, 12, 5) == []  # 発電所がない
+    off = _game(False)
+    island = _island(off)
+    _plant(island, 12, 12)
+    assert nature.months_ahead(island, off.defs, 12, 12, 5) == []  # 季節を見ない

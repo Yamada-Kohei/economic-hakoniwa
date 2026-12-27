@@ -23,11 +23,11 @@
       <tbody>
         <tr><th scope="row">{% translate "元首" %}</th><td>{{ c.head.leader|default:"—" }}</td></tr>
         <tr><th scope="row">{% translate "首都" %}</th><td>{{ c.head.capital|default:"—" }}</td></tr>
-        <tr><th scope="row">{% translate "通貨" %}</th><td>{{ c.head.currency|default:"—" }}{% if c.head.currency_symbol %}（{{ c.head.currency_symbol }}）{% endif %}</td></tr>
-        <tr><th scope="row">{% translate "体制" %}</th><td>{% for axis, name in c.head.regime.items %}{{ name }}{% if not forloop.last %} ・ {% endif %}{% endfor %}</td></tr>
+        <tr><th scope="row">{% translate "通貨" %}</th><td>{{ c.head.currency|default:"—" }}{% if c.head.currency_symbol %}{% translate "（" %}{{ c.head.currency_symbol }}{% translate "）" %}{% endif %}</td></tr>
+        <tr><th scope="row">{% translate "体制" %}</th><td>{% for axis, name in c.head.regime.items %}{{ name }}{% if not forloop.last %}{% translate " ・ " %}{% endif %}{% endfor %}</td></tr>
         {% if c.head.population is not None %}<tr><th scope="row">{% translate "人口" %}</th><td>{{ c.head.population|qty }}{% translate "人" %}</td></tr>{% endif %}
         <tr><th scope="row">{% translate "建国" %}</th><td>{{ c.era.founded }}</td></tr>
-        <tr><th scope="row">{% translate "いま" %}</th><td>{{ c.era.now }}（{{ c.era.kind_name }}）</td></tr>
+        <tr><th scope="row">{% translate "いま" %}</th><td>{{ c.era.now }}{% translate "（" %}{{ c.era.kind_name }}{% translate "）" %}</td></tr>
       </tbody>
     </table>
     </div>
@@ -73,7 +73,7 @@
       <div class="monument-body">
       {% if mo.image %}<img src="{{ mo.image }}" alt="" class="monument-image" width="96" height="96" loading="lazy">{% else %}<span class="monument-image monument-placeholder" aria-hidden="true">▥</span>{% endif %}
       <div class="monument-copy">
-      <h3>{{ mo.name }}{% if mo.name != mo.kind_name %} <small class="muted">（{{ mo.kind_name }}）</small>{% endif %}{% if not mo.built %} <small class="muted">{% translate "（工事中）" %}</small>{% endif %}</h3>
+      <h3>{{ mo.name }}{% if mo.name != mo.kind_name %} <small class="muted">{% translate "（" %}{{ mo.kind_name }}{% translate "）" %}</small>{% endif %}{% if not mo.built %} <small class="muted">{% translate "（工事中）" %}</small>{% endif %}</h3>
       <blockquote class="inscription">{{ mo.text|linebreaksbr }}{% for line in mo.note %}<br>{{ line }}{% endfor %}</blockquote>
       </div>
       </div>
@@ -125,7 +125,7 @@
     <label>{% translate "改元（今のターンから）" %} <input name="name" maxlength="{{ c.era.name_max }}" required></label>
     <button type="submit">{% translate "改元する" %}</button>
   </form>
-  {% if c.era.eras %}<p class="hint">{% for e in c.era.eras %}{{ e.name }}（{{ e.start }}から）{% if not forloop.last %} → {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.era.eras %}<p class="hint">{% for e in c.era.eras %}{% blocktranslate with name=e.name start=e.start %}{{ name }}（{{ start }}から）{% endblocktranslate %}{% if not forloop.last %} → {% endif %}{% endfor %}</p>{% endif %}
   <p class="hint">{% translate "紀年は表示だけで、ゲームの暦は変わりません。" %}</p>
 
   <h3>{% translate "国旗" %}</h3>

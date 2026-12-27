@@ -1,13 +1,16 @@
 # Display names (English) for units. Translated from the Japanese
 # names in ../ja/ using the glossary (packs/base/locale/glossary.yaml)
 # and docs/i18n-glossary.md, which win on conflicts.
-ton: Ton
+#
+# These follow a number ("366 tons"), so they are plural and lower case.
+# A price for one unit is written "per unit" in the texts, not "per tons".
+ton: tons
 cubic_meter: m³
-piece: Units
-item: Item
+piece: units
+item: items
 megawatt_hour: MWh
-ship: Ships
-set: Set
-gallon: Gallon
-barrel: Barrel
-person_month: Person-Month
+ship: ships
+set: sets
+gallon: gallons
+barrel: barrels
+person_month: person-months

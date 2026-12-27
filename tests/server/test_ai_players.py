@@ -439,6 +439,10 @@ def test_mcp_tools_play_by_the_same_rules(played):
     assert "箱庭" in text and "[手引き 0〜" in text
     text, _ = _tool(client, "guide", which="terms", find="管理者がすること", length=300)
     assert "公電" in text  # 利用規約（W-215）
+    text, _ = _tool(client, "guide", which="chain", find="steel", length=200)
+    assert text.split("\n")[1] == "■ 鋼鉄（steel）" and "製鉄所" in text  # 産業のつながり（W-385）
+    text, error = _tool(client, "guide", which="chains")  # 無い名前には、ある名前を並べて断る
+    assert error and "chain" in text and "terms" in text
     text, _ = _tool(client, "defs", section="orders", ids=["build"])
     assert list(json.loads(text)["orders"]) == ["build"]
     text, _ = _tool(client, "report", page="fiscal")

@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{% translate "アカウント" %}</h1>
 <p>{% blocktranslate with name=user.username %}ログイン名: <strong>{{ name }}</strong>{% endblocktranslate %}
-  ・ <a href="{% url 'api_keys' %}">{% translate "AI 用の鍵" %}</a></p>
+ {% translate " ・ " %}<a href="{% url 'api_keys' %}">{% translate "AI 用の鍵" %}</a></p>
 {% if "@" in user.username %}<p class="error">{% translate "ログイン名がメールアドレスになっています。ログイン名は国のページ・世界地図・順位などで誰にでも見えるので、下で別の名前に変えてください。" %}</p>{% endif %}
 
 <section class="panel" id="rename">

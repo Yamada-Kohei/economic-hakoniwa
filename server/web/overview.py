@@ -47,6 +47,7 @@ from server.web import (
     diplomacy,
     display,
     food_signal,
+    hydro,
     military,
     rankings,
     reports,
@@ -544,7 +545,7 @@ def hunger_text(row: dict[str, Any]) -> str:
             pct=f"{math.floor(row['fed'] * 1000) / 10:g}"
         )
         if row["reason_text"]:
-            text += f"、{row['reason_text']}"
+            text = gettext("{text}、{reason}").format(text=text, reason=row["reason_text"])
         if row["income_per_person"]:
             text += gettext("（1人あたりの所得 {income}）").format(income=row["income_per_person"])
     else:
@@ -575,10 +576,11 @@ def _alerts(
     turn: int,
     yields: dict[str, Any] | None = None,
     planned: bool = False,
+    island: m.Island | None = None,
 ) -> list[Alert]:
     """気をつけたほうがよいこと（画面の値を言葉にしただけ。先の見込みは入れない）。種類は今月
     すべきことの並べ方と行き先に使う（todo.ORDER）。planned は計画経済の島（電気の打てる手が
-    公定価格になる）。"""
+    公定価格になる）。island は、電力が足りないときに水力発電所の水を見る島。"""
     out = []
     if yields and yields["yield_capped"]:
         maximum = get_game().config.get("bonds.max_yield") * 100
@@ -609,7 +611,7 @@ def _alerts(
             )
         )
     out += [Alert("hunger", hunger_text(row)) for row in hungry]
-    out += power_alerts(stats, planned)
+    out += power_alerts(stats, planned, island)
     if facilities["stopped_count"]:
         out.append(
             Alert(
@@ -670,19 +672,21 @@ def unaffordable_power(stats: dict[str, float]) -> float:
     return share if share >= get_game().config.get("power.household_notice") else 0.0
 
 
-def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
-    """電力の注意（UI-89）: 発電を使い切って届かなかったときは「電力が足りていません」、発電が売れ
-    残っているのに家計が払えないときは「家計が電気料金を払えない」と打てる手。"""
+def power_alerts(
+    stats: dict[str, float], planned: bool = False, island: m.Island | None = None
+) -> list[Alert]:
+    """電力の注意（UI-89）: 発電を使い切って届かなかったときは「電力が足りていません」（水力発電所の
+    水が少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気
+    料金を払えない」と打てる手。"""
     out = []
     short = _short_supply(stats)
     if short:
         ratio = math.ceil(short * 1000) / 10
-        out.append(
-            Alert(
-                "power",
-                gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}"),
-            )
-        )
+        text = gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}")
+        dry = hydro.shortage_note(island) if island is not None else ""
+        if dry:
+            text = gettext("{text}。{note}").format(text=text, note=dry)
+        out.append(Alert("power", text))
     unpaid = unaffordable_power(stats)
     if unpaid:
         percent = math.ceil(unpaid * 1000) / 10
@@ -712,7 +716,7 @@ def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
                 )
             )
         if notes:
-            text += "（" + "。".join(notes) + "）"
+            text = display.with_note(text, display.sentences(notes))
         out.append(Alert("power_bill", text + gettext("。打てる手: ") + _power_remedies(planned)))
     return out
 
@@ -991,6 +995,7 @@ def home_lists(
         world.turn,
         reports.yield_data(island),
         planned=_is_planned(island),
+        island=island,
     )
     out += _fuel_alerts(island, mine)
     out += food_signal.alerts(food_signal.brief(island, stats_turn))
@@ -1059,7 +1064,7 @@ def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
     parts.append(
         gettext("国の倉庫に在庫があれば、市場の画面の「国の倉庫の売り買い」で売り出せます。")
     )
-    return "".join(parts)
+    return display.run_on(parts)
 
 
 def next_steps(
@@ -1561,6 +1566,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         world.turn,
         reports.yield_data(island),
         planned=_is_planned(island),
+        island=island,
     )
     alerts += _fuel_alerts(island, mine, viewer)
     # 飢えの前の合図（UI-98）: 食べ物の輸入に頼る割合・外貨の残り・食べ物の作る量の落ち
