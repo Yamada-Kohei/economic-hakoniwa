@@ -285,7 +285,7 @@ def clear(
     paid: dict[Payer, int] = {}  # 取り置きから払った自国通貨
     for b, s, qty in matches:
         _, buyer, buyer_payer = book.buys[b]
-        _, seller, _ = book.sells[s]
+        _, seller, seller_payer = book.sells[s]
         if seller == ledger.CB:  # 借りられなかった分は売らない（ふつうは起きない）
             qty = min(qty, _own_reserves(island, currency, book))
         own = qty * price // BASIS
@@ -299,13 +299,17 @@ def clear(
         # 介入と固定相場の注文も、お金と外貨の持ち手は中央銀行
         buyer = ledger.CB if buyer == INTERVENE else buyer
         seller = ledger.CB if seller == INTERVENE else seller
+        # 代金を受け取る主体（外貨の持ち手と同じ。国庫の貿易の分 FX-115 だけは国庫）
+        payee = seller_payer.entity
         values = {island.id: own, currency: qty}  # 国際収支に入れる値（約定の値段で）
         if buyer == ledger.CB:  # 中央銀行が買う: 自国通貨を作って払う
-            ledger.pay(island, ledger.CB, seller, own, kind)
+            ledger.pay(island, ledger.CB, payee, own, kind)
             if kind == "fx_exchange":
                 dealt += qty
-        else:  # 注文のときに取り置いた分から払う（約定の値段は、買いの指値を超えない）
-            funds.pay(island, buyer_payer, seller, own, kind, committed=True)
+        elif buyer_payer.entity != payee:
+            # 注文のときに取り置いた分から払う（約定の値段は、買いの指値を超えない）。政府と国庫の
+            # 貿易の分（FX-115）の間の約定は、払う側も受け取る側も国庫なので、外貨だけを移す
+            funds.pay(island, buyer_payer, payee, own, kind, committed=True)
             paid[buyer_payer] = paid.get(buyer_payer, 0) + own
             if seller == ledger.CB:
                 book.reserves_sold += qty
