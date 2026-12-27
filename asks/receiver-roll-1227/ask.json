@@ -1,0 +1,1669 @@
+{
+ "name": "receiver-roll-1227",
+ "commit": "825348f991ec9375fcb2aee40c2ccc8d0dc1377d",
+ "pool": "any",
+ "files": [
+  "receiver_roll.py",
+  "switches_short.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rw-roll-plan-s61",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s61"
+   ],
+   "summary": [
+    "rw-roll-plan-s61.json",
+    "rw-roll-plan-s61.sh.json",
+    "rw-roll-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s61",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "61",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s61"
+   ],
+   "summary": [
+    "rw-free-plan-s61.json",
+    "rw-free-plan-s61.sh.json",
+    "rw-free-plan-s61.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s71",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s71"
+   ],
+   "summary": [
+    "rw-roll-open-s71.json",
+    "rw-roll-open-s71.sh.json",
+    "rw-roll-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s71",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "71",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s71"
+   ],
+   "summary": [
+    "rw-free-open-s71.json",
+    "rw-free-open-s71.sh.json",
+    "rw-free-open-s71.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s81",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s81"
+   ],
+   "summary": [
+    "rw-roll-independent-s81.json",
+    "rw-roll-independent-s81.sh.json",
+    "rw-roll-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s81",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "81",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s81"
+   ],
+   "summary": [
+    "rw-free-independent-s81.json",
+    "rw-free-independent-s81.sh.json",
+    "rw-free-independent-s81.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s62",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s62"
+   ],
+   "summary": [
+    "rw-roll-plan-s62.json",
+    "rw-roll-plan-s62.sh.json",
+    "rw-roll-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s62",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s62"
+   ],
+   "summary": [
+    "rw-free-plan-s62.json",
+    "rw-free-plan-s62.sh.json",
+    "rw-free-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s72",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s72"
+   ],
+   "summary": [
+    "rw-roll-open-s72.json",
+    "rw-roll-open-s72.sh.json",
+    "rw-roll-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s72",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "72",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s72"
+   ],
+   "summary": [
+    "rw-free-open-s72.json",
+    "rw-free-open-s72.sh.json",
+    "rw-free-open-s72.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s82",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s82"
+   ],
+   "summary": [
+    "rw-roll-independent-s82.json",
+    "rw-roll-independent-s82.sh.json",
+    "rw-roll-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s82",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "82",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s82"
+   ],
+   "summary": [
+    "rw-free-independent-s82.json",
+    "rw-free-independent-s82.sh.json",
+    "rw-free-independent-s82.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s63",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s63"
+   ],
+   "summary": [
+    "rw-roll-plan-s63.json",
+    "rw-roll-plan-s63.sh.json",
+    "rw-roll-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s63",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s63"
+   ],
+   "summary": [
+    "rw-free-plan-s63.json",
+    "rw-free-plan-s63.sh.json",
+    "rw-free-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s73",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s73"
+   ],
+   "summary": [
+    "rw-roll-open-s73.json",
+    "rw-roll-open-s73.sh.json",
+    "rw-roll-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s73",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "73",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s73"
+   ],
+   "summary": [
+    "rw-free-open-s73.json",
+    "rw-free-open-s73.sh.json",
+    "rw-free-open-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s83",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s83"
+   ],
+   "summary": [
+    "rw-roll-independent-s83.json",
+    "rw-roll-independent-s83.sh.json",
+    "rw-roll-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s83",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "83",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s83"
+   ],
+   "summary": [
+    "rw-free-independent-s83.json",
+    "rw-free-independent-s83.sh.json",
+    "rw-free-independent-s83.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s64",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s64"
+   ],
+   "summary": [
+    "rw-roll-plan-s64.json",
+    "rw-roll-plan-s64.sh.json",
+    "rw-roll-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s64",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s64"
+   ],
+   "summary": [
+    "rw-free-plan-s64.json",
+    "rw-free-plan-s64.sh.json",
+    "rw-free-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s74",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s74"
+   ],
+   "summary": [
+    "rw-roll-open-s74.json",
+    "rw-roll-open-s74.sh.json",
+    "rw-roll-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s74",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "74",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s74"
+   ],
+   "summary": [
+    "rw-free-open-s74.json",
+    "rw-free-open-s74.sh.json",
+    "rw-free-open-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s84",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s84"
+   ],
+   "summary": [
+    "rw-roll-independent-s84.json",
+    "rw-roll-independent-s84.sh.json",
+    "rw-roll-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s84",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "84",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s84"
+   ],
+   "summary": [
+    "rw-free-independent-s84.json",
+    "rw-free-independent-s84.sh.json",
+    "rw-free-independent-s84.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s65",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s65"
+   ],
+   "summary": [
+    "rw-roll-plan-s65.json",
+    "rw-roll-plan-s65.sh.json",
+    "rw-roll-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s65",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s65"
+   ],
+   "summary": [
+    "rw-free-plan-s65.json",
+    "rw-free-plan-s65.sh.json",
+    "rw-free-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s75",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s75"
+   ],
+   "summary": [
+    "rw-roll-open-s75.json",
+    "rw-roll-open-s75.sh.json",
+    "rw-roll-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s75",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "75",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s75"
+   ],
+   "summary": [
+    "rw-free-open-s75.json",
+    "rw-free-open-s75.sh.json",
+    "rw-free-open-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s85",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s85"
+   ],
+   "summary": [
+    "rw-roll-independent-s85.json",
+    "rw-roll-independent-s85.sh.json",
+    "rw-roll-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s85",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "85",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s85"
+   ],
+   "summary": [
+    "rw-free-independent-s85.json",
+    "rw-free-independent-s85.sh.json",
+    "rw-free-independent-s85.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s66",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s66"
+   ],
+   "summary": [
+    "rw-roll-plan-s66.json",
+    "rw-roll-plan-s66.sh.json",
+    "rw-roll-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s66",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s66"
+   ],
+   "summary": [
+    "rw-free-plan-s66.json",
+    "rw-free-plan-s66.sh.json",
+    "rw-free-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s76",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s76"
+   ],
+   "summary": [
+    "rw-roll-open-s76.json",
+    "rw-roll-open-s76.sh.json",
+    "rw-roll-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s76",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "76",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s76"
+   ],
+   "summary": [
+    "rw-free-open-s76.json",
+    "rw-free-open-s76.sh.json",
+    "rw-free-open-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s86",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s86"
+   ],
+   "summary": [
+    "rw-roll-independent-s86.json",
+    "rw-roll-independent-s86.sh.json",
+    "rw-roll-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s86",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "86",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s86"
+   ],
+   "summary": [
+    "rw-free-independent-s86.json",
+    "rw-free-independent-s86.sh.json",
+    "rw-free-independent-s86.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s67",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s67"
+   ],
+   "summary": [
+    "rw-roll-plan-s67.json",
+    "rw-roll-plan-s67.sh.json",
+    "rw-roll-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s67",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s67"
+   ],
+   "summary": [
+    "rw-free-plan-s67.json",
+    "rw-free-plan-s67.sh.json",
+    "rw-free-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s77",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s77"
+   ],
+   "summary": [
+    "rw-roll-open-s77.json",
+    "rw-roll-open-s77.sh.json",
+    "rw-roll-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s77",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "77",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s77"
+   ],
+   "summary": [
+    "rw-free-open-s77.json",
+    "rw-free-open-s77.sh.json",
+    "rw-free-open-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s87",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s87"
+   ],
+   "summary": [
+    "rw-roll-independent-s87.json",
+    "rw-roll-independent-s87.sh.json",
+    "rw-roll-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s87",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "87",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s87"
+   ],
+   "summary": [
+    "rw-free-independent-s87.json",
+    "rw-free-independent-s87.sh.json",
+    "rw-free-independent-s87.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s68",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s68"
+   ],
+   "summary": [
+    "rw-roll-plan-s68.json",
+    "rw-roll-plan-s68.sh.json",
+    "rw-roll-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-plan-s68",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-plan-s68"
+   ],
+   "summary": [
+    "rw-free-plan-s68.json",
+    "rw-free-plan-s68.sh.json",
+    "rw-free-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s78",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s78"
+   ],
+   "summary": [
+    "rw-roll-open-s78.json",
+    "rw-roll-open-s78.sh.json",
+    "rw-roll-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-open-s78",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "open",
+    "--seed",
+    "78",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-open-s78"
+   ],
+   "summary": [
+    "rw-free-open-s78.json",
+    "rw-free-open-s78.sh.json",
+    "rw-free-open-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s88",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s88"
+   ],
+   "summary": [
+    "rw-roll-independent-s88.json",
+    "rw-roll-independent-s88.sh.json",
+    "rw-roll-independent-s88.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-free-independent-s88",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "independent",
+    "--seed",
+    "88",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-free-independent-s88"
+   ],
+   "summary": [
+    "rw-free-independent-s88.json",
+    "rw-free-independent-s88.sh.json",
+    "rw-free-independent-s88.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s91",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "91",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s91"
+   ],
+   "summary": [
+    "rw-roll-plan-s91.json",
+    "rw-roll-plan-s91.sh.json",
+    "rw-roll-plan-s91.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s101",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "101",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s101"
+   ],
+   "summary": [
+    "rw-roll-open-s101.json",
+    "rw-roll-open-s101.sh.json",
+    "rw-roll-open-s101.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s111",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "111",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s111"
+   ],
+   "summary": [
+    "rw-roll-independent-s111.json",
+    "rw-roll-independent-s111.sh.json",
+    "rw-roll-independent-s111.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s92",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "92",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s92"
+   ],
+   "summary": [
+    "rw-roll-plan-s92.json",
+    "rw-roll-plan-s92.sh.json",
+    "rw-roll-plan-s92.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s102",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "102",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s102"
+   ],
+   "summary": [
+    "rw-roll-open-s102.json",
+    "rw-roll-open-s102.sh.json",
+    "rw-roll-open-s102.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s112",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "112",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s112"
+   ],
+   "summary": [
+    "rw-roll-independent-s112.json",
+    "rw-roll-independent-s112.sh.json",
+    "rw-roll-independent-s112.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s93",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "93",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s93"
+   ],
+   "summary": [
+    "rw-roll-plan-s93.json",
+    "rw-roll-plan-s93.sh.json",
+    "rw-roll-plan-s93.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s103",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "103",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s103"
+   ],
+   "summary": [
+    "rw-roll-open-s103.json",
+    "rw-roll-open-s103.sh.json",
+    "rw-roll-open-s103.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s113",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "113",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s113"
+   ],
+   "summary": [
+    "rw-roll-independent-s113.json",
+    "rw-roll-independent-s113.sh.json",
+    "rw-roll-independent-s113.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s94",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "94",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s94"
+   ],
+   "summary": [
+    "rw-roll-plan-s94.json",
+    "rw-roll-plan-s94.sh.json",
+    "rw-roll-plan-s94.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s104",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "104",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s104"
+   ],
+   "summary": [
+    "rw-roll-open-s104.json",
+    "rw-roll-open-s104.sh.json",
+    "rw-roll-open-s104.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s114",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "114",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s114"
+   ],
+   "summary": [
+    "rw-roll-independent-s114.json",
+    "rw-roll-independent-s114.sh.json",
+    "rw-roll-independent-s114.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s95",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "95",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s95"
+   ],
+   "summary": [
+    "rw-roll-plan-s95.json",
+    "rw-roll-plan-s95.sh.json",
+    "rw-roll-plan-s95.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s105",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "105",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s105"
+   ],
+   "summary": [
+    "rw-roll-open-s105.json",
+    "rw-roll-open-s105.sh.json",
+    "rw-roll-open-s105.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s115",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "115",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s115"
+   ],
+   "summary": [
+    "rw-roll-independent-s115.json",
+    "rw-roll-independent-s115.sh.json",
+    "rw-roll-independent-s115.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s96",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "96",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s96"
+   ],
+   "summary": [
+    "rw-roll-plan-s96.json",
+    "rw-roll-plan-s96.sh.json",
+    "rw-roll-plan-s96.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s106",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "106",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s106"
+   ],
+   "summary": [
+    "rw-roll-open-s106.json",
+    "rw-roll-open-s106.sh.json",
+    "rw-roll-open-s106.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s116",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "116",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s116"
+   ],
+   "summary": [
+    "rw-roll-independent-s116.json",
+    "rw-roll-independent-s116.sh.json",
+    "rw-roll-independent-s116.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s97",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "97",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s97"
+   ],
+   "summary": [
+    "rw-roll-plan-s97.json",
+    "rw-roll-plan-s97.sh.json",
+    "rw-roll-plan-s97.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s107",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "107",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s107"
+   ],
+   "summary": [
+    "rw-roll-open-s107.json",
+    "rw-roll-open-s107.sh.json",
+    "rw-roll-open-s107.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s117",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "117",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s117"
+   ],
+   "summary": [
+    "rw-roll-independent-s117.json",
+    "rw-roll-independent-s117.sh.json",
+    "rw-roll-independent-s117.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-plan-s98",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "plan",
+    "--seed",
+    "98",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-plan-s98"
+   ],
+   "summary": [
+    "rw-roll-plan-s98.json",
+    "rw-roll-plan-s98.sh.json",
+    "rw-roll-plan-s98.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-open-s108",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "open",
+    "--seed",
+    "108",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-open-s108"
+   ],
+   "summary": [
+    "rw-roll-open-s108.json",
+    "rw-roll-open-s108.sh.json",
+    "rw-roll-open-s108.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rw-roll-independent-s118",
+   "args": [
+    "--arm",
+    "roll",
+    "--scenario",
+    "independent",
+    "--seed",
+    "118",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "rw-roll-independent-s118"
+   ],
+   "summary": [
+    "rw-roll-independent-s118.json",
+    "rw-roll-independent-s118.sh.json",
+    "rw-roll-independent-s118.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
