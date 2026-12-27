@@ -112,6 +112,7 @@ from hakoniwa_core.economy.prices import (
     unit_floor,
     usual_price,
     variable_profit,
+    works_price_cap,
 )
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.economy.stats import inflation
@@ -198,6 +199,8 @@ SUBSISTENCE = "subsistence"
 # 工事の資材の買い手（指値は material_limit。積算のし直しを数える。2026-11-01）
 MATERIAL_BUYERS = frozenset({SITE, WORKS, PUBLIC_HOUSING, REBUILD, REPAIR})
 SITE_BOUGHT = "site_bought"  # island.scratch: このターンに工事の資材の買い手が約定した量（財 → 量）
+# island.scratch: 国庫が払う工事が指値を積算の値段より上げて買えた財の約定価格（MK-65。財 → 値段）
+WORKS_PAID = "works_paid"
 TRADER_PRIORITY = 0  # 商社の輸出の買い注文の優先順位（値幅の端で止まったときは島の買い手が先）
 FUEL_RESERVE_PRIORITY = -2  # 燃料の買い足しは、倉庫の定期買い入れを含む使う分の注文の後（FM-63）
 CONTRACT_PRIORITY = 9  # 契約で売る分を政府が買う注文の優先順位
@@ -2224,6 +2227,8 @@ class Market(IslandStage):
             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
             if ask is not None and bounds[0] <= ask <= bounds[1]:
                 self._match_state_bids(island, good, first, ask)
+        cap = min(works_price_cap(island, ctx.config, good), bounds[1])
+        raised = self._slide_works_bids(island, good, first, sells, cap) if cap > 0 else []
         if ctx.defs.goods[good].get("food"):
             # 前のターンの値段で約定できた量（W-285 の 1-C の見張り）: 前の値段以上の指値の買いと、
             # 前の値段以下の指値の売りの小さいほう
@@ -2240,6 +2245,8 @@ class Market(IslandStage):
             allocate_buys=allocate,
             lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
         )
+        if any(result.bought[i] > 0 for i in raised):
+            island.scratch.setdefault(WORKS_PAID, {})[good] = result.price
         if result.volume <= 0:
             # 約定しなかったときの気配は、前の値段から market.band までしか動かさない（売り手の
             # 指値は前の値段の値幅の上端までなので、気配が一度に下がると次のターンに費用より安く
@@ -2316,6 +2323,65 @@ class Market(IslandStage):
             book.buys[i] = (replace(order, limit=limit), party)
             assert party.facility is not None
             party.facility.economy[BIDS]["limits"][good] = limit
+
+    @classmethod
+    def _slide_works_bids(
+        cls, island: IslandState, good: str, book: Book, sells: list[Order], cap: int
+    ) -> list[int]:
+        """国庫が払う工事の資材の買い（積算の値段のままの注文だけ。どれも同じ指値）を、上限 cap
+        （積算し直した値段の market.works_price_slide 増し。MK-65）までの売りに届く指値へ上げる。
+        上げた買いの番号を返す。
+
+        その値段までの売りで、その値段以上の買い（ほかの買い手の分も）がみな足りる、一番低い売りの
+        指値まで上げる。積算の値段で足りるなら上げない（要らないのに上げると、同じ値段で並ぶほかの
+        買い手を押しのけ、ぎりぎりの予算では量も減る）。上限までの売りを合わせても足りなければ、その
+        中の一番高い指値まで上げる。お金が足りなければ、上げた値段で買える量に減らす（値段は約定価格で
+        払うので、上げた分をいつも払うわけではない）。"""
+        works = {
+            i: order.limit
+            for i, (order, party) in enumerate(book.buys)
+            if party.estimate and party.payer.entity == ledger.GOV and order.limit is not None
+        }
+        if not works:
+            return []
+        want = sum(book.buys[i][0].quantity for i in works)
+
+        def enough(price: int) -> bool:
+            rivals = sum(
+                o.quantity
+                for i, (o, _) in enumerate(book.buys)
+                if i not in works and auction.buy_limit(o, price) >= price
+            )
+            offered = sum(o.quantity for o in sells if auction.sell_limit(o) <= price)
+            return offered >= want + rivals
+
+        estimate = min(works.values())
+        asks = sorted({auction.sell_limit(o) for o in sells if o.quantity > 0})
+        reach = [ask for ask in asks if estimate < ask <= cap]
+        if not reach or enough(estimate):
+            return []
+        limit = next((ask for ask in reach if enough(ask)), reach[-1])
+        raised = []
+        for i, plain in works.items():
+            if plain >= limit:
+                continue
+            order, party = book.buys[i]
+            maximum = party.reserved + funds.available(island, party.payer)
+            money = maximum * BASIS // (BASIS + party.freight + party.tax)
+            qty = min(order.quantity, qty_for(money, limit))
+            if qty <= 0:
+                continue
+            if qty < order.quantity:
+                cls._unfunded(island, {good: (order.quantity, limit)}, {good: (qty, limit)})
+                if party.kind == SITE and party.facility is not None:
+                    party.facility.ext["short_funds"] = funds.limit_of(island, party.payer)
+            reserved = gross_cost(limit, qty, party.freight, party.tax)
+            funds.commit(island, party.payer, reserved - party.reserved)
+            funds.release(island, party.payer, party.reserved - reserved)
+            party.reserved = reserved
+            book.buys[i] = (replace(order, limit=limit, quantity=qty), party)
+            raised.append(i)
+        return raised
 
     def _outlet(
         self,
@@ -7254,7 +7320,7 @@ class Market(IslandStage):
                 limits = left or ([result.price] if result.volume > 0 else limits)
             asks[good] = min(limits) if limits else 0
         width = to_basis(ctx.config.get("market.band"))
-        adapt_materials(island, ctx.config, width, asks, bought)
+        adapt_materials(island, ctx.config, width, asks, bought, island.scratch.get(WORKS_PAID, {}))
         # 積算し直した後の待ち時間を、実際に買いを出した工事ごとに表示する。
         for f in island.facilities:
             f.ext.pop("material_price_wait", None)
@@ -7272,7 +7338,10 @@ class Market(IslandStage):
                 if stock.total(f.stock, good) >= fac.step_materials(ctx.defs, f).get(good, 0):
                     continue
                 left = max(0, turns - table.get(good, {}).get("stall", 0))
-                if material_limit(island, ctx.config, good, width) >= ask:
+                reach = material_limit(island, ctx.config, good, width)
+                if party.payer.entity == ledger.GOV:
+                    reach = max(reach, works_price_cap(island, ctx.config, good))
+                if reach >= ask:
                     left = 0
                 f.ext.setdefault("material_price_wait", {})[good] = left
                 f.ext["waiting"] = sorted(
