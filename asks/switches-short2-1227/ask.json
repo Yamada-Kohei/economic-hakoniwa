@@ -1,0 +1,2124 @@
+{
+ "name": "switches-short2-1227",
+ "commit": "825348f991ec9375fcb2aee40c2ccc8d0dc1377d",
+ "pool": "any",
+ "files": [
+  "switches_short.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sw-off-plan-s91",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "91",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s91"
+   ],
+   "summary": [
+    "sw-off-plan-s91.json",
+    "sw-off-plan-s91.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s91",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "91",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s91"
+   ],
+   "summary": [
+    "sw-all-plan-s91.json",
+    "sw-all-plan-s91.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s92",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "92",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s92"
+   ],
+   "summary": [
+    "sw-off-plan-s92.json",
+    "sw-off-plan-s92.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s92",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "92",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s92"
+   ],
+   "summary": [
+    "sw-all-plan-s92.json",
+    "sw-all-plan-s92.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s93",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "93",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s93"
+   ],
+   "summary": [
+    "sw-off-plan-s93.json",
+    "sw-off-plan-s93.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s93",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "93",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s93"
+   ],
+   "summary": [
+    "sw-all-plan-s93.json",
+    "sw-all-plan-s93.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s94",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "94",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s94"
+   ],
+   "summary": [
+    "sw-off-plan-s94.json",
+    "sw-off-plan-s94.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s94",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "94",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s94"
+   ],
+   "summary": [
+    "sw-all-plan-s94.json",
+    "sw-all-plan-s94.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s95",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "95",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s95"
+   ],
+   "summary": [
+    "sw-off-plan-s95.json",
+    "sw-off-plan-s95.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s95",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "95",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s95"
+   ],
+   "summary": [
+    "sw-all-plan-s95.json",
+    "sw-all-plan-s95.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s96",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "96",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s96"
+   ],
+   "summary": [
+    "sw-off-plan-s96.json",
+    "sw-off-plan-s96.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s96",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "96",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s96"
+   ],
+   "summary": [
+    "sw-all-plan-s96.json",
+    "sw-all-plan-s96.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s97",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "97",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s97"
+   ],
+   "summary": [
+    "sw-off-plan-s97.json",
+    "sw-off-plan-s97.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s97",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "97",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s97"
+   ],
+   "summary": [
+    "sw-all-plan-s97.json",
+    "sw-all-plan-s97.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-plan-s98",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "98",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-plan-s98"
+   ],
+   "summary": [
+    "sw-off-plan-s98.json",
+    "sw-off-plan-s98.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-plan-s98",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "98",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-plan-s98"
+   ],
+   "summary": [
+    "sw-all-plan-s98.json",
+    "sw-all-plan-s98.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s101",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "101",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s101"
+   ],
+   "summary": [
+    "sw-off-open-s101.json",
+    "sw-off-open-s101.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s101",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "101",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s101"
+   ],
+   "summary": [
+    "sw-all-open-s101.json",
+    "sw-all-open-s101.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s102",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "102",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s102"
+   ],
+   "summary": [
+    "sw-off-open-s102.json",
+    "sw-off-open-s102.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s102",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "102",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s102"
+   ],
+   "summary": [
+    "sw-all-open-s102.json",
+    "sw-all-open-s102.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s103",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "103",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s103"
+   ],
+   "summary": [
+    "sw-off-open-s103.json",
+    "sw-off-open-s103.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s103",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "103",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s103"
+   ],
+   "summary": [
+    "sw-all-open-s103.json",
+    "sw-all-open-s103.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s104",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "104",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s104"
+   ],
+   "summary": [
+    "sw-off-open-s104.json",
+    "sw-off-open-s104.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s104",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "104",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s104"
+   ],
+   "summary": [
+    "sw-all-open-s104.json",
+    "sw-all-open-s104.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s105",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "105",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s105"
+   ],
+   "summary": [
+    "sw-off-open-s105.json",
+    "sw-off-open-s105.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s105",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "105",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s105"
+   ],
+   "summary": [
+    "sw-all-open-s105.json",
+    "sw-all-open-s105.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s106",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "106",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s106"
+   ],
+   "summary": [
+    "sw-off-open-s106.json",
+    "sw-off-open-s106.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s106",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "106",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s106"
+   ],
+   "summary": [
+    "sw-all-open-s106.json",
+    "sw-all-open-s106.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s107",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "107",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s107"
+   ],
+   "summary": [
+    "sw-off-open-s107.json",
+    "sw-off-open-s107.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s107",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "107",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s107"
+   ],
+   "summary": [
+    "sw-all-open-s107.json",
+    "sw-all-open-s107.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-open-s108",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "108",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-open-s108"
+   ],
+   "summary": [
+    "sw-off-open-s108.json",
+    "sw-off-open-s108.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-open-s108",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "108",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-open-s108"
+   ],
+   "summary": [
+    "sw-all-open-s108.json",
+    "sw-all-open-s108.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s111",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "111",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s111"
+   ],
+   "summary": [
+    "sw-off-independent-s111.json",
+    "sw-off-independent-s111.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s111",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "111",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s111"
+   ],
+   "summary": [
+    "sw-all-independent-s111.json",
+    "sw-all-independent-s111.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s112",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "112",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s112"
+   ],
+   "summary": [
+    "sw-off-independent-s112.json",
+    "sw-off-independent-s112.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s112",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "112",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s112"
+   ],
+   "summary": [
+    "sw-all-independent-s112.json",
+    "sw-all-independent-s112.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s113",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "113",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s113"
+   ],
+   "summary": [
+    "sw-off-independent-s113.json",
+    "sw-off-independent-s113.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s113",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "113",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s113"
+   ],
+   "summary": [
+    "sw-all-independent-s113.json",
+    "sw-all-independent-s113.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s114",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "114",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s114"
+   ],
+   "summary": [
+    "sw-off-independent-s114.json",
+    "sw-off-independent-s114.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s114",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "114",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s114"
+   ],
+   "summary": [
+    "sw-all-independent-s114.json",
+    "sw-all-independent-s114.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s115",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "115",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s115"
+   ],
+   "summary": [
+    "sw-off-independent-s115.json",
+    "sw-off-independent-s115.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s115",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "115",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s115"
+   ],
+   "summary": [
+    "sw-all-independent-s115.json",
+    "sw-all-independent-s115.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s116",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "116",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s116"
+   ],
+   "summary": [
+    "sw-off-independent-s116.json",
+    "sw-off-independent-s116.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s116",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "116",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s116"
+   ],
+   "summary": [
+    "sw-all-independent-s116.json",
+    "sw-all-independent-s116.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s117",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "117",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s117"
+   ],
+   "summary": [
+    "sw-off-independent-s117.json",
+    "sw-off-independent-s117.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s117",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "117",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s117"
+   ],
+   "summary": [
+    "sw-all-independent-s117.json",
+    "sw-all-independent-s117.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-off-independent-s118",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "118",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-off-independent-s118"
+   ],
+   "summary": [
+    "sw-off-independent-s118.json",
+    "sw-off-independent-s118.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-all-independent-s118",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "118",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-all-independent-s118"
+   ],
+   "summary": [
+    "sw-all-independent-s118.json",
+    "sw-all-independent-s118.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s91",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "91",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s91"
+   ],
+   "summary": [
+    "sw-rl-plan-s91.json",
+    "sw-rl-plan-s91.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s91",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "91",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s91"
+   ],
+   "summary": [
+    "sw-rc-plan-s91.json",
+    "sw-rc-plan-s91.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s92",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "92",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s92"
+   ],
+   "summary": [
+    "sw-rl-plan-s92.json",
+    "sw-rl-plan-s92.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s92",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "92",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s92"
+   ],
+   "summary": [
+    "sw-rc-plan-s92.json",
+    "sw-rc-plan-s92.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s93",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "93",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s93"
+   ],
+   "summary": [
+    "sw-rl-plan-s93.json",
+    "sw-rl-plan-s93.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s93",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "93",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s93"
+   ],
+   "summary": [
+    "sw-rc-plan-s93.json",
+    "sw-rc-plan-s93.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s94",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "94",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s94"
+   ],
+   "summary": [
+    "sw-rl-plan-s94.json",
+    "sw-rl-plan-s94.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s94",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "94",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s94"
+   ],
+   "summary": [
+    "sw-rc-plan-s94.json",
+    "sw-rc-plan-s94.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s95",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "95",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s95"
+   ],
+   "summary": [
+    "sw-rl-plan-s95.json",
+    "sw-rl-plan-s95.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s95",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "95",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s95"
+   ],
+   "summary": [
+    "sw-rc-plan-s95.json",
+    "sw-rc-plan-s95.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s96",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "96",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s96"
+   ],
+   "summary": [
+    "sw-rl-plan-s96.json",
+    "sw-rl-plan-s96.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s96",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "96",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s96"
+   ],
+   "summary": [
+    "sw-rc-plan-s96.json",
+    "sw-rc-plan-s96.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s97",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "97",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s97"
+   ],
+   "summary": [
+    "sw-rl-plan-s97.json",
+    "sw-rl-plan-s97.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s97",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "97",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s97"
+   ],
+   "summary": [
+    "sw-rc-plan-s97.json",
+    "sw-rc-plan-s97.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-plan-s98",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "plan",
+    "--seed",
+    "98",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-plan-s98"
+   ],
+   "summary": [
+    "sw-rl-plan-s98.json",
+    "sw-rl-plan-s98.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-plan-s98",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "plan",
+    "--seed",
+    "98",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-plan-s98"
+   ],
+   "summary": [
+    "sw-rc-plan-s98.json",
+    "sw-rc-plan-s98.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s101",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "101",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s101"
+   ],
+   "summary": [
+    "sw-rl-open-s101.json",
+    "sw-rl-open-s101.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s101",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "101",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s101"
+   ],
+   "summary": [
+    "sw-rc-open-s101.json",
+    "sw-rc-open-s101.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s102",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "102",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s102"
+   ],
+   "summary": [
+    "sw-rl-open-s102.json",
+    "sw-rl-open-s102.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s102",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "102",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s102"
+   ],
+   "summary": [
+    "sw-rc-open-s102.json",
+    "sw-rc-open-s102.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s103",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "103",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s103"
+   ],
+   "summary": [
+    "sw-rl-open-s103.json",
+    "sw-rl-open-s103.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s103",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "103",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s103"
+   ],
+   "summary": [
+    "sw-rc-open-s103.json",
+    "sw-rc-open-s103.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s104",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "104",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s104"
+   ],
+   "summary": [
+    "sw-rl-open-s104.json",
+    "sw-rl-open-s104.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s104",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "104",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s104"
+   ],
+   "summary": [
+    "sw-rc-open-s104.json",
+    "sw-rc-open-s104.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s105",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "105",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s105"
+   ],
+   "summary": [
+    "sw-rl-open-s105.json",
+    "sw-rl-open-s105.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s105",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "105",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s105"
+   ],
+   "summary": [
+    "sw-rc-open-s105.json",
+    "sw-rc-open-s105.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s106",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "106",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s106"
+   ],
+   "summary": [
+    "sw-rl-open-s106.json",
+    "sw-rl-open-s106.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s106",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "106",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s106"
+   ],
+   "summary": [
+    "sw-rc-open-s106.json",
+    "sw-rc-open-s106.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s107",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "107",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s107"
+   ],
+   "summary": [
+    "sw-rl-open-s107.json",
+    "sw-rl-open-s107.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s107",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "107",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s107"
+   ],
+   "summary": [
+    "sw-rc-open-s107.json",
+    "sw-rc-open-s107.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-open-s108",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "open",
+    "--seed",
+    "108",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-open-s108"
+   ],
+   "summary": [
+    "sw-rl-open-s108.json",
+    "sw-rl-open-s108.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-open-s108",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "open",
+    "--seed",
+    "108",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-open-s108"
+   ],
+   "summary": [
+    "sw-rc-open-s108.json",
+    "sw-rc-open-s108.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s111",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "111",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s111"
+   ],
+   "summary": [
+    "sw-rl-independent-s111.json",
+    "sw-rl-independent-s111.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s111",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "111",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s111"
+   ],
+   "summary": [
+    "sw-rc-independent-s111.json",
+    "sw-rc-independent-s111.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s112",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "112",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s112"
+   ],
+   "summary": [
+    "sw-rl-independent-s112.json",
+    "sw-rl-independent-s112.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s112",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "112",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s112"
+   ],
+   "summary": [
+    "sw-rc-independent-s112.json",
+    "sw-rc-independent-s112.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s113",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "113",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s113"
+   ],
+   "summary": [
+    "sw-rl-independent-s113.json",
+    "sw-rl-independent-s113.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s113",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "113",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s113"
+   ],
+   "summary": [
+    "sw-rc-independent-s113.json",
+    "sw-rc-independent-s113.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s114",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "114",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s114"
+   ],
+   "summary": [
+    "sw-rl-independent-s114.json",
+    "sw-rl-independent-s114.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s114",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "114",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s114"
+   ],
+   "summary": [
+    "sw-rc-independent-s114.json",
+    "sw-rc-independent-s114.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s115",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "115",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s115"
+   ],
+   "summary": [
+    "sw-rl-independent-s115.json",
+    "sw-rl-independent-s115.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s115",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "115",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s115"
+   ],
+   "summary": [
+    "sw-rc-independent-s115.json",
+    "sw-rc-independent-s115.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s116",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "116",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s116"
+   ],
+   "summary": [
+    "sw-rl-independent-s116.json",
+    "sw-rl-independent-s116.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s116",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "116",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s116"
+   ],
+   "summary": [
+    "sw-rc-independent-s116.json",
+    "sw-rc-independent-s116.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s117",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "117",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s117"
+   ],
+   "summary": [
+    "sw-rl-independent-s117.json",
+    "sw-rl-independent-s117.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s117",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "117",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s117"
+   ],
+   "summary": [
+    "sw-rc-independent-s117.json",
+    "sw-rc-independent-s117.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rl-independent-s118",
+   "args": [
+    "--arm",
+    "rl",
+    "--scenario",
+    "independent",
+    "--seed",
+    "118",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rl-independent-s118"
+   ],
+   "summary": [
+    "sw-rl-independent-s118.json",
+    "sw-rl-independent-s118.sh.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sw-rc-independent-s118",
+   "args": [
+    "--arm",
+    "rc",
+    "--scenario",
+    "independent",
+    "--seed",
+    "118",
+    "--turns",
+    "300",
+    "--islands",
+    "24",
+    "--name",
+    "sw-rc-independent-s118"
+   ],
+   "summary": [
+    "sw-rc-independent-s118.json",
+    "sw-rc-independent-s118.sh.json"
+   ],
+   "large": []
+  }
+ ]
+}
