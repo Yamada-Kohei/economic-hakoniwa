@@ -12,8 +12,8 @@ register = template.Library()
 @register.filter
 def qty(value):
     """量と数の書き方（W-343・UI-116。hakoniwa_core.units.quantity_text）: 10 以上は整数に
-    四捨五入して三桁区切り、10 未満は小数第 1 位まで（四捨五入で 0 になる小さな量だけ有効数字
-    2 桁）。数でない物（None・文字）はそのまま返す（default が効く）。"""
+    四捨五入して三桁区切り、10 未満は小数第 1 位まで（1 に満たない量は有効数字 2 桁）。数でない
+    物（None・文字）はそのまま返す（default が効く）。"""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return value
     return display.quantity_text(value)

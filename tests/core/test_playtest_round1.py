@@ -19,7 +19,7 @@ from hakoniwa_core.economy import (
     funds,
     household,
 )
-from hakoniwa_core.log import format_log
+from hakoniwa_core.log import _recipe_names, format_log
 from hakoniwa_core.modules.firms import privatize
 from hakoniwa_core.modules.market import Market
 from hakoniwa_core.modules.population import FED, HUNGER, Population
@@ -189,6 +189,21 @@ def test_recipe_errors_list_the_names_to_write(game):
     for kind in ("reason_unknown_recipe", "reason_recipe_required"):
         text = format_log(game.defs, kind, {"facility": "consumer_goods_factory"})
         assert "wood（木材から製造）" in text and "default（鋼鉄と木材から製造）" in text, text
+
+
+def test_recipe_errors_never_show_internal_keys(game):
+    """断りの文の生産方式の表示名は、どの施設でも画面と同じ（defs.recipe_name）。表示名のない基本の
+    方式は作る物の名前で、内部の名前（steel_mill_default・copper_smelter_default）を出さない（ネオンの
+    見回り #9957）。"""
+    for kind, spec in game.defs.facilities.items():
+        for lang in ("ja", "en"):
+            text = _recipe_names(game.defs, kind, lang)
+            for recipe in spec.get("recipes", {}):
+                assert f"{recipe}（{game.defs.recipe_name(kind, recipe, lang)}）" in text, text
+                assert f"{kind}_{recipe}" not in text, text
+    for kind, made in (("steel_mill", "鋼鉄"), ("copper_smelter", "銅")):
+        text = format_log(game.defs, "reason_unknown_recipe", {"facility": kind})
+        assert f"default（{made}）" in text, text
 
 
 def test_public_works_say_whether_the_budget_or_the_treasury_ran_out(game):

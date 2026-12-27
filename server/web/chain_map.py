@@ -73,7 +73,7 @@ SKIP_CATEGORIES = ("monument", "military")  # 記念碑と軍の施設は物を�
 
 
 def _amounts(table) -> list[list[Any]]:
-    return [[g, display.amount(q, g)] for g, q in table.items()]
+    return [[g, display.exact_amount(q, g)] for g, q in table.items()]
 
 
 def chain_data() -> dict[str, Any]:

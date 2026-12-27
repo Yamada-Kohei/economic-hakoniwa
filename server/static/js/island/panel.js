@@ -275,6 +275,8 @@ export class TilePanel {
       if (f.engineers_general) rows.push(["一般の仕事に就いた技術者", `${f.engineers_general.toLocaleString()} 人`]);
       if (f.education) rows.push(["教育", f.education]);
       if (f.inputs?.length) rows.push(["投入（1ターン）", goodsText(f.inputs)]);
+      // 製鉄所が鉄くずを混ぜているとき（FM-88）: 投入に鉄くずが加わり、ほかの原料と人手が減るわけ
+      if (f.mixing) rows.push([f.mixing.label, f.mixing.text]);
       if (f.outputs?.length) rows.push(["産出（1ターン）", goodsText(f.outputs)]);
       // 畑を作り替えている途中: 前の作物の畑（要る原料）と、蒔いて育てている畑（収穫の始まる月）
       if (f.transition) rows.push(["作付けの切り替え", f.transition.text.replace(/^作り替えの途中: /, "")]);
