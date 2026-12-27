@@ -55,6 +55,13 @@ def multiplier(island: IslandState, config: GameConfig, turn: int) -> float:
     return config.get("foreign_merchant.multiplier") * price_level(island.economy, config)
 
 
+def buy_multiplier(island: IslandState, config: GameConfig) -> float:
+    """初めの値段に掛ける買い値の倍率（foreign_merchant.buy_multiplier × 島の物価。売り値と同じ）。
+    0 なら買わない。"""
+    base = config.get("foreign_merchant").get("buy_multiplier", 0)
+    return base * price_level(island.economy, config)
+
+
 def taper(island: IslandState, config: GameConfig, turn: int) -> float:
     """商人が持ってくる・持ち帰る量の割合（1 から、taper_from ターンを過ぎると直線に減り、来なくなる
     ターンで 0）。来ていなければ 0。"""
@@ -111,10 +118,9 @@ def bids(
     """このターンに商人が買う注文（財, 量, 指値）。来ていなければ空。"""
     if not active(island, config, turn):
         return []
-    factor = config.get("foreign_merchant").get("buy_multiplier", 0)
+    factor = buy_multiplier(island, config)
     if factor <= 0:
         return []
-    factor *= price_level(island.economy, config)  # 買い値も島の物価に合わせる（売り値と同じ）
     share = taper(island, config, turn)
     base = initial_prices(defs, config, base_resources(island))
     out = []

@@ -35,6 +35,7 @@ from hakoniwa_core.economy import (
     receivership,
     recycling,
     retail,
+    services,
 )
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
@@ -372,8 +373,12 @@ def size_text(island: IslandState, f: Facility) -> str:
 
 def crew_needed(defs: Any, f: Facility) -> int:
     """施設 f が全力で動くのに要る人数。工事中は、雇いたい建設労働者の数（雇用の段の数え方と同じく、
-    施設の大きさ・造成・その場で作る資材・高くつく建て増し・クレーンの工事の人手を入れる）。"""
-    return fac.workers_of(defs, f) if f.built else fac.construction_labor(defs, f)
+    施設の大きさ・造成・その場で作る資材・高くつく建て増し・クレーンの工事の人手を入れる）。
+    商業・サービス業は、決まった人数がないので雇う人数の目安（回4）。運送会社と海運会社は、運ぶ荷に
+    合わせて雇うので 0。"""
+    if not f.built:
+        return fac.construction_labor(defs, f)
+    return fac.workers_of(defs, f) or int(f.economy.get(services.SEATS, 0))
 
 
 def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> dict[str, Any]:
@@ -542,6 +547,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         if pending in recipes:
             info["recipe_next_name"] = defs.recipe_name(f.kind, pending, defs_lang(defs))
     info["workers_needed"] = crew_needed(defs, f)
+    if f.built and not info["workers_needed"]:
+        info["operating_rate"] = None  # 運送会社・海運会社: 運ぶ荷に合わせて雇い、全力がない
     if f.built:
         # 投入と産出は今の作り方で。畑を作り替えている途中なら、収穫している畑を混ぜた作り方（前の
         # 作物の畑の分も含む。蒔いて育っている畑は何も出さない）と、畑の内訳（Codex の試し遊び）
@@ -3222,25 +3229,26 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
         return money_text(round(value), currency)
     if unit == "fx":
         return f"{value:.4f}"
+    # 丸めて 0 になる小さな減りは、「-0.0%」と書かずに「0.0%」にする（z の書き方）
     if unit == "index":
-        return f"{value:.1f}"
+        return f"{value:z.1f}"
     if unit == "rate":
-        return f"{value:.2f}%"
+        return f"{value:z.2f}%"
     if unit == "percent":
-        return f"{value:.1f}%"
+        return f"{value:z.1f}%"
     if unit == "ratio":
         return gettext("{value} 倍").format(value=f"{value:.2f}")
     if key == "inflation":
-        return f"{value * 100:+.1f}%"
+        return f"{value * 100:+z.1f}%"
     if unit == "%":
-        text = f"{value * 100:.0f}%"
+        text = f"{value * 100:z.0f}%"
         if value < 1 and text == "100%":  # 99.9% を 100% と出さない（食料充足率。Codex の試し遊び）
             return f"{math.floor(value * 1000) / 10:.1f}%"
         return text
     if quantity:  # 量と数（W-343）
         return f"{quantity_text(value)}{unit}"
     if isinstance(value, float) and not value.is_integer():
-        return f"{value:,.1f}{unit}"
+        return f"{value:z,.1f}{unit}"
     return f"{int(value):,}{unit}"
 
 

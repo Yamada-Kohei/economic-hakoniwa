@@ -224,7 +224,9 @@ def test_spare_cash_leaves_the_corporate_tax_of_the_month(game, warmed, limits):
     books_ok(game, island)
     assert ledger.money(island, entity) == need + tax
     assert receivership.owed(island, f) == owed - (profit - tax)
-    # 決算の段で税を払っても、次の支払いの分の預金が残る（減価償却の分だけ多めに残す）
+    # 決算の段で税を払っても、次の支払いの分の預金が残る（減価償却の分だけ多めに残す。在庫が減価償却
+    # より大きく増えた月だけは、払う税が見込みを上回る〔tax_ahead〕ので、在庫の動かない月で見る）
+    books.stock_flows(island).pop(f.id, None)
     Accounts().run_island(island, replace(ctx, stage="accounts"))
     (book,) = (b for b in island.books if b.facility == f.id)
     assert 0 < book.items[books.TAX] <= tax
