@@ -134,14 +134,16 @@ def going_pay(island: IslandState) -> int:
 
 def within_going_pay(island: IslandState, office: Facility) -> Facility:
     """料金に載せる費用を数える時の事業所 office: 技術者の賃金を、相場（elsewhere_pay）までにする。
+    技術者は一般の席にも就けるので、相場が事業所の一般の賃金より安い島では、一般の賃金までにする。
 
     相場より安く雇えている間は、払っている賃金のまま。相場そのもので数えると、相場が跳ねた月に、払う
     賃金は 1 か月の上限までしか上がらないのに料金だけが上がって、仕事が急に減る。相場のない島
     （技術者を雇う施設が事業所のほかにない）でも、払っている賃金のまま。"""
     pay = elsewhere_pay(island)
-    if not pay or office.economy.get("engineer_wage", 0) <= pay:
+    top = max(pay, office.economy.get("wage", 0))
+    if not pay or office.economy.get("engineer_wage", 0) <= top:
         return office
-    return replace(office, economy={**office.economy, "engineer_wage": pay})
+    return replace(office, economy={**office.economy, "engineer_wage": top})
 
 
 def at_going_pay(island: IslandState, config: GameConfig, office: Facility) -> Facility:

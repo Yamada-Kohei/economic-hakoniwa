@@ -603,6 +603,22 @@ def test_the_fee_leaves_out_pay_above_the_going_rate(game, world):
     assert usual < month(1, 3)[0] <= usual * 1.03
 
 
+def test_the_fee_never_counts_engineers_below_the_general_pay(game, world):
+    """技術者は一般の席にも就けるので、事業所は技術者に一般の賃金より安くは払わない（LB-07）。技術者が
+    余って、相場が事業所の一般の賃金より安い島でも、料金には一般の賃金までを載せる。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.stock[GOOD] = [[world.turn, 1000]]
+    average = island.economy.average_wage
+    office.economy["wage"], office.economy["engineer_wage"] = average * 2, average * 4
+
+    def fee(going):
+        island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = average * going
+        return ps.going_rate(island, game.defs, game.config, world.turn)
+
+    assert fee(1) == fee(2) < fee(3) < fee(4) == fee(5)
+
+
 def test_an_office_that_overpays_does_not_last(game, world):
     """相場よりずっと高く払う事業所は、料金に載せられない分が赤字になり、賃金を払いきれずに働き手が
     減っていく。島の仕事は、相場で雇う新しい事業所へ移る。"""
