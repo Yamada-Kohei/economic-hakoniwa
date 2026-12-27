@@ -281,6 +281,16 @@ def borrow_for_imports(
     return got, why
 
 
+def depositors(island: IslandState) -> dict[str, dict[str, int]]:
+    """自国の中央銀行に外貨を預けている主体 → 通貨 → 量（請求。FX-83）。"""
+    return island.ext.get(planning.KEY, {}).get(KEY, {}).get(DEPOSIT, {})
+
+
+def has_deposit(island: IslandState, entity: str) -> bool:
+    """主体 entity が自国の中央銀行に預けた外貨（FX-83）が残っているか。"""
+    return bool(depositors(island).get(entity))
+
+
 def loaned(island: IslandState) -> dict[str, int]:
     """通貨 → 中央銀行から国営の商社に渡した融通の外貨のうち、まだ戻していない量の合計（FX-86）。"""
     out: dict[str, int] = {}
@@ -323,8 +333,9 @@ def withdraw_deposits(world: WorldState, island: IslandState) -> None:
 
 
 def move_claims(island: IslandState, source: str, target: str) -> None:
-    """外貨の持ち手が source から target に替わったとき（FX-115）、中央銀行に預けた外貨の請求
-    （FX-83）と、中央銀行から渡された融通の外貨のメモ（FX-86）を target に付け替える。"""
+    """外貨の持ち手が source から target に替わったとき（国庫直轄の商社の分け方 FX-115、閉じた商社の
+    分を国庫が引き取る FX-116）、中央銀行に預けた外貨の請求（FX-83）と、中央銀行から渡された融通の
+    外貨のメモ（FX-86）を target に付け替える。"""
     state = island.ext.get(planning.KEY, {}).get(KEY, {})
     for name in (DEPOSIT, LOAN):
         moved = state.get(name, {}).pop(source, None)
