@@ -1,0 +1,1718 @@
+{
+ "name": "sh4-yards-carriage-1227",
+ "commit": "67d6bdd03e1dcba2dae86ae6ec89bccf67dd451a",
+ "pool": "any",
+ "files": [
+  "carriage_probe.py"
+ ],
+ "patches": [
+  "sh4-code.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sh4-now-plan-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-plan-s1"
+   ],
+   "summary": [
+    "sh4-now-plan-s1.json",
+    "sh4-now-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-plan-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-plan-s1"
+   ],
+   "summary": [
+    "sh4-yard-plan-s1.json",
+    "sh4-yard-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-plan-s1"
+   ],
+   "summary": [
+    "sh4-on-plan-s1.json",
+    "sh4-on-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-plan-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-plan-s1"
+   ],
+   "summary": [
+    "sh4-late-plan-s1.json",
+    "sh4-late-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-plan-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-plan-s1"
+   ],
+   "summary": [
+    "sh4-jit-plan-s1.json",
+    "sh4-jit-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-plan-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-plan-s2"
+   ],
+   "summary": [
+    "sh4-now-plan-s2.json",
+    "sh4-now-plan-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-plan-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-plan-s2"
+   ],
+   "summary": [
+    "sh4-yard-plan-s2.json",
+    "sh4-yard-plan-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-plan-s2"
+   ],
+   "summary": [
+    "sh4-on-plan-s2.json",
+    "sh4-on-plan-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-plan-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-plan-s2"
+   ],
+   "summary": [
+    "sh4-late-plan-s2.json",
+    "sh4-late-plan-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-plan-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-plan-s2"
+   ],
+   "summary": [
+    "sh4-jit-plan-s2.json",
+    "sh4-jit-plan-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-plan-s3",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-plan-s3"
+   ],
+   "summary": [
+    "sh4-now-plan-s3.json",
+    "sh4-now-plan-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-plan-s3",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-plan-s3"
+   ],
+   "summary": [
+    "sh4-yard-plan-s3.json",
+    "sh4-yard-plan-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-plan-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-plan-s3"
+   ],
+   "summary": [
+    "sh4-on-plan-s3.json",
+    "sh4-on-plan-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-plan-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-plan-s3"
+   ],
+   "summary": [
+    "sh4-late-plan-s3.json",
+    "sh4-late-plan-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-plan-s3",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-plan-s3"
+   ],
+   "summary": [
+    "sh4-jit-plan-s3.json",
+    "sh4-jit-plan-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-plan-s4",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-plan-s4"
+   ],
+   "summary": [
+    "sh4-now-plan-s4.json",
+    "sh4-now-plan-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-plan-s4",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-plan-s4"
+   ],
+   "summary": [
+    "sh4-yard-plan-s4.json",
+    "sh4-yard-plan-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-plan-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-plan-s4"
+   ],
+   "summary": [
+    "sh4-on-plan-s4.json",
+    "sh4-on-plan-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-plan-s4",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-plan-s4"
+   ],
+   "summary": [
+    "sh4-late-plan-s4.json",
+    "sh4-late-plan-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-plan-s4",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-plan-s4"
+   ],
+   "summary": [
+    "sh4-jit-plan-s4.json",
+    "sh4-jit-plan-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-none-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-none-s1"
+   ],
+   "summary": [
+    "sh4-now-none-s1.json",
+    "sh4-now-none-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-none-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-none-s1"
+   ],
+   "summary": [
+    "sh4-yard-none-s1.json",
+    "sh4-yard-none-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-none-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-none-s1"
+   ],
+   "summary": [
+    "sh4-on-none-s1.json",
+    "sh4-on-none-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-none-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-none-s1"
+   ],
+   "summary": [
+    "sh4-late-none-s1.json",
+    "sh4-late-none-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-none-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-none-s1"
+   ],
+   "summary": [
+    "sh4-jit-none-s1.json",
+    "sh4-jit-none-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-none-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-none-s2"
+   ],
+   "summary": [
+    "sh4-now-none-s2.json",
+    "sh4-now-none-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-none-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-none-s2"
+   ],
+   "summary": [
+    "sh4-yard-none-s2.json",
+    "sh4-yard-none-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-none-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-none-s2"
+   ],
+   "summary": [
+    "sh4-on-none-s2.json",
+    "sh4-on-none-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-none-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-none-s2"
+   ],
+   "summary": [
+    "sh4-late-none-s2.json",
+    "sh4-late-none-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-none-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-none-s2"
+   ],
+   "summary": [
+    "sh4-jit-none-s2.json",
+    "sh4-jit-none-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-independent-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-independent-s1"
+   ],
+   "summary": [
+    "sh4-now-independent-s1.json",
+    "sh4-now-independent-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-independent-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-independent-s1"
+   ],
+   "summary": [
+    "sh4-yard-independent-s1.json",
+    "sh4-yard-independent-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-independent-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-independent-s1"
+   ],
+   "summary": [
+    "sh4-on-independent-s1.json",
+    "sh4-on-independent-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-independent-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-independent-s1"
+   ],
+   "summary": [
+    "sh4-late-independent-s1.json",
+    "sh4-late-independent-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-independent-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-independent-s1"
+   ],
+   "summary": [
+    "sh4-jit-independent-s1.json",
+    "sh4-jit-independent-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-independent-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-independent-s2"
+   ],
+   "summary": [
+    "sh4-now-independent-s2.json",
+    "sh4-now-independent-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-independent-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-independent-s2"
+   ],
+   "summary": [
+    "sh4-yard-independent-s2.json",
+    "sh4-yard-independent-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-independent-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-independent-s2"
+   ],
+   "summary": [
+    "sh4-on-independent-s2.json",
+    "sh4-on-independent-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-independent-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-independent-s2"
+   ],
+   "summary": [
+    "sh4-late-independent-s2.json",
+    "sh4-late-independent-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-independent-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-independent-s2"
+   ],
+   "summary": [
+    "sh4-jit-independent-s2.json",
+    "sh4-jit-independent-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-small-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-small-s1"
+   ],
+   "summary": [
+    "sh4-now-small-s1.json",
+    "sh4-now-small-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-small-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-small-s1"
+   ],
+   "summary": [
+    "sh4-yard-small-s1.json",
+    "sh4-yard-small-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-small-s1"
+   ],
+   "summary": [
+    "sh4-on-small-s1.json",
+    "sh4-on-small-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-small-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-small-s1"
+   ],
+   "summary": [
+    "sh4-late-small-s1.json",
+    "sh4-late-small-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-small-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-small-s1"
+   ],
+   "summary": [
+    "sh4-jit-small-s1.json",
+    "sh4-jit-small-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-small-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-small-s2"
+   ],
+   "summary": [
+    "sh4-now-small-s2.json",
+    "sh4-now-small-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-small-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-small-s2"
+   ],
+   "summary": [
+    "sh4-yard-small-s2.json",
+    "sh4-yard-small-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-small-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-small-s2"
+   ],
+   "summary": [
+    "sh4-on-small-s2.json",
+    "sh4-on-small-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-small-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-small-s2"
+   ],
+   "summary": [
+    "sh4-late-small-s2.json",
+    "sh4-late-small-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-small-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-small-s2"
+   ],
+   "summary": [
+    "sh4-jit-small-s2.json",
+    "sh4-jit-small-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-small-s3",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-small-s3"
+   ],
+   "summary": [
+    "sh4-now-small-s3.json",
+    "sh4-now-small-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-small-s3",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-small-s3"
+   ],
+   "summary": [
+    "sh4-yard-small-s3.json",
+    "sh4-yard-small-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-small-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-small-s3"
+   ],
+   "summary": [
+    "sh4-on-small-s3.json",
+    "sh4-on-small-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-small-s3",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-small-s3"
+   ],
+   "summary": [
+    "sh4-late-small-s3.json",
+    "sh4-late-small-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-small-s3",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-small-s3"
+   ],
+   "summary": [
+    "sh4-jit-small-s3.json",
+    "sh4-jit-small-s3.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-small-s4",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-small-s4"
+   ],
+   "summary": [
+    "sh4-now-small-s4.json",
+    "sh4-now-small-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-small-s4",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-small-s4"
+   ],
+   "summary": [
+    "sh4-yard-small-s4.json",
+    "sh4-yard-small-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-small-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-small-s4"
+   ],
+   "summary": [
+    "sh4-on-small-s4.json",
+    "sh4-on-small-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-small-s4",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-small-s4"
+   ],
+   "summary": [
+    "sh4-late-small-s4.json",
+    "sh4-late-small-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-small-s4",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-small-s4"
+   ],
+   "summary": [
+    "sh4-jit-small-s4.json",
+    "sh4-jit-small-s4.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-open-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-open-s1"
+   ],
+   "summary": [
+    "sh4-now-open-s1.json",
+    "sh4-now-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-open-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-open-s1"
+   ],
+   "summary": [
+    "sh4-yard-open-s1.json",
+    "sh4-yard-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-open-s1"
+   ],
+   "summary": [
+    "sh4-on-open-s1.json",
+    "sh4-on-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-open-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-open-s1"
+   ],
+   "summary": [
+    "sh4-late-open-s1.json",
+    "sh4-late-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-open-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-open-s1"
+   ],
+   "summary": [
+    "sh4-jit-open-s1.json",
+    "sh4-jit-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-open-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-now-open-s2"
+   ],
+   "summary": [
+    "sh4-now-open-s2.json",
+    "sh4-now-open-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-open-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-yard-open-s2"
+   ],
+   "summary": [
+    "sh4-yard-open-s2.json",
+    "sh4-yard-open-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-open-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-on-open-s2"
+   ],
+   "summary": [
+    "sh4-on-open-s2.json",
+    "sh4-on-open-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-open-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-late-open-s2"
+   ],
+   "summary": [
+    "sh4-late-open-s2.json",
+    "sh4-late-open-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-open-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-jit-open-s2"
+   ],
+   "summary": [
+    "sh4-jit-open-s2.json",
+    "sh4-jit-open-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-war-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-war-s1"
+   ],
+   "summary": [
+    "sh4-now-war-s1.json",
+    "sh4-now-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-war-s1",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-war-s1"
+   ],
+   "summary": [
+    "sh4-yard-war-s1.json",
+    "sh4-yard-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-war-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-war-s1"
+   ],
+   "summary": [
+    "sh4-on-war-s1.json",
+    "sh4-on-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-war-s1",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-war-s1"
+   ],
+   "summary": [
+    "sh4-late-war-s1.json",
+    "sh4-late-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-war-s1",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-war-s1"
+   ],
+   "summary": [
+    "sh4-jit-war-s1.json",
+    "sh4-jit-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-now-war-s2",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-now-war-s2"
+   ],
+   "summary": [
+    "sh4-now-war-s2.json",
+    "sh4-now-war-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-yard-war-s2",
+   "args": [
+    "--arm",
+    "yard",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-yard-war-s2"
+   ],
+   "summary": [
+    "sh4-yard-war-s2.json",
+    "sh4-yard-war-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-on-war-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-on-war-s2"
+   ],
+   "summary": [
+    "sh4-on-war-s2.json",
+    "sh4-on-war-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-late-war-s2",
+   "args": [
+    "--arm",
+    "late",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-late-war-s2"
+   ],
+   "summary": [
+    "sh4-late-war-s2.json",
+    "sh4-late-war-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-jit-war-s2",
+   "args": [
+    "--arm",
+    "jit",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-jit-war-s2"
+   ],
+   "summary": [
+    "sh4-jit-war-s2.json",
+    "sh4-jit-war-s2.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-sell-plan-s1",
+   "args": [
+    "--arm",
+    "sell",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-sell-plan-s1"
+   ],
+   "summary": [
+    "sh4-sell-plan-s1.json",
+    "sh4-sell-plan-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-sell-open-s1",
+   "args": [
+    "--arm",
+    "sell",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-sell-open-s1"
+   ],
+   "summary": [
+    "sh4-sell-open-s1.json",
+    "sh4-sell-open-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-sell-war-s1",
+   "args": [
+    "--arm",
+    "sell",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-sell-war-s1"
+   ],
+   "summary": [
+    "sh4-sell-war-s1.json",
+    "sh4-sell-war-s1.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-zero-plan-s1-plain",
+   "args": [
+    "--arm",
+    "zero",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "sh4-zero-plan-s1-plain",
+    "--contracts",
+    "no"
+   ],
+   "summary": [
+    "sh4-zero-plan-s1-plain.json",
+    "sh4-zero-plan-s1-plain.sh2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sh4-zero-war-s1-plain",
+   "args": [
+    "--arm",
+    "zero",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "sh4-zero-war-s1-plain",
+    "--contracts",
+    "no"
+   ],
+   "summary": [
+    "sh4-zero-war-s1-plain.json",
+    "sh4-zero-war-s1-plain.sh2.json"
+   ],
+   "large": []
+  }
+ ]
+}
