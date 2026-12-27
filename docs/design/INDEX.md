@@ -185,7 +185,7 @@
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
-| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量と設備を増やす合図でも売り切れとみる（20… | 実装済み・既定で入（2026-12-27 | tests/core/test_food_share_sold_out.py |
+| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量と設備を増やす合図でも売り切れとみる（20… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
 | MK-61 | 作り方の見直しで、切れると止まる原料は、次の見直しまで続けて買えるかも見る（2026-12-27… | 実装済み・既定は切（短い試しだけ | tests/core/test_recipe_steady_inputs.py |
 | MK-62 | 畑の肥料に払える値段は、肥料なしで作るより得になる値段まで（2026-12-27、台帳 W-39… | 実装済み・既定は切（短い試しだけ | tests/core/test_fertilizer_gain_limit.py |
 | MK-63 | 値札が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ在庫の内で… | 実装済み・既定は切（短い試しだけ | tests/core/test_unsold_ask_falls.py |
