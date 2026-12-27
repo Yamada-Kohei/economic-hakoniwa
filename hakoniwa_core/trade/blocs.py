@@ -42,6 +42,9 @@ from hakoniwa_core.trade.caretaker import UNATTENDED
 from hakoniwa_core.units import BASIS, part
 
 PLANNED_IMPORT_REFERENCES = "planned_import_references"  # 圏の様子に載せる財ごとの輸入価格の目安
+# 圏の状態: 財 → 圏の荷の 1 口（lots.parcel）に足りない端を持って、たまるのを待つ売り手の数（MK-53。
+# trade.min_shipment が入のときだけ。前のターンの分）
+WAITING = "waiting"
 
 
 def blocs(world: WorldState) -> list[dict[str, Any]]:
@@ -324,8 +327,14 @@ def forget_price(bloc: dict[str, Any], good: str) -> None:
     """圏の値段を消す（加盟国のどこにも買い手がなく、圏の市場にも買いの注文がない財。FX-101）。
     約定した量・買い・売りも消し、値段の記録（history）は残す。"""
     bloc["prices"].pop(good, None)
-    for name in ("volume", "demand", "supply"):
+    for name in ("volume", "demand", "supply", WAITING):
         bloc.get(name, {}).pop(good, None)
+
+
+def on_sale(bloc: dict[str, Any]) -> set[str]:
+    """前のターンの圏の市場に売り手のいた財: 売りに出ていた財と、圏の荷の 1 口（MK-53）に足りない
+    端を持って、たまるのを待つ売り手のいた財（WAITING）。"""
+    return {good for name in ("supply", WAITING) for good, q in bloc.get(name, {}).items() if q > 0}
 
 
 def planned_import_reference(
@@ -375,7 +384,7 @@ def view_of(world: WorldState, bloc: dict[str, Any], island_id: int) -> dict[str
         "prices": dict(bloc["prices"]),
         # 前のターンの圏の市場で約定した財（その値段で仕入れ直しの値を出す。FX-63）
         "traded": sorted(g for g, q in bloc.get("volume", {}).items() if q > 0),
-        "supply": sorted(g for g, q in bloc.get("supply", {}).items() if q > 0),
+        "supply": sorted(on_sale(bloc)),
         "short": sorted(
             g for g, q in bloc.get("demand", {}).items() if q > bloc.get("volume", {}).get(g, 0)
         ),
