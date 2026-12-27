@@ -454,6 +454,7 @@ def fx_page(request, island_id: int):
         # 記号を付ける。W-70）し、選んだ通貨の分だけ出す
         chart_currencies=currencies,
         chart_limit=trade.CHART_CURRENCIES,
+        used_currencies=any(c["used"] for c in currencies),
         idle_currencies=sum(not c["used"] for c in currencies),
         band=f"{data['band'] * 100:g}",
     )

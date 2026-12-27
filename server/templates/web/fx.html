@@ -271,12 +271,12 @@
       <legend>{% translate "グラフに出す通貨" %}</legend>
       {% for c in chart_currencies %}{% if c.used %}<label><input type="checkbox" value="{{ c.id }}" data-name="{{ c.name }}"{% if c.shown %} checked{% endif %}> {{ c.name }}</label>
       {% endif %}{% endfor %}
-      {% if idle_currencies %}<details>
+      {% if idle_currencies %}<details{% if not used_currencies %} open{% endif %}>
         <summary>{% blocktranslate with n=idle_currencies %}ほかの通貨を選ぶ（{{ n }}）{% endblocktranslate %}</summary>
         {% for c in chart_currencies %}{% if not c.used %}<label><input type="checkbox" value="{{ c.id }}" data-name="{{ c.name }}"> {{ c.name }}</label>
         {% endif %}{% endfor %}
       </details>{% endif %}
-      <p class="hint">{% blocktranslate with n=chart_limit %}初めは、この国が使っている通貨（貿易圏の決済通貨と契約の通貨）を選んであります。一度に出せるのは {{ n }} 通貨までです。{% endblocktranslate %}</p>
+      <p class="hint">{% if used_currencies %}{% blocktranslate with n=chart_limit %}初めは、この国が使っている通貨（貿易圏の決済通貨と契約の通貨）を選んであります。一度に出せるのは {{ n }} 通貨までです。{% endblocktranslate %}{% else %}{% blocktranslate with n=chart_limit %}この国が使っている通貨（貿易圏の決済通貨と契約の通貨）は、今はありません。見たい通貨を選ぶと、グラフに出ます。一度に出せるのは {{ n }} 通貨までです。{% endblocktranslate %}{% endif %}</p>
     </fieldset>
     <figure class="chart" data-currencies="fx." data-names=""><figcaption>{% translate "為替レート（相手の通貨 1 が自国通貨でいくらか）" %}</figcaption></figure>
     {% endif %}

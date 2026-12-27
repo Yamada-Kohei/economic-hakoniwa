@@ -534,6 +534,21 @@ def test_fx_page_starts_with_the_currencies_in_use(client, world):
     assert ('<details class="idle-rates">' in html) is bool(idle)
 
 
+def test_fx_page_opens_the_picker_when_no_currency_is_in_use(client, world):
+    """使っている通貨が 1 つも無い国では、選べる物がたたんだ中にしかないので、初めから開いておく
+    （ネオンの見直し #9945）。"""
+    _, second, third = _trading_world(client)
+    third.stats.update_or_create(
+        turn=third.world.turn, name=f"fx.{second.id}", defaults={"value": 1.5}
+    )
+    res = client.get(f"/islands/{third.id}/fx/")
+    assert [(c["id"], c["used"]) for c in res.context["chart_currencies"]] == [(second.id, False)]
+    html = res.content.decode()
+    picker = html[html.index('id="chart-currencies"') : html.index("</fieldset>")]
+    assert "<details open>" in picker and "checked" not in picker
+    assert "見たい通貨を選ぶ" in picker and "選んであります" not in picker
+
+
 def test_fx_charts_fit_in_one_read_of_the_series(client, world):
     """UI-130: 為替の画面のグラフが頼む統計の名前は、選べる通貨をいっぱいに選んでも、系列の API が
     1 回に読む数に収まる（前は国が 26 を超えると、後ろのグラフが黙って空になった）。"""
