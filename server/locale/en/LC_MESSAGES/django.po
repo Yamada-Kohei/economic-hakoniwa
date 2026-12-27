@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-24 09:41+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 01:49+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:1992
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -88,7 +88,7 @@ msgstr "Read on %(at)s"
 msgid "%(by)sが破棄を予告。%(date)sに終わります。それまでは条約が効いています。"
 msgstr "%(by)s has given notice of termination. It ends on %(date)s. Until then, the treaty remains in force."
 
-#: server/templates/web/fx.html:100
+#: server/templates/web/fx.html:86
 msgid "%(c)s 1 = 自国通貨 %(v)s（%(lo)s〜%(hi)s の間に保つ）"
 msgstr "%(c)s 1 = %(v)s in your currency (kept between %(lo)s and %(hi)s)"
 
@@ -96,7 +96,7 @@ msgstr "%(c)s 1 = %(v)s in your currency (kept between %(lo)s and %(hi)s)"
 msgid "%(c)sの船"
 msgstr "Ships of %(c)s"
 
-#: server/templates/web/fx.html:99
+#: server/templates/web/fx.html:85
 msgid "%(c)sを毎ターン %(a)s %(side)s"
 msgstr "Every turn, %(side)s %(a)s of %(c)s"
 
@@ -157,7 +157,7 @@ msgstr "Prospecting for %(good)s (%(percent)s%%)"
 msgid "%(h)s トン（1ターンに %(c)s トンまで）"
 msgstr "%(h)s tons (up to %(c)s tons per turn)"
 
-#: server/templates/web/fx.html:171
+#: server/templates/web/fx.html:157
 msgid "%(h)sが%(i)sの国債を毎ターン額面 %(a)s（%(c)s）%(side)s"
 msgstr "Every turn, %(h)s %(side)s government bonds of %(i)s with face value %(a)s (%(c)s)"
 
@@ -208,7 +208,7 @@ msgstr "%(n)s firms"
 msgid "%(n)s 隻（1航海で合計 %(c)s トン積めます）"
 msgstr "%(n)s ships (can carry %(c)s tons in total per voyage)"
 
-#: server/templates/web/fx.html:38
+#: server/templates/web/fx_rates_table.html:12
 msgid "%(name)s %(v)s"
 msgstr "%(name)s %(v)s"
 
@@ -627,11 +627,11 @@ msgstr "Price per unit"
 msgid "1回の額"
 msgstr "Amount per time"
 
-#: server/web/views.py:1473
+#: server/web/views.py:1477
 msgid "1国 {max} か所まで"
 msgstr "Up to {max} per country"
 
-#: server/web/views.py:1468
+#: server/web/views.py:1472
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
@@ -1129,8 +1129,8 @@ msgstr "As far as checked in OpenAI's guide (November 2026), ChatGPT's Web and p
 msgid "PER は時価総額を直近の年の税引き後の利益で割った倍率、PBR は時価総額を純資産で割った倍率です。配当の利回りは、直近の月の配当を年に直して時価総額で割っています。"
 msgstr "P/E is market capitalization divided by after-tax profit over the latest year; P/B is market capitalization divided by net worth. Dividend yield is the latest month's dividend, annualized, divided by market capitalization."
 
-#: server/web/views.py:580
-#: server/web/views.py:600
+#: server/web/views.py:584
+#: server/web/views.py:604
 msgid "PNG の画像を選んでください"
 msgstr "Please choose a PNG image"
 
@@ -1856,7 +1856,7 @@ msgstr "{name} (island {island_id}) turn {turn}"
 msgid "{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}"
 msgstr "{name} (island {island_id}) turn {turn} overlay: {overlay_name}"
 
-#: server/web/views.py:1325
+#: server/web/views.py:1329
 msgid "{n} 万"
 msgstr "{n}0 thousand"
 
@@ -1877,8 +1877,8 @@ msgid "{path} はありません"
 msgstr "{path} does not exist"
 
 #: server/web/facility_page.py:88
-msgid "{pct}（工期 {turns} ターン）"
-msgstr "{pct} (construction period {turns} turns)"
+msgid "{pct}（資材と人手がそろえば工期 {turns} ターン）"
+msgstr "{pct} (takes {turns} turns in all when materials and workers are available)"
 
 #: server/web/food_signal.py:146
 msgid "{percent}%"
@@ -1995,7 +1995,7 @@ msgstr "With {why}, we propose again at {amount:g} {unit} per turn for {price:,}
 msgid "{workers} / {needed} 人"
 msgstr "{workers} / {needed} people"
 
-#: server/web/views.py:1440
+#: server/web/views.py:1444
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
 
@@ -2065,7 +2065,7 @@ msgstr ". {count} people died this turn"
 msgid "。企業向けサービスの行には、買えなくても足りない財に数えないわけ note が付く"
 msgstr ". The Business Services row carries note, which explains why going without it does not count as a shortage"
 
-#: server/web/views.py:1455
+#: server/web/views.py:1459
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
@@ -2109,7 +2109,7 @@ msgstr "Open \"Request headers\", select authorization as the name, and enter th
 msgid "「{text}」は、もう命令の列に入っています"
 msgstr "\"{text}\" is already in the order queue"
 
-#: server/templates/web/fx.html:218
+#: server/templates/web/fx.html:204
 msgid "「ほかの外貨でも返す」「ほかの外貨でも受け取る」とある分は、通貨を発行した国が休止中か、持ち主のいない国です。その通貨で払いきれない利子と元本を、借りた国の中央銀行が余らせているほかの外貨で毎ターン払います（貸した国のレートで換えます。帳消しにはなりません）。"
 msgstr "For amounts marked “(repaid in other foreign currency too)” or “(received in other foreign currency too)”, the country that issued the currency is suspended or has no owner. Each turn, the borrower's central bank pays the interest and principal it cannot cover in that currency with other foreign currency it has to spare (converted at the lender's rate; the debt is not written off)."
 
@@ -2553,7 +2553,7 @@ msgstr "Island where present"
 msgid "うち中央銀行"
 msgstr "of which central bank"
 
-#: server/templates/web/fx.html:238
+#: server/templates/web/fx.html:224
 msgid "うち国営の商社の預かり %(amount)s"
 msgstr "of which held for state trading companies %(amount)s"
 
@@ -2822,7 +2822,11 @@ msgstr "Under this regime, the happiness cap is %(cap)s."
 msgid "この命令は、自分の島のマスの欄で施設を選ぶと出る「建て増し」か「（段階）への工事」の欄から出せます。今は通らないとき（民営・工事中・規模の上限）は、欄に理由が出ます。"
 msgstr "This order can be given from the \"Expansion\" or \"Work to (stage)\" field that appears when you select a facility in your island's tile column. When it currently does not pass (private, under construction, scale cap), the reason appears in the field."
 
-#: server/templates/web/fx.html:56
+#: server/templates/web/fx.html:279
+msgid "この国が使っている通貨（貿易圏の決済通貨と契約の通貨）は、今はありません。見たい通貨を選ぶと、グラフに出ます。一度に出せるのは %(n)s 通貨までです。"
+msgstr "This nation currently uses no other currencies (settlement currencies of trade blocs and currencies of contracts). Select the currencies you want to see to show them in the charts. Up to %(n)s currencies can be shown at once."
+
+#: server/templates/web/fx.html:42
 msgid "この国が直接は売り買いしない通貨を、両方の国が使っている通貨のレートを通して計算した目安です。"
 msgstr "A guideline calculated for currencies this country does not trade directly, through the rates of a currency both countries use."
 
@@ -2851,7 +2855,7 @@ msgstr "This country's firms, the number and types of operating facilities, and 
 msgid "この国の元首"
 msgstr "Head of state of this country"
 
-#: server/web/views.py:570
+#: server/web/views.py:574
 msgid "この国の持ち主だけが書き換えられます"
 msgstr "Only the owner of this country can edit this"
 
@@ -3017,11 +3021,11 @@ msgstr "Facilities stopped because they could not buy this resource"
 msgid "この鍵は、この画面を離れると二度と表示されません。いま写してください。"
 msgstr "This key is never shown again once you leave this screen. Copy it now."
 
-#: server/templates/web/fx.html:219
+#: server/templates/web/fx.html:205
 msgid "これまでにほかの外貨で返した額（利子と元本。自国通貨に直す）"
 msgstr "Repaid in other foreign currency so far (interest and principal, in home currency)"
 
-#: server/templates/web/fx.html:220
+#: server/templates/web/fx.html:206
 msgid "これまでにほかの外貨で返してもらった額（利子と元本。自国通貨に直す）"
 msgstr "Received in other foreign currency so far (interest and principal, in home currency)"
 
@@ -3033,12 +3037,12 @@ msgstr "Total number of visitors"
 msgid "さかのぼる原料"
 msgstr "Trace back raw materials"
 
-#: server/templates/web/fx.html:99
+#: server/templates/web/fx.html:85
 #: server/templates/web/politics.html:96
 msgid "していない"
 msgstr "Not doing"
 
-#: server/templates/web/fx.html:100
+#: server/templates/web/fx.html:86
 msgid "していない（変動相場）"
 msgstr "Not doing (floating exchange rate)"
 
@@ -3180,7 +3184,7 @@ msgstr "The price at which that good is traded does not exceed the cap."
 msgid "その財が売り買いされる値段は、下限を下回りません。"
 msgstr "The price at which that good is traded does not fall below the floor."
 
-#: server/templates/web/fx.html:131
+#: server/templates/web/fx.html:117
 msgid "その通貨 1 が自国通貨で（0 でやめる）"
 msgstr "1 of that currency in own currency (0 to stop)"
 
@@ -3591,7 +3595,11 @@ msgstr "Other trade blocs"
 msgid "ほかの貿易圏はありません。"
 msgstr "There are no other trade blocs."
 
-#: server/templates/web/fx.html:55
+#: server/templates/web/fx.html:275
+msgid "ほかの通貨を選ぶ（%(n)s）"
+msgstr "Choose other currencies (%(n)s)"
+
+#: server/templates/web/fx.html:41
 msgid "ほかの通貨（目安）"
 msgstr "Other currencies (guideline)"
 
@@ -3866,6 +3874,10 @@ msgstr "Your name has been added to the milestone visitors list."
 msgid "クレジット"
 msgstr "Credits"
 
+#: server/templates/web/fx.html:271
+msgid "グラフに出す通貨"
+msgstr "Currencies shown in the charts"
+
 #: server/templates/web/help.html:4199
 msgid "グラフの欠測は線を切り、観測された 0 は 0 と表示します。"
 msgstr "Missing data in graphs breaks the line; an observed 0 is shown as 0."
@@ -4053,7 +4065,7 @@ msgstr "Thread titles can be up to 100 characters."
 msgid "スレッドを立てる"
 msgstr "Create a Thread"
 
-#: server/templates/web/fx.html:191
+#: server/templates/web/fx.html:177
 msgid "スワップは中央銀行どうしの外貨の貸し借りです。為替市場での通貨の交換とは異なり、返済と利払いが必要です。"
 msgstr "A swap is foreign currency lending and borrowing between central banks. Unlike exchanging currencies on the foreign exchange market, it requires repayment and interest payments."
 
@@ -4742,7 +4754,7 @@ msgid "上限と決まり"
 msgstr "Caps and Rules"
 
 #: server/templates/web/fx.html:14
-#: server/templates/web/fx.html:113
+#: server/templates/web/fx.html:99
 msgid "上限なし"
 msgstr "No Cap"
 
@@ -5074,7 +5086,7 @@ msgstr "Amount the Central Bank Is Lending via Swap (converted into your currenc
 msgid "中央銀行が買った国債（1ターン）"
 msgstr "Government Bonds Bought by the Central Bank (1 turn)"
 
-#: server/templates/web/fx.html:287
+#: server/templates/web/fx.html:288
 msgid "中央銀行が買った外貨（1ターン。売りはマイナス）"
 msgstr "Foreign Currency Bought by the Central Bank (1 turn; sales are negative)"
 
@@ -5082,7 +5094,7 @@ msgstr "Foreign Currency Bought by the Central Bank (1 turn; sales are negative)
 msgid "中央銀行が買った外貨（{currency}の額。売りはマイナス）"
 msgstr "Foreign Currency Bought by the Central Bank (amount in {currency}; sales are negative)"
 
-#: server/templates/web/fx.html:190
+#: server/templates/web/fx.html:176
 #: server/templates/web/trade.html:27
 msgid "中央銀行どうしの融通"
 msgstr "Central Bank Swap"
@@ -5420,7 +5432,7 @@ msgstr "Staffing Plan"
 msgid "人員計画で人数の枠を決めている施設には、その枠までしか入りません。"
 msgstr "Facilities for which the staffing plan sets a headcount quota can only take in people up to that quota."
 
-#: server/web/views.py:840
+#: server/web/views.py:844
 msgid "人員計画で決めた人数の枠で人が足りません。計画の画面で枠を見直します。"
 msgstr "There are not enough people within the staffing quotas set in the personnel plan. Review the quotas on the planning screen."
 
@@ -5500,7 +5512,7 @@ msgstr "Current Cap"
 msgid "今の人数"
 msgstr "Current Number of People"
 
-#: server/templates/web/fx.html:232
+#: server/templates/web/fx.html:218
 msgid "今の値打ち"
 msgstr "Current Value"
 
@@ -5512,7 +5524,7 @@ msgstr "Current Price"
 msgid "今の命令"
 msgstr "Current Orders"
 
-#: server/web/views.py:800
+#: server/web/views.py:804
 msgid "今の売り値では原料代や賃金などの作る費用をまかなえず、止まっています。かっこの中に製品と原料が出ます。原料が安くなるか、製品が高く売れるようになると戻ります。"
 msgstr "It has stopped because the current selling price cannot cover production costs such as materials and wages. The product and materials are shown in parentheses. It will resume when materials become cheaper or the product sells for more."
 
@@ -5529,9 +5541,13 @@ msgstr "Hold an election at the current approval rating and re-choose the ruling
 msgid "今の貿易圏の方針を変えないため、貿易圏の協定は結びません"
 msgstr "We are not changing our trade bloc policy, so we decline the bloc agreement"
 
-#: server/templates/web/fx.html:40
+#: server/templates/web/fx_rates_table.html:14
 msgid "今は使っていない"
 msgstr "Not currently in use"
+
+#: server/templates/web/fx.html:29
+msgid "今は使っていない通貨（%(n)s）"
+msgstr "Currencies not in use now (%(n)s)"
 
 #: server/templates/web/top.html:20
 msgid "今日 %(t)s ／ 昨日 %(y)s"
@@ -5565,11 +5581,11 @@ msgstr "Currently Visible"
 msgid "今見えている他国の艦隊"
 msgstr "Other Countries' Fleets Currently Visible"
 
-#: server/templates/web/fx.html:99
+#: server/templates/web/fx.html:85
 msgid "介入"
 msgstr "Intervention"
 
-#: server/templates/web/fx.html:290
+#: server/templates/web/fx.html:289
 msgid "介入と固定相場で中央銀行が買った外貨（1ターン。売りはマイナス）"
 msgstr "Foreign Currency Bought by the Central Bank through Intervention and Fixed Exchange Rate (1 turn; sales are negative)"
 
@@ -5593,7 +5609,7 @@ msgstr "Intervention sales, sales at the upper end of a fixed exchange rate"
 msgid "介入の買い、固定相場の下の端の買い"
 msgstr "Intervention purchases, purchases at the lower end of a fixed exchange rate"
 
-#: server/templates/web/fx.html:102
+#: server/templates/web/fx.html:88
 msgid "介入は、中央銀行が毎ターン決めた額の外貨を値幅の端の値段で買う（売る）命令です。買う代金は自国通貨を作って払います。固定相場は、決めたレートの ±%(b)s%% の間にレートを保つように、中央銀行が下の端で限りなく買い、上の端で持っている外貨を売ります。通貨安の圧力で外貨準備が尽きると固定は外れ、変動相場に戻ります。"
 msgstr "Intervention is an order for the central bank to buy (or sell) a set amount of foreign currency every turn at the price at the edge of the band. The purchase is paid for by creating your own currency. A fixed exchange rate keeps the rate within ±%(b)s%% of the set rate: the central bank buys without limit at the lower edge and sells the foreign currency it holds at the upper edge. If foreign reserves run out under depreciation pressure, the peg comes off and the rate returns to floating."
 
@@ -6056,7 +6072,7 @@ msgstr "What happened (up to 2000 characters)"
 msgid "何も建っていない森のマスは、国の工事で木を伐り、根を起こして平地にできます。マスを地図で選び、「森の伐採（平地にする）」の欄から命令に追加します。"
 msgstr "An empty forest tile can be cleared into plain land as state works: the trees are felled and the stumps pulled. Pick the tile on the map and add the order from the \"Forest clearing (make plain)\" section."
 
-#: server/web/views.py:611
+#: server/web/views.py:615
 msgid "何をするのか分かりません"
 msgstr "I don't know what to do"
 
@@ -6174,7 +6190,7 @@ msgstr "Changing the crop does not switch the fields at once: about {share}% of 
 msgid "使い切れない目安"
 msgstr "Guide to What Cannot Be Fully Used"
 
-#: server/templates/web/fx.html:31
+#: server/templates/web/fx_rates_table.html:5
 #: server/templates/web/help_chain.html:26
 msgid "使い道"
 msgstr "Use"
@@ -6252,7 +6268,7 @@ msgstr "Amount Used / {name}"
 msgid "使っている %(b)s トン・空いている %(f)s トン"
 msgstr "Using %(b)s tons; free %(f)s tons"
 
-#: server/templates/web/fx.html:49
+#: server/templates/web/fx.html:35
 msgid "使っている外国の通貨はまだありません。貿易圏に入る（決済通貨がほかの国の通貨のとき）か、ほかの国の通貨で契約を結ぶと、その通貨とのレートが決まります。"
 msgstr "There are no foreign currencies in use yet. If you join a trade bloc (when the settlement currency is another country's currency) or conclude a contract in another country's currency, the rate with that currency is set."
 
@@ -6386,7 +6402,7 @@ msgstr "If the country that issued the borrowed currency is suspended or has no 
 msgid "借りた通貨を発行した国が休止中か、持ち主のいない国になったときは、その通貨で払いきれない利子と元本を、中央銀行が余らせているほかの外貨で払います（貸し手のレートで換え、帳消しにはなりません）。"
 msgstr "If the country that issued the borrowed currency is suspended or has no owner, the central bank pays the interest and principal it cannot cover in that currency with other foreign currency it has to spare (converted at the lender's rate; the debt is not written off)."
 
-#: server/templates/web/fx.html:200
+#: server/templates/web/fx.html:186
 msgid "借りている"
 msgstr "Borrowing"
 
@@ -6457,7 +6473,7 @@ msgstr "The discounted price starts from variable cost (or from the lower end of
 msgid "値打ちが下がります（為替の評価損）。"
 msgstr "Value falls (foreign exchange valuation loss)."
 
-#: server/templates/web/fx.html:246
+#: server/templates/web/fx.html:232
 msgid "値打ちは自国通貨です。中央銀行の持ち高は、買い支えで買い取った外貨（外貨準備）です。"
 msgstr "Value is in your currency. The central bank's holdings are foreign currency bought up through passive trading (foreign currency reserves)."
 
@@ -7139,7 +7155,7 @@ msgstr "In a republic, you can decide the name of the head of state chosen in an
 msgid "共通の脅威がないため、同盟は結びません"
 msgstr "There is no common threat, so we will not form an alliance"
 
-#: server/templates/web/fx.html:64
+#: server/templates/web/fx.html:50
 msgid "共通の通貨がなく、計算できません"
 msgstr "There is no common currency, so it cannot be calculated"
 
@@ -7311,8 +7327,8 @@ msgstr "Copied from"
 msgid "写しのタイマー"
 msgstr "Copy Timer"
 
-#: server/templates/web/fx.html:153
-#: server/templates/web/fx.html:179
+#: server/templates/web/fx.html:139
+#: server/templates/web/fx.html:165
 #: server/templates/web/trade_contracts.html:82
 msgid "出した国"
 msgstr "Proposing Country"
@@ -7495,6 +7511,10 @@ msgstr "At first, you will not be in trouble even if you issue no orders on fore
 msgid "初めのレートは、両方の国の平均賃金の比です。"
 msgstr "The initial rate is the ratio of the two countries' average wages."
 
+#: server/templates/web/fx.html:279
+msgid "初めは、この国が使っている通貨（貿易圏の決済通貨と契約の通貨）を選んであります。一度に出せるのは %(n)s 通貨までです。"
+msgstr "The currencies this nation uses (settlement currencies of its trade blocs and currencies of its contracts) are selected at first. Up to %(n)s currencies can be shown at once."
+
 #: server/templates/web/help.html:1514
 msgid "利ざやは銀行ごとに違い、体力の理由で貸すのを断った銀行は利ざやを上げ、貸せる余裕があったのに貸さなかった銀行は下げます。"
 msgstr "The margin differs by bank; a bank that refused to lend for reasons of strength raises its margin, and a bank that had room to lend but did not lend lowers it."
@@ -7589,7 +7609,7 @@ msgstr "Main changes since the previous turn"
 msgid "前のターンに価格差の補給金を払いきれなかったときは、稼ぐ額を前のターンの計画の分の稼ぎより上げません。"
 msgstr "When the price gap subsidy could not be fully paid in the previous turn, earnings are not raised above the earnings of the previous turn's plan portion."
 
-#: server/templates/web/fx.html:106
+#: server/templates/web/fx.html:92
 msgid "前のターンに売りに出ていた量"
 msgstr "Amount Put Up for Sale in the Previous Turn"
 
@@ -7643,12 +7663,12 @@ msgid "前もって並べる"
 msgstr "Line Up in Advance"
 
 #: server/templates/web/economy.html:14
-#: server/templates/web/fx.html:31
+#: server/templates/web/fx_rates_table.html:5
 #: server/templates/web/market.html:14
 msgid "前ターン比"
 msgstr "Change from Previous Turn"
 
-#: server/templates/web/fx.html:46
+#: server/templates/web/fx.html:32
 msgid "前ターン比がプラスなら、相手の通貨が高くなった（自国通貨が安くなった）ことを表します。"
 msgstr "If the change from the previous turn is positive, it means the other currency became more expensive (your currency became cheaper)."
 
@@ -7970,7 +7990,7 @@ msgstr "Raw Materials"
 msgid "原料から中間財、最終財へと並べています。市場で買いたい量の %(share)s%% 以上が買えなかった品目は赤く出し、続いたターン数を付けます（3 ターン続くとターンログでも知らせます）。輸入は商社と海外の商人が島の市場で売った量、輸出は商社が買った量です。値段の動きは 12 ターン前との比べです。量は実物に近い単位です。"
 msgstr "Goods are lined up from raw materials through intermediate goods to final goods. Items where %(share)s%% or more of the amount you wanted to buy on the market could not be bought are shown in red, with the number of turns it has continued (at 3 turns, the turn log also reports it). Imports are the amount trading companies and overseas merchants sold on the island market; exports are the amount trading companies bought. Price movement is compared with 12 turns ago. Quantities are in near-real units."
 
-#: server/web/views.py:797
+#: server/web/views.py:801
 msgid "原料が品切れで買えません。原料を作る施設を建てるか、輸入します。"
 msgstr "Cannot buy materials: they are out of stock. Build a facility that makes them, or import them."
 
@@ -8271,7 +8291,7 @@ msgstr "The country that is 1st in the world in experience for each industry (ac
 
 #: server/web/reports.py:1155
 #: server/templates/web/facilities.html:18
-#: server/templates/web/fx.html:257
+#: server/templates/web/fx.html:243
 msgid "合計"
 msgstr "Total"
 
@@ -8434,7 +8454,7 @@ msgstr "An increase in nominal GDP alone does not mean output has increased."
 msgid "向いている人"
 msgstr "Who it suits"
 
-#: server/templates/web/fx.html:196
+#: server/templates/web/fx.html:182
 #: server/templates/web/trade_fleet.html:18
 #: server/templates/web/trade_fleet.html:82
 msgid "向き"
@@ -8472,7 +8492,7 @@ msgstr "Administrative Power is spent even if rejected. After queuing an order, 
 msgid "告知のスレッドを開くと、そのスレッドのお知らせだけ見たことになります。"
 msgstr "Opening an announcement thread marks only that thread's notices as seen."
 
-#: server/web/views.py:539
+#: server/web/views.py:543
 #: server/templates/web/market_good.html:86
 #: server/templates/web/politics.html:73
 msgid "命令"
@@ -8942,7 +8962,7 @@ msgstr "The cap on what Trading Companies sell on the Trade Bloc market in one t
 msgid "商社が貿易圏の市場で買った荷を下ろすとき、約定の値段に為替と関税の率を掛けた額を、商社が国庫へ払います。率は %% で決め、0 にするとやめます。"
 msgstr "When a trading company unloads cargo bought on the trade bloc market, it pays the treasury an amount of the settled price multiplied by the exchange rate and tariff rate. The rate is set in %%; set it to 0 to stop."
 
-#: server/templates/web/fx.html:257
+#: server/templates/web/fx.html:243
 msgid "商社など"
 msgstr "Trading Companies etc."
 
@@ -9010,7 +9030,7 @@ msgstr "The number of merchant ships changes with the volume of trade cargo ente
 msgid "営業中"
 msgstr "Open"
 
-#: server/web/views.py:895
+#: server/web/views.py:899
 msgid "回収業者が、島で集められるくずの量に合わせて動いています。不具合ではありません。"
 msgstr "The scrap yard is working at the level the island's collectable scrap allows. This is not a bug."
 
@@ -9071,8 +9091,8 @@ msgstr "Fixed-Price Resources"
 msgid "固定価格（決済通貨。0 でやめる）"
 msgstr "Fixed Price (settlement currency; 0 to stop)"
 
-#: server/templates/web/fx.html:100
-#: server/templates/web/fx.html:129
+#: server/templates/web/fx.html:86
+#: server/templates/web/fx.html:115
 #: server/templates/web/help.html:2291
 msgid "固定相場"
 msgstr "Fixed Exchange Rate"
@@ -9102,7 +9122,7 @@ msgid "固定相場（為替）"
 msgstr "Fixed Exchange Rate (Foreign Exchange)"
 
 #: server/web/island_nav.py:50
-#: server/templates/web/fx.html:257
+#: server/templates/web/fx.html:243
 #: server/templates/web/help_start.html:96
 msgid "国"
 msgstr "Country"
@@ -9334,7 +9354,7 @@ msgid "国の穀物の備蓄は、傷む前の入れ替えや値上がり・飢�
 msgstr "The state grain reserve sells grain when rotating stock before it spoils and when releasing it during price rises or famine. In those months a standing buy of the same good pauses because there is an opposite sale. To build up the reserve, use kind: reserve (target amount and release price)."
 
 #: server/web/island_nav.py:56
-#: server/web/views.py:523
+#: server/web/views.py:527
 #: server/templates/web/country.html:39
 msgid "国の紹介"
 msgstr "Country introduction"
@@ -9700,7 +9720,7 @@ msgstr "When the Treasury Budget Is Short"
 msgid "国庫の収入と支出"
 msgstr "Treasury Revenue and Spending"
 
-#: server/web/views.py:836
+#: server/web/views.py:840
 msgid "国庫の同じ項目の年の予算が足りません。予算を増やすか、優先度を上げます。"
 msgstr "The annual treasury budget for the same item is insufficient. Increase the budget or raise its priority."
 
@@ -9821,8 +9841,8 @@ msgstr "International Conference Hall Items"
 msgid "国際会議場（誰でも読める公開の声明の場）。いまの戦争の状態と効いている条約、声明と、条約・宣戦・停戦・講和の出来事の新しい順の並び。自分の島の詳しい状態と命令の選択肢は report page=diplomacy。"
 msgstr "The international assembly hall (a public place where anyone can read statements). The current state of wars and the treaties in force, statements, and events of treaties, declarations of war, ceasefires, and peace, newest first. The detailed state of your own island and the choices for orders are in report page=diplomacy."
 
-#: server/templates/web/fx.html:74
-#: server/templates/web/fx.html:74
+#: server/templates/web/fx.html:60
+#: server/templates/web/fx.html:60
 #: server/templates/web/help.html:2411
 msgid "国際収支"
 msgstr "Balance of Payments"
@@ -9956,7 +9976,7 @@ msgstr "Land and residents remain with the original country, but facilities cann
 msgid "土地と命令"
 msgstr "Land and Orders"
 
-#: server/web/views.py:891
+#: server/web/views.py:895
 msgid "土木業者が、受けた工事の量に合わせて動いています。不具合ではありません。"
 msgstr "Civil engineering contractors are working in line with the amount of construction they have taken on. This is not a bug."
 
@@ -10328,7 +10348,7 @@ msgstr "There is no {name} to put up for sale, and no buyers in the market who f
 msgid "売りに出た月の実際の注文と食い違わないので、品切れの値上がりや、作り手・商社の参入の合図が実際の需要に見合います。"
 msgstr "Because it does not conflict with the actual orders of the month it was put up for sale, price rises from stockouts and entry signals for producers and trading companies match actual demand."
 
-#: server/templates/web/fx.html:119
+#: server/templates/web/fx.html:105
 msgid "売りに出ていた量と買いに出ていた量は、商社と政府の注文の量です（中央銀行の注文を除く）。介入で買えるのは売りに出ている分だけ、売れるのは買いに出ている分だけなので、相手のいない通貨に介入しても行政力を使うだけになります。"
 msgstr "The amounts put up for sale and put up for buying are the amounts of trading company and government orders (excluding central bank orders). Intervention can buy only what is put up for sale and sell only what is put up for buying, so intervening in a currency with no counterparty only spends Administrative Power."
 
@@ -10391,7 +10411,7 @@ msgstr "If the settlement currency to sell passively is short, it borrows the su
 msgid "売り注文"
 msgstr "Sell Order"
 
-#: server/templates/web/fx.html:169
+#: server/templates/web/fx.html:155
 msgid "売り買いの命令"
 msgstr "Trading Orders"
 
@@ -10506,7 +10526,7 @@ msgstr "Sales"
 msgid "売れ行きが落ちても、施設が1か月に減らせる人には上限があります。減らせるのは、自然に辞める人（月に1%%ほど）に、その段の割合を足した分までです。余った人は雇ったまま賃金を払い、作る量だけ落とします。"
 msgstr "Even if sales fall, there is a cap on the people a facility can reduce in one month. It can reduce up to the people who leave naturally (about 1%% per month) plus that stage's ratio. Surplus people stay hired and are paid wages, and only the amount produced is lowered."
 
-#: server/web/views.py:829
+#: server/web/views.py:833
 msgid "売れ行きに合わせて作る量を 0 まで下げ、止まっています（地図に赤い点）。地図の窓に、理由と打てる手が出ます。"
 msgstr "It has lowered its production to 0 in line with sales and stopped (red dot on the map). The map window shows the reason and the moves available."
 
@@ -10514,7 +10534,7 @@ msgstr "It has lowered its production to 0 in line with sales and stopped (red d
 msgid "売れ行きに合わせて作る量を減らしています。"
 msgstr "The amount made is reduced in line with sales."
 
-#: server/web/views.py:822
+#: server/web/views.py:826
 msgid "売れ行きに合わせて作る量を減らしながら作り続けています。不具合ではありません。地図の窓に、目標を下げた理由と打てる手が出ます。"
 msgstr "It keeps producing while reducing output in line with sales. This is not a bug. The map window shows why the target was lowered and the moves available."
 
@@ -10611,7 +10631,7 @@ msgstr "After the change there is a confusion period; productivity and the stabi
 msgid "外す"
 msgstr "Remove"
 
-#: server/web/views.py:491
+#: server/web/views.py:495
 #: server/templates/letters/list.html:4
 #: server/templates/letters/no_island.html:2
 msgid "外交"
@@ -10693,28 +10713,28 @@ msgstr "Your Currency Held by Foreign Countries (non-resident deposits)"
 msgid "外国の主体が持つ自国の通貨は、自国の中央銀行に置いた「非居住者の預金」です。利子は付きません。反対に、自国の主体が持つ外貨は、その通貨を出した国の中央銀行に置いた非居住者の預金です。外国が持つ自国の通貨は、その国が売りに出せば自国の通貨の売りになります。"
 msgstr "Your currency held by foreign entities is \"non-resident deposits\" placed at your central bank. No interest is paid. Conversely, foreign currency held by your entities is non-resident deposits placed at the central bank of the country that issued that currency. Your currency held by foreign countries becomes selling of your currency if that country puts it up for sale."
 
-#: server/templates/web/fx.html:269
+#: server/templates/web/fx.html:255
 msgid "外国の主体が持つ自国の通貨は、自国の中央銀行に置いた「非居住者の預金」です（利子は付きません）。"
 msgstr "Your currency held by foreign entities is \"non-resident deposits\" placed at your central bank (no interest is paid)."
 
-#: server/templates/web/fx.html:149
+#: server/templates/web/fx.html:135
 msgid "外国の国債"
 msgstr "Foreign Government Bonds"
 
-#: server/templates/web/fx.html:137
+#: server/templates/web/fx.html:123
 #: server/templates/web/help_fx.html:137
 msgid "外国の国債の売り買い"
 msgstr "Trade Foreign Government Bonds"
 
-#: server/templates/web/fx.html:174
+#: server/templates/web/fx.html:160
 msgid "外国の国債は、出した国の入札と流通市場に、その国の通貨で加わって買います（持っている外貨で払う）。利子と償還はその国の通貨で入り、所得収支になります。出した国が債務不履行になると、外国の持ち手も同じ割合で額面を失います。市中銀行は、資本取引が自由な国どうしで、外国の利回りが自国より高く通貨安の見込みを上回るとき、自分で外貨を買って運用します。"
 msgstr "Foreign government bonds are bought by joining the issuing country's auction and secondary market in that country's currency (paid with foreign currency held). Interest and redemption come in in that country's currency and become the income account. If the issuing country defaults, foreign holders also lose face value at the same ratio. Commercial banks, between countries with free capital transactions, buy foreign currency themselves and invest when the foreign yield is higher than their own and exceeds the expected currency depreciation."
 
-#: server/templates/web/fx.html:165
+#: server/templates/web/fx.html:151
 msgid "外国の国債は持っていません。"
 msgstr "You hold no foreign government bonds."
 
-#: server/templates/web/fx.html:177
+#: server/templates/web/fx.html:163
 msgid "外国の国債を売り買いする"
 msgstr "Trade foreign government bonds"
 
@@ -10790,7 +10810,7 @@ msgstr "Foreign currency runs out"
 msgid "外貨の効率"
 msgstr "Foreign Currency Efficiency"
 
-#: server/templates/web/fx.html:226
+#: server/templates/web/fx.html:212
 msgid "外貨の持ち高"
 msgstr "Foreign Currency Holdings"
 
@@ -10798,7 +10818,7 @@ msgstr "Foreign Currency Holdings"
 msgid "外貨の持ち高: 中央銀行の外貨準備が減り続けていないか。"
 msgstr "Foreign Currency Holdings: are the central bank's foreign reserves continuing to fall?"
 
-#: server/templates/web/fx.html:285
+#: server/templates/web/fx.html:284
 #: server/templates/web/help_fx.html:18
 #: server/templates/web/help_fx.html:101
 msgid "外貨の持ち高と、外国が持つ自国通貨"
@@ -10832,7 +10852,7 @@ msgstr "Foreign Currency Reserves and the Central Bank"
 msgid "外貨の要る輸入はありません（港がない・貿易圏に入っていない・自国の通貨の圏だけのときも）。"
 msgstr "There are no imports needing foreign currency (also when there is no port, not in a trade bloc, or only in a bloc of your own currency)."
 
-#: server/templates/web/fx.html:248
+#: server/templates/web/fx.html:234
 msgid "外貨は持っていません。"
 msgstr "You hold no foreign currency."
 
@@ -10876,7 +10896,7 @@ msgstr "Foreign-Currency Payments"
 msgid "外貨準備と、中央銀行どうしの融通（外貨の借りと貸し、まだ借りられる額）は為替の画面にあります。"
 msgstr "Foreign reserves and central bank swaps (foreign currency borrowing and lending, and how much can still be borrowed) are on the Foreign Exchange screen."
 
-#: server/templates/web/fx.html:289
+#: server/templates/web/fx.html:286
 msgid "外貨準備と、外国が持つ自国の国債"
 msgstr "Foreign Reserves, and Your Government Bonds Held by Foreign Countries"
 
@@ -11151,7 +11171,7 @@ msgstr "School Capacity"
 msgid "学校・大学"
 msgstr "Schools & Universities"
 
-#: server/web/views.py:852
+#: server/web/views.py:856
 msgid "学校・大学の教材が高く、教育費で買えません。教育費を見直します。"
 msgstr "Teaching materials for schools and universities are expensive and cannot be bought from the education budget. Review education spending."
 
@@ -11959,7 +11979,7 @@ msgstr "Orders decided by looking at a place — construction, zones, power line
 msgid "工事中"
 msgstr "Under construction"
 
-#: server/web/views.py:787
+#: server/web/views.py:791
 msgid "工事中です。人手・資材・お金が足りないと、かっこの中に理由が出ます。"
 msgstr "Under construction. If labor, materials, or money are lacking, the reason appears in parentheses."
 
@@ -12001,8 +12021,8 @@ msgstr "Building a factory is"
 
 #: server/templates/web/facility.html:110
 #: server/templates/web/facility.html:121
-msgid "工期 %(turns)s ターン"
-msgstr "Construction period: %(turns)s turns"
+msgid "工期 %(turns)s ターン（資材と人手がそろった場合）"
+msgstr "Construction period: %(turns)s turns (when materials and workers are available)"
 
 #: server/templates/web/help.html:775
 msgid "工期は全力で約半年です。作業員の賃金と燃料・機械は公共事業費から出て、人手や物や予算が足りない月は遅れます。"
@@ -12458,7 +12478,7 @@ msgstr "Prepare a completed naval base."
 msgid "建った"
 msgstr "Built"
 
-#: server/web/views.py:783
+#: server/web/views.py:787
 msgid "建ったばかりで、次の更新で動き出します。止まっているわけではありません。"
 msgstr "Just built; it will start operating at the next update. It has not stopped."
 
@@ -13217,7 +13237,7 @@ msgstr "Ownership & Accounting"
 msgid "手"
 msgstr "Move"
 
-#: server/templates/web/fx.html:232
+#: server/templates/web/fx.html:218
 msgid "手に入れたときの値打ち"
 msgstr "Value When Acquired"
 
@@ -13401,7 +13421,7 @@ msgstr "Listed shares held by engineers (market value)"
 msgid "技術者が足りない"
 msgstr "Not Enough Engineers"
 
-#: server/web/views.py:795
+#: server/web/views.py:799
 msgid "技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"
 msgstr "Operation drops by the shortage of engineers (it still runs at 60% with none)."
 
@@ -13496,8 +13516,8 @@ msgid "持ち主は混乱期間が終わるまでに軍の画面で体制を選�
 msgstr "The owner should re-choose the regime on the military screen before the period of turmoil ends (if not decided, it settles as the current regime)."
 
 #: server/templates/web/fiscal.html:89
-#: server/templates/web/fx.html:153
-#: server/templates/web/fx.html:178
+#: server/templates/web/fx.html:139
+#: server/templates/web/fx.html:164
 msgid "持ち手"
 msgstr "Holder"
 
@@ -13984,7 +14004,7 @@ msgstr "Money the Government Has Deposited in Banks"
 
 #: server/web/display.py:2220
 #: server/web/trade.py:180
-#: server/templates/web/fx.html:139
+#: server/templates/web/fx.html:125
 msgid "政府と中央銀行だけ"
 msgstr "Government and Central Bank Only"
 
@@ -14024,7 +14044,7 @@ msgstr "Return Under the Government"
 msgid "政府の下の中央銀行には「銀行への緊急の貸し出し」を命令でき、担保の足りない分も、決めた額まで毎ターン貸します。"
 msgstr "For a central bank under the government, an \"Emergency Loan to Bank\" can be ordered, lending each turn up to the decided amount even for the portion lacking collateral."
 
-#: server/templates/web/fx.html:98
+#: server/templates/web/fx.html:84
 msgid "政府の下（介入・固定相場・中央銀行の外国の国債を決められます）"
 msgstr "Under the Government (intervention, fixed exchange rate, and the central bank's foreign government bonds can be decided)"
 
@@ -14167,7 +14187,7 @@ msgid "政情（0〜100）"
 msgstr "Political Stability (0-100)"
 
 #: server/web/island_nav.py:54
-#: server/web/views.py:481
+#: server/web/views.py:485
 #: server/templates/web/news_kind.html:17
 msgid "政治"
 msgstr "Politics"
@@ -14512,7 +14532,7 @@ msgstr "Check Electricity and Employment at Facilities"
 msgid "施設どうしの売り買い・国の工事・国の倉庫・輸出は公定価格（卸の値段）で払い、売り手はどの買い手からも卸の値段を受け取ります。"
 msgstr "Trading between facilities, state works, the state warehouse and exports are paid at the official price (wholesale price), and the seller receives the wholesale price from any buyer."
 
-#: server/web/views.py:807
+#: server/web/views.py:811
 msgid "施設のお金が足りず原料を買えません。独立採算の施設は預金と融資を見ます。"
 msgstr "The facility does not have enough money to buy materials. For self-financing facilities, check deposits and loans."
 
@@ -14758,7 +14778,7 @@ msgid "日本の米は1950年から2000年に約1.7倍、インドの小麦は19
 msgstr "Japanese rice became about 1.7 times from 1950 to 2000, and Indian wheat about 3 times from 1960 to 2000, and overall it is set at about 2 times compared with manual work and no fertilizer."
 
 #: server/web/island_nav.py:57
-#: server/web/views.py:545
+#: server/web/views.py:549
 #: server/templates/web/diary.html:13
 msgid "日誌"
 msgstr "Log"
@@ -14771,7 +14791,7 @@ msgstr "To open a market sooner, the state can open one with the order \"Open St
 msgid "星"
 msgstr "Star"
 
-#: server/templates/web/fx.html:153
+#: server/templates/web/fx.html:139
 msgid "時価"
 msgstr "Market Value"
 
@@ -14819,7 +14839,7 @@ msgstr "In a riot, facilities that are not housing within 1 tile of residential 
 msgid "暴動では町の近くの施設が止まり、国営の施設が壊れることもあります。反乱の前触れでは、止まる施設と壊れる見込みが2倍になります。"
 msgstr "In a riot, facilities near towns stop, and state facilities may be destroyed. At signs of rebellion, the facilities that stop and the chance of destruction double."
 
-#: server/web/views.py:901
+#: server/web/views.py:905
 msgid "暴動で一時止まっています。食料や失業などの不満が減り、治安が戻ると動き出します。"
 msgstr "Temporarily stopped by rioting. It will resume when discontent over food, unemployment, etc. subsides and order is restored."
 
@@ -16048,8 +16068,8 @@ msgstr "Fuel is also used while moored at the home port, but only one tenth of t
 msgid "母港の艦隊"
 msgstr "Fleet at home port"
 
-#: server/templates/web/fx.html:124
-#: server/templates/web/fx.html:180
+#: server/templates/web/fx.html:110
+#: server/templates/web/fx.html:166
 msgid "毎ターン"
 msgstr "Every turn"
 
@@ -16510,7 +16530,7 @@ msgstr "Corporate Tax"
 msgid "注意"
 msgstr "Attention"
 
-#: server/templates/web/fx.html:122
+#: server/templates/web/fx.html:108
 msgid "注意:"
 msgstr "Note:"
 
@@ -16542,7 +16562,7 @@ msgstr "Orders are placed in tiers of multipliers of the usual price, and if hig
 msgid "海に戻す"
 msgstr "Return to the sea"
 
-#: server/web/views.py:1463
+#: server/web/views.py:1467
 msgid "海に面したマスのみ"
 msgstr "Only tiles facing the sea"
 
@@ -16740,7 +16760,7 @@ msgstr "Cargo loaded and unloaded at the port"
 msgid "港で積み下ろした荷（1ターン）"
 msgstr "Cargo loaded and unloaded at the port (per turn)"
 
-#: server/web/views.py:874
+#: server/web/views.py:878
 msgid "港と商社は扱った荷の量に、海運業は航海中の船の数に合わせて動いています。不具合ではありません。"
 msgstr "Ports and trading companies work in line with the cargo they handle, and shipping businesses with the number of ships at sea. This is not a bug."
 
@@ -16890,7 +16910,7 @@ msgstr "Disasters and war with other countries"
 msgid "災害などで島の食べ物が物理的になくなり、飢えた家計がいて、お金を出しても食べ物を買えず、島のほかの売り手（施設・国の倉庫・商社・契約の品物）にも食べ物の売れ残りがないときは、海外の商人が穀物を売りに来ます。貿易圏に入っていない島にも、上の期間を過ぎた後にも来ます。"
 msgstr "When food on the island physically disappears due to a disaster etc., there are starving households, food cannot be bought even with money, and no other seller on the island (facilities, state warehouse, trading companies, contract cargo) has leftover food, foreign merchants come to sell Grain. They also come to islands not in a Trade Bloc, and after the period above has passed."
 
-#: server/web/views.py:848
+#: server/web/views.py:852
 msgid "災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"
 msgstr "Besides disasters, it also stops temporarily due to war, missiles, or occupation. It recovers with time."
 
@@ -16940,11 +16960,11 @@ msgstr "Foreign exchange and balance of payments"
 msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない）と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
 msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds), and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
 
-#: server/templates/web/fx.html:94
+#: server/templates/web/fx.html:80
 msgid "為替と資本取引の政策"
 msgstr "Foreign Exchange and capital transaction policy"
 
-#: server/templates/web/fx.html:121
+#: server/templates/web/fx.html:107
 #: server/templates/web/help.html:2281
 msgid "為替の介入"
 msgstr "FX Intervention"
@@ -16975,7 +16995,7 @@ msgstr "FX Intervention (buy)"
 msgid "為替の効き方"
 msgstr "How Foreign Exchange works"
 
-#: server/templates/web/fx.html:47
+#: server/templates/web/fx.html:33
 msgid "為替の効き方と打てる手"
 msgstr "How Foreign Exchange works and moves available"
 
@@ -16987,7 +17007,7 @@ msgstr "How Foreign Exchange works and moves available (separate page)"
 msgid "為替の効き方の「打てる手」"
 msgstr "\"Moves available\" in How Foreign Exchange Works"
 
-#: server/templates/web/fx.html:297
+#: server/templates/web/fx.html:298
 msgid "為替の命令"
 msgstr "Foreign Exchange orders"
 
@@ -16995,17 +17015,13 @@ msgstr "Foreign Exchange orders"
 msgid "為替の命令を出している国は、先に為替の画面を確かめます。"
 msgstr "A country issuing a Foreign Exchange order checks the Foreign Exchange screen first."
 
-#: server/templates/web/fx.html:222
+#: server/templates/web/fx.html:208
 msgid "為替の売り支えに要る外貨が中央銀行の手元に足りないと、中央銀行はその外貨を借ります。まず同じ貿易圏でその外貨を決済通貨にしている国のうち、手元に置く分より多く持つ国の中央銀行から、余りに比例して借り、足りなければ通貨を発行した国の中央銀行が新しく作って貸します。利子は発行した国の政策金利に少し上乗せした年率で毎ターン払い、手元の外貨が増えたら、発行した国から先に返します。借りられる上限に届くと売り支えが止まり、通貨が安くなります。貸している外貨は外貨準備に入ります。"
 msgstr "If the Central Bank does not have enough of the foreign currency needed for passive selling in Foreign Exchange, it borrows that foreign currency. First, from central banks of countries in the same Trade Bloc that use that currency as settlement currency and hold more than their reserve amount, in proportion to their surplus; if still short, the issuing country's Central Bank creates it new and lends it. Interest is paid every turn at an annual rate slightly above the issuing country's policy rate, and when foreign currency on hand grows, repayment starts with the issuing country. When the borrowing limit is reached, passive selling stops and the currency weakens. Lent foreign currency is included in foreign reserves."
 
-#: server/templates/web/fx.html:286
+#: server/templates/web/fx.html:290
 msgid "為替の売買量（%(c)sの額。1ターン）"
 msgstr "FX trading volume (amounts in %(c)s; per turn)"
-
-#: server/templates/web/fx.html:286
-msgid "為替の売買量（1ターン）"
-msgstr "Foreign Exchange trading volume (per turn)"
 
 #: server/web/reports.py:698
 msgid "為替の売買量（{currency}の額）"
@@ -17031,7 +17047,7 @@ msgstr "Foreign Exchange markets are per country, and there is no arbitrage betw
 msgid "為替の手引きの目次"
 msgstr "Foreign Exchange guide contents"
 
-#: server/templates/web/fx.html:232
+#: server/templates/web/fx.html:218
 msgid "為替の損益"
 msgstr "Foreign Exchange profit and loss"
 
@@ -17082,7 +17098,7 @@ msgstr "\"Change from last turn\" of the exchange rate: if plus continues, the t
 msgid "為替レート（{currency} 1 が自国通貨でいくらか）"
 msgstr "Exchange rate (how much own currency for 1 {currency})"
 
-#: server/templates/web/fx.html:283
+#: server/templates/web/fx.html:281
 msgid "為替レート（相手の通貨 1 が自国通貨でいくらか）"
 msgstr "Exchange rate (how much own currency for 1 of the other currency)"
 
@@ -17332,7 +17348,7 @@ msgstr "Independently-run facilities (private, and state-run ones on independent
 msgid "独立採算の施設（銀行を除く）にだけ出ます。国庫直轄の施設には出ません。"
 msgstr "Appears only for facilities with independent accounting (excluding banks). It does not appear for facilities directly under the treasury."
 
-#: server/templates/web/fx.html:98
+#: server/templates/web/fx.html:84
 msgid "独立（介入と固定相場は決められません。外国の国債は政府だけが売り買いできます）"
 msgstr "Independent (intervention and fixed rates cannot be set. Only the government can trade foreign Government Bonds)"
 
@@ -17469,7 +17485,7 @@ msgstr "Switching production methods"
 msgid "生産方式の切り替え・その他"
 msgstr "Switching production methods / other"
 
-#: server/web/views.py:867
+#: server/web/views.py:871
 msgid "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。次のターンからは通常どおり動きます。"
 msgstr "Only in the turn you switch the production method does operation halve under the new method. From the next turn it operates normally."
 
@@ -17660,7 +17676,7 @@ msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts han
 msgid "町の6つの段階"
 msgstr "The Six Stages of Towns"
 
-#: server/web/views.py:1458
+#: server/web/views.py:1462
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
 msgstr "Enter a town tile (up to {shops} per town{more})"
 
@@ -17879,7 +17895,7 @@ msgstr "Facilities where generation was short and the needed amount could not be
 msgid "発電は {left}% 売れ残っています"
 msgstr "{left}% of generated power is going unsold"
 
-#: server/web/views.py:816
+#: server/web/views.py:820
 msgid "発電所のある送電網につながっていません。送電線を引いてつなぎます（地図の「インフラの工事」で種類の「送電線」を選びます）。"
 msgstr "It is not connected to a power grid with a power plant. Connect it by laying power lines (choose \"Infrastructure Works\" on the map and pick the \"Power Lines\" type)."
 
@@ -17895,7 +17911,7 @@ msgstr "How to change a power plant's fuel"
 msgid "発電所の燃料（石炭など）が買えているか、施設が送電網につながっているかを見ます。送電線は海を越えられません。石炭の出ない島でも、発電所は使う石炭を"
 msgstr "Check whether the power plant's fuel (such as coal) is being bought and whether the facility is connected to the power grid. Power lines cannot cross the sea. Even on an island with no coal, the power plant uses coal"
 
-#: server/web/views.py:856
+#: server/web/views.py:860
 msgid "発電所の送電網に電気を使う所がありません。送電線で町や施設につなぎます。"
 msgstr "There is nothing using electricity on the power plant's grid. Connect towns and facilities with power lines."
 
@@ -17915,7 +17931,7 @@ msgstr "Power plants are founded holding %(n)s months' worth of the coal they us
 msgid "発電量"
 msgstr "Power Generation"
 
-#: server/web/views.py:813
+#: server/web/views.py:817
 msgid "発電量が足りません。発電所の燃料か、発電所の数を見ます。"
 msgstr "Generation is insufficient. Check the power plants' fuel or the number of power plants."
 
@@ -18112,7 +18128,7 @@ msgid "直近の損益が赤字の施設が {count} か所あります。施設�
 msgstr "There are {count} facilities whose recent profit and loss is in the red. On the facilities screen, check which of sales, wages, or purchases weighs heaviest"
 
 #: server/templates/letters/list.html:31
-#: server/templates/web/fx.html:196
+#: server/templates/web/fx.html:182
 #: server/templates/web/island_home.html:79
 msgid "相手"
 msgstr "Other party"
@@ -18207,8 +18223,8 @@ msgstr "%(n)s awaiting the partner's reply"
 msgid "相手の通貨 1 あたりのレート"
 msgstr "Rate per 1 of the other party's currency"
 
-#: server/templates/web/fx.html:30
-#: server/templates/web/fx.html:59
+#: server/templates/web/fx.html:45
+#: server/templates/web/fx_rates_table.html:4
 msgid "相手の通貨 1 は"
 msgstr "1 of the other party's currency is"
 
@@ -18382,7 +18398,7 @@ msgid "確かめの文（confirm）を読んだうえで、そのまま足すと
 msgstr "true if you are adding it as it is after reading the confirmation text (confirm)"
 
 #: server/web/display.py:2221
-#: server/templates/web/fx.html:140
+#: server/templates/web/fx.html:126
 msgid "禁止"
 msgstr "Prohibited"
 
@@ -18882,11 +18898,11 @@ msgstr "End"
 msgid "終結"
 msgstr "Conclusion"
 
-#: server/templates/web/fx.html:288
+#: server/templates/web/fx.html:285
 msgid "経常収支とその内訳（1ターン）"
 msgstr "Current account and its breakdown (per turn)"
 
-#: server/templates/web/fx.html:84
+#: server/templates/web/fx.html:70
 msgid "経常収支と金融収支の内訳"
 msgstr "Breakdown of current account and financial account"
 
@@ -18918,7 +18934,7 @@ msgstr "Current account (per turn)"
 msgid "経常収支（貿易・サービス・所得・移転）と、外貨や外国の国債の増え方を表す金融収支は、いつも同じ額になります。貿易の黒字が続く国は外国の資産が積み上がり、赤字が続く国は外国の借りか、外国が持つ自国通貨が積み上がります。"
 msgstr "The current account (trade, services, income, transfers) and the financial account, which shows how foreign currency and foreign Government Bonds grow, always come to the same amount. A country with a continuing trade surplus accumulates foreign assets, and a country with a continuing deficit accumulates foreign borrowing or foreign-held own currency."
 
-#: server/templates/web/fx.html:88
+#: server/templates/web/fx.html:74
 msgid "経常収支（貿易・サービス・所得・移転）は、金融収支（外貨と外国の国債の増加から、外国が持つ自国通貨と自国の国債の増加を引いたもの）と必ず同じ額になります。外国の国債と融通の利子は所得収支、援助は移転に入ります。為替の評価損益（持っている外貨の値打ちがレートで変わる分）は入りません。"
 msgstr "The current account (trade, services, income, transfers) always equals the financial account (foreign currency and foreign Government Bonds increase, minus the increase in foreign-held own currency and own Government Bonds). Interest on foreign Government Bonds and swaps is in the income balance, aid is in transfers. Foreign Exchange valuation gains and losses (the change in value of foreign currency held due to the rate) are not included."
 
@@ -19630,7 +19646,7 @@ msgstr "Amount lent by creating your own currency"
 msgid "自国の通貨を作って貸せる残り"
 msgstr "Remaining amount that can be lent by creating your own currency"
 
-#: server/templates/web/fx.html:271
+#: server/templates/web/fx.html:257
 msgid "自国の通貨を持つ外国はありません。"
 msgstr "There is no foreign country holding your own currency."
 
@@ -19643,16 +19659,16 @@ msgstr "If you make your own currency the settlement currency, your own trading 
 msgid "自国通貨"
 msgstr "Own Currency"
 
-#: server/templates/web/fx.html:37
-#: server/templates/web/fx.html:64
+#: server/templates/web/fx.html:50
+#: server/templates/web/fx_rates_table.html:11
 msgid "自国通貨 %(v)s"
 msgstr "%(v)s in your currency"
 
-#: server/templates/web/fx.html:30
+#: server/templates/web/fx_rates_table.html:4
 msgid "自国通貨 1 は"
 msgstr "1 own currency is"
 
-#: server/templates/web/fx.html:47
+#: server/templates/web/fx.html:33
 msgid "自国通貨が安くなると、商社の輸出は外国で売りやすくなり、輸入の値段は上がります。高くなるとその逆です。"
 msgstr "When the own currency weakens, trading company exports become easier to sell abroad and import prices rise. When it strengthens, the reverse."
 
@@ -19676,13 +19692,13 @@ msgstr "Borrowing converted to own currency becomes lighter."
 msgid "自国通貨に直した値打ちが上がります（為替の評価益。売るまでは税や配当に回りません）。"
 msgstr "Value converted to own currency rises (Foreign Exchange valuation gain. Until sold, it does not go to taxes or dividends)."
 
-#: server/templates/web/fx.html:153
-#: server/templates/web/fx.html:196
+#: server/templates/web/fx.html:139
+#: server/templates/web/fx.html:182
 #: server/templates/web/trade_blocs.html:29
 msgid "自国通貨に直すと"
 msgstr "When converted to own currency"
 
-#: server/templates/web/fx.html:253
+#: server/templates/web/fx.html:239
 msgid "自国通貨を持つ外国"
 msgstr "Foreign countries holding own currency"
 
@@ -19714,7 +19730,7 @@ msgstr "Free"
 msgid "自由参入では、条件がそろったときに民間銀行が新しく開業します。資本金は島の預金の2%%で、資産を持つ層が出資します。"
 msgstr "Under free entry, a private bank opens anew when conditions are met. Capital is 2%% of the island's deposits, contributed by the asset-holding class."
 
-#: server/templates/web/fx.html:138
+#: server/templates/web/fx.html:124
 msgid "自由（市中銀行も外国の国債を買い、外国の銀行も自国の国債を買える）"
 msgstr "Free (commercial banks can also buy foreign Government Bonds, and foreign banks can also buy own Government Bonds)"
 
@@ -20078,7 +20094,7 @@ msgstr "Loans are per facility, and collateral is that facility. Only the facili
 msgid "融資を額面より安く健全な銀行に売ったとして損失を数え、引き継ぎと同じく移します。損失は引き継ぎより大きくなります。"
 msgstr "Losses are counted as if loans were sold to a sound bank below face value, and transferred as with a takeover. Losses are larger than with a takeover."
 
-#: server/templates/web/fx.html:106
+#: server/templates/web/fx.html:92
 msgid "融通で借りられる残り（その通貨に直すと）"
 msgstr "Remaining borrowable under swaps (converted to that currency)"
 
@@ -20102,7 +20118,7 @@ msgstr "Swap loans received back in other foreign currency, cumulative (in home 
 msgid "融通の貸しを借りの再編で帳消しにした額の累計（自国通貨に直す）"
 msgstr "Swap loans written off in restructuring, cumulative (in home currency)"
 
-#: server/templates/web/fx.html:216
+#: server/templates/web/fx.html:202
 msgid "融通の貸し借りはありません。"
 msgstr "There are no swap loans."
 
@@ -20535,7 +20551,7 @@ msgid "言葉（空白で区切るとすべてを含む）"
 msgstr "Words (separate with spaces to include all)"
 
 #: server/web/politics.py:88
-#: server/web/views.py:652
+#: server/web/views.py:656
 msgid "計画"
 msgstr "Planning"
 
@@ -20640,7 +20656,7 @@ msgstr "A Trading Company in a Planned Economy does not chase price differences;
 msgid "計画経済の国では、家計は住宅の資材を買わず住宅ローンも借りないので、町が育つ・新しい村ができる・家の手入れの資材は国が住宅費で買い、床はみな国の床です（建国のとき住宅費が付いています）。住宅費が足りないと町は育たず、住む所が足りなくなります。"
 msgstr "In a Planned Economy country, households do not buy housing materials or take housing loans, so towns growing, new villages forming, and materials for home upkeep are bought by the state with the housing budget, and all floors are state floors (the housing budget is provided at founding). If the housing budget is short, towns do not grow and housing falls short."
 
-#: server/templates/web/fx.html:246
+#: server/templates/web/fx.html:232
 msgid "計画経済の国営の商社が預けた分も入ります。預かりは商社の物なので、中央銀行は、介入・固定相場・国の契約の支払い・外国の国債の買いには使いません。"
 msgstr "They also include what the state trading companies of a Planned Economy have deposited. Those deposits belong to the companies, so the central bank does not use them for intervention, a fixed exchange rate, payments for government contracts, or purchases of foreign bonds."
 
@@ -20714,8 +20730,8 @@ msgstr "Memory Inscription"
 msgid "記録がありません。"
 msgstr "There are no records."
 
-#: server/templates/web/fx.html:111
-#: server/templates/web/fx.html:112
+#: server/templates/web/fx.html:97
+#: server/templates/web/fx.html:98
 msgid "記録なし"
 msgstr "No Record"
 
@@ -20729,7 +20745,7 @@ msgstr "Equipment"
 msgid "設備が傷んでいる"
 msgstr "Equipment Is Worn"
 
-#: server/web/views.py:844
+#: server/web/views.py:848
 msgid "設備が傷んで作れる量が減っています。国営なら公共事業費で直します。"
 msgstr "Equipment is worn and output is reduced. If state-run, repair it with the public works budget."
 
@@ -20820,7 +20836,7 @@ msgstr "Yearly Quota under Permit System (%% of Residents)"
 msgid "証券取引所"
 msgstr "Stock Exchange"
 
-#: server/web/views.py:885
+#: server/web/views.py:889
 msgid "証券取引所が、株の売り買いの手数料の収入に合わせて動いています。不具合ではありません。"
 msgstr "The stock exchange is running at a scale that matches its income from trading fees. This is not a fault."
 
@@ -21181,7 +21197,7 @@ msgstr "Quantity Wanted to Buy"
 msgid "買いだけ、または売りだけしか注文がないときは、出ている指値の方へ、相手のいない量が多いほど大きく動きます。"
 msgstr "When there are only buy orders or only sell orders, the price moves toward the limit orders that are out, moving more the larger the unmatched quantity is."
 
-#: server/templates/web/fx.html:106
+#: server/templates/web/fx.html:92
 msgid "買いに出ていた量"
 msgstr "Quantity Offered to Buy"
 
@@ -21348,7 +21364,7 @@ msgstr "Income from lent ships %(currency)s%(a)s; paid for borrowed ships %(curr
 msgid "貸した船の運賃の収入（1ターン）"
 msgstr "Freight Income from Ships Lent Out (1 Turn)"
 
-#: server/templates/web/fx.html:207
+#: server/templates/web/fx.html:193
 msgid "貸している"
 msgstr "Lending"
 
@@ -21409,7 +21425,7 @@ msgstr "For %(turns)s turns from the turn trade began (founding; for islands con
 msgid "貿易と為替"
 msgstr "Trade and Foreign Exchange"
 
-#: server/templates/web/fx.html:191
+#: server/templates/web/fx.html:177
 msgid "貿易と為替の手引き"
 msgstr "Trade and Foreign Exchange Guide"
 
@@ -21483,7 +21499,7 @@ msgstr "Trade Balance"
 msgid "貿易収支と為替・GDP"
 msgstr "Trade Balance, Foreign Exchange & GDP"
 
-#: server/templates/web/fx.html:79
+#: server/templates/web/fx.html:65
 msgid "貿易収支は、そのターンの輸出（商社が貿易圏で売った額と、国が契約で売った額）から輸入（商社が貿易圏で買った額、国が契約で買った額、海外の商人に払った額）を引いたものです（自国通貨）。公定価格のある国（計画経済）が海外の商人から買うときは、島の買い手が公定価格で払い、商人の値段との差を政府が払います。輸入と貿易収支は島の買い手が払った額で数え、「海外の商人から買った額」と国際収支の貿易収支は政府が払った差も含めて数えます。輸出が多いと外貨が入り、中央銀行が買い取って外貨準備が増え、通貨が高くなりやすくなります。輸入が多いと外貨が出ていき、中央銀行の外貨が尽きると、同じ圏の国の中央銀行や決済通貨を発行した国から借ります（中央銀行どうしの融通）。借りられる上限に届くと通貨が安くなります。"
 msgstr "The trade balance is that turn's exports (amounts Trading Companies sold in the bloc and amounts the state sold by contract) minus imports (amounts Trading Companies bought in the bloc, amounts the state bought by contract, and amounts paid to foreign merchants) (in domestic currency). When a country with Official Prices (Planned Economy) buys from a foreign merchant, the island buyer pays the Official Price and the government pays the difference from the merchant's price. Imports and the trade balance are counted at the amount the island buyer paid, and \"amount bought from foreign merchants\" and the trade balance in the balance of payments also include the difference paid by the government. When exports are large, foreign currency comes in, the Central Bank buys it, foreign reserves increase, and the currency tends to strengthen. When imports are large, foreign currency goes out, and when the Central Bank's foreign currency runs out, it borrows from Central Banks of countries in the same bloc or the country that issued the settlement currency (central bank swaps). When the borrowing cap is reached, the currency weakens."
 
@@ -21614,7 +21630,7 @@ msgstr "Wages are set for each facility and reviewed each turn. When prices rise
 msgid "賃金は最低賃金、決めていなければ平均賃金の半分です。国営施設の運転資金から払い、予算が足りない分は割り当てが減ります。"
 msgstr "The wage is the Minimum Wage, or half the average wage if none is set. It is paid from a state facility's working capital, and if the budget is short, allocations are reduced."
 
-#: server/web/views.py:811
+#: server/web/views.py:815
 msgid "賃金を払うお金が足りません。売上と賃金・仕入れの釣り合いを見ます。"
 msgstr "There is not enough money to pay wages. Check the balance of sales against wages and purchases."
 
@@ -21626,7 +21642,7 @@ msgstr "Wage (Per Person Per Turn)"
 msgid "賃金（公務員・作業員・教員など）"
 msgstr "Wages (Civil Servants, Workers, Teachers, etc.)"
 
-#: server/templates/web/fx.html:97
+#: server/templates/web/fx.html:83
 msgid "資本取引"
 msgstr "Capital Transactions"
 
@@ -21658,7 +21674,7 @@ msgstr "Commercial banks in countries with free capital transactions buy a count
 msgid "資本取引と外国の国債"
 msgstr "Capital Transactions and Foreign Government Bonds"
 
-#: server/templates/web/fx.html:136
+#: server/templates/web/fx.html:122
 #: server/templates/web/help_fx.html:136
 msgid "資本取引の制限"
 msgstr "Capital Controls"
@@ -21944,7 +21960,7 @@ msgid "踏んだ時刻"
 msgstr "Visited at"
 
 #: server/web/island_nav.py:53
-#: server/web/views.py:499
+#: server/web/views.py:503
 msgid "軍"
 msgstr "Military"
 
@@ -22279,7 +22295,7 @@ msgstr "Export / {good}"
 msgid "輸出・他国に貸した船の運賃"
 msgstr "Export / Freight for Ships Lent to Other Countries"
 
-#: server/templates/web/fx.html:284
+#: server/templates/web/fx.html:283
 #: server/templates/web/trade.html:76
 msgid "輸出・輸入・貿易収支（1ターン）"
 msgstr "Exports, Imports & Trade Balance (1 Turn)"
@@ -22651,7 +22667,7 @@ msgstr "Deserted Soldiers"
 msgid "逃げる人のうち半分は、受け入れてくれる国があれば国外へ逃げようとします。"
 msgstr "Half of those fleeing try to flee abroad if there is a country that will accept them."
 
-#: server/web/views.py:791
+#: server/web/views.py:795
 msgid "通える範囲に働き手が足りません。町の近くに建てるか、町が育つのを待ちます。"
 msgstr "There are not enough workers within commuting range. Build near a town, or wait for the town to grow."
 
@@ -22697,8 +22713,8 @@ msgid "通知を受けるには"
 msgstr "To Receive Notifications"
 
 #: server/templates/web/country.html:26
-#: server/templates/web/fx.html:30
-#: server/templates/web/fx.html:59
+#: server/templates/web/fx.html:45
+#: server/templates/web/fx.html:92
 msgid "通貨"
 msgstr "Currency"
 
@@ -23250,7 +23266,7 @@ msgstr "Quantitative easing (Central Bank purchases of Government Bonds) can buy
 msgid "量的緩和（中央銀行の国債の買い入れ）は、売りたい銀行がいる分だけ買えます。決めた額より実際に買えた額が少ないことがあります。直近の買い入れ額・売却額は、下の「金利・お金・融資」で確認できます。"
 msgstr "Quantitative easing (Central Bank purchases of Government Bonds) can buy only as much as there are banks that want to sell. The amount actually bought may be less than the set amount. Recent purchase and sale amounts can be checked under \"Interest Rates, Money & Loans\" below."
 
-#: server/templates/web/fx.html:231
+#: server/templates/web/fx.html:217
 msgid "量（その通貨）"
 msgstr "Quantity (That Currency)"
 
@@ -23284,7 +23300,7 @@ msgstr "Interest rates and the amount of money can be reversed, but wages raised
 msgid "金利・お金・融資"
 msgstr "Interest Rates, Money & Loans"
 
-#: server/templates/web/fx.html:196
+#: server/templates/web/fx.html:182
 msgid "金利（年）"
 msgstr "Interest Rate (Yearly)"
 
@@ -23402,7 +23418,7 @@ msgstr "Vein"
 msgid "銀行"
 msgstr "Bank"
 
-#: server/web/views.py:881
+#: server/web/views.py:885
 msgid "銀行が、預金と融資の大きさに合わせて動いています。不具合ではありません。"
 msgstr "Banks operate in line with the size of their deposits and loans. This is not a bug."
 
@@ -24091,7 +24107,7 @@ msgstr "People who stopped work due to shortages of electricity or raw materials
 msgid "電気代"
 msgstr "Electricity Bill"
 
-#: server/web/views.py:913
+#: server/web/views.py:917
 msgid "電気代を払うお金が足りず、電力を買えません。休んだ人には休業手当が出ます。"
 msgstr "There is not enough money to pay for electricity, so power cannot be bought. Workers who are off receive furlough allowances."
 
@@ -24103,11 +24119,11 @@ msgstr "Not enough money to pay the electricity bill. You can provide a producti
 msgid "電気料金が割高で電力を買わなかった分と、お金が足りずに電力を買えなかった分も、同じ休業手当です。"
 msgstr "The same shutdown allowance applies both to electricity not bought because the price was too high and to electricity that could not be bought for lack of money."
 
-#: server/web/views.py:860
+#: server/web/views.py:864
 msgid "電気料金が発電の費用に届きません。燃料の値段か、電気料金の上限を見ます。ほかの安い発電所で需要が埋まって売れ残ったときも出ます。"
 msgstr "Electricity rates do not reach the cost of generation. Check fuel prices or the cap on electricity rates. This also appears when cheaper power plants fill demand and power goes unsold."
 
-#: server/web/views.py:907
+#: server/web/views.py:911
 msgid "電気料金が高く、払うと赤字になるので電力を買っていません。休んだ人には休業手当が出ます。"
 msgstr "Electricity rates are high and buying power would mean a loss, so power is not being bought. Workers who are off receive furlough allowances."
 
@@ -24259,19 +24275,19 @@ msgstr "Amount"
 msgid "額・通貨"
 msgstr "Amount / Currency"
 
-#: server/templates/web/fx.html:153
+#: server/templates/web/fx.html:139
 msgid "額面"
 msgstr "Face value"
 
-#: server/templates/web/fx.html:181
+#: server/templates/web/fx.html:167
 msgid "額面（その国の通貨。0 でやめる）"
 msgstr "Face value (in that country's currency. 0 to cancel)"
 
-#: server/templates/web/fx.html:125
+#: server/templates/web/fx.html:111
 msgid "額（その通貨。0 でやめる）"
 msgstr "Amount (in that currency. 0 to cancel)"
 
-#: server/templates/web/fx.html:196
+#: server/templates/web/fx.html:182
 msgid "額（その通貨）"
 msgstr "Amount (in that currency)"
 
@@ -24485,7 +24501,7 @@ msgstr "Deaths from starvation (1 turn)"
 msgid "首都"
 msgstr "Capital"
 
-#: server/web/views.py:1465
+#: server/web/views.py:1469
 msgid "首都から {cells} マス以内"
 msgstr "Within {cells} tiles of the capital"
 
@@ -24580,7 +24596,7 @@ msgid_plural "（%(n)s）"
 msgstr[0] "(%(n)s)"
 msgstr[1] "(%(n)s)"
 
-#: server/templates/web/fx.html:97
+#: server/templates/web/fx.html:83
 msgid "（%(r)sの既定）"
 msgstr "(default of %(r)s)"
 
@@ -24644,11 +24660,11 @@ msgstr "(none)"
 msgid "（ほかに休止中 %(n)s）"
 msgstr "(plus %(n)s suspended)"
 
-#: server/templates/web/fx.html:208
+#: server/templates/web/fx.html:194
 msgid "（ほかの外貨でも受け取る）"
 msgstr "(received in other foreign currency too)"
 
-#: server/templates/web/fx.html:201
+#: server/templates/web/fx.html:187
 msgid "（ほかの外貨でも返す）"
 msgstr "(repaid in other foreign currency too)"
 
@@ -24766,7 +24782,7 @@ msgstr "(productivity ×%(v)s)"
 msgid "（留守を預かる政府）{reason}"
 msgstr "(Caretaker government) {reason}"
 
-#: server/templates/web/fx.html:201
+#: server/templates/web/fx.html:187
 msgid "（発行した国が作って貸した分）"
 msgstr "(portion created and lent by the issuing country)"
 
@@ -24786,7 +24802,7 @@ msgstr "(%(n)s turns from the termination notice)"
 msgid "（職員がいない・止まっている・計画経済のどれかです。動いていない月は売り買いも公募もなく、値段は前の月のままです）"
 msgstr " (it has no staff, is stopped, or the economy is planned. While it is not operating there is no trading or offering, and prices stay as they were)"
 
-#: server/templates/web/fx.html:208
+#: server/templates/web/fx.html:194
 msgid "（自国の通貨を作って貸した分）"
 msgstr "(portion created and lent in own currency)"
 
