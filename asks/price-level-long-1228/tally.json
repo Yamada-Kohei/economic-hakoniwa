@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^pl-(?P<arm>off|on|mid)-long-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "same_level",
+   "label": "合否の線は無い（記録だけ）。入の 4 本で、台本の出した物価の高さが、計算の使った物と 1 度も違わない"
+  }
+ ]
+}

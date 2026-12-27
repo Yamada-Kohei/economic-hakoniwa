@@ -1,0 +1,172 @@
+{
+ "name": "price-level-long-1228",
+ "commit": "ebd5eff3caa16adce0053e1e1c10cfbb1d7061ca",
+ "pool": "any",
+ "files": [
+  "price_level_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pl-off-long-plan-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-off-long-plan-s1"
+   ],
+   "summary": [
+    "pl-off-long-plan-s1.json",
+    "pl-off-long-plan-s1.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-off-long-plan-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-off-long-plan-s2"
+   ],
+   "summary": [
+    "pl-off-long-plan-s2.json",
+    "pl-off-long-plan-s2.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-off-long-open-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-off-long-open-s1"
+   ],
+   "summary": [
+    "pl-off-long-open-s1.json",
+    "pl-off-long-open-s1.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-off-long-small-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-off-long-small-s1"
+   ],
+   "summary": [
+    "pl-off-long-small-s1.json",
+    "pl-off-long-small-s1.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-on-long-plan-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-on-long-plan-s1"
+   ],
+   "summary": [
+    "pl-on-long-plan-s1.json",
+    "pl-on-long-plan-s1.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-on-long-plan-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-on-long-plan-s2"
+   ],
+   "summary": [
+    "pl-on-long-plan-s2.json",
+    "pl-on-long-plan-s2.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-on-long-open-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-on-long-open-s1"
+   ],
+   "summary": [
+    "pl-on-long-open-s1.json",
+    "pl-on-long-open-s1.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pl-on-long-small-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "1200",
+    "--name",
+    "pl-on-long-small-s1"
+   ],
+   "summary": [
+    "pl-on-long-small-s1.json",
+    "pl-on-long-small-s1.pl.json"
+   ],
+   "large": []
+  }
+ ]
+}
