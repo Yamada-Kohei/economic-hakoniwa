@@ -11,6 +11,10 @@ firms.idle_by_hand）。
 止まっている施設は、これから動き始めるときに作り方を選べる。機械（肥料あり）と手作業（肥料なし）の
 うち、今の値段で 1 単位を安く作れるほうで動き始めるとみる。安いほうを取るので、下限は前より高く
 ならない。機械（肥料あり）のほうが安いふだんの値段では、前と何も変わらない。
+
+作物を替えている途中の畑も同じにみる。下限と採算は、畑がみな今の作り方で収穫できる形
+（facilities.steady）で見るのに、手元の割合は今月収穫する畑の分で決まる。新しい作物をまだ収穫して
+いない間は、その作物に使う燃料や肥料が今月の分に入らず、「足りている」になっていた。
 """
 
 from __future__ import annotations
@@ -22,7 +26,6 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import freight, prices
-from hakoniwa_core.economy.prices import Prices
 from hakoniwa_core.state import Facility, IslandState
 
 SWITCH = "idle_by_hand"  # 設定 firms.idle_by_hand
@@ -30,14 +33,16 @@ SWITCH = "idle_by_hand"  # 設定 firms.idle_by_hand
 
 def idle_shares(defs: Defs, f: Facility) -> list[str]:
     """施設 f の、動き始めるときに選べる手元の割合の鍵（燃料 FUEL_SHARE、肥料 FERTILIZER_SHARE）:
-    今の作り方が使うのに、操業目標で使う分が 0 の物。動いている施設なら空。"""
+    畑がみな今の作り方で動けば使うのに（下限と採算の見方。facilities.steady）、今の操業目標と
+    今月収穫する畑では 1 つも使わない物。どちらも今月使う施設なら空（手元の割合で決まる）。"""
     if not f.built:
         return []
-    inputs = fac.recipe_of(defs, f, fuelled=False)["inputs"]
+    now = fac.recipe_of(defs, f, fuelled=False)["inputs"]
+    settled = fac.recipe_of(defs, fac.steady(f), fuelled=False)["inputs"]
     target = f.economy.get("target", fac.FULL)
 
     def idle(good: str) -> bool:
-        return inputs.get(good, 0) > 0 and fac.scale(inputs[good], target) <= 0
+        return settled.get(good, 0) > 0 and fac.scale(now.get(good, 0), target) <= 0
 
     keys = []
     if fac.GRADE in f.ext and idle(fac.FUEL):
@@ -48,17 +53,19 @@ def idle_shares(defs: Defs, f: Facility) -> list[str]:
 
 
 def cheaper_shares(
-    defs: Defs, config: GameConfig, f: Facility, keys: list[str], market: Prices, rate: int
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility, keys: list[str], rate: int
 ) -> dict[str, int]:
     """手元の割合の鍵 keys ごとに、足りている（1000）と 1 つもない（0）のうち、施設 f が 1 単位を
-    安く作れるほう（売り値の下限 prices.unit_floor の低いほう。同じなら足りている）。market は
-    島の値段、rate は施設の運賃の率。"""
+    安く作れるほう（売り値の下限 prices.unit_floor の低いほう。同じなら足りている）。rate は施設の
+    運賃の率。賃金の決まっていない施設は、島の平均の賃金でみる（雇用の段の決め方と同じ。0 のまま
+    比べると、人手の多い手作業がいつも安くなる）。"""
     good = next(iter(fac.outputs_of(defs, fac.steady(f))))
-    wage = f.economy.get("wage", 0)
+    economy = island.economy
+    wage = f.economy.get("wage") or economy.average_wage or config.get("labor.initial_wage")
 
     def cost(shares: tuple[int, ...]) -> int:
         seen = replace(f, economy={**f.economy, **dict(zip(keys, shares, strict=True))})
-        return prices.unit_floor(defs, config, seen, good, market, wage, rate)
+        return prices.unit_floor(defs, config, seen, good, economy.prices, wage, rate)
 
     return dict(zip(keys, min(product((fac.FULL, 0), repeat=len(keys)), key=cost), strict=True))
 
@@ -73,5 +80,8 @@ def refresh(island: IslandState, defs: Defs, config: GameConfig) -> None:
         return
     rates = freight.rates_of(island, defs, config, [f for f, _ in stopped])
     for f, keys in stopped:
-        shares = cheaper_shares(defs, config, f, keys, island.economy.prices, rates[f.id])
-        f.economy.update({key: share for key, share in shares.items() if share < fac.FULL})
+        for key, share in cheaper_shares(island, defs, config, f, keys, rates[f.id]).items():
+            if share < fac.FULL:
+                f.economy[key] = share
+            else:
+                f.economy.pop(key, None)
