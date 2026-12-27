@@ -1,0 +1,283 @@
+diff --git a/game.yaml b/game.yaml
+index 780614c88..20b1ba08e 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -319,6 +319,11 @@ market:
+   # 923→849（輸送船 291→234）、100 倍超 390→336、名目 GDP マイナス 25→13、崩れ 389→368、物価 1.000
+   ship_bid_needs_seller: true
+   ask_to_variable_cost: false  # W-297。11-30 の切り分けで、これだけでは品切れが減らなかった（効いたのは one_sided_quote）
++  # MK-63（台帳 W-410。2026-12-27）: 値札（希望価格）が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りが
++  # ふだん持つ在庫の内でも、買えなかった買い手の一番高い指値まで値札を下げる（ほかの売り手が売れたターンは約定した
++  # 値段まで。1 ターンに band まで、費用の下限まで）。
++  # 切なら、在庫が目安の内というだけで値札を動かさず、1% 高いだけで何か月も 1 つも売れない
++  unsold_ask_falls: false
+   # FM-82（公開世界の掲示板 t/25 #133）: 機械化した畑の燃料と肥料ありの畑の肥料に払える値段（買いの指値の
+   # 上限）を、手元の割合によらず燃料と肥料が足りているとみた作り方で見る（買う量と同じ物差し）。切なら今の
+   # 作り方で見るので、燃料を切らして手作業に戻った独立採算の農場は払える値段が 0 になり、燃料の値段が
+@@ -326,6 +331,10 @@ market:
+   # 入に: 燃料を全部切らした農場×ターン 157,147→9,269、燃料の約定の値段の入÷切の中央値 1.029、
+   # 国庫直轄が買えた燃料 0.998（市場・混合経済の島の国庫直轄は 0.962）、崩れ 381→401、物価 0.983
+   supplied_input_limit: true
++  # MK-62（台帳 W-394。2026-12-27）: 肥料ありの畑が肥料（化学品）に払える値段（買いの指値の上限）を、肥料なしで
++  # 作っても出る利益を引いて見る（肥料ありでもなしでも利益が同じになる値段まで）。肥料は、切れても肥料なしの
++  # 収量になるだけ（FM-53）。切なら、農場全体の変動費の利益が 0 になる値段まで買い上げる
++  fertilizer_gain_limit: false
+   # W-200: 品切れの財の値段の探りで、前のターンに島の商社が輸入しようとしてどれも注文を出せなかった（外貨・
+   # お金・扱える重さ・船など）財は、輸入が引き合う値段で上げ止めない（12-02 の full で入に。12 ターン以上の
+   # 食べ物の品切れ −25%・肉 −34%、崩れ 434→413、物価の差 +0.0002）
+@@ -1011,6 +1020,12 @@ firms:
+   # 作り方を選び、今より recipe_margin の割合以上大きければ替える（替えた次のターンは稼働率が半分）
+   recipe_turns: 12
+   recipe_margin: 0.1
++  # 作り方の見直しで、今より多く使う原料が続けて買えるかも見る（MK-61。台帳 W-394。2026-12-27）: 入なら、切れると
++  # 止まる原料は、売りに出た量 − 買いたい量 に加えて、次の見直しまでの間に 1 ターンに買い足せる量（在庫の増え方 ＋
++  # 作り手が売れ行きに合わせて休ませている力 ＋ 海外の商人の売れ残り ＋ 在庫 ÷ recipe_turns − 買えなかった量）も、
++  # 増える分に届く作り方だけを選ぶ。切なら前の 1 つだけで見る（溜まった在庫が毎ターン売りに出るので、在庫を毎ターン
++  # 来る量と取り違える）
++  recipe_steady_inputs: false
+   exit_idle_turns: 12   # 動かない（稼働率0）ままこのターン数続いたら閉鎖する
+   exit_loss_turns: 12   # 変動費の利益がこのターン数続けてマイナスなら閉鎖する
+   exit_loss_margin: 0.01  # この割合を超える損を赤字と数える（見込みは全力の売上、実績はその月の売上が基準）
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 9c6a64f17..fc2a1b332 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -41,6 +41,8 @@ from hakoniwa_core.units import (
+ Prices = Mapping[str, int]
+ # market の切り替え: 燃料と肥料に払える値段を、燃料と肥料が足りているとみた作り方で見る（FM-82）
+ SUPPLIED_LIMIT = "supplied_input_limit"
++# market の切り替え: 畑の肥料に払える値段を、肥料なしで作るより得になる値段までにする（MK-62）
++GAIN_LIMIT = "fertilizer_gain_limit"
+ 
+ 
+ def construction_cost(defs: Defs, kind: str, prices: Prices, wage: float) -> float:
+@@ -285,6 +287,11 @@ def input_limit(
+     物差し。切なら今の作り方で見るので、燃料を切らして手作業に戻った畑には燃料が要らず、払える値段が
+     0 になる。独立採算の農場は燃料の値段が下がっても買い直さず、手作業のままだった（公開世界の掲示板
+     t/25 #133。肥料を切らした畑の肥料も同じ）。
++
++    肥料ありの畑の肥料は、market.fertilizer_gain_limit が入なら、肥料なしで作っても出る利益を引いて
++    見る（MK-62。肥料ありでもなしでも利益が同じになる値段。鉄くず charge_limit と同じ形）。肥料が
++    切れても肥料なしの収量になるだけ（FM-53）なので、農場全体の利益をつぎ込む値段までは払わない。
++    肥料なしで作ると損なら、肥料ありの利益が 0 になる値段のまま。
+     """
+     full = good in (fac.FUEL, fac.FERTILIZER) and config.get("market").get(SUPPLIED_LIMIT, False)
+ 
+@@ -324,6 +331,13 @@ def input_limit(
+     room = (
+         variable_profit(defs, config, steady, seen, wage, freight, subsidy, fuel_prices={}) + amount
+     )
++    if good == fac.FERTILIZER and config.get("market").get(GAIN_LIMIT, False):
++        plain = fac.unfertilized(steady)
++        if fac.recipe_of(defs, plain)["inputs"].get(good, 0) < qty:  # 肥料なしでも作れる畑
++            profit = variable_profit(
++                defs, config, plain, seen, wage, freight, subsidy, fuel_prices={}
++            )
++            room -= max(0, profit)
+     return max(0, room * QUANTITY_SCALE // qty)
+ 
+ 
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 07ac81174..3f6732ed5 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -673,6 +673,27 @@ def supplied(f: Facility) -> Facility:
+     return replace(f, economy=economy)
+ 
+ 
++def unfertilized(f: Facility) -> Facility:
++    """肥料が手元に 1 つもないとみた写し（肥料ありの畑がみな肥料なしの作り方で動く。FM-53）。肥料に
++    払える値段の見込みに使う（prices.input_limit。MK-62）。"""
++    return replace(f, economy={**f.economy, FERTILIZER_SHARE: 0})
++
++
++def runs_without(defs: Defs, kind: str, recipe: str, good: str) -> bool:
++    """作り方 recipe の施設が、原料 good が切れても止まらないか: 機械の畑の燃料（手作業に戻る。
++    FM-51）、肥料ありの畑の肥料（肥料なしの収量になる。FM-53）、手元になくても動く消耗品（FM-67）。"""
++    entry = defs.facilities[kind]["recipes"][recipe]
++    if good in entry.get("optional_inputs", ()):
++        return True
++    if good == FUEL:
++        return entry.get("grade", 0) > 0
++    return (
++        good == FERTILIZER
++        and grow_turns(defs, kind, recipe) > 0
++        and unfertilized_recipe(defs, kind, recipe) is not None
++    )
++
++
+ def grow_turns(defs: Defs, kind: str, recipe: str) -> int:
+     """作り方 recipe の作物が蒔いてから収穫まで育つターン数（育つ期間のない作り方は 0）。"""
+     return int(defs.facilities[kind]["recipes"][recipe].get("grow_turns", 0))
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index d8ffb18a2..b1ed6cef5 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -142,7 +142,7 @@ from hakoniwa_core.modules import stocks as stock_market
+ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
+ from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
+ from hakoniwa_core.modules.infrastructure import contracts
+-from hakoniwa_core.modules.market import MISSED
++from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
+ from hakoniwa_core.modules.production import hookup_line, powered_tiles, unplugged_users
+ from hakoniwa_core.naming import assign_serial
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+@@ -178,6 +178,8 @@ ENTRY_POOL = "entry_pool"
+ # firms.entry_spare が入のときだけ書く）。わけは、だれにでも当たる物（売れ行き・動き出す前）が ""、
+ # 原料と電力が足りない・高い物はその財の名前
+ SPARE = "spare"
++# economy.finance: 財ごとの、海外の商人が売れ残した量（直近 firms.price_turns ターン。MK-61）
++ABROAD = "abroad"
+ 
+ NOT_PRIVATE = (
+     "admin",
+@@ -789,6 +791,12 @@ class EntryExit(IslandStage):
+             for good in list(history):
+                 if good not in seen:
+                     history[good] = [*history[good], 0][-keep:]
++        if ctx.config.get("firms.recipe_steady_inputs"):  # 海外の商人が売れ残した量（MK-61）
++            abroad = {m.good: m.sellers.get(GROUP_MERCHANT, (0, 0)) for m in island.markets}
++            history = finance.setdefault(ABROAD, {})
++            for good in sorted(set(history) | set(abroad)):
++                offered, sold = abroad.get(good, (0, 0))[:2]
++                history[good] = [*history.get(good, []), max(0, offered - sold)][-keep:]
+         # 商社の引き取り契約を島の作り手が引き受けられなかった量（W-307）は、買いたい量と品切れに
+         # 重み 1 で足す（参入の合図。市場に出ない輸出向けの需要）
+         for good, qty in island.scratch.get(offtake.UNMET, {}).items():
+@@ -812,6 +820,14 @@ class EntryExit(IslandStage):
+         （input_price）は、その原料の名前（電力も）。電力不足（power）は電力の名前。資金・賃金・人手・
+         技術者・設備の傷み・送電網につながっていない・災害など、その施設やその場所だけのわけは数えない
+         （新しい施設は新しい資金と設備で、人のいる場所に建つ）。"""
++        spare = EntryExit._resting(island, ctx)
++        history = island.economy.finance.setdefault(SPARE, {})
++        for good in sorted(set(history) | set(spare)):
++            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
++
++    @staticmethod
++    def _resting(island: IslandState, ctx: StageContext) -> dict[str, dict[str, int]]:
++        """財ごとの、今ある施設が使い残した力（わけ → 量。_record_spare の説明のとおり）。"""
+         defs = ctx.defs
+         power = ctx.config.get("power.good")
+         spare: dict[str, dict[str, int]] = {}
+@@ -835,9 +851,7 @@ class EntryExit(IslandStage):
+                 if amount > 0:
+                     row = spare.setdefault(good, {})
+                     row[key] = row.get(key, 0) + amount
+-        history = island.economy.finance.setdefault(SPARE, {})
+-        for good in sorted(set(history) | set(spare)):
+-            history[good] = [*history.get(good, []), spare.get(good, {})][-keep:]
++        return spare
+ 
+     @staticmethod
+     def _spare_for(recipe: dict[str, Any], rows: list[dict[str, int]]) -> list[int]:
+@@ -981,6 +995,7 @@ class EntryExit(IslandStage):
+         defs, config = ctx.defs, ctx.config
+         power = config.get("power.good")
+         gap = config.get("firms.entry_gap")
++        steady = config.get("firms.recipe_steady_inputs")
+         yard = recycling.is_yard(defs, f)
+         room = round(fac.FULL * config.get("recycling.entry_share")) if yard else 0
+         finance = island.economy.finance
+@@ -1003,6 +1018,10 @@ class EntryExit(IslandStage):
+                 or not all(g == power or any(demand.get(g, [])) for g in recipe["outputs"])
+                 or any(
+                     _spare(finance, g) < qty * size - now.get(g, 0)
++                    # 切れると止まる原料は、次の見直しまで続けて買えるかも見る（MK-61）
++                    or steady
++                    and not fac.runs_without(defs, f.kind, name, g)
++                    and EntryExit._steady(island, ctx, g) < qty * size - now.get(g, 0)
+                     for g, qty in recipe["inputs"].items()
+                     if g != power and qty * size > now.get(g, 0)
+                 )
+@@ -1040,6 +1059,40 @@ class EntryExit(IslandStage):
+             out[name] = fac.scale(profit, reach) if yard else profit
+         return out
+ 
++    @staticmethod
++    def _steady(island: IslandState, ctx: StageContext, good: str) -> float:
++        """島の施設が財 good を今より多く使うとき、次の見直しまで（firms.recipe_turns ターン）続けて
++        買い足せる 1 ターンの量（1000 分の 1。MK-61）。
++
++        市場の売りに出た量には、前のターンまでに売れ残った在庫が毎ターン入る。売りに出た量 − 買い
++        たい量（_spare）で見ると、溜まった在庫を毎ターン来る量と取り違える。続けて買い足せる量は、
++        次の物の和から、買えなかった量の平均を引いた物:
++
++        - 在庫の増え方の平均（1 ターンに新しく市場に来る量 − 売れた量。減っていれば負）
++        - 作り手が売れ行きに合わせて休ませている力の平均（FM-91 の記録のわけ ""）
++        - 海外の商人が売れ残した量の平均（商人は毎ターン同じ量を持ってきて、残りは持ち帰る）
++        - 今の在庫を、次の見直しまでのターン数に分けた量"""
++        finance = island.economy.finance
++
++        def rows(key: str) -> list[Any]:
++            return finance.get(key, {}).get(good, [])
++
++        def average(values: list[int]) -> float:
++            return sum(values) / len(values) if values else 0.0
++
++        # 売れ残りの在庫（商人の分は除く）。入にしたばかりで商人の記録が短ければ、その間だけで見る
++        supply, sold, abroad = rows("supply"), rows("sold"), rows(ABROAD)
++        n = min(len(supply), len(sold), len(abroad))
++        held = [max(0, supply[i] - sold[i] - abroad[i]) for i in range(-n, 0)]
++        growth = (held[-1] - held[0]) / (n - 1) if n > 1 else 0.0
++        stock_share = held[-1] / ctx.config.get("firms.recipe_turns") if held else 0.0
++        if SPARE in finance:
++            resting = rows(SPARE)
++        else:  # 参入が使い残しの力を見ない設定（firms.entry_spare が切）
++            resting = [EntryExit._resting(island, ctx).get(good, {})]
++        idle = average([row.get("", 0) for row in resting])
++        return growth + stock_share + idle + average(abroad) - average(rows("shortages"))
++
+     def _exits(self, island: IslandState, ctx: StageContext) -> None:
+         settings = ctx.config.get("firms")
+         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index b63e59a6e..597572a78 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1352,6 +1352,12 @@ def unmet_demand(island: IslandState, config: GameConfig, record: MarketRecord |
+     return max(0, true)
+ 
+ 
++def unsold_ask_falls_on(config: GameConfig) -> bool:
++    """値札が高くて 1 つも売れなかった売り手が、売れ残りがふだん持つ在庫の内でも値札を下げる切り替え
++    （MK-63・W-410、market.unsold_ask_falls）。古い設定では切。"""
++    return bool(config.get("market").get("unsold_ask_falls", False))
++
++
+ def ask_to_variable_cost_on(ctx: StageContext) -> bool:
+     """W-297・W-290 の切り替え。古い設定でも既定は切。"""
+     return bool(ctx.config.get("market").get("ask_to_variable_cost", False))
+@@ -7272,6 +7278,7 @@ class Market(IslandStage):
+         rates = freight_rates.facility_rates(island, ctx.defs, ctx.config)
+         unplaced = island.scratch.get(UNPLACED, {})  # 売りに出ている量を超えて注文しなかった量
+         onsite = producer_services.good_of(ctx.config)
++        step_down = unsold_ask_falls_on(ctx.config)
+         previous = (
+             {
+                 f.id: f.economy.pop(ASK_MARKDOWN)
+@@ -7304,6 +7311,13 @@ class Market(IslandStage):
+             if would is not None and extra > 0:
+                 unfilled.append(would)
+             ceiling = max(unfilled) if unfilled else None
++            # 1 つも売れなかった値札を下げる先（MK-63）: 買えなかった買い手の一番高い指値。ふだんの
++            # 売りが約定したターンは、その値段まで（残った安い指値の買い手に合わせて相場を割らない。
++            # 値引きの 2 回目の板寄せだけで売れたターンの値段は、売りと買いの間の気配なので除く）
++            goal = ceiling
++            if step_down and ceiling:
++                if any(result.sold[i] for i, (_, p) in enumerate(book.sells) if not p.clearance):
++                    goal = max(ceiling, result.price)
+             low, high = auction.band(island.economy.prices.get(good, 1), width)
+             # 売りに出した量、売れた量、希望価格が約定価格より高くて売れなかった量。持ち越せずに
+             # 指値なしで出した分は、どれにも数えない（傷みかけの物を捨て値で出したことで希望価格を
+@@ -7374,6 +7388,11 @@ class Market(IslandStage):
+                     # 板寄せに出す指値（運賃を足した値段）が、買えなかった買い手の指値を超えない
+                     net = ceiling * (BASIS - freight_on(rate, good)) // BASIS
+                     ask = min(ask, max(before, net))
++                elif step_down and goal and beyond is None and priced_out and not done:
++                    # 値札が高くて 1 つも売れなかった（MK-63）: 売れ残りがふだん持つ在庫の内でも、
++                    # goal（運賃を引いた値段）まで、1ターンに値幅まで下げる
++                    net = goal * (BASIS - freight_on(rate, good)) // BASIS
++                    ask = min(before, max(net, before - max(1, part(before, width))))
+                 ask = max(low, min(high, ask))
+                 wage = f.economy.get("wage", 0)
+                 floor = subsidized_floor(

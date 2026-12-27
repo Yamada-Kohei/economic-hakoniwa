@@ -1,0 +1,1934 @@
+{
+ "name": "w394-chemicals-price-1227",
+ "commit": "0cacab750f479f4221742321b87ac2ac7d203963",
+ "pool": "any",
+ "files": [
+  "w394_probe.py"
+ ],
+ "patches": [
+  "mk61-63.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w394-off-full-plan-s33",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "33",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s33"
+   ],
+   "summary": [
+    "w394-off-full-plan-s33.json",
+    "w394-off-full-plan-s33.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s33",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "33",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s33"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s33.json",
+    "w394-recipe-full-plan-s33.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s33",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "33",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s33"
+   ],
+   "summary": [
+    "w394-all-full-plan-s33.json",
+    "w394-all-full-plan-s33.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s34",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "34",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s34"
+   ],
+   "summary": [
+    "w394-off-full-plan-s34.json",
+    "w394-off-full-plan-s34.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s34",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "34",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s34"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s34.json",
+    "w394-recipe-full-plan-s34.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s34",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "34",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s34"
+   ],
+   "summary": [
+    "w394-all-full-plan-s34.json",
+    "w394-all-full-plan-s34.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s35",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "35",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s35"
+   ],
+   "summary": [
+    "w394-off-full-plan-s35.json",
+    "w394-off-full-plan-s35.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s35",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "35",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s35"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s35.json",
+    "w394-recipe-full-plan-s35.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s35",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "35",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s35"
+   ],
+   "summary": [
+    "w394-all-full-plan-s35.json",
+    "w394-all-full-plan-s35.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s36",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "36",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s36"
+   ],
+   "summary": [
+    "w394-off-full-plan-s36.json",
+    "w394-off-full-plan-s36.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s36",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "36",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s36"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s36.json",
+    "w394-recipe-full-plan-s36.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s36",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "36",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s36"
+   ],
+   "summary": [
+    "w394-all-full-plan-s36.json",
+    "w394-all-full-plan-s36.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s37",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s37"
+   ],
+   "summary": [
+    "w394-off-full-plan-s37.json",
+    "w394-off-full-plan-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s37",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s37"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s37.json",
+    "w394-recipe-full-plan-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s37",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s37"
+   ],
+   "summary": [
+    "w394-all-full-plan-s37.json",
+    "w394-all-full-plan-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s38",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s38"
+   ],
+   "summary": [
+    "w394-off-full-plan-s38.json",
+    "w394-off-full-plan-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s38",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s38"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s38.json",
+    "w394-recipe-full-plan-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s38",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s38"
+   ],
+   "summary": [
+    "w394-all-full-plan-s38.json",
+    "w394-all-full-plan-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s39",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s39"
+   ],
+   "summary": [
+    "w394-off-full-plan-s39.json",
+    "w394-off-full-plan-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s39",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s39"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s39.json",
+    "w394-recipe-full-plan-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s39",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s39"
+   ],
+   "summary": [
+    "w394-all-full-plan-s39.json",
+    "w394-all-full-plan-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-plan-s40",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-plan-s40"
+   ],
+   "summary": [
+    "w394-off-full-plan-s40.json",
+    "w394-off-full-plan-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-plan-s40",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "plan",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-plan-s40"
+   ],
+   "summary": [
+    "w394-recipe-full-plan-s40.json",
+    "w394-recipe-full-plan-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-plan-s40",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-plan-s40"
+   ],
+   "summary": [
+    "w394-all-full-plan-s40.json",
+    "w394-all-full-plan-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-open-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-open-s15"
+   ],
+   "summary": [
+    "w394-off-full-open-s15.json",
+    "w394-off-full-open-s15.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-open-s15",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "open",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-open-s15"
+   ],
+   "summary": [
+    "w394-recipe-full-open-s15.json",
+    "w394-recipe-full-open-s15.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-open-s15",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-open-s15"
+   ],
+   "summary": [
+    "w394-all-full-open-s15.json",
+    "w394-all-full-open-s15.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-open-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-open-s16"
+   ],
+   "summary": [
+    "w394-off-full-open-s16.json",
+    "w394-off-full-open-s16.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-open-s16",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "open",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-open-s16"
+   ],
+   "summary": [
+    "w394-recipe-full-open-s16.json",
+    "w394-recipe-full-open-s16.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-open-s16",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-open-s16"
+   ],
+   "summary": [
+    "w394-all-full-open-s16.json",
+    "w394-all-full-open-s16.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-open-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-open-s17"
+   ],
+   "summary": [
+    "w394-off-full-open-s17.json",
+    "w394-off-full-open-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-open-s17",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "open",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-open-s17"
+   ],
+   "summary": [
+    "w394-recipe-full-open-s17.json",
+    "w394-recipe-full-open-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-open-s17",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-open-s17"
+   ],
+   "summary": [
+    "w394-all-full-open-s17.json",
+    "w394-all-full-open-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-open-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-open-s18"
+   ],
+   "summary": [
+    "w394-off-full-open-s18.json",
+    "w394-off-full-open-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-open-s18",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "open",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-open-s18"
+   ],
+   "summary": [
+    "w394-recipe-full-open-s18.json",
+    "w394-recipe-full-open-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-open-s18",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-open-s18"
+   ],
+   "summary": [
+    "w394-all-full-open-s18.json",
+    "w394-all-full-open-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s37",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s37"
+   ],
+   "summary": [
+    "w394-off-full-small-s37.json",
+    "w394-off-full-small-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s37",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s37"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s37.json",
+    "w394-recipe-full-small-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s37",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "37",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s37"
+   ],
+   "summary": [
+    "w394-all-full-small-s37.json",
+    "w394-all-full-small-s37.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s38",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s38"
+   ],
+   "summary": [
+    "w394-off-full-small-s38.json",
+    "w394-off-full-small-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s38",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s38"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s38.json",
+    "w394-recipe-full-small-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s38",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "38",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s38"
+   ],
+   "summary": [
+    "w394-all-full-small-s38.json",
+    "w394-all-full-small-s38.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s39",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s39"
+   ],
+   "summary": [
+    "w394-off-full-small-s39.json",
+    "w394-off-full-small-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s39",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s39"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s39.json",
+    "w394-recipe-full-small-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s39",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "39",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s39"
+   ],
+   "summary": [
+    "w394-all-full-small-s39.json",
+    "w394-all-full-small-s39.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s40",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s40"
+   ],
+   "summary": [
+    "w394-off-full-small-s40.json",
+    "w394-off-full-small-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s40",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s40"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s40.json",
+    "w394-recipe-full-small-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s40",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "40",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s40"
+   ],
+   "summary": [
+    "w394-all-full-small-s40.json",
+    "w394-all-full-small-s40.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s41",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "41",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s41"
+   ],
+   "summary": [
+    "w394-off-full-small-s41.json",
+    "w394-off-full-small-s41.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s41",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "41",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s41"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s41.json",
+    "w394-recipe-full-small-s41.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s41",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "41",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s41"
+   ],
+   "summary": [
+    "w394-all-full-small-s41.json",
+    "w394-all-full-small-s41.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s42",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "42",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s42"
+   ],
+   "summary": [
+    "w394-off-full-small-s42.json",
+    "w394-off-full-small-s42.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s42",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "42",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s42"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s42.json",
+    "w394-recipe-full-small-s42.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s42",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "42",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s42"
+   ],
+   "summary": [
+    "w394-all-full-small-s42.json",
+    "w394-all-full-small-s42.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s43",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "43",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s43"
+   ],
+   "summary": [
+    "w394-off-full-small-s43.json",
+    "w394-off-full-small-s43.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s43",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "43",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s43"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s43.json",
+    "w394-recipe-full-small-s43.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s43",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "43",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s43"
+   ],
+   "summary": [
+    "w394-all-full-small-s43.json",
+    "w394-all-full-small-s43.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-small-s44",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "44",
+    "--turns",
+    "500",
+    "--name",
+    "w394-off-full-small-s44"
+   ],
+   "summary": [
+    "w394-off-full-small-s44.json",
+    "w394-off-full-small-s44.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-small-s44",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "small",
+    "--seed",
+    "44",
+    "--turns",
+    "500",
+    "--name",
+    "w394-recipe-full-small-s44"
+   ],
+   "summary": [
+    "w394-recipe-full-small-s44.json",
+    "w394-recipe-full-small-s44.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-small-s44",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "44",
+    "--turns",
+    "500",
+    "--name",
+    "w394-all-full-small-s44"
+   ],
+   "summary": [
+    "w394-all-full-small-s44.json",
+    "w394-all-full-small-s44.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-independent-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-independent-s17"
+   ],
+   "summary": [
+    "w394-off-full-independent-s17.json",
+    "w394-off-full-independent-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-independent-s17",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-independent-s17"
+   ],
+   "summary": [
+    "w394-recipe-full-independent-s17.json",
+    "w394-recipe-full-independent-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-independent-s17",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-independent-s17"
+   ],
+   "summary": [
+    "w394-all-full-independent-s17.json",
+    "w394-all-full-independent-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-independent-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-independent-s18"
+   ],
+   "summary": [
+    "w394-off-full-independent-s18.json",
+    "w394-off-full-independent-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-independent-s18",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-independent-s18"
+   ],
+   "summary": [
+    "w394-recipe-full-independent-s18.json",
+    "w394-recipe-full-independent-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-independent-s18",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-independent-s18"
+   ],
+   "summary": [
+    "w394-all-full-independent-s18.json",
+    "w394-all-full-independent-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-independent-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-independent-s19"
+   ],
+   "summary": [
+    "w394-off-full-independent-s19.json",
+    "w394-off-full-independent-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-independent-s19",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-independent-s19"
+   ],
+   "summary": [
+    "w394-recipe-full-independent-s19.json",
+    "w394-recipe-full-independent-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-independent-s19",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-independent-s19"
+   ],
+   "summary": [
+    "w394-all-full-independent-s19.json",
+    "w394-all-full-independent-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-independent-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-independent-s20"
+   ],
+   "summary": [
+    "w394-off-full-independent-s20.json",
+    "w394-off-full-independent-s20.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-independent-s20",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "independent",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-independent-s20"
+   ],
+   "summary": [
+    "w394-recipe-full-independent-s20.json",
+    "w394-recipe-full-independent-s20.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-independent-s20",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-independent-s20"
+   ],
+   "summary": [
+    "w394-all-full-independent-s20.json",
+    "w394-all-full-independent-s20.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-none-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-none-s11"
+   ],
+   "summary": [
+    "w394-off-full-none-s11.json",
+    "w394-off-full-none-s11.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-none-s11",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "none",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-none-s11"
+   ],
+   "summary": [
+    "w394-recipe-full-none-s11.json",
+    "w394-recipe-full-none-s11.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-none-s11",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "11",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-none-s11"
+   ],
+   "summary": [
+    "w394-all-full-none-s11.json",
+    "w394-all-full-none-s11.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-none-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-none-s12"
+   ],
+   "summary": [
+    "w394-off-full-none-s12.json",
+    "w394-off-full-none-s12.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-none-s12",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "none",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-none-s12"
+   ],
+   "summary": [
+    "w394-recipe-full-none-s12.json",
+    "w394-recipe-full-none-s12.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-none-s12",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "12",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-none-s12"
+   ],
+   "summary": [
+    "w394-all-full-none-s12.json",
+    "w394-all-full-none-s12.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-none-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-none-s13"
+   ],
+   "summary": [
+    "w394-off-full-none-s13.json",
+    "w394-off-full-none-s13.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-none-s13",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "none",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-none-s13"
+   ],
+   "summary": [
+    "w394-recipe-full-none-s13.json",
+    "w394-recipe-full-none-s13.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-none-s13",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "13",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-none-s13"
+   ],
+   "summary": [
+    "w394-all-full-none-s13.json",
+    "w394-all-full-none-s13.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-none-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-none-s14"
+   ],
+   "summary": [
+    "w394-off-full-none-s14.json",
+    "w394-off-full-none-s14.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-none-s14",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "none",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-none-s14"
+   ],
+   "summary": [
+    "w394-recipe-full-none-s14.json",
+    "w394-recipe-full-none-s14.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-none-s14",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "14",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-none-s14"
+   ],
+   "summary": [
+    "w394-all-full-none-s14.json",
+    "w394-all-full-none-s14.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-war-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-war-s17"
+   ],
+   "summary": [
+    "w394-off-full-war-s17.json",
+    "w394-off-full-war-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-war-s17",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "war",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-war-s17"
+   ],
+   "summary": [
+    "w394-recipe-full-war-s17.json",
+    "w394-recipe-full-war-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-war-s17",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "17",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-war-s17"
+   ],
+   "summary": [
+    "w394-all-full-war-s17.json",
+    "w394-all-full-war-s17.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-war-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-war-s18"
+   ],
+   "summary": [
+    "w394-off-full-war-s18.json",
+    "w394-off-full-war-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-war-s18",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "war",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-war-s18"
+   ],
+   "summary": [
+    "w394-recipe-full-war-s18.json",
+    "w394-recipe-full-war-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-war-s18",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "18",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-war-s18"
+   ],
+   "summary": [
+    "w394-all-full-war-s18.json",
+    "w394-all-full-war-s18.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-war-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-war-s19"
+   ],
+   "summary": [
+    "w394-off-full-war-s19.json",
+    "w394-off-full-war-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-war-s19",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "war",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-war-s19"
+   ],
+   "summary": [
+    "w394-recipe-full-war-s19.json",
+    "w394-recipe-full-war-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-war-s19",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "19",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-war-s19"
+   ],
+   "summary": [
+    "w394-all-full-war-s19.json",
+    "w394-all-full-war-s19.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-off-full-war-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-off-full-war-s20"
+   ],
+   "summary": [
+    "w394-off-full-war-s20.json",
+    "w394-off-full-war-s20.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-recipe-full-war-s20",
+   "args": [
+    "--arm",
+    "recipe",
+    "--scenario",
+    "war",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-recipe-full-war-s20"
+   ],
+   "summary": [
+    "w394-recipe-full-war-s20.json",
+    "w394-recipe-full-war-s20.w394.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w394-all-full-war-s20",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "20",
+    "--turns",
+    "300",
+    "--name",
+    "w394-all-full-war-s20"
+   ],
+   "summary": [
+    "w394-all-full-war-s20.json",
+    "w394-all-full-war-s20.w394.json"
+   ],
+   "large": []
+  }
+ ]
+}
