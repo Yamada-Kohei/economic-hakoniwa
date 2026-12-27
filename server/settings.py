@@ -211,6 +211,7 @@ TEMPLATES = [
                 "server.web.context.site_news",
                 "server.web.context.canonical_url",
                 "server.web.context.search_noindex",
+                "server.web.context.og_image",
                 "server.letters.context.unread_letters",
                 "server.board.context.unread_replies",
             ],
