@@ -379,7 +379,8 @@ def test_the_plan_counts_goods_left_over_in_other_members(game, traded, sees_spa
     assert seen, "余っている財がどれも圏の売りの記録にあり、入の試験が効いていない"
 
 
-def test_switched_off_the_view_has_no_spare_goods(game, traded, switched):
+def test_switched_off_the_view_has_no_spare_goods(game, traded, switched, monkeypatch):
+    monkeypatch.setitem(game.config.raw["trade"], "plan_sees_spare", False)
     world = copy.deepcopy(traded[0])
     run(game, world, 2)
     for island in world.islands.values():
