@@ -610,6 +610,7 @@ TRADE_ORDERS = (
     "set_contract_delivery",
     "propose_contract_change",
     "accept_contract_change",
+    "refuse_contract_change",
     "create_bloc",
     "join_bloc",
     "leave_bloc",

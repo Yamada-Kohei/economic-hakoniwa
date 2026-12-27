@@ -142,7 +142,7 @@ def test_a_change_of_carrier_alone_is_judged_again(game, warmed, carriage_on):  
 
     ref = island.economy.prices["wood"] * (1 + replies.BUY_PREMIUM)
     assert price > ref  # 運賃の分が、受ける幅より大きい
-    assert answer(carriage=BY_BUYER) == "propose_contract_change"  # 断る
+    assert answer(carriage=BY_BUYER) == "refuse_contract_change"
     assert answer(carriage=BY_BUYER, price=island.economy.prices["wood"]) == (
         "accept_contract_change"
     )

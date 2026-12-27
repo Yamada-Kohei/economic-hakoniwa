@@ -44,7 +44,8 @@ id・contract・proposer（申し込んだ島）・
 qty・price・turns・indefinite（変えない項目は None）・created（申し込んだターン）・accepted
 （受けたターンの番号。受けていなければ None）。契約ごとに国ごとに 1 つで、出し直すと置き換わり、
 何も書かずに出すと取り下げます。受けた変更は、受けたターンの履行が前の条件で済んだ後、
-contracts.close の満期を見る前に効かせます。受けなければ 12 ターンで消えます。物の援助・条約・入札の
+contracts.close の満期を見る前に効かせます。断れば（FX-119）すぐ消え、返事をしなければ 12 ターンで
+消えます。どちらも前の条件のまま続きます。物の援助・条約・入札の
 契約は条件を変えられません。やめる命令を出した契約（cancelled_by がある契約）は変更を申し込めず
 受けられず、申し込み中の変更も消えます。
 
@@ -542,11 +543,34 @@ def accept_change(
     return None
 
 
+def refuse_change(world: WorldState, island: IslandState, change: dict[str, Any]) -> str | None:
+    """相手の変更の申し込みを断る（FX-119。公開世界の掲示板 t/25 #200）。申し込みはすぐ消え、契約は
+    今の条件のまま続く。断ったことは両方の国のログに残す。"""
+    contract = find(world, change["contract"])
+    if contract is None or change.get("accepted") is not None:  # 受けた変更は返事待ちでない
+        return "reason_contract_change_unknown"
+    if island.id not in (contract["seller"], contract["buyer"]):
+        return "reason_contract_party"
+    if island.id == change["proposer"]:
+        return "reason_contract_change_own"  # 自分の申し込みは、取り下げる（propose_change）
+    _drop_change(world, change)
+    args = {**change_args(world, contract, change), "country": island.name}
+    for side in ("seller", "buyer"):
+        party = world.islands.get(contract[side])
+        if party is not None:
+            party.log.append(LogEntry("contract_change_declined", args))
+    return None
+
+
+def _drop_change(world: WorldState, change: dict[str, Any]) -> None:
+    kept = [ch for ch in changes(world) if ch["id"] != change["id"]]
+    world_state(world)["contract_changes"] = kept
+
+
 def void_change(world: WorldState, change: dict[str, Any]) -> None:
     """同じターンに両方の国が相手の申し込みを受けたとき、その申し込みを効かせず消す（FX-70）。"""
     contract = find(world, change["contract"])
-    kept = [ch for ch in changes(world) if ch["id"] != change["id"]]
-    world_state(world)["contract_changes"] = kept
+    _drop_change(world, change)
     if contract is None:
         return
     for side in ("seller", "buyer"):

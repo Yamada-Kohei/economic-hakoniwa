@@ -9,7 +9,7 @@
   倉庫）、値段は国内の相場と見合うか（前の約定価格）、払えるか（前の月の政府の支出と外貨の
   手持ち）、相手は前の約束を守ったか（契約の不足・途中の解約・条約の違反の記録）。
 - 使う命令は遊ぶ人と同じ（accept_contract・cancel_contract・propose_contract・
-  propose_contract_change・accept_contract_change・sign_treaty・refuse_treaty・bid_tender）。
+  accept_contract_change・refuse_contract_change・sign_treaty・refuse_treaty・bid_tender）。
   世界の状態は書き換えない（読むだけ。覚えは Context.memory の写しに書く）。
 - 届いた自由な文（公電の本文・添え書き）は読まない。決まった型の申し込みだけで決める。
 
@@ -74,7 +74,7 @@ REPLY_KINDS = frozenset(
         "cancel_contract",
         "propose_contract",
         "accept_contract_change",
-        "propose_contract_change",
+        "refuse_contract_change",
         "sign_treaty",
         "refuse_treaty",
         "bid_tender",
@@ -153,7 +153,14 @@ def replies_ministry(ctx: Context) -> dict[int, list[Proposal]]:
 ANSWER_MONTHS = 2  # 受けた答えが届くまでの月の数の上限（行政力の何か月分まで受けるか）
 # 届いた申し込みへの答え（自分から始める申し込み・申し込み直しより先に実行する）
 ANSWERS = frozenset(
-    {"accept_contract", "cancel_contract", "accept_contract_change", "sign_treaty", "refuse_treaty"}
+    {
+        "accept_contract",
+        "cancel_contract",
+        "accept_contract_change",
+        "refuse_contract_change",
+        "sign_treaty",
+        "refuse_treaty",
+    }
 )
 
 
@@ -181,9 +188,9 @@ def _answers_waiting(island: IslandState) -> bool:
 
 def _in_admin_order(ctx: Context, proposals: list[Proposal]) -> list[Proposal]:
     """命令の列は行政力（1 ターンに 1〜5）の足りない所で止まり、後ろの命令はみな次の月へ回る。
-    そこで、行政力を使わない命令（断る・札。2026-12-19 から受ける・変更を受けるも 0）を先に、次に
-    届いた申し込みへの答えで行政力を使う物（署名）、最後に自分から始める申し込み（申し込み直し・
-    自分の不足から・添え書きだけの変更の申し込み）の順に並べる。行政力の足りない月に遅れるのは、
+    そこで、行政力を使わない命令（断る・札。2026-12-19 から受ける・変更を受けるも 0、変更を断るも
+    0〔FX-119〕）を先に、次に届いた申し込みへの答えで行政力を使う物（署名）、最後に自分から始める
+    申し込み（申し込み直し・自分の不足から）の順に並べる。行政力の足りない月に遅れるのは、
     自分から始める物にする。列に入れる側（Steam の
     npc.py・測りの台本）は、前の月から残った答えを今月の命令より先に置く（2026-12-05 の測りで、
     行政力 1 の島で「受ける」が残り、次の月の新しい命令に毎月先を越されて 2〜3 か月遅れた）。"""
@@ -260,15 +267,12 @@ def _lost_currency(ctx: Context, c: dict[str, Any]) -> Verdict | None:
 
 
 def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Proposal]:
-    """有効な契約の条件の変更の申し込み（FX-70）に返事をする。受けないときは、添え書きだけの
-    返事（自分の変更の申し込みが無い契約に、項目を書かない propose_contract_change を出すと、
-    取り下げる物が無く添え書きだけが届く）。返事は 1 つの申し込みに 1 度。"""
+    """有効な契約の条件の変更の申し込み（FX-70）に、わけを添えて、受けるか断る（FX-119）返事をする。
+    返事は 1 つの申し込みに 1 度。"""
     out: list[Proposal] = []
     world = ctx.world
     answered = memory["answered"]
-    changes = world.ext.get("trade", {}).get("contract_changes", [])
-    mine = {ch["contract"] for ch in changes if ch["proposer"] == island.id}
-    for ch in changes:
+    for ch in world.ext.get("trade", {}).get("contract_changes", []):
         if ch.get("accepted") is not None or ch["proposer"] == island.id:
             continue
         c = _find_contract(world, ch["contract"])
@@ -289,12 +293,10 @@ def _change_replies(ctx: Context, island: IslandState, memory: dict) -> list[Pro
             carriage=contract_rules.carriage_of(changed, ctx.config),
         )
         verdict = judge(ctx, island, new, memory, counter=False)
-        if verdict.answer == ACCEPT:
-            payload = {"change": ch["id"], "note": verdict.reason}
-            out.append(Proposal("accept_contract_change", payload, verdict.reason, MINISTRY))
-        elif c["id"] not in mine:
-            payload = {"contract": c["id"], "note": verdict.reason}
-            out.append(Proposal("propose_contract_change", payload, verdict.reason, MINISTRY))
+        accepted = verdict.answer == ACCEPT
+        kind = "accept_contract_change" if accepted else "refuse_contract_change"
+        payload = {"change": ch["id"], "note": verdict.reason}
+        out.append(Proposal(kind, payload, verdict.reason, MINISTRY))
     return out
 
 

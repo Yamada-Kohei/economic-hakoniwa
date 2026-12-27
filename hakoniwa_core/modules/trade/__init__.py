@@ -116,6 +116,7 @@ from hakoniwa_core.units import (
 )
 
 REQUESTS = "trade_requests"  # island.scratch: 命令の段が積んだ申し送り
+REFUSE_CHANGE = "refuse_contract_change"  # ほかの契約の命令より先に片づける（FX-119）
 
 # 商社が輸入の狙う量を圏で買えなかったわけ（商社の財の状態の why。貿易の画面に出す）
 WHY_NO_PRICE = "no_price"  # 圏にまだ値段がない
@@ -803,10 +804,11 @@ class _Round:
 
     def _requests(self) -> None:
         cancel_wait = self.config.get("trade.contract_cancel_turns")
-        voided = self._mutual_change_accepts()
         # 契約の通貨に選べる決済通貨は、圏の命令を片づける前の様子で見る（FX-112）
         settled = contracts.settled_blocs(self.world, self.config)
         taken = {i: take_deferred(self.world.islands[i], REQUESTS) for i in self.world.island_ids()}
+        self._refuse_changes(taken)
+        voided = self._mutual_change_accepts(taken)
         self.tenders.before_requests(taken)
         for i, requests in taken.items():
             island = self.world.islands[i]
@@ -817,6 +819,8 @@ class _Round:
                     if not tender_stage.is_withdrawal(req):
                         self.tenders.request(island, req, order_id)
                     continue
+                if kind == REFUSE_CHANGE:
+                    continue  # 先に片づけた（_refuse_changes）
                 reason = None
                 noted: dict[str, Any] | None = None  # 添え書き（note）を残す契約
                 if i not in self.islands:
@@ -867,37 +871,68 @@ class _Round:
                     if ch is None and req["change"] in voided:
                         pass  # 相手と受け合ったので、効かせず消えた（_mutual_change_accepts）
                     elif ch is None:
-                        reason = "reason_contract_unknown"
+                        reason = "reason_contract_change_unknown"
                     elif ch["id"] in voided:
                         contracts.void_change(self.world, ch)
                     else:
                         reason = contracts.accept_change(self.world, island, ch, self.turn)
                 else:
                     reason = self._bloc_request(island, kind, req)
-                if reason is None and noted is not None and req.get("note"):
-                    contracts.add_note(self.world, noted, island, self.turn, req["note"])
-                if reason is not None:
-                    fail_deferred(island, order_id, reason)
-                    island.log.append(
-                        LogEntry("trade_request_failed", {"order": kind, "reason": reason})
-                    )
+                self._finish_request(island, req, order_id, reason, noted)
         self.tenders.finish_requests(cancel_wait)
+
+    def _finish_request(
+        self,
+        island: IslandState,
+        req: dict[str, Any],
+        order_id: int | None,
+        reason: str | None,
+        noted: dict[str, Any] | None,
+    ) -> None:
+        """申し送り 1 つの終わり: 通れば添え書き（note）を契約 noted に残し、通らなければ（reason）
+        命令を失敗に直す。"""
+        if reason is not None:
+            fail_deferred(island, order_id, reason)
+            args = {"order": req["kind"], "reason": reason}
+            island.log.append(LogEntry("trade_request_failed", args))
+        elif noted is not None and req.get("note"):
+            contracts.add_note(self.world, noted, island, self.turn, req["note"])
+
+    def _refuse_changes(self, taken: dict[int, list[tuple[dict[str, Any], int | None]]]) -> None:
+        """条件の変更の申し込みを断る命令（FX-119）は、全島の分をほかの契約の命令より先に片づける。
+        同じターンに相手が出し直す・取り下げる・契約をやめる・受けるのと重なっても、島の順番で結果が
+        変わらない（FX-01）: 断ったのは前に届いていた申し込みで、出し直した物は新しく残る。"""
+        for i, requests in taken.items():
+            island = self.world.islands[i]
+            for req, order_id in self.ctx.each_request(i, requests):
+                if req["kind"] != REFUSE_CHANGE:
+                    continue
+                ch = contracts.find_change(self.world, req["change"])
+                noted = contracts.find(self.world, ch["contract"]) if ch is not None else None
+                if i not in self.islands:
+                    reason = "reason_trade_not_ready"
+                elif ch is None:
+                    reason = "reason_contract_change_unknown"
+                else:
+                    reason = contracts.refuse_change(self.world, island, ch)
+                self._finish_request(island, req, order_id, reason, noted)
 
     def _no_partner(self, partner: Any) -> str:
         """契約や援助の相手にできないわけ。"""
         return PARTNER_REST if partner in self.out else "reason_contract_partner"
 
-    def _mutual_change_accepts(self) -> set[int]:
+    def _mutual_change_accepts(
+        self, taken: dict[int, list[tuple[dict[str, Any], int | None]]]
+    ) -> set[int]:
         """同じターンに両方の国が相手の変更の申し込みを受けた契約では、どちらの申し込みも
         効かせない（FX-70。島の順番によらないよう、処理の前に申し送りを全部見る）。
         効かせない申し込みの番号の組を返す。"""
         accepts = []
-        for i in self.world.island_ids():
-            island = self.world.islands[i]
-            for req in island.scratch.get(REQUESTS, []):
-                if req.get("kind") != "accept_contract_change":
+        for i, requests in taken.items():
+            for req, _ in self.ctx.each_request(i, requests):
+                if req["kind"] != "accept_contract_change":
                     continue
-                ch = contracts.find_change(self.world, req.get("change", -1))
+                ch = contracts.find_change(self.world, req["change"])
                 if ch is not None:
                     accepts.append((ch["contract"], i, ch["proposer"], ch["id"]))
         voided: set[int] = set()
@@ -4266,6 +4301,7 @@ ORDERS = {
     "set_contract_delivery": check_contract_delivery,
     "propose_contract_change": check_contract_change,
     "accept_contract_change": check_contract_change_ref,
+    REFUSE_CHANGE: check_contract_change_ref,
     "send_aid": check_aid,
     **tender_stage.ORDERS,
 }
