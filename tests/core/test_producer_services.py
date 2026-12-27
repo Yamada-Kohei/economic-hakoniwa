@@ -1,5 +1,5 @@
 """企業向けサービスの事業所（W-341。設計書 17 生産者サービス。切り替え producer_services.enabled、
-既定は切）。
+@@DATE@@ に既定を入にした）。
 
 入のとき、オフィス街の事業所が人月を島の同じ定価で売り、設備を持つ施設が、料金より多く直し代の浮く
 分だけ設備の保守を頼む。国の施設の分は公共事業費から、民営の分は毎月の経費として払い、足りない月は、
@@ -188,7 +188,14 @@ def scarce_turn(game, world, island, monkeypatch, hours):
 # --- 切り替えと定義（PS-01〜PS-03） ----------------------------------------------------
 
 
-def test_it_is_off_by_default(plain):
+def test_it_is_on_by_default():
+    config = load_config(default_config_path())
+    assert config.get("producer_services.enabled") is True
+    defs = load_defs(config)
+    assert GOOD in defs.goods and OFFICE in defs.facilities
+
+
+def test_the_definitions_when_off(plain):
     config, defs = plain.config, plain.defs
     assert config.get("producer_services.enabled") is False
     assert GOOD not in defs.goods and OFFICE not in defs.facilities
