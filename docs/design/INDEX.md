@@ -187,7 +187,7 @@
 | MK-57 | 発電所は、買いたい量に決めた余裕を足した分だけ雇う（2026-12-22、台帳 W-254 の残… | 実装済み・既定は切（2026-12-28 | tests/core/test_power_staffing.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
 | MK-59 | 足りない食料を、商社の下限や期限の荷の投げ売りの値段にしない（2026-12-27、台帳 W-3… | 実装済み・既定で入（2026-12-28 | tests/core/test_food_ask.py |
-| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量の見直しでも売り切れとみる（2026-12… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
+| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量の見直しでも売り切れとみる（2026-12… | 実装済み・既定は入（2026-12-28 から | tests/core/test_food_share_sold_out.py |
 | MK-61 | 作り方の見直しで、切れると止まる原料は、次の見直しまで続けて買えるかも見る（2026-12-27… | 実装済み・既定で入（2026-12-27、MK-62 と一緒に | tests/core/test_recipe_steady_inputs.py |
 | MK-62 | 畑の肥料に払える値段は、肥料なしで作るより得になる値段まで（2026-12-27、台帳 W-39… | 実装済み・既定で入（2026-12-27、MK-61 と一緒に | tests/core/test_fertilizer_gain_limit.py |
 | MK-63 | 値札が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ在庫の内で… | 実装済み・既定で入（2026-12-28 | tests/core/test_unsold_ask_falls.py |
@@ -623,7 +623,7 @@
 | FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は入（2026-12-24 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
 | FX-113 | 貿易と国の返事の側が見る「島で買えなかった量」（2026-12-23、台帳 W-378 | 実装済み・既定は入（2026-12-27） | tests/core/test_trade_unmet_without_stockpile.py |
 | FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
-| FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定は切（測りとネオンの見直しの後に決める） | tests/core/test_treasury_trade_fx.py |
+| FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定で入（2026-12-28 | tests/core/test_treasury_trade_fx.py |
 | FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
 | FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は入（2026-12-28 から、契約の荷の船〔タブ 19 の段 1〕と一緒に、測… | tests/core/test_order_price.py |
 | FX-118 | 初めの値段に掛ける物価の高さを、家計が払った代金で決める（2026-12-27、台帳 W-426 | 実装済み・既定は切（ネオンの見直しは済み | tests/core/test_paid_price_level.py |

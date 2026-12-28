@@ -87,6 +87,9 @@ def linked(game):
     assert swap.owed(world.islands[2]) and swap.lent(world.islands[2])
     assert world.islands[2].stats["foreign_bonds.cb"] > 0
     assert treaties.treaties(world)[0]["clauses"][0]["paid"] > 0
+    # 標準の計画の、まだ動いていない命令が、試験の命令より先に並ばないように
+    for island in world.islands.values():
+        island.orders.clear()
     return world
 
 

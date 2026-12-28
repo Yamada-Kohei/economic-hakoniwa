@@ -10737,6 +10737,14 @@ msgstr "Direct Treasury Control"
 msgid "国庫直轄にすると施設の預金は国庫に戻り、独立採算にすると政府が運転資金を出資し直します。"
 msgstr "Making a facility direct treasury control returns its deposits to the treasury; making it independent accounting has the government inject working capital again."
 
+#: server/templates/web/help.html:2164
+msgid "国庫直轄の商社がある国では、政府の外貨を、商社の貿易の分と、契約と外国の国債の分に分けて持ちます。契約の代金が足りないターンは、中央銀行の外貨より先に、貿易の分から回します。"
+msgstr "A country with a trading company under direct treasury control holds the government's foreign currency in two parts: one for the company's trade, and one for contracts and foreign bonds. In a turn when there is not enough for contract payments, the trade part is used first, before the central bank's foreign currency."
+
+#: server/templates/web/help.html:1660
+msgid "国庫直轄の商社が輸出で稼いだ外貨は、国庫が貿易の分として持ちます。計画経済でない国では、独立採算の商社と同じように、輸入に要る外貨を為替の市場で買い、余りを売ります。"
+msgstr "The treasury holds the foreign currency that a trading company under direct treasury control earns from exports as its trade part. Outside planned economies it buys the currency it needs for imports on the exchange market and sells what is left over, just like a trading company with independent accounting."
+
 #: server/templates/web/help.html:1726
 msgid "国庫直轄の施設は、先に政府が運転資金を出資して独立採算にしてから売ります。値段は、出資した分だけ高くなります。"
 msgstr "A direct-treasury-control facility is first made independent accounting with government working capital injected, then sold. The price is higher by the injected amount."
@@ -17113,6 +17121,10 @@ msgstr "Appears from the next turn's update."
 msgid "次のターンの目標"
 msgstr "Next turn's target"
 
+#: server/web/slowdown.py:391
+msgid "次のターンは作る量を {rate}% から {target}% へ増やします。"
+msgstr " Next turn, output rises from {rate}% to {target}%."
+
 #: server/web/slowdown.py:384
 msgid "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは全力の {step}% まで）。"
 msgstr " Next turn, output rises from {rate}% to {target}% (the change per turn is at most {step}% of full capacity)."
@@ -18282,8 +18294,8 @@ msgid "為替と国際収支"
 msgstr "Foreign exchange and balance of payments"
 
 #: server/web/mcp.py:385
-msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない）と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
-msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds), and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
+msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない。holder が gov:trade の行は、政府の外貨のうち国庫直轄の商社が貿易に使う分で、契約と外国の国債の分は gov の行）と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
+msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds; the row whose holder is gov:trade is the part of the government's foreign currency that trading companies under direct treasury control use for trade, and the part for contracts and foreign bonds is the gov row), and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
 
 #: server/templates/web/fx.html:80
 msgid "為替と資本取引の政策"
@@ -22107,6 +22119,10 @@ msgstr "Planned Quantity (1 Turn)"
 #: server/templates/web/help_start.html:73
 msgid "計画経済"
 msgstr "Planned Economy"
+
+#: server/templates/web/help.html:165
+msgid "計画経済でない国では、足りない食べ物が家計の取り分の都合で少しだけ売れ残っても、作り手は売り切れたとみて作る量を増やします。"
+msgstr "Outside planned economies, when a food is short and a little is left over only because of the households' shares, producers treat it as sold out and raise output."
 
 #: server/templates/web/help.html:918
 msgid "計画経済では、ぜいたく品の種類から来る満足は小さくなります。"
