@@ -32,6 +32,10 @@ def _switch(game, monkeypatch, enabled: bool) -> None:
     monkeypatch.setitem(game.config.get("market"), "food_share_sold_out", enabled)
 
 
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert market_mod.food_share_sold_out_on(game.config)
+
+
 def _seen(f) -> tuple[int, int, int]:
     """施設の印のとおりにみた、売りに出した量・売れたとみる量・値段で売れなかった量。"""
     return sales_seen(f, GOOD, f.economy.get(SOLD_OUT, ()))

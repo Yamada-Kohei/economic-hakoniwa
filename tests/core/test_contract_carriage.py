@@ -48,6 +48,7 @@ from hakoniwa_core.trade import (
     blocs,
     contracts,
     orders,
+    setup,
     shipping_of,
     ships,
     traders,
@@ -695,14 +696,22 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     assert r.islands[1].port_used == weight(game.defs, "coal", 60 * MILLI)
 
 
+def _trader(game, island) -> Facility:  # noqa: F811
+    """島の商社。育った世界で倒産していれば、貿易の始まりと同じ形で開き直す。"""
+    if found := traders_of(island, game.config):
+        return found[0]
+    spot = setup._office_spot(island, game.defs, game.config)
+    return setup.open_trader(island, game.defs, game.config, spot, None)
+
+
 def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
     """圏の市場に出る荷を、seller の商社が持っている good を、buyer の商社が qty だけ買う 1 つにする
-    （育った世界で何が売り買いされているかによらない）。"""
+    （育った世界で何が売り買いされているか、商社が残っているかによらない）。"""
     [bloc] = blocs.blocs(world)
     for island in world.islands.values():
         for trader in traders_of(island, game.config):
             traders.goods_of(trader).clear()
-    out, into = (traders_of(world.islands[i], game.config)[0] for i in (seller, buyer))
+    out, into = (_trader(game, world.islands[i]) for i in (seller, buyer))
     stock.add(out.stock, good, qty, world.turn, game.defs.goods)
     item = traders.entry(out, good)
     item.update({"dir": traders.EXPORT, "bx": bloc["id"], "x": qty, "held": [qty, 1]})

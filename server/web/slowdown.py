@@ -385,7 +385,13 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
             rest=_qty(good, wanted),
             unmet=_qty(good, unmet),
         )
-        if target > rate:
+        if target > rate and wanted > 0:
+            # 取り分の見方で上げるのは 1 段（market.target_step）まで、在庫を目安へ戻す分は
+            # market.max_target_change まで。どちらで増えるかで上限が違うので、上限は書かない
+            text += gettext("次のターンは作る量を {rate}% から {target}% へ増やします。").format(
+                rate=rate, target=target
+            )
+        elif target > rate:
             step = round(config.get("market.max_target_change") * 100)
             text += gettext(
                 "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは"

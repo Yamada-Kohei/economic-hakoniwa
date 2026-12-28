@@ -17113,6 +17113,10 @@ msgstr "Appears from the next turn's update."
 msgid "次のターンの目標"
 msgstr "Next turn's target"
 
+#: server/web/slowdown.py:391
+msgid "次のターンは作る量を {rate}% から {target}% へ増やします。"
+msgstr " Next turn, output rises from {rate}% to {target}%."
+
 #: server/web/slowdown.py:384
 msgid "次のターンは作る量を {rate}% から {target}% へ増やします（1 ターンに変えるのは全力の {step}% まで）。"
 msgstr " Next turn, output rises from {rate}% to {target}% (the change per turn is at most {step}% of full capacity)."
@@ -22107,6 +22111,10 @@ msgstr "Planned Quantity (1 Turn)"
 #: server/templates/web/help_start.html:73
 msgid "計画経済"
 msgstr "Planned Economy"
+
+#: server/templates/web/help.html:165
+msgid "計画経済でない国では、足りない食べ物が家計の取り分の都合で少しだけ売れ残っても、作り手は売り切れたとみて作る量を増やします。"
+msgstr "Outside planned economies, when a food is short and a little is left over only because of the households' shares, producers treat it as sold out and raise output."
 
 #: server/templates/web/help.html:918
 msgid "計画経済では、ぜいたく品の種類から来る満足は小さくなります。"
