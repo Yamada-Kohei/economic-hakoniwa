@@ -1,10 +1,10 @@
 {% extends "base.html" %}{% load i18n static %}
-{% block title %}{{ thread.title }} - {{ thread.board.name }}{% endblock %}
-{% block meta_description %}{% blocktranslate with board=thread.board.name title=thread.title %}経済版箱庭諸国の掲示板「{{ board }}」のスレッド「{{ title }}」です。{% endblocktranslate %}{% endblock %}
+{% block title %}{{ thread.title }} - {{ thread.board.label }}{% endblock %}
+{% block meta_description %}{% blocktranslate with board=thread.board.label title=thread.title %}経済版箱庭諸国の掲示板「{{ board }}」のスレッド「{{ title }}」です。{% endblocktranslate %}{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'css/board.css' %}">
 <div class="board-page bthread" data-thread="{{ thread.id }}">
-<p class="crumbs"><a href="{% url 'board' %}">{% translate "掲示板" %}</a> &gt; <a href="{% url 'board_forum' thread.board.slug %}">{{ thread.board.name }}</a></p>
+<p class="crumbs"><a href="{% url 'board' %}">{% translate "掲示板" %}</a> &gt; <a href="{% url 'board_forum' thread.board.slug %}">{{ thread.board.label }}</a></p>
 <h1>{{ thread.title }}</h1>
 {% include "board/_nav.html" %}
 <nav class="bpager" aria-label="{% translate 'ページ' %}">

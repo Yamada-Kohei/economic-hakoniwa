@@ -7,8 +7,9 @@
 カード「0まで減らして去る」。前は 120 ターンで急に去り、最後に値段を上げていた）。
 
 - 値段: その島の初めの値段（島で使える作り方の原価 + 1 割）× foreign_merchant.multiplier × 島の
-  物価（小売りの物価指数。建国のとき 1）。島の物価が上がれば、商人の値段も同じだけ上がります（外国
-  の値段は島の物価と為替で動くが、商人には為替がないので、島の物価で代える。W-203 の一番小さい形）。
+  物価（economy/stats.py の price_level。建国のとき 1）。島の物価が上がれば、商人の値段も同じだけ
+  上がります（外国の値段は島の物価と為替で動くが、商人には為替がないので、島の物価で代える。
+  W-203 の一番小さい形）。
   島で作れない財は、どの島でも同じ初めの値段を使います。
 - 品目: foreign_merchant.goods。1ターンの上限は、その財を作る標準の施設（定義の作り方のうち一番
   多く作るもの）1つの全力の産出に、減らす割合（taper）を掛けた量です。
@@ -26,8 +27,8 @@ from __future__ import annotations
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import retail
 from hakoniwa_core.economy.prices import initial_prices, price_at
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.state import IslandState
 from hakoniwa_core.trade import island_state
@@ -51,7 +52,14 @@ def turns_left(island: IslandState, config: GameConfig, turn: int) -> int:
 
 def multiplier(island: IslandState, config: GameConfig, turn: int) -> float:
     """初めの値段に掛ける倍率（foreign_merchant.multiplier × 島の物価）。"""
-    return config.get("foreign_merchant.multiplier") * retail.cpi(island)
+    return config.get("foreign_merchant.multiplier") * price_level(island.economy, config)
+
+
+def buy_multiplier(island: IslandState, config: GameConfig) -> float:
+    """初めの値段に掛ける買い値の倍率（foreign_merchant.buy_multiplier × 島の物価。売り値と同じ）。
+    0 なら買わない。"""
+    base = config.get("foreign_merchant").get("buy_multiplier", 0)
+    return base * price_level(island.economy, config)
 
 
 def taper(island: IslandState, config: GameConfig, turn: int) -> float:
@@ -110,10 +118,9 @@ def bids(
     """このターンに商人が買う注文（財, 量, 指値）。来ていなければ空。"""
     if not active(island, config, turn):
         return []
-    factor = config.get("foreign_merchant").get("buy_multiplier", 0)
+    factor = buy_multiplier(island, config)
     if factor <= 0:
         return []
-    factor *= retail.cpi(island)  # 買い値も島の物価に合わせる（売り値と同じ）
     share = taper(island, config, turn)
     base = initial_prices(defs, config, base_resources(island))
     out = []

@@ -111,12 +111,12 @@
 | PO-61 | 自給の農業ができる村かを、建った住宅地の段階で決める（W-272 | 決定・実装済み（2026-11-19 掲示板 #1653・#1693 | tests/core/test_farming_by_housing.py |
 | PO-62 | 町のマスでも、仕事のない人が少しずつ自給の農業に戻れる（W-272）: 採らない | 採らない（2026-11-23 会議「W-272 PO-62 の A の比べの読み」、期限 11… | — |
 | PO-63 | 村の自給の農家が、食べる分と食べ物以外の最低限を買うお金の分だけ穀物を作って売る: 村の仕事のな… | 実装済み・既定は入（2026-11-23 掲示板 #3309・#3324、2026-11-24 … | tests/core/test_subsistence_sales.py |
-| PO-64 | 帰農: 町の仕事のない人が、空きのある村へ移り住んで自給の農業に戻る（W-272 ④）: 町の住… | 実装済み・既定は切（2026-11-24 掲示板 #4109 | tests/core/test_farming_by_housing.py、tests/core/test_return_to_land.py |
+| PO-64 | 帰農: 町の仕事のない人が、空きのある村へ移り住んで自給の農業に戻る（W-272 ④）: 採らな… | 採らない（2026-11-24 掲示板 #4109・#4164 で切のまま | — |
 | PO-65 | 村→町の格上げを、自給の人を外した望みで決める（W-272 ④）: 村の住宅地が町の段階へ育つ一… | 実装済み・既定は入（2026-11-24 掲示板 #4164 で作り、測りの 3 回目（#420… | tests/core/test_upgrade_without_subsistence.py |
 | PO-66 | 計画経済の国の住宅計画: 計画経済の国では、家計の住み替え（PO-52）の代わりに、国が住宅費で… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py |
 | PO-67 | 手入れの資材の買い足し: 家の手入れ（PO-50）の注文は、在庫から使えた分も含めて、そのターン… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py、tests/core/test_recession_round3.py |
 | PO-68 | 空の町のそばに村を建てない: 計画経済の国が人手の足りない所（PO-17）で新しい村を建てるのは… | 実装済み・既定は入（2026-12-02、スレッド「計画の国でも住宅が建つようにする」 | tests/core/test_public_housing.py |
-| PO-69 | 村→町の一段を空いた求人に合わせる: 村の住宅地が町の段階へ育つ一段（空き求人で育つ所と住み替え… | 実装済み・既定は切（2026-12-06 本人のカード「町へ出る速さを直す」、スレッド「Stea… | tests/core/test_urbanize_jobs.py |
+| PO-69 | 村→町の一段を空いた求人に合わせる: 採らない | 採らない（2026-12-06 13:10 本人のカード「別の直し方を探す」、スレッド「Stea… | — |
 | PO-70 | 国の住宅の資材も国の倉庫から先に使う: 国の住宅（公営住宅）の次に要る資材（want と rep… | 実装済み・既定で入（2026-12-06、スレッド「Steam を出す前の不具合直し」 | tests/core/test_public_housing.py |
 | PO-71 | 半農半町: 村の住宅地が町の段階へ育ったとき、村の家はみな畑を持ったまま町になる（そのときのマス… | 実装済み・既定で入（2026-12-06、本人のカード「半農半町にする」 | tests/core/test_half_farming.py |
 | PO-72 | 建国の繊維工場（2026-12-06、W-269 | 決定 | tests/core/test_founding.py |
@@ -125,7 +125,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 56 個、うち仮の決まりの表にあるもの 2 個。
+決まり 64 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -158,7 +158,7 @@
 | MK-27 | 運送業は島に1つ（マスを持たない施設） | 決定 | tests/core/test_rules.py |
 | MK-28 | 運送業は自動車をトラックとして買い、1台を運転手の決めた人数分と数える | 決定 | tests/core/test_phase3_2.py |
 | MK-29 | 初めの値段は、建国と移し替えのときに定義データのレシピから「原価＋上乗せ」で解く | 決定 | tests/core/test_recession_round1.py、tests/core/test_rules.py |
-| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価指数の倍率を掛けた… | 決定 | tests/core/test_phase3_2.py |
+| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価（物価指数か、タブ… | 決定 | tests/core/test_phase3_2.py |
 | MK-31 | 財は 24 品目（23 品目とサービス） | 決定 | （未確認） |
 | MK-32 | 計算の量は島の大きさに合わせて縮め、重さの1トンは実物のおよそ 25 トン分とする | 仮（仮の決まりの表あり） | tests/server/test_display_units.py |
 | MK-33 | 市場の記録に財ごとの値段・売買の量・買いたかった量・売りたかった量と、施設ごとに買えなかったわけ… | 決定 | tests/core/test_phase3_2.py、tests/core/test_rules.py |
@@ -180,15 +180,23 @@
 | MK-50 | 買いだけの月の気配を国営の独立採算の施設の買いだけが上げたときの歯止め（W-333、2026-1… | 実装済み・既定は入 | tests/core/test_w297_one_sided_price.py |
 | MK-51 | 足りずに作れなかった施設は売れ行きの見込みを下げない（W-332、2026-12-07）: `m`… | 実装済み・既定は入（12-07 測り w332-1207 で線 9 本とも合格） | tests/core/test_keep_estimate_when_short.py |
 | MK-52 | 1 つずつ数える財は 1 単位ずつ売り買いする（2026-12-08、本人「小数点以下で売られる… | 実装済み・既定は入（自動車・自動車部品 | tests/core/test_whole_units.py |
-| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（測り mk5253-1208 で着いた量が 0.87 倍に減った | tests/core/test_whole_units.py |
+| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（作り直した形も長い測りで線を外した） | tests/core/test_min_shipment.py、tests/core/test_whole_units.py、tests/server/test_trade.py |
 | MK-54 | 取り分で止まった好みの食料を買えなかった量に数える（2026-12-20、W-355、公開世界の… | 実装済み・既定は入（2026-12-22 から、FM-91 と一緒に） | tests/core/test_food_unmet_signal.py |
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
+| MK-57 | 発電所は、買いたい量に決めた余裕を足した分だけ雇う（2026-12-22、台帳 W-254 の残… | 実装済み・既定は切（2026-12-28 | tests/core/test_power_staffing.py |
 | MK-58 | 売れ残りの値引きの線を、売れ行きが戻った分だけ上げる（2026-12-22、台帳 W-369 | 実装済み・既定で入（2026-12-23 | tests/core/test_clothing_clearance.py |
+| MK-59 | 足りない食料を、商社の下限や期限の荷の投げ売りの値段にしない（2026-12-27、台帳 W-3… | 実装済み・既定で入（2026-12-28 | tests/core/test_food_ask.py |
+| MK-60 | 取り分で止まった家計が買えた分だけの売れ残りは、作る量の見直しでも売り切れとみる（2026-12… | 実装済み・既定は切 | tests/core/test_food_share_sold_out.py |
+| MK-61 | 作り方の見直しで、切れると止まる原料は、次の見直しまで続けて買えるかも見る（2026-12-27… | 実装済み・既定で入（2026-12-27、MK-62 と一緒に | tests/core/test_recipe_steady_inputs.py |
+| MK-62 | 畑の肥料に払える値段は、肥料なしで作るより得になる値段まで（2026-12-27、台帳 W-39… | 実装済み・既定で入（2026-12-27、MK-61 と一緒に | tests/core/test_fertilizer_gain_limit.py |
+| MK-63 | 値札が買い手の払える値段より高くて 1 つも売れなかった売り手は、売れ残りがふだん持つ在庫の内で… | 実装済み・既定で入（2026-12-28 | tests/core/test_unsold_ask_falls.py |
+| MK-64 | 国の倉庫に残す、国の工事の備え（2026-12-27、台帳 W-420）: `market.wo`… | 実装済み・既定は切 | tests/core/test_state_inputs_from_warehouse.py |
+| MK-65 | 積算し直した後の国の工事の資材の買い値は、1 か月に決めた割合までの値上がりに付いていく（202… | 実装済み・既定で入（2026-12-28 | tests/core/test_works_slide.py |
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 50 個、うち仮の決まりの表にあるもの 3 個。
+決まり 51 個、うち仮の決まりの表にあるもの 3 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -238,14 +246,15 @@
 | LB-44 | 衣料は持ち物（2026-11-10、W-26 の直し）: 家計の層は衣料を1人あたりの持つ量（``… | 決定（2026-11-10 | tests/core/test_clothing_clearance.py |
 | LB-45 | 国庫の項目の予算が足りないときの分け方（2026-11-10 | 決定（2026-11-10 | tests/core/test_public_expansion.py、tests/core/test_staff_plan.py |
 | LB-46 | 雇用の保障（2026-11-12、W-231 の日々の仕事の割り当て | 決定（2026-11-12 | tests/core/test_job_guarantee.py |
-| LB-47 | 家計は電気を買える分だけ買う（2026-11-12、停電の調べの案 3）: 家計の層は生産の段の… | 決定（設定 `power.household_curve` で切／入 | tests/core/test_household_power_curve.py |
+| LB-47 | 家計は電気を買える分だけ買う（2026-11-12、停電の調べの案 3）: 家計の層は生産の段の… | 実装済み・既定は切（切り替え `power.household_curve` | tests/core/test_household_power_curve.py |
 | LB-48 | 解雇手当の受け取り手（2026-11-16）: 解雇手当は、受け取るときにまだ仕事のない人（失業… | 決定（2026-11-16） | tests/core/test_dismissal.py |
 | LB-50 | 資本家階級は食べ物の額を残して電気代を払う（2026-12-20、W-238 の残りの 2 回目 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_owners_keep_food_power.py |
 | LB-49 | 食料の取り分の余りを次の層へ回す（2026-12-20、W-279 の 2 回目）: 入にすると… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_share_pass.py |
+| LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 90 個、うち仮の決まりの表にあるもの 0 個。
+決まり 94 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -255,7 +264,7 @@
 | FM-04 | 施設の会計は、民営（独立採算）・国営の独立採算・国営の国庫直轄の3つ | 決定 | （未確認） |
 | FM-05 | （FM-36 に置き換え）施設1つがお金の主体1つで、民営の持ち主は資本家階級1つ（企業という単… | 置き換え（回7） | （未確認） |
 | FM-06 | 独立採算の施設は自分の預金と借入を持ち、税引き後の利益の決めた割合を配当（民営）か国庫への納付（… | 決定 | tests/core/test_rules.py |
-| FM-07 | 国庫直轄の施設は口座を持たず、売上は国庫へ、費用は国庫から予算の範囲で払う | 決定 | tests/core/test_shocks.py |
+| FM-07 | 国庫直轄の施設は口座を持たず、売上は国庫へ、費用は国庫から予算の範囲で払う（国庫直轄の商社の外貨… | 決定 | tests/core/test_shocks.py |
 | FM-08 | 国営の独立採算の施設は民営と同じく操業目標を決めるが、自分で閉鎖せず倒産しない（返済が足りなけれ… | 決定 | （未確認） |
 | FM-09 | 計画経済の島では倒産を起こさず、返済が遅れた国営施設には国営銀行が借り換えで穴を埋める | 決定 | tests/core/test_shocks.py |
 | FM-10 | 設備を持たない施設（店・港・銀行・商社・運送業・海運業など）は、実際に払った建設費を決めたターン… | 作り直した（回6） | tests/core/test_balance_round6.py |
@@ -271,7 +280,7 @@
 | FM-20 | 撤退: 動かない（売る在庫もない）ターンが決めた数続くか、変動費の利益が決めたターン数続けて決め… | 決定（2026-11-10 作り直し | tests/core/test_balance_round6.py、tests/core/test_finance.py、tests/core/test_receivership.py |
 | FM-21 | 倒産: 返済が決めたターン数続けて遅れると倒産し、いちばん多く貸していた銀行が差し押さえる | 決定（2026-11-10 作り直し | tests/core/test_finance.py |
 | FM-22 | 倒産と撤退の後、設備と在庫を売った代金は、未払い賃金 → 未払いの税 → 貸し手（貸した額の割合… | 決定 | tests/core/test_balance_round3.py |
-| FM-23 | 民営の工事が決めたターン数進まなければ工事をやめる | 決定 | tests/core/test_finance.py |
+| FM-23 | 民営の工事が決めたターン数進まなければ工事をやめる（商社の建て増し W-308 の工事も同じ） | 決定 | tests/core/test_finance.py |
 | FM-24 | 民営の施設はプレイヤーが取り壊せない（国有化すれば取り壊せる） | 決定 | （未確認） |
 | FM-25 | 国有化（命令）: 民営の施設を純資産（0未満なら0）で政府が買い取り、代金を国庫から資本家階級に… | 決定 | tests/core/test_finance.py |
 | FM-26 | 民営化（命令）: 国営の施設を純資産で資本家階級に売る | 決定 | tests/core/test_finance.py |
@@ -323,11 +332,11 @@
 | FM-72 | 組の参入の値段と採算（W-26 の自動車の値段の外れ）: 原料が島で作られていない工場（自動車工… | 決定（2026-11-15） | tests/core/test_group_entry.py |
 | FM-74 | 発電所の働き手（2026-11-14、本人「電力会社としてだもんな」「全部一気にやっていい」）:… | 決定 | tests/core/test_power_staff.py |
 | FM-75 | 工事の資材をその場で作る（2026-11-16、W-289 | 決定 | tests/core/test_own_materials.py |
-| FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 試し（既定は切 | tests/core/test_refinery_cracking.py |
+| FM-76 | 製油所の化学品寄りの作り方（2026-12-02、倭国さんの要望 C | 実装済み・既定は入（2026-12-27 から | tests/core/test_refinery_cracking.py |
 | FM-77 | 共同出資（2026-12-06、本人のカード「複数の企業で共同出資にする」 | 決定・既定で入（2026-12-06、測り pool-equity-1206 で線 9 本とも合… | tests/core/test_pool_equity.py |
-| FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_limits.py |
-| FM-79 | 賃金を払えない管財の清算（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
-| FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
+| FM-78 | 管財人の期限と清算への移行（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17 に作った | tests/core/test_receiver_limits.py |
+| FM-79 | 賃金を払えない管財の清算（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
+| FM-80 | 清算に移した月の始末（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
 | FM-81 | 称号と世界の順位は建国の後に積んだ経験で比べる（2026-12-19、公開世界の掲示板 t/25… | 実装済み（2026-12-19 | tests/core/test_title_founding_experience.py、tests/server/test_title_founding_experience.py |
 | FM-82 | 燃料と肥料に払える値段は、燃料と肥料が足りているとみた作り方で見る（2026-12-19、公開世… | 実装済み・既定は入（2026-12-19 | tests/core/test_farm_input_limit.py |
 | FM-83 | 管財人の商社は運ぶ途中の荷が着いてから畳む（2026-12-19、W-351 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_export_plan.py、tests/core/test_receiver_cargo.py |
@@ -339,6 +348,10 @@
 | FM-89 | 閉める施設の借入を企業が返す（2026-12-20、W-80 の下調べ | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_closing_repay.py |
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
 | FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
+| FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
+| FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定は切（2026-12-28 | tests/core/test_entry_counts_imports.py |
+| FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定は切（判定の測りの前） | tests/core/test_fuel_reserve_demand.py |
+| FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -380,7 +393,7 @@
 
 ## [7 お金と銀行](07-banking.md)
 
-決まり 54 個、うち仮の決まりの表にあるもの 1 個。
+決まり 55 個、うち仮の決まりの表にあるもの 1 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -435,13 +448,14 @@
 | BK-49 | 資本家階級の株を担保にした借入（2026-11-03）: 新しい会社の出資に足りない分を、株の値… | 決定（2026-11-03） | tests/core/test_firm_founding_three.py |
 | BK-50 | 管財人の運転資金（2026-11-10、FM-59）: 倒産した施設を動かす支払いに施設の預金が… | 決定（2026-11-10） | tests/core/test_receivership.py |
 | BK-51 | 商社の輸入の運転資金（貿易金融 | 決定（2026-11-11） | tests/core/test_trade_finance.py |
-| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-17、本人のカード「載せて直す」 | tests/core/test_receiver_limits.py |
-| BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19、本人のカード「W-339 を直して測り直す」 | tests/core/test_receiver_budget.py |
+| BK-56 | 管財人の運転資金の歯止め（2026-12-17、W-338 | 実装済み・既定は切（2026-12-27 に入にしようとして、24 島 × 300 ターンの短い… | tests/core/test_receiver_budget.py、tests/core/test_receiver_limits.py |
+| BK-57 | 管財人の資金計画（2026-12-19、W-339 | 実装済み・既定は切（2026-12-19 に作った | tests/core/test_receiver_budget.py |
 | BK-58 | 株担保の借入の返済で、次のターンの食べ物の額を残す（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_pledge_after_dividends.py |
+| BK-59 | 商社の運転資金の借り換え（輸入ユーザンス、2026-12-23、台帳 W-364 の測りで見つけ… | 実装済み・既定は切（2026-12-28 | tests/core/test_trade_finance.py |
 
 ## [8 インフラと教育](08-infrastructure.md)
 
-決まり 45 個、うち仮の決まりの表にあるもの 0 個。
+決まり 46 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -489,11 +503,12 @@
 | IN-43 | 山の分は下請けと有期で: 施設の工事も受ける業者（`contractor.sites` が入）は… | 決定（2026-12-03 実装） | tests/core/test_contractor_sites.py |
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（… | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていな… | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み | tests/core/test_reclamation.py、tests/server/test_economy.py、tests/server/test_order_confirm.py |
+| IN-46 | 雇用の段で取り置く次のターンの資材の代金は、このターンの工事が済んだ後の整備度から見込む（W-4… | 決定（2026-12-27 実装、同じ日に既定で入 | tests/core/test_infrastructure.py |
 | IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり | 決定 | tests/server/test_reports.py |
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 108 個、うち仮の決まりの表にあるもの 6 個。
+決まり 116 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -504,10 +519,10 @@
 | FX-05 | 世界の確かめ（`trade_check`）: どの組でも「Y が持つ X の外貨 = X の帳簿… | 決定 | tests/core/test_phase3_3.py |
 | FX-06 | 島の外との物の出入りはすべて港を通り輸送船で運ぶ（海外の商人だけは要らない） | 決定 | tests/core/test_trade.py |
 | FX-07 | 海運業は島に1つでマスを持たず、輸送船を設備として持つ | 決定 | tests/core/test_trade.py |
-| FX-08 | 荷は買う側の島の船で運ぶ（圏の市場の荷は、足りなければほかの国の船を借りる | 決定 | tests/core/test_trade.py |
+| FX-08 | 荷は、船を手配する国（圏の市場の荷は買う側 | 決定 | tests/core/test_trade.py |
 | FX-09 | 船は燃料か石炭の、今の値段で安い方で動き、船出のときに往復の分（実際に走る時間の分の船の数で）を… | 決定 | tests/core/test_trade.py |
 | FX-10 | 運賃は「荷1トン×区画1つ」あたりで、直近の費用（船員の賃金・燃料・船の傷み）÷ 運んだ量 ×（… | 決定（割り方は 2026-11-12 に FX-74 で置き換えた） | tests/core/test_trade.py |
-| FX-11 | 船は決めたターン数使ったら解体する（代わりの船が届くまでは使い続ける | 決定 | tests/core/test_balance_round6.py、tests/core/test_trade.py |
+| FX-11 | 船は決めたターン数使ったら解体する（代わりの船が届くまで使い続ける形 FX-79 は作っていない… | 決定 | tests/core/test_balance_round6.py、tests/core/test_trade.py |
 | FX-12 | 国は命令で貿易圏を作り、作った国が代表 | 決定 | tests/core/test_trade.py、tests/server/test_phase3_3.py |
 | FX-13 | 代表は別の加盟国に譲れ、代表の島が休止中ならほかの加盟国が引き継げる | 決定（持ち主のいない国の分は 2026-12-21 から既定で入・一人用は切） | tests/core/test_trade.py、tests/server/test_trade.py |
 | FX-14 | 圏の市場は圏×財ごとに貿易の段で板寄せ（値段は決済通貨） | 決定 | tests/core/test_trade.py |
@@ -518,7 +533,7 @@
 | FX-19 | 輸入の指値は圏の値幅の上端まで | 決定 | tests/core/test_playtest5_fixes.py、tests/server/test_trade.py |
 | FX-20 | 売れ残った荷の扱い: 輸出の荷は圏で決めたターン数売れ残れば指値を外し、長く売れ残ったら島の市場… | 決定（2026-11-12 に輸入した物の分を FX-63・FX-64 へ移した） | tests/core/test_trader_dispose.py |
 | FX-21 | 島で買い手がいるのに売りに出ていない物は、前のターンに圏の市場に売りがあった財だけ、輸入が引き合… | 決定 | tests/core/test_phase3_2.py、tests/core/test_trade.py |
-| FX-22 | 民営の商社は、島の商社の扱った重さの平均が上限の決めた割合を超えるか、取り逃した輸入の儲けが参入… | 決定 | tests/core/test_trade.py |
+| FX-22 | 民営の商社は、島の商社の扱った重さの平均が上限の決めた割合を超えるか、取り逃した輸入の儲けが参入… | 決定 | tests/core/test_trade.py、tests/core/test_trader_expand.py |
 | FX-23 | 二国間契約は一方の政府が「相手・財・1ターンの量・値段・通貨・期間」を示し、相手が受けると次のタ… | 決定 | tests/core/test_trade.py |
 | FX-24 | 売り手の国は国の倉庫から出し、足りなければ島の市場で買う | 決定 | tests/core/test_contract_supply_prices.py、tests/core/test_report9_warehouse_contract.py、tests/core/test_trade.py |
 | FX-25 | 契約で届いた物の行き先は買い手が契約ごとに選ぶ: 市場に出す（既定 | 決定 | tests/core/test_playtest5_fixes.py、tests/core/test_trade.py |
@@ -566,7 +581,7 @@
 | FX-67 | 扱える重さと外貨の割り振り（2026-11-12、案 7）: 扱える重さと決済通貨が足りないとき… | 決定（2026-11-12 | tests/core/test_trade_finance.py、tests/core/test_trader_ask.py |
 | FX-68 | 無期限の契約（2026-11-12、W-266）: 二国間契約の期間の代わりに「無期限」を選べる… | 決定 | tests/core/test_trade.py、tests/server/test_trade.py |
 | FX-69 | 受け取り方の切り替え（2026-11-12、掲示板 #25 の 52 番）: 買い手は契約を結ん… | 決定 | tests/core/test_trade.py |
-| FX-70 | 条件の変更（2026-11-12、掲示板 #25 の 52 番）: 有効な契約のどちらの国も、命… | 決定 | tests/core/test_trade.py |
+| FX-70 | 条件の変更（2026-11-12、掲示板 #25 の 52 番）: 有効な契約のどちらの国も、命… | 決定 | tests/core/test_refuse_contract_change.py、tests/core/test_trade.py |
 | FX-71 | 入札で結ぶ契約（2026-11-12、W-268）: 買う国の政府が命令 `open_tende`… | 決定 | tests/core/test_tenders.py、tests/server/test_tenders.py |
 | FX-72 | 入札の契約の罰金（2026-11-12、W-268）: 入札で結んだ契約が届かなかった量を、契約… | 決定 | tests/core/test_contract_supply_prices.py、tests/core/test_tenders.py |
 | FX-73 | 物がないときの海外の食料商人（W-239）: 前のターンに飢えた家計（タブ 2 PO-58）があ… | 仮（仮の決まりの表あり） | tests/core/test_disaster_food.py |
@@ -574,9 +589,9 @@
 | FX-75 | 海運業が船と燃料を買う指値は今のまま値幅の上端にする（2026-11-12、W-233 | 決定（2026-11-12、本人のカード「推しの 1〜4 を全部」） |  |
 | FX-76 | 計画経済の国営の商社が少ない外貨を使う順（2026-11-13、計画経済の電気不足の調べ）: 輸… | 決定（2026-11-13、本人のカードで案 2） | tests/core/test_plan_fx_priority.py |
 | FX-77 | 計画経済の島の商社は、輸出の計画（タブ 10 PL-62）のある財を、島の売れ残りがなくても輸出… | 決定（2026-11-13、本人の表の 1-2・2-2） | tests/core/test_export_plan.py |
-| FX-78 | 船の前注文を圏の造船所に広げる（2026-11-13）: 島に造船所がない（差し押さえ・止まりを… | 決定（2026-11-13、本人のカード「1〜4 を全部」 | （実装で足す） |
-| FX-79 | 寿命を過ぎた船は、代わりの船が届くまで使い続ける（2026-11-13）: 寿命を過ぎた船は、寿… | 決定（2026-11-13、本人のカード「1〜4 を全部」 | （実装で足す） |
-| FX-80 | 船が混んできたら買い増す（2026-11-13）: 海運業の目標の船団を、直近 `trade.c`… | 決定（2026-11-13、本人のカード「1〜4 を全部」 | （実装で足す） |
+| FX-78 | 船の前注文を圏の造船所に広げる（2026-11-13）: 島に造船所がない（差し押さえ・止まりを… | 作っていない（2026-11-13 に本人のカード「1〜4 を全部」で決めた | （作っていない） |
+| FX-79 | 寿命を過ぎた船は、代わりの船が届くまで使い続ける（2026-11-13）: 寿命を過ぎた船は、寿… | 作っていない（2026-11-13 に本人のカード「1〜4 を全部」で決めた | （作っていない） |
+| FX-80 | 船が混んできたら買い増す（2026-11-13）: 海運業の目標の船団を、直近 `trade.c`… | 作っていない（FX-79 と同じ） | （作っていない） |
 | FX-81 | 決済通貨を発行した国が作って貸す上限を、その通貨を使う国の大きさで決める（2026-11-15、… | 決定（2026-11-15、本人のカード「案 1 で進める」） | tests/core/test_phase3_3.py |
 | FX-82 | 融通の払えない利子を借りに足すのは、借り手の枠の残りまで（2026-11-15、FX-81 の後… | 仮（仮の決まりの表あり）（仮の決まりの表あり） | tests/core/test_phase3_3.py |
 | FX-83 | 計画経済の国営の商社は、蓄えの目標を超えた外貨を自国の中央銀行に預ける（2026-11-18、W… | 仮 | tests/core/test_export_plan.py、tests/server/test_trade.py |
@@ -604,7 +619,15 @@
 | FX-107 | 買う圏と売る圏を、書いたばかりの圏の様子で選び直す（2026-12-22、公開世界の掲示板 t/… | 実装済み・既定は入（2026-12-23、圏を重ねた世界の測り fx107-bloc-choic… | tests/core/test_fresh_bloc_choice.py |
 | FX-108 | 2 番目の圏からも買う（2026-12-22、同じ案の 2 段目 | 実装済み・既定は入（2026-12-23、同じ世界を途中で枝分かれさせて比べた測り fx108-… | tests/core/test_second_bloc_import.py |
 | FX-110 | 輸送船の値段の上げ止め（2026-12-22、W-330 の 4 回目 | 実装済み・既定は入（2026-12-23 から（仮の決まりの表あり） | tests/core/test_ship_price_cap.py |
+| FX-111 | 売れている輸入の仕入れを続ける（2026-12-22、台帳 W-364、W-254 の残りの停電… | 実装済み・既定は切（2026-12-28 | tests/core/test_steady_import.py |
 | FX-112 | 契約の通貨に貿易圏の決済通貨（2026-12-22、公開世界の掲示板 t/25 #176 のエン… | 実装済み・既定は入（2026-12-24 | tests/core/test_contract_bloc_currency.py、tests/server/test_contract_bloc_currency.py |
+| FX-113 | 貿易と国の返事の側が見る「島で買えなかった量」（2026-12-23、台帳 W-378 | 実装済み・既定は入（2026-12-27） | tests/core/test_trade_unmet_without_stockpile.py |
+| FX-114 | 標準の計画は、圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば貿易で手に入ると… | 実装済み・既定で入（2026-12-27 | tests/core/test_bloc_average_buyers.py |
+| FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定は切（測りとネオンの見直しの後に決める） | tests/core/test_treasury_trade_fx.py |
+| FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
+| FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は入（2026-12-28 から、契約の荷の船〔タブ 19 の段 1〕と一緒に、測… | tests/core/test_order_price.py |
+| FX-118 | 初めの値段に掛ける物価の高さを、家計が払った代金で決める（2026-12-27、台帳 W-426 | 実装済み・既定は切（ネオンの見直しは済み | tests/core/test_paid_price_level.py |
+| FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -658,7 +681,7 @@
 | PL-44 | 国際会議場は公開の声明の場 | 決定 | tests/server/test_diplomacy.py |
 | PL-45 | 経済の取り決め（貿易圏・二国間契約・固定相場・中央銀行の融通・援助・移民の受け入れ）は、条約の条… | 決定 | tests/core/test_diplomacy_economic.py |
 | PL-46 | 貿易圏の条項: 提案した国が代表になる圏をつくって相手を入れるか、提案した国が代表の圏（承認制で… | 決定 | tests/core/test_diplomacy_economic.py |
-| PL-47 | 契約の条項: 効くと、売る国・買う国・財・1 ターンの量・値段・通貨・期間・届いた物の行き先で、… | 決定 | tests/core/test_diplomacy_economic.py |
+| PL-47 | 契約の条項: 効くと、売る国・買う国・財・1 ターンの量・値段・通貨・期間・届いた物の行き先・船… | 決定 | tests/core/test_diplomacy_economic.py |
 | PL-48 | 固定相場と融通の条項: 固定相場は、固定する国の中央銀行が相手の通貨を決めたレートに固定する（独… | 決定 | tests/core/test_diplomacy_economic.py |
 | PL-49 | 援助の条項: 送る国が、決めた間隔（1〜`max_aid_period_turns` ターン）で… | 決定 | tests/core/test_diplomacy_economic.py |
 | PL-50 | 移民の条項: 人の行き来の自由は、両国が移民の受け入れ（政策）を open に保つ約束、難民の受… | 決定（現実との違い: 相手を限った受け入れは持たない） | tests/core/test_diplomacy_economic.py |
@@ -678,7 +701,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 124 個、うち仮の決まりの表にあるもの 0 個。
+決まり 133 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -803,18 +826,27 @@
 | UI-119 | 市場の画面で、輸出の契約の分と、買えなかったわけを分けて見せる（倭国さんの要望、掲示板 t/31… | 決定 | tests/core/test_contract_reserve.py、tests/core/test_contract_supply_prices.py、tests/core/test_market_groups.py、tests/core/test_power_fuel_reserve.py、tests/server/test_good_page.py、tests/server/test_market_trade_screens.py |
 | UI-120 | 経済の入口に持ち主だけの「家計」のタブを足し、家計の使う額の予定と使った額、品目ごとの買い物を見… | 決定 | tests/core/test_market_groups.py、tests/server/test_households_page.py |
 | UI-121 | スマホの幅（320〜390px）では、日本語でも英語でも、画面ごと横に動かない | 決定 | tests/server/test_screen_readability.py、tests/server/test_stat_choice_labels.py |
+| UI-122 | 都市鉱山の数を、施設の画面と建設の確かめに出す（`server/web/urban_mine.p`… | 決定 | tests/server/test_urban_mine_view.py |
 | UI-123 | 手引き「詳しい仕組み」（`/help/`）を、話題ごとのページ（`/help/topics/<名`… | 決定 | tests/server/test_help_start.py、tests/web/test_help_topics.py |
 | UI-124 | 打つ手を決めるのに要る数を、画面に出す（2026-12-27、公開の世界の Codex の国の手… | 決定 | tests/core/test_trade.py、tests/server/test_facility_page.py、tests/server/test_home_todo.py |
+| UI-125 | 施設の大きさを、どの画面でも同じ文で出す（受け口 W-366） | 決定 | tests/server/test_facility_size.py |
+| UI-126 | 島の入っていない貿易圏の値段と売り買いも、貿易の「貿易圏」のタブで見られるようにする（2026-… | 決定 | tests/server/test_bloc_prices.py |
+| UI-127 | 水力発電所の水を、地図のマスの欄だけでなく、施設のページ・施設の一覧・電力の注意にも出す（202… | 決定 | tests/core/test_seasonal_flow.py、tests/server/test_hydro_water.py |
+| UI-128 | AI の道具の始めの説明と手引きは、その版で使える物だけを書く（2026-12-27、受け口 W… | 決定 | tests/server/test_ai_parity.py、tests/server/test_ai_players.py、tests/server/test_help_chain.py |
+| UI-129 | 表示の言語を英語にしたら、画面にも JSON API と AI の道具の答えにも、日本語の文と全… | 決定 | tests/core/test_i18n_foundation.py、tests/core/test_i18n_guard.py、tests/core/test_messages_english.py、tests/server/test_english_pages.py |
 | UI-130 | 為替の画面は、その国が使っている通貨（貿易圏の決済通貨と契約の通貨）から見せる（名無しの人の要望… | 決定 | tests/server/test_trade.py |
+| UI-131 | 通貨をほかの欄で選ぶ額（契約の値段、お金の援助の額、条約の賠償・契約の値段・固定相場のレート・援… | 決定 | tests/server/test_amount_note.py |
+| UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
+| UI-133 | 「足りない」と知らせるのは品不足の財だけにし、どの画面も同じ数え方にそろえる（公開の世界の Co… | 決定 | tests/server/test_home_todo.py、tests/server/test_short_supply_notices.py、tests/server/test_shortage_advice.py |
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 51 個、うち仮の決まりの表にあるもの 0 個。
+決まり 58 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
 | GT-01 | 同じ種なら同じ結果になる | 決定 | tests/core/test_engine.py、tests/core/test_gate.py |
-| GT-02 | 帳簿の確かめは毎ターン記録の段の最後に行い、崩れていればそのターンを失敗にして、サーバーは何も保… | 決定 | tests/core/test_economy.py、tests/server/test_turns.py |
+| GT-02 | 帳簿の確かめは毎ターン記録の段の最後に行い、崩れた世界は保存しない | 決定 | tests/core/test_economy.py、tests/server/test_turns.py |
 | GT-03 | 島をまたぐお金（外貨の持ち高と非居住者の預金、融通、外国の国債）と運ぶ途中の荷の突き合わせは、毎… | 決定 | tests/core/test_phase3_3.py |
 | GT-04 | DB を通して回したターンと、メモリだけで回したターンは同じ結果になる | 決定 | tests/server/test_phase1.py |
 | GT-05 | 部品の試験: 板寄せは乱数の注文で「約定量が最大・値幅を守る・指値より不利な約定がない・取り置い… | 決定 | tests/core/test_economy.py |
@@ -863,7 +895,14 @@
 | GT-48 | 1 島 300 ターンの関門の試験の、原料の行き止まりで作れない財（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_dead_end.py |
 | GT-49 | 定義データの量の単位と桁を試験で見張る: 定義に書いた量（資材・投入・産出）が読み込みで 100… | 決定 | tests/core/test_cargo_weight.py、tests/core/test_definition_units.py |
 | GT-50 | NPC ユーザーの返事の係（2026-12-05、`hakoniwa_core/npc/repl`… | 決定 | tests/core/test_caretaker_contracts.py、tests/core/test_npc_replies.py |
+| GT-51 | 標準の計画の電気料金の上限の見直し（2026-12-21、台帳 9b の W-254 | 実装済み・既定は切（2026-12-28 | tests/core/test_power_cap_review.py |
 | GT-52 | 1 島 300 ターンの関門の試験の、島で作る財の品不足（GT-46 の広げ | 決定 | tests/core/test_gate.py、tests/core/test_gate_tight_goods.py |
+| GT-54 | ターンの計算が例外で止まったら、途中まで動いた世界を全部捨て、つまずいた所を初めから外して、ター… | 決定 | tests/core/test_turn_aftercare.py、tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |
+| GT-55 | 守りを使った計算でも、帳簿の確かめ（GT-02）と世界の確かめ（GT-03）は飛ばさず、通った世… | 決定 | tests/core/test_turn_relief.py、tests/core/test_turn_rerun.py、tests/server/test_turn_relief.py |
+| GT-56 | 守りが動くのはサーバーのターン更新（命令 `run_turn`・管理画面・Steam 版）だけ | 決定 | tests/server/test_prod_scripts.py、tests/server/test_relief_drill.py、tests/server/test_turn_relief.py |
+| GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
+| GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
+| GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
 
 ## [15 軍事と戦争](15-military.md)
 
@@ -987,7 +1026,7 @@
 
 ## [17 生産者サービス](17-producer-services.md)
 
-決まり 14 個、うち仮の決まりの表にあるもの 4 個。
+決まり 15 個、うち仮の決まりの表にあるもの 4 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -996,7 +1035,7 @@
 | PS-03 | サービス事業所は、オフィス街のマスに建つ施設 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
 | PS-04 | 民営の事業所は、市場経済と混合経済で、ほかの会社と同じ合図と採算の見込みで建ち、建て増し、閉じる… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
 | PS-05 | 民営の事業所は、まず今ある会社が今のマスで建て増し、建て増せない月だけ新しい会社が建つ | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費）の平均 ×（1 ＋ … | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
 | PS-07 | 買い手は、使い道ごとに「浮く費用の値打ち ÷ 手間」を払える値段とし、定価で引き合う分だけ頼む | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
 | PS-08 | 使い道の 1 つ目は設備の保守 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
 | PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設 | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
@@ -1005,6 +1044,7 @@
 | PS-12 | 使い道の 2 つ目は物流の請け負い（3PL） | 案（段 2 |  |
 | PS-13 | 残りの使い道（設計・広告・情報処理・会計と相談・職業訓練・貿易金融・海上保険）と、貿易圏の中での… | 案（段 3 から後 |  |
 | PS-14 | 今ある事業所は、断った注文（買えなかった分）を、増やせる人手の割合で分けて次の月の見込みに足す（… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
+| PS-15 | 民営と国営の事業所の賃金は、島の相場に合わせる | 実装済み・既定は切（2026-12-23 | tests/core/test_producer_services.py |
 
 ## [18 陸運（重さの運賃・貨物駅・物流センター）](18-land-freight.md)
 
@@ -1044,20 +1084,20 @@
 
 ## [19 海運の船主と船籍（契約の荷の船・船を持って貸す会社・船籍）](19-shipping-owners.md)
 
-決まり 30 個、うち仮の決まりの表にあるもの 6 個。
+決まり 32 個、うち仮の決まりの表にあるもの 7 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
-| SH-01 | 契約と物の援助の荷は、①手配する側の自分の船（今と同じ順番の所で）②残りは、圏の市場の荷を積み終… | 決定（段 1 で作る）（仮の決まりの表あり） |  |
-| SH-02 | 契約ごとに、買い手と売り手のどちらが船を手配して運賃を払うかを決める（初めは買い手） | 決定（段 1 で作る）（仮の決まりの表あり） |  |
-| SH-03 | 手配する側は、代金（買い手の時）と運賃の見込みを合わせて用意する（売り手が代金を外貨で受け取る契… | 決定（段 1 で作る）（仮の決まりの表あり） |  |
-| SH-04 | 船を待つ契約の荷のうち、代金と運賃の見込みを払いきれる分の、倉庫の荷・お金・港の枠・はしけの枠を… | 決定（段 1 で作る） |  |
-| SH-05 | 契約の荷の「船が足りない」は、外国の船に回した分と運べなかった分だけを、手配する側の海運業に数え… | 決定（段 1 で作る） |  |
-| SH-06 | どちらが運ぶかは、契約の申し込み・条件の変更・条約の条項・入札（出す国が決め、札はその条件で比べ… | 決定（段 1 で作る） |  |
-| SH-07 | 戦争中の扱いは、船の国でも決まる | 決定（段 1 で作る）（仮の決まりの表あり） |  |
-| SH-08 | 船の燃料は、市場のふだんの注文（今のまま）で足りない分を、板寄せの後に、2 つの燃料の売れ残りか… | 決定（段 1 で作る） |  |
-| SH-09 | どちらが運ぶか・どの国の船が何割運んだか・払った運賃・届かなかったわけを、契約の画面・船団の画面… | 決定（段 1 で作る） |  |
-| SH-10 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 決定（段 1 で作る） |  |
+| SH-01 | 契約と物の援助の荷は、①手配する側の自分の船（今と同じ順番の所で）②残りは、圏の市場の荷を積み終… | 実装済み・既定は入（2026-12-28 から、段 1）（仮の決まりの表あり） | tests/core/test_contract_carriage.py |
+| SH-02 | 契約ごとに、買い手と売り手のどちらが船を手配して運賃を払うかを決める（初めは買い手） | 実装済み・既定は入（2026-12-28 から、段 1）（仮の決まりの表あり） | tests/core/test_carriage_terms.py、tests/core/test_contract_carriage.py |
+| SH-03 | 手配する側は、代金（買い手の時）と運賃の見込みを合わせて用意する（売り手が代金を外貨で受け取る契… | 実装済み・既定は入（2026-12-28 から、段 1）（仮の決まりの表あり） | tests/core/test_contract_carriage.py |
+| SH-04 | 船を待つ契約の荷のうち、代金と運賃の見込みを払いきれる分の、倉庫の荷・お金・港の枠・はしけの枠を… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_contract_carriage.py |
+| SH-05 | 契約の荷の「船が足りない」は、外国の船に回した分と運べなかった分だけを、手配する側の海運業に数え… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_contract_carriage.py |
+| SH-06 | どちらが運ぶかは、契約の申し込み・条件の変更・条約の条項・入札（出す国が決め、札はその条件で比べ… | 実装済み・既定は入（2026-12-28 から、段 1）（仮の決まりの表あり） | tests/core/test_carriage_replies.py、tests/core/test_carriage_terms.py |
+| SH-07 | 戦争中の扱いは、船の国でも決まる | 実装済み・既定は入（2026-12-28 から、段 1）（仮の決まりの表あり） | tests/core/test_carriage_war.py |
+| SH-08 | 船の燃料は、市場のふだんの注文（今のまま）で足りない分を、板寄せの後に、2 つの燃料の売れ残りか… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_contract_carriage.py |
+| SH-09 | どちらが運ぶか・どの国の船が何割運んだか・払った運賃・届かなかったわけを、契約の画面・船団の画面… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/server/test_carriage_bloc_currency.py、tests/server/test_contract_carriage_screens.py |
+| SH-10 | 段 1 の切り替えが切の間は、今の結果と 1 字も変わらない | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_carriage_replies.py、tests/core/test_contract_carriage.py、tests/server/test_contract_carriage_screens.py |
 | SH-11 | 施設「船主」を足す | 決定（段 2 で作る） |  |
 | SH-12 | 運航会社は今の海運業のまま、島に 1 つ・マスなし | 決定（段 2 で作る）（仮の決まりの表あり） |  |
 | SH-13 | 用船料は、船 1 隻を 1 ターン借りる値段を船主ごとに出す | 決定（段 2 で作る）（仮の決まりの表あり） |  |
@@ -1071,6 +1111,8 @@
 | SH-21 | 段 2 を入にしても、今ある船は海運業（運航会社）に残し、移し替えない | 決定（段 2 で作る） |  |
 | SH-22 | 船主の画面（持つ船・出ている割合・用船料・収支・開かないわけ）と、船団の画面の「自分の船・借りた… | 決定（段 2 で作る） |  |
 | SH-23 | 段 2 の切り替えは段 1 が入のときだけ効く | 決定（段 2 で作る） |  |
+| SH-24 | 手配する国の海運業が船を頼めない間は、外国の船に回した荷と運べなかった荷を、船が出払っていて貸せ… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_carriage_ship_call.py、tests/server/test_contract_carriage_screens.py |
+| SH-25 | 売れ残りの燃料の買い足し（SH-08）では、次の支払いに数えた燃料の代金の分までは、銀行への返済… | 実装済み・既定は入（2026-12-28 から、段 1） | tests/core/test_contract_carriage.py |
 | SH-30 | 船ごとに船籍（登録する国）を持つ | 案（段 3 |  |
 | SH-31 | 国が自分の船籍の決まりを選ぶ: 船の大きさで決まる税（もうけによらない）、国の契約の荷を自分の船… | 案（段 3） |  |
 | SH-32 | 戦争が始まってから船籍を移した船は、決めたターン数の間、前の国の船として扱う | 案（段 3） |  |

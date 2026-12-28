@@ -9,9 +9,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from hakoniwa_core.economy import books, retail, start
+from hakoniwa_core.economy import books, start
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.gate import GDP_GAP
 from hakoniwa_core.market import auction
@@ -60,20 +61,24 @@ def test_the_price_abroad_is_the_starting_price_times_the_price_level(game, trad
     """外国の船の値段は初めの値段 × 島の物価（海外の商人と同じ）で、島の船の値段では動かない。"""
     island = _island(game, traded, times=20)
     start_price = initial_prices(game.defs, game.config, base_resources(island))
-    expected = start_price[game.config.get("trade.ship_good")] * retail.cpi(island)
+    expected = start_price[game.config.get("trade.ship_good")] * price_level(
+        island.economy, game.config
+    )
     assert abs(ships.abroad_price(island, game.defs, game.config) - expected) <= 1
 
 
 def test_the_limit_is_where_owning_costs_as_much_as_hiring(game, capped, traded):  # noqa: F811
-    """払う一番高い値段の船を休まず使う運賃は、外国の船の運賃（満船時の運賃 × rate）と同じになる。
-    それより安い船なら、自分の船のほうが安い。"""
+    """払う一番高い値段の船を休まず使う運賃は、外国の船の運賃（満船時の運賃 × rate）と同じになる
+    （満船時の運賃は 1 未満を切り捨てるので、違いは rate まで）。それより安い船なら、自分の船の
+    ほうが安い。"""
     config, defs = game.config, game.defs
     island = _island(game, traded, times=20)
     top = ships.most_to_pay(island, defs, config)
     run_cost = ships._ship_run_cost(island, config)
     life = config.get("trade.ship_life")
-    foreign = ships.full_rate(island, defs, config) * config.get("trade.foreign_carrier.rate")
-    assert abs(ships._rate(config, run_cost, top / life, 1.0) - foreign) <= 1
+    rate = config.get("trade.foreign_carrier.rate")
+    foreign = ships.full_rate(island, defs, config) * rate
+    assert abs(ships._rate(config, run_cost, top / life, 1.0) - foreign) <= rate
     assert ships.abroad_price(island, defs, config) < top < _price(game, island)
 
 
@@ -216,7 +221,7 @@ def test_controls_bound_the_drop(game, traded, monkeypatch, control):  # noqa: F
 
 def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noqa: F811
     """島の船の値段が 20 倍になっても、外国の船の運賃は外国の値段のとき（1 倍）と同じで、自分の船の
-    運賃はその外国の船の運賃を超えない。"""
+    運賃はその外国の船の運賃を超えない（満船時の運賃の、切り捨てた 1 未満の分は除く）。"""
     config, defs = game.config, game.defs
     rates, own = {}, {}
     for times in (1, 20):
@@ -229,7 +234,7 @@ def test_freight_does_not_follow_an_inflated_price(game, capped, traded):  # noq
         ships.close_turn(island, defs, config, used, 0)
         own[times] = f.economy["rate"]
     assert rates[1] == rates[20]
-    assert own[1] < own[20] <= rates[20] * config.get("trade.foreign_carrier.rate") + 1
+    assert own[1] < own[20] <= (rates[20] + 1) * config.get("trade.foreign_carrier.rate")
 
 
 def test_ships_are_ordered_at_the_limit(game, capped, base):  # noqa: F811
@@ -268,8 +273,9 @@ def test_a_yard_that_costs_more_than_the_limit_takes_no_order(game, capped, base
 
 
 def test_an_order_is_never_below_the_cost_of_building(game, capped, base):  # noqa: F811
-    """造る費用が島の値段より高く上限より安い造船所は、造る費用の値段で受ける（造船所が赤字で受けない。
-    市場の売りと同じ）。費用が島の値段より安ければ、今までどおり島の値段。"""
+    """造る費用が島の値段より高く上限より安い造船所は、造る費用にもうけを足した見積もり（FX-117）の値段で
+    受ける（造船所が赤字で受けない。市場の売りと同じ）。見積もりが島の値段より安ければ、今までどおり島の
+    値段。"""
     config, defs = game.config, game.defs
     ship = config.get("trade.ship_good")
     for dear in (True, False):
@@ -277,11 +283,12 @@ def test_an_order_is_never_below_the_cost_of_building(game, capped, base):  # no
         island.regime["economy"] = "market"
         turn = world.turn + 1
         cost = orders._cost(island, defs, config, yard, turn)
-        assert cost < ships.most_to_pay(island, defs, config)
-        market = island.economy.prices[ship] = round_money(cost * (0.8 if dear else 1.1))
+        quote = orders.quote(config, cost, ships.most_to_pay(island, defs, config))
+        assert cost < quote < ships.most_to_pay(island, defs, config)
+        market = island.economy.prices[ship] = round_money(cost * (0.8 if dear else 1.2))
         assert orders.place(island, defs, config, f, turn) > 0
         (order,) = yard.economy[orders.ORDERS]
-        assert order["price"] == (cost if dear else market)
+        assert order["price"] == (quote if dear else market)
 
 
 def test_a_yard_without_workers_still_counts_wages(game, capped, base):  # noqa: F811

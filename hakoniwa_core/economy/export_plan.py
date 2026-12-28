@@ -76,7 +76,7 @@ FX-86。掲示板 W-299 の 2）: 圏の市場の前に、国営の商社の外�
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -84,7 +84,6 @@ from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import entity_of
 from hakoniwa_core.economy import equipment as gear
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.state import OWNER_STATE, IslandState, LogEntry, WorldState
@@ -120,30 +119,40 @@ def essential(island: IslandState, good: str) -> bool:
 
 
 def reserve_of(
-    island: IslandState, config: GameConfig, entity: str, currency: int, turn: int | None = None
+    island: IslandState,
+    config: GameConfig,
+    entity: str,
+    currency: int,
+    turn: int | None = None,
+    aside: int = 0,
 ) -> int:
     """本人の B: 主体 entity の通貨 currency の持ち高のうち、外貨を使う順の reserve_rank 段から下の
     輸入に使わず残す額（蓄えの目標を、島の動いている国営の商社の持ち高の比で分けた分。持ち高まで）。
-    計画経済でない島と自国の通貨は 0。"""
+    計画経済でない島と自国の通貨は 0。aside は、政府の持ち高のうち、国の契約の荷に取り分けてあり、
+    商社の持ち高と見ない分（SH-04）。"""
     if currency == island.id or not traders.is_planned(island):
         return 0
     target = island.ext.get(planning.KEY, {}).get(KEY, {}).get("reserve", {}).get(str(currency), 0)
     if target <= 0:
         return 0
-    mine = fxmoney.holding(island, entity, currency)
+
+    def held(e: str) -> int:
+        return fxmoney.holding(island, e, currency) - (aside if e == ledger.GOV else 0)
+
+    mine = held(entity)
     if mine <= 0:
         return 0
-    total = sum(fxmoney.holding(island, e, currency) for e in _entities(island, config, turn))
+    total = sum(held(e) for e in _entities(island, config, turn))
     return min(mine, target * mine // max(1, total, mine))
 
 
 def _entities(island: IslandState, config: GameConfig, turn: int | None = None) -> list[str]:
-    """島の国営の商社のお金を持つ主体（重なりなし。turn を渡すと動いている商社だけ）。"""
+    """島の国営の商社の外貨の持ち手（重なりなし。turn を渡すと動いている商社だけ）。"""
     out: list[str] = []
     for f in traders_of(island, config, turn):
         if f.owner != OWNER_STATE:
             continue
-        e = entity_of(config, f)
+        e = traders.fx_entity(config, f)
         if e not in out:
             out.append(e)
     return out
@@ -255,6 +264,7 @@ def borrow_for_imports(
     entity: str,
     currency: int,
     amount: int,
+    out: Collection[int] = frozenset(),
 ) -> tuple[int, str | None]:
     """FX-86: 島の中央銀行が通貨 currency を融通で amount まで借り、国営の商社の主体 entity に渡す。
     (渡した量, 借りきれなかったときの枠の種類 "quota" か "supply") を返す。"""
@@ -262,13 +272,15 @@ def borrow_for_imports(
 
     if amount <= 0:
         return 0, None
-    room = swap.available(world, config, island.id, currency)
+    room = swap.available(world, config, island.id, currency, out=out)
     why = None
     if room < amount:
         quota = swap.quota_room(island, config)
         quota_fx = None if quota is None else fxrates.to_foreign(island, currency, quota)
         why = "quota" if quota_fx is not None and quota_fx <= room else "supply"
-    got = swap.draw(world, config, island.id, currency, min(amount, room)) if room > 0 else 0
+    got = 0
+    if room > 0:
+        got = swap.draw(world, config, island.id, currency, min(amount, room), out=out)
     if got > 0:
         value = fxmoney.cost_of(island, ledger.CB, currency, got)
         fxmoney.transfer(
@@ -277,6 +289,16 @@ def borrow_for_imports(
         mine = state_of(island).setdefault(LOAN, {}).setdefault(entity, {})
         mine[str(currency)] = mine.get(str(currency), 0) + got
     return got, why
+
+
+def depositors(island: IslandState) -> dict[str, dict[str, int]]:
+    """自国の中央銀行に外貨を預けている主体 → 通貨 → 量（請求。FX-83）。"""
+    return island.ext.get(planning.KEY, {}).get(KEY, {}).get(DEPOSIT, {})
+
+
+def has_deposit(island: IslandState, entity: str) -> bool:
+    """主体 entity が自国の中央銀行に預けた外貨（FX-83）が残っているか。"""
+    return bool(depositors(island).get(entity))
 
 
 def loaned(island: IslandState) -> dict[str, int]:
@@ -318,6 +340,20 @@ def withdraw_deposits(world: WorldState, island: IslandState) -> None:
             del claims[entity]
     if not claims:
         state.pop(DEPOSIT, None)
+
+
+def move_claims(island: IslandState, source: str, target: str) -> None:
+    """外貨の持ち手が source から target に替わったとき（国庫直轄の商社の分け方 FX-115、閉じた商社の
+    分を国庫が引き取る FX-116）、中央銀行に預けた外貨の請求（FX-83）と、中央銀行から渡された融通の
+    外貨のメモ（FX-86）を target に付け替える。"""
+    state = island.ext.get(planning.KEY, {}).get(KEY, {})
+    for name in (DEPOSIT, LOAN):
+        moved = state.get(name, {}).pop(source, None)
+        if not moved:
+            continue
+        mine = state[name].setdefault(target, {})
+        for key, amount in moved.items():
+            mine[key] = mine.get(key, 0) + amount
 
 
 def write_down_deposits(island: IslandState, currency: int, loss: int, assets: int) -> int:
@@ -436,18 +472,20 @@ def observe(island: IslandState, config: GameConfig) -> dict[str, Any]:
     return {"imported": imported, "exported": exported, "returned": returned, "proceeds": proceeds}
 
 
-def shares(world: WorldState) -> dict[tuple[int, str], int]:
+def shares(world: WorldState, out: Collection[int] = frozenset()) -> dict[tuple[int, str], int]:
     """(圏, 財) → 前のターンに計画のあった島の計画の量の和（圏の買えなかった量を計画の比で
-    分ける）。"""
-    out: dict[tuple[int, str], int] = {}
+    分ける）。out（計算し直しで貿易から外した国。GT-54）は、このターンは売っていないので数えない。"""
+    planned: dict[tuple[int, str], int] = {}
     for island in world.islands.values():
+        if island.id in out:
+            continue
         state = island.ext.get(planning.KEY, {}).get(KEY, {})
         where = state.get("bloc", {})
         for good, qty in state.get("plan", {}).items():
             b = where.get(good)
             if b is not None and qty > 0:
-                out[(b, good)] = out.get((b, good), 0) + qty
-    return out
+                planned[(b, good)] = planned.get((b, good), 0) + qty
+    return planned
 
 
 # --- 計画を決める ---------------------------------------------------------------------
@@ -649,7 +687,7 @@ def _needs(
         p = found.get(good)
         if p is None or p.import_bloc is None or p.import_currency in (None, island.id):
             continue
-        queue = traders.home_unmet(island, records.get(good))  # 商社の輸出の買いは除く
+        queue = traders.home_unmet(island, config, records.get(good))  # 商社の輸出の買いは除く
         bloc = blocs_.find(world, p.import_bloc)
         if bloc is not None:
             queue = min(queue, bloc.get("supply", {}).get(good, 0))
@@ -716,7 +754,8 @@ def _choose(
     band = to_basis(config.get("trade.bloc_band"))
     recent = config.get("planning.demand_turns")
     weight_left = sum(
-        traders.capacity(config, f) - traders.first_import_weight(island, defs, f) for f in working
+        traders.capacity(config, f) - traders.first_import_weight(island, defs, config, f)
+        for f in working
     )
     feeds = _queued_inputs(island, defs, queues)
     sold_history = state.get("sold", {})
@@ -916,7 +955,7 @@ def _assign(
     if not working:
         return
     room = {
-        f.id: traders.capacity(config, f) - traders.first_import_weight(island, defs, f)
+        f.id: traders.capacity(config, f) - traders.first_import_weight(island, defs, config, f)
         for f in working
     }
     for good, qty in sorted(plan.items()):

@@ -7,10 +7,10 @@
 {% if chain %}
 <section class="panel">
   <h2>{% if chain.turn is not None %}{% translate "品目ごとの鎖" %} <small class="heading-date">{{ chain.turn|turn_date }}</small>{% else %}{% translate "品目ごとの鎖" %}{% endif %}</h2>
-  <p class="hint">{% blocktranslate with share=chain.share %}原料から中間財、最終財へと並べています。市場で買いたい量の {{ share }}% 以上が買えなかった品目は赤く出し、続いたターン数を付けます（3 ターン続くとターンログでも知らせます）。輸入は商社と海外の商人が島の市場で売った量、輸出は商社が買った量です。値段の動きは 12 ターン前との比べです。量は実物に近い単位です。{% endblocktranslate %}</p>
+  <p class="hint">{% blocktranslate with share=chain.share %}原料から中間財、最終財へと並べています。売りに出た量が、買いたい量に {{ share }}% 以上足りない品目は赤く出し、続いたターン数を付けます（3 ターン続くとターンログでも知らせます）。輸入は商社と海外の商人が島の市場で売った量、輸出は商社が買った量です。値段の動きは 12 ターン前との比べです。量は実物に近い単位です。{% endblocktranslate %}</p>
   {% if chain.short %}
   <p class="chain-alert">{% translate "品不足" %}:
-    {% for g in chain.short %}<a href="{% url 'market_good' island.id g.good %}">{{ g.name }}</a>{% blocktranslate count turns=g.streak %}（{{ turns }} ターン）{% plural %}（{{ turns }} ターン）{% endblocktranslate %}{% if not forloop.last %}、{% endif %}{% endfor %}
+    {% for g in chain.short %}<a href="{% url 'market_good' island.id g.good %}">{{ g.name }}</a>{% blocktranslate count turns=g.streak %}（{{ turns }} ターン）{% plural %}（{{ turns }} ターン）{% endblocktranslate %}{% if not forloop.last %}{% translate "、" %}{% endif %}{% endfor %}
   </p>
   {% endif %}
   <div class="chain-tiers">
@@ -21,7 +21,7 @@
       <article class="chain-good{% if g.short %} short{% endif %}" id="good-{{ g.good }}">
         <header>
           <a href="{% url 'market_good' island.id g.good %}"><strong>{{ g.name }}</strong></a>
-          {% if g.price %}<span class="muted">{{ g.price }}{% if g.change %}（{{ g.change }}）{% endif %}</span>{% endif %}
+          {% if g.price %}<span class="muted">{{ g.price }}{% if g.change %}{% translate "（" %}{{ g.change }}{% translate "）" %}{% endif %}</span>{% endif %}
           {% if g.short %}<span class="chain-badge">{% blocktranslate count turns=g.streak %}不足 {{ turns }} ターン{% plural %}不足 {{ turns }} ターン{% endblocktranslate %}</span>{% endif %}
         </header>
         <dl>
@@ -29,20 +29,20 @@
           <dt>{% translate "使った" %}</dt><dd>{{ g.used|qty }}</dd>
           {% if g.volume is not None %}<dt>{% translate "売買" %}</dt><dd>{{ g.volume|qty }}{% if g.bought is not None and g.bought < 100 %} <small class="muted">{% blocktranslate with p=g.bought %}（買いたい量の {{ p }}%）{% endblocktranslate %}</small>{% endif %}</dd>{% endif %}
           {% if g.unmatched %}<dt>{% translate "売れ残り" %}</dt><dd><small class="warning">{% blocktranslate with s=g.supply|qty %}売りに {{ s }} 出ているのに、売りの値段が買い手の指値より高く、売れ残りました（値段が合うまで売りの値段が下がり、買い手の指値が上がります）{% endblocktranslate %}</small></dd>{% endif %}
-          {% if g.imported or g.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ g.imported|qty }}・{{ g.exported|qty }}</dd>{% endif %}
+          {% if g.imported or g.exported %}<dt>{% translate "輸入・輸出" %}</dt><dd>{{ g.imported|qty }}{% translate "・" %}{{ g.exported|qty }}</dd>{% endif %}
         </dl>
         <small class="muted">{% blocktranslate with unit=g.unit %}単位: {{ unit }}（1ターン）{% endblocktranslate %}</small>
         {% if g.makers %}
         <p class="chain-line">{% translate "作る" %}:
-          {% for k in g.makers %}{{ k.name }}×{{ k.built }}{% if k.stopped %}<span class="warning-cell">{% blocktranslate with n=k.stopped %}（止まり {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.slowed %}<span class="muted">{% blocktranslate with n=k.slowed %}（落として稼働 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% endfor %}
-          {% if g.inputs %}<br><small class="muted">{% translate "材料" %}: {{ g.inputs|join:"・" }}</small>{% endif %}
+          {% for k in g.makers %}{{ k.name }}×{{ k.built }}{% if k.stopped %}<span class="warning-cell">{% blocktranslate with n=k.stopped %}（止まり {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.slowed %}<span class="muted">{% blocktranslate with n=k.slowed %}（落として稼働 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}{% translate "、" %}{% endif %}{% endfor %}
+          {% if g.inputs %}<br><small class="muted">{% translate "材料" %}: {{ g.inputs|join:_("・") }}</small>{% endif %}
         </p>
         {% elif not g.imported %}
         <p class="chain-line muted">{% translate "島では作っていません。" %}</p>
         {% endif %}
         {% if g.users %}
         <p class="chain-line">{% translate "使う" %}:
-          {% for k in g.users %}{{ k.name }}×{{ k.built }}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}、{% endif %}{% endfor %}
+          {% for k in g.users %}{{ k.name }}×{{ k.built }}{% if k.building %}<span class="muted">{% blocktranslate with n=k.building %}（工事中 {{ n }}）{% endblocktranslate %}</span>{% endif %}{% if not forloop.last %}{% translate "、" %}{% endif %}{% endfor %}
         </p>
         {% endif %}
       </article>

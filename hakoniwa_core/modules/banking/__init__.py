@@ -62,10 +62,10 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import add_income, food_cost, layer_of, owners_spare
 from hakoniwa_core.economy.prices import variable_profit
-from hakoniwa_core.economy.start import next_payments, ships_to_buy
+from hakoniwa_core.economy.start import fuel_to_buy, next_payments, ships_to_buy
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, Loan, LogEntry
-from hakoniwa_core.trade import is_trader, traders
+from hakoniwa_core.trade import closed, is_trader, traders
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, part, to_basis
@@ -285,7 +285,12 @@ class Banking(IslandStage):
                     repaying: dict[str, int] = {}
                     for loan, _, principal in rows:
                         repaying[loan.lender] = repaying.get(loan.lender, 0) + principal
-                    short = self._borrow(island, ctx, f, short, lent, planned, repaying)
+                    rolled = sum(p for x, _, p in rows if x.purpose == banks.WORKING)
+                    short = self._borrow(island, ctx, f, short, lent, planned, repaying, rolled)
+                    if ctx.config.get("loans.trade_rollover") and is_trader(ctx.config, f):
+                        # 借り換えたお金は、運転資金の元金に充てる（建て増しの建設資金を先に
+                        # 払うと、その返済に回って、運転資金の残高が増える。BK-59）
+                        rows.sort(key=lambda row: row[0].purpose != banks.WORKING)
                 if short > 0 and owner_entity(f) == ledger.GOV:
                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
@@ -428,11 +433,15 @@ class Banking(IslandStage):
 
     @staticmethod
     def _deposit_interest(island: IslandState, bank: str, number: int) -> None:
+        """預金の利子を預金者に払う。口座を使う施設のない名前の預金には付けない（国庫直轄の施設の
+        お金は国の物で、政府の預金に利子が付かないのと同じ。FX-116）。"""
         rate = banks.deposit_rate_of(island, bank)
         paid = 0
-        for holder, value in banks.depositors_of(island, bank).items():
+        holders = banks.depositors_of(island, bank)
+        unused = set(closed.without_account(island, holders))
+        for holder, value in holders.items():
             amount = ledger.interest(value, rate)
-            if amount <= 0:
+            if amount <= 0 or holder in unused:
                 continue
             ledger.pay(island, bank, holder, amount, "interest_deposit")
             paid += amount
@@ -503,21 +512,34 @@ class Banking(IslandStage):
             owner = owner_entity(f)
             if owner == ledger.GOV:
                 payer = Payer(owner, STATE_FACILITIES)
-            elif (
-                self._viable(island, ctx, f)
-                or f.economy.get("ships_wanted", 0) > 0
-                or f.economy.get("ship_order_due", 0) > 0
-            ):
+            else:
                 # 船を買いたい（造船所に注文した）海運業は、船がなければ稼げないので、変動費の
                 # 利益を見ずに出資する（回6・FX-60）
+                ordering = (
+                    f.economy.get("ships_wanted", 0) > 0 or f.economy.get("ship_order_due", 0) > 0
+                )
+                fuel_only = not ordering and not self._viable(island, ctx, f)
+                if fuel_only:
+                    # 燃料がなければ船を出せず、運賃は運航費より高い（FX-74）ので、燃料の代金までは
+                    # 出資する（SH-08）。船員の賃金の不足は、今までどおり埋めない
+                    short = min(short, fuel_to_buy(island, ctx.defs, ctx.config, f))
+                    if short <= 0:
+                        continue
                 payer = Payer(owner)
                 self._top_up(island, ctx, f, owner, short)
                 if owner == household(OWNERS) and ship_orders.owner_funded(ctx.config, f):
                     # 船の代金を借りずに出資で賄う海運業（FX-103）には、資産を持つ層は暮らしの
                     # 分を残して出す（FM-58。注文の前に見た持ち主の出せるお金と同じ物差し）
                     short = min(short, owners_spare(island, ctx.defs, ctx.config))
-            else:
-                continue
+                short = min(short, funds.available(island, payer))
+                if fuel_only:
+                    # 次のターンの賃金（港につないだ船を守る船員）は、燃料より先に払う。それで全部消
+                    # えるなら出さない（燃料の名目で、待機の船員の賃金を払い続けるだけになる）。未払
+                    # いの賃金と税は、出資のたびに減って無くなるので、止めるわけにしない。借りの返済
+                    # は、燃料の注文より後に払う
+                    wages = f.economy.get("wanted", 0) * f.economy.get("wage", 0)
+                    if ledger.money(island, entity) + short <= wages:
+                        continue
             self._inject(island, f, payer, short)
 
     @staticmethod
@@ -553,7 +575,8 @@ class Banking(IslandStage):
             return
         freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
         wage = f.economy.get("wage", 0)
-        profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
+        prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+        profit = variable_profit(ctx.defs, config, f, prices, wage, freight)
         if dismissal.actual_profit(f, profit) <= 0:
             return
         need = amount - funds.available(island, Payer(owner))
@@ -589,10 +612,12 @@ class Banking(IslandStage):
         lent: dict[str, list[int]],
         planned: bool,
         repaying: dict[str, int] | None = None,
+        rolled: int | None = None,
     ) -> int:
         """金利の低い銀行から順に借りる。1つの銀行から借りられるのは、自己資本比率の規制と、民営施設
-        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金）。借りきれなかった
-        額を返す（審査に通らなければ amount）。"""
+        なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金、rolled はそのうち
+        運転資金の分。返済の段でない借りは None）。借りきれなかった額を返す（審査に通らなければ
+        amount）。"""
         entity = facility_entity(f.id)
         rate_of = ctx.formula("loan_rate")
         offers = []
@@ -607,7 +632,7 @@ class Banking(IslandStage):
             return amount
         rest = 0  # 担保の外で断った分（BK-51）
         if not planned and not self._creditworthy(island, ctx, f, amount, offers):
-            secured = self._trade_secured(island, ctx, f, amount)
+            secured = self._trade_secured(island, ctx, f, amount, rolled)
             if secured <= 0:
                 return amount
             rest = amount - secured
@@ -630,18 +655,35 @@ class Banking(IslandStage):
         return left + rest
 
     def _trade_secured(
-        self, island: IslandState, ctx: StageContext, f: Facility, amount: int
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        amount: int,
+        rolled: int | None = None,
     ) -> int:
         """商社の輸入の運転資金（貿易金融。BK-51）: 利益で返す力の審査に通らなくても、運転資金の残高
         が担保の値打ち × loans.trade_ratio 以内なら、その分まで貸す（amount まで。借入の割合の審査
         は今どおり）。担保は手元と運ぶ途中の輸入の荷・持っている外貨（traders.trade_collateral）と、
         この借りで買う荷（輸入の見込みのうち持っている外貨で足りない分。信用状で銀行が荷の書類を
         持つのと同じ）。前のターンに借りて外貨に換わらずに残った預金は担保に入れない。商社でなく、
-        計画経済の島の商社でもないときは 0。"""
-        imports = self._import_short(island, ctx, f)
-        if imports <= 0:
-            return 0
+        計画経済の島の商社でもないときは 0。
+
+        返済の段の借り（rolled はこのターンに返す運転資金の元金）は、loans.trade_rollover が入なら
+        借り換え（BK-59）だけにする: 返す運転資金の元金までを、返した後の残高で枠を見て借り直す。
+        返すための借りで新しい荷は買わないので、これから買う荷は担保に入れない。利子とほかの借入の
+        元金の分は貸さず、借り直しても運転資金の残高は返す前より増えない（ネオン #9857）。"""
         entity = facility_entity(f.id)
+        imports = 0
+        if rolled is not None and ctx.config.get("loans.trade_rollover"):
+            if not is_trader(ctx.config, f) or traders.is_planned(island):
+                return 0
+            amount = min(amount, rolled)
+        else:
+            rolled = 0
+            imports = self._import_short(island, ctx, f)
+            if imports <= 0:
+                return 0
         held, transit, fx_value = traders.trade_collateral(island, f)
         collateral = held + transit + fx_value + imports
         working = sum(
@@ -649,12 +691,12 @@ class Banking(IslandStage):
             for x in banks.loans_by_borrower(island, entity)
             if x.purpose == banks.WORKING
         )
-        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working
+        room = part(collateral, to_basis(ctx.config.get("loans.trade_ratio"))) - working + rolled
         # 借入の割合の審査（借入 ≦ 資産 × loans.max_leverage。借りた分は預金として資産にも入る）
         # に通る分まで
         leverage = ctx.config.get("loans.max_leverage")
-        debt = banks.debt_of(island, entity)
-        assets = banks.assets_of(island, f, entity)
+        debt = banks.debt_of(island, entity) - rolled
+        assets = banks.assets_of(island, f, entity) - rolled
         if leverage < 1:
             room = min(room, int((leverage * assets - debt) / (1 - leverage)))
         return max(0, min(amount, room))
@@ -681,7 +723,8 @@ class Banking(IslandStage):
             # 今の値段の変動費の利益を、できたばかりなら操業目標の分、据え置きの間は全力の分だけ見る
             freight = freight_rates.facility_rates(island, ctx.defs, config).get(f.id, 0)
             wage = f.economy.get("wage", 0)
-            profit = variable_profit(ctx.defs, config, f, island.economy.prices, wage, freight)
+            prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+            profit = variable_profit(ctx.defs, config, f, prices, wage, freight)
             earnings = profit if young else fac.scale(profit, f.economy.get("target", fac.FULL))
         service = banks.debt_service(island, entity, ctx.turn) + ledger.interest(amount, rate)
         if service > 0 and earnings < settings["coverage"] * service:
@@ -731,7 +774,8 @@ class Banking(IslandStage):
         """今の値段で変動費の利益が出ているか（借りられない民営施設に持ち主が出資するか）。"""
         freight = freight_rates.facility_rates(island, ctx.defs, ctx.config).get(f.id, 0)
         wage = f.economy.get("wage", 0)
-        return variable_profit(ctx.defs, ctx.config, f, island.economy.prices, wage, freight) > 0
+        prices = ship_orders.prices_for(ctx.defs, ctx.config, f, island.economy.prices)  # FX-117
+        return variable_profit(ctx.defs, ctx.config, f, prices, wage, freight) > 0
 
     # --- 5. 預金の乗り換えと取り付け ----------------------------------------------------
 

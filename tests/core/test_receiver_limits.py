@@ -29,30 +29,48 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules import failures
+from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.trade import reentry, shipping_of
+from hakoniwa_core.units import part
 from tests.core.test_finance import books_ok, context, open_books, run
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_finance import warmed as warmed  # noqa: F401
 from tests.core.test_receivership import _setup, _working
 
 
+def _switch(game, monkeypatch, on):
+    """歯止めの切と入を置く（試験が済めば元に戻る）。来月の資金計画（BK-57）は、どちらでも切にする
+    （tests/core/test_receiver_budget.py で見る）。"""
+    limits = game.config.raw["firms"]["receiver_limits"]
+    monkeypatch.setitem(limits, "enabled", on)
+    monkeypatch.setitem(limits, "budget", False)
+
+
 @pytest.fixture
 def limits(game, monkeypatch):  # noqa: F811
     """歯止めを入にする（試験が済めば元に戻る）。"""
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     return game.config
 
 
 def _seize(game, world, island, earning=False):
-    """預金を持ち主に返してから倒産させた管財人の施設（次の支払いの分を管財人の運転資金で借りた所）。"""
+    """預金を持ち主に返してから倒産させた管財人の施設（次の支払いの分を管財人の運転資金で借りた所）。
+    この月の決算で払う法人税の分（tax_ahead）は別の試験で見るので、税率は 0 にする。"""
     f = _working(game, world, island, earning)
     entity = facility_entity(f.id)
     ledger.pay(island, entity, household(OWNERS), ledger.money(island, entity), "equity_return")
     failures.bankrupt(island, context(game, world, "failures"), f)
     assert in_receivership(f)
+    island.policy.corporate_tax = 0
     return f
+
+
+def _age(game, seized, turn):
+    """歯止めの下で差し押さえてから、管財人の期限（firms.receiver_limits.loan_turns）がたった所。"""
+    old = turn - game.config.get("firms.receiver_limits.loan_turns")
+    seized["since"] = seized[receivership.LIMITS_FROM] = old
 
 
 def _unsold_output(game, f):
@@ -74,7 +92,7 @@ def _flow(island, bank, item):
 
 
 def test_switch_is_off_by_default(game):  # noqa: F811
-    """既定は切（入にするのは測りの後。CONTRIBUTING の GT-44）。"""
+    """既定は切（入の世界は品切れの月が増えたので、12-28 に切のまま残すと決めた）。"""
     assert receivership.limits_on(game.config) is False
     assert game.config.get("firms.receiver_limits.loan_turns") == 24
 
@@ -176,6 +194,47 @@ def test_spare_cash_repays_the_receiver_loan_first(game, warmed, limits):  # noq
     assert in_receivership(f)
 
 
+def test_spare_cash_leaves_the_corporate_tax_of_the_month(game, warmed, limits):  # noqa: F811
+    """余りで返すときは、この月の決算の段で払う法人税の分も残す。残さないと、もうかっている施設ほど
+    決算の後の預金が次の支払いに足りず、次の月に電気と原料を買えない。繰り越した赤字の分は、税に
+    ならないので残さない。"""
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)
+    # 在庫の増減がない月で見る（在庫が増えた分の税は、見込みに入らない。tax_ahead の説明）
+    books.stock_flows(island).pop(f.id, None)
+    entity = facility_entity(f.id)
+    ctx = context(game, world, "banking")
+    owed = receivership.owed(island, f)
+    need = next_payments(island, game.defs, game.config, f)
+    assert ledger.money(island, entity) == need
+    # この月の売上が、ほかの費用と、運転資金の半分の利益を出した
+    items = books.facility_items(island).get(f.id, {})
+    cost = -books.operating_margin(items) - items.get(books.INTEREST, 0)
+    profit = owed // 2
+    books.add(island, f.id, books.SALES, cost + profit)
+    ledger.pay(island, household(OWNERS), entity, profit, "capital_injection")
+    island.policy.corporate_tax = 3_000
+    carry = game.config.get("firms.loss_carry_turns")
+    # 繰り越した赤字の 1 つ目は、もう使えない
+    f.economy["losses"] = [[ctx.turn - carry, profit], [ctx.turn - 1, profit // 3]]
+    tax = part(profit - profit // 3, 3_000)
+    assert receivership.tax_ahead(island, ctx, f) == 0  # この月の決算が済んだ後（倒産の段）
+    island.books.clear()
+    assert receivership.tax_ahead(island, ctx, f) == tax > 0
+    open_books(island)
+    receivership.fund(island, ctx, f)
+    books_ok(game, island)
+    assert ledger.money(island, entity) == need + tax
+    assert receivership.owed(island, f) == owed - (profit - tax)
+    # 決算の段で税を払っても、次の支払いの分の預金が残る（減価償却の分だけ多めに残す。在庫が減価償却
+    # より大きく増えた月だけは、払う税が見込みを上回る〔tax_ahead〕ので、在庫の動かない月で見る）
+    books.stock_flows(island).pop(f.id, None)
+    Accounts().run_island(island, replace(ctx, stage="accounts"))
+    (book,) = (b for b in island.books if b.facility == f.id)
+    assert 0 < book.items[books.TAX] <= tax
+    assert ledger.money(island, entity) >= need
+
+
 def test_new_receiver_loans_stay_within_the_estate(game, warmed, limits):  # noqa: F811
     """新しく貸すのは、預金・在庫・今の売り値の和（枠）から残高を引いた分まで（ボローイングベース）。
     枠を超える分は借りられないまま残る（期限の前は清算に移さない）。"""
@@ -241,6 +300,33 @@ def test_loan_above_the_estate_is_written_down_and_recovered_when_sold(game, war
     assert sum(_late(island, b, books.INTEREST) for b in lenders) == unpaid
 
 
+def test_excess_from_before_the_switch_is_written_down_over_the_term(game, warmed, monkeypatch):  # noqa: F811
+    """切から入に替えた世界の、前から差し押さえている施設の、返ってくる見込みを超えた残高は、入に替えた
+    月に一度に消さず、期限までの月に割って消す。期限の前の月までに全部消える。"""
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)  # 切のときに差し押さえた
+    seized = f.economy["foreclosed"]
+    ctx = context(game, world, "banking")
+    term = game.config.get("firms.receiver_limits.loan_turns")
+    seized["since"] = ctx.turn - 10 * term
+    _strip(island, f)
+    owed = receivership.owed(island, f)
+    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: False)  # 新しくは貸さない
+    left = [owed]
+    for turn in range(ctx.turn, ctx.turn + term):
+        open_books(island)
+        receivership.fund(island, replace(ctx, turn=turn), f)
+        books_ok(game, island)
+        left.append(receivership.owed(island, f))
+    cuts = [a - b for a, b in zip(left, left[1:], strict=False)]
+    excess = owed - left[-1]
+    assert in_receivership(f)
+    assert left[-1] <= receivership.cover(island, game.config, f, ctx.turn + term - 1)
+    assert excess > 0 and max(cuts) - min(cuts) <= term  # どの月もほぼ同じ額（端数だけの差）
+    assert receivership.legal_owed(island, f) == owed  # 請求は残る
+
+
 def test_receivership_past_its_term_moves_to_liquidation(game, warmed, limits):  # noqa: F811
     """差し押さえから firms.receiver_limits.loan_turns たっても管財人の運転資金を返しきれない
     施設は、動かすのをやめて清算に移り（会社更生の廃止から破産へ）、firms.sale_turns のうちに
@@ -248,9 +334,8 @@ def test_receivership_past_its_term_moves_to_liquidation(game, warmed, limits): 
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
     ctx = context(game, world, "banking")
-    term = game.config.get("firms.receiver_limits.loan_turns")
     seized = f.economy["foreclosed"]
-    seized["since"] = ctx.turn - term
+    _age(game, seized, ctx.turn)
     assert receivership.owed(island, f) > 0
     open_books(island)
     receivership.fund(island, ctx, f)
@@ -272,6 +357,80 @@ def test_receivership_past_its_term_moves_to_liquidation(game, warmed, limits): 
     assert any(e.kind == "foreclosure_demolished" for e in island.log)
 
 
+def test_term_starts_when_the_limits_are_switched_on(game, warmed, monkeypatch):  # noqa: F811
+    """切から入に替えた世界の、前から差し押さえている施設は、入に替えたターンから期限を数える。替えた月に
+    前からの分が一度に清算へ移って全員を解雇しない。売り値は差し押さえたターンからのまま。歯止めの下で
+    差し押さえた施設は、差し押さえたターンから数える。期限に着いても、残っているのが前からの元金と利子
+    だけで、次の支払いを払えれば動かし続け、入にしてから貸した分が残っていれば清算に移す。"""
+    _switch(game, monkeypatch, False)
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)  # 切のときに差し押さえた
+    seized = f.economy["foreclosed"]
+    ctx = context(game, world, "banking")
+    term = game.config.get("firms.receiver_limits.loan_turns")
+    seized["since"] = ctx.turn - 10 * term
+    assert receivership.owed(island, f) > 0 and receivership.LIMITS_FROM not in seized
+    price = receivership.asking_price(game.config, f, ctx.turn)
+    assert price == receivership.floor_price(game.config, seized["book"])
+    _switch(game, monkeypatch, True)
+    for turn in (ctx.turn, ctx.turn + term - 1):
+        receivership.fund(island, replace(ctx, turn=turn), f)
+        assert in_receivership(f) and seized[receivership.LIMITS_FROM] == ctx.turn
+        assert receivership.legal_owed(island, f) > 0
+        assert receivership.asking_price(game.config, f, turn) == price
+    unpaid, _ = _charge(game, world, island, f)
+    assert sum(seized[receivership.UNPAID].values()) == unpaid > 0
+    receivership.fund(island, replace(ctx, turn=ctx.turn + term), f)
+    assert in_receivership(f)
+    assert receivership.limited_owed(island, f) == 0 < receivership.legal_owed(island, f)
+    # 入にしてから貸した分を使ってしまい、返せない
+    entity = facility_entity(f.id)
+    assert receivership.lend(island, ctx, f, 1_000) == 0
+    ledger.pay(island, entity, household(OWNERS), 1_000, "equity_return")
+    receivership.fund(island, replace(ctx, turn=ctx.turn + term + 1), f)
+    assert not in_receivership(f) and is_stopped(f)
+    assert island.stats["firms.receiver_converted"] == 1
+
+
+def test_lending_from_before_the_switch_does_not_fill_the_room(game, warmed, monkeypatch):  # noqa: F811
+    """切から入に替えた世界の、前から差し押さえている施設は、前からの元金が枠を超えていても、入にして
+    から貸した分だけで枠を見る（前からの元金も数えると、その施設だけ 1 円も借りられず、足りない月が
+    1 度あれば動けなくなる）。前からの元金は請求として残り、返した分は、入にしてから貸した分から先に
+    減らす。"""
+    _switch(game, monkeypatch, False)
+    world, island = _setup(game, warmed)
+    f = _seize(game, world, island)  # 切のときに差し押さえた
+    entity = facility_entity(f.id)
+    seized = f.economy["foreclosed"]
+    ctx = context(game, world, "banking")
+    seized["since"] = ctx.turn - 100
+    old = receivership.owed(island, f)
+    _strip(island, f)
+    seized["book"] = old  # 売り値は下限の、帳簿の値打ちの 0.1 倍まで下がっている
+    room = receivership.cover(island, game.config, f, ctx.turn)
+    short = next_payments(island, game.defs, game.config, f)
+    assert 0 < room < min(old, short)
+    _switch(game, monkeypatch, True)
+    monkeypatch.setattr(receivership, "viable", lambda island, ctx, f: True)
+    open_books(island)
+    assert receivership.fund(island, ctx, f) == short - room  # 枠の全部を借りた
+    books_ok(game, island)
+    assert seized[receivership.BEFORE] == old
+    assert receivership.legal_owed(island, f) == old + room
+    assert receivership.limited_owed(island, f) == room
+    # 借りた分を使い切れば、同じ枠では借り直せない
+    ledger.pay(island, entity, household(OWNERS), ledger.money(island, entity), "equity_return")
+    later = replace(ctx, turn=ctx.turn + 1)
+    assert receivership.fund(island, later, f) == next_payments(island, game.defs, game.config, f)
+    assert receivership.limited_owed(island, f) == room
+    # 余りが出れば、入にしてから貸した分、前からの元金の順に減る
+    need = next_payments(island, game.defs, game.config, f)
+    ledger.pay(island, household(OWNERS), entity, need + room + old // 2, "capital_injection")
+    receivership.fund(island, replace(ctx, turn=ctx.turn + 2), f)
+    assert receivership.limited_owed(island, f) == 0
+    assert seized[receivership.BEFORE] == receivership.legal_owed(island, f) == old - old // 2
+
+
 def test_receivership_that_pays_its_own_way_keeps_running_after_its_term(game, warmed, limits):  # noqa: F811
     """運転資金を返しきって自分の稼ぎで次の支払いを払える管財人の施設は、期限の後も動かし、売りに
     出し続ける（立て直しの見込みのある事業を壊さない）。"""
@@ -281,9 +440,7 @@ def test_receivership_that_pays_its_own_way_keeps_running_after_its_term(game, w
     ctx = context(game, world, "banking")
     owed = receivership.owed(island, f)
     ledger.pay(island, household(OWNERS), entity, owed, "capital_injection")
-    f.economy["foreclosed"]["since"] = ctx.turn - game.config.get(
-        "firms.receiver_limits.loan_turns"
-    )
+    _age(game, f.economy["foreclosed"], ctx.turn)
     receivership.fund(island, ctx, f)
     assert receivership.owed(island, f) == 0
     assert in_receivership(f)
@@ -296,6 +453,7 @@ def test_stopped_seizure_with_unsold_stock_is_demolished_only_when_switched_on(
 ):
     """閉鎖の途中で倒産した動かさない差し押さえの施設は、在庫を売っている間は動かないに数えないので、
     切のときは売れない在庫があると取り壊されない。入のときは firms.sale_turns で取り壊す。"""
+    _switch(game, monkeypatch, False)
     world, island = _setup(game, warmed)
     f = _working(game, world, island)
     f.economy["closing"] = world.turn
@@ -308,7 +466,7 @@ def test_stopped_seizure_with_unsold_stock_is_demolished_only_when_switched_on(
     EntryExit()._foreclosures(island, ctx)
     EntryExit()._foreclosures(island, late)
     assert f in island.facilities  # 切: 前のまま
-    monkeypatch.setitem(game.config.raw["firms"]["receiver_limits"], "enabled", True)
+    _switch(game, monkeypatch, True)
     EntryExit()._foreclosures(island, ctx)  # 取り壊す時を決める
     assert f.economy["foreclosed"][receivership.WIND_UP] == late.turn
     EntryExit()._foreclosures(island, late)
@@ -462,7 +620,7 @@ def test_term_counts_written_down_and_unpaid_claims(game, warmed, limits, cash):
     need = next_payments(island, game.defs, game.config, f)
     extra = {"none": 0, "written": written, "all": written + unpaid}[cash]
     ledger.pay(island, household(OWNERS), entity, need + extra, "capital_injection")
-    seized["since"] = ctx.turn - game.config.get("firms.receiver_limits.loan_turns")
+    _age(game, seized, ctx.turn)
     losses, income = _flow(island, bank, books.WRITE_OFF), _flow(island, bank, books.INTEREST)
     open_books(island)
     receivership.fund(island, ctx, f)

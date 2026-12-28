@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -20,6 +21,7 @@ from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, traders_of
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import traders as trade_traders
+from hakoniwa_core.turn.relief import Relief
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of
 from tests.core.test_finance import context
 from tests.core.test_trade import _context, run
@@ -54,6 +56,12 @@ def base(game):
 
 def planned_islands(world):
     return [i for i in world.islands.values() if i.regime["economy"] == "planned"]
+
+
+def importing(item):
+    """輸入した荷（手元か運ぶ途中）が残っている。"""
+    loaded = item.get("held", [0, 0])[0] > 0 or item.get("transit", 0) > 0
+    return item.get("dir") == trade_traders.IMPORT and loaded
 
 
 def room_of(island, game, good):
@@ -162,7 +170,7 @@ def test_plan_and_unsold_exports_are_separate_orders_and_first_imports_keep_weig
         fxmoney.holdings(island).get(entity_of(game.config, f), {}).pop(
             str(view[1]["currency"]), None
         )
-        assert trade_traders.first_import_weight(island, game.defs, f) == 0
+        assert trade_traders.first_import_weight(island, game.defs, game.config, f) == 0
         orders = [
             o
             for o in trade_traders.home_orders(island, game.defs, game.config, world.turn)
@@ -197,14 +205,19 @@ def test_earn_is_need_plus_reserve_gap_minus_unsold(game, base):
     持つ外貨）÷ draw_turns − 売れ残りの稼ぎの平均（本人の B）。"""
     world = copy.deepcopy(base)
     config = game.config
-    island = next(
-        i
+    island, view = next(
+        (i, v)
         for i in planned_islands(world)
-        if (p := trade_traders.prospects(i, game.defs, config).get("coal")) is not None
-        and p.import_bloc is not None
-        and p.import_currency != i.id
+        for v in trade_traders.views(i).values()
+        if v["currency"] != i.id
     )
+    # 前のターンに、外貨の圏に石炭の売りがあったことにする（30 ターン後の世界に売りがあるかは
+    # 道すじで変わる）
+    view["prices"]["coal"] = 500
+    view["supply"] = sorted({*view["supply"], "coal"})
+    view.get(blocs.PLANNED_IMPORT_REFERENCES, {}).pop("coal", None)
     p = trade_traders.prospects(island, game.defs, config)["coal"]
+    assert p.import_bloc is not None and p.import_currency == view["currency"]
     c = str(p.import_currency)
     state = export_plan.state_of(island)
     # 量は直近のターンの平均なので、ほかの財の履歴が 1 ターン進む分の動きを除く（履歴を空にする）
@@ -419,13 +432,11 @@ def test_planned_islands_get_an_export_plan_in_a_short_run(game, base):
             # 生産目標に入るのは、計画の量から商社がもう持っている輸出の荷を引いた「これから作る量」
             # （plan.export_planned）。荷が計画の量に届いていれば、その財は目標に入らない
             assert goals.get(good, 0) >= planning.export_planned(island, good)
-            assert (
-                sum(
-                    trade_traders.goods_of(f).get(good, {}).get(trade_traders.PLAN_X, 0)
-                    for f in traders_of(island, game.config)
-                )
-                == qty
-            )
+            sellers = traders_of(island, game.config)
+            items = [trade_traders.goods_of(f).get(good, {}) for f in sellers]
+            taken = sum(item.get(trade_traders.PLAN_X, 0) for item in items)
+            # その財の輸入の荷が残っている商社は、輸出の向きに替えられない（はけるまで受け持たない）
+            assert taken == qty or (taken == 0 and all(map(importing, items)))
 
 
 def test_leaving_the_plan_drops_the_export_plan(game, base):
@@ -699,6 +710,61 @@ def test_money_for_the_swap_debts_is_not_taken_for_the_deposit(game, base, monke
     assert export_plan.deposited(island) == {str(currency): debt // 2}
 
 
+def test_the_plan_of_a_country_left_out_is_not_read(base):
+    """圏の買えなかった量を分ける比に、計算し直しで貿易から外した国（GT-54）の計画を入れない。その国の
+    計画の記録が壊れていても、読まないので落ちない。"""
+    world = copy.deepcopy(base)
+    one, two = planned_islands(world)
+    for island, qty in ((one, 300), (two, 700)):
+        export_plan.state_of(island).update(plan={"cotton": qty}, bloc={"cotton": 1})
+    assert export_plan.shares(world) == {(1, "cotton"): 1000}
+    assert export_plan.shares(world, {two.id}) == {(1, "cotton"): 300}
+    export_plan.state_of(two)["plan"] = "こわれた"
+    assert export_plan.shares(world, {two.id}) == {(1, "cotton"): 300}
+    with pytest.raises(AttributeError):
+        export_plan.shares(world)
+
+
+def test_the_debt_to_a_lender_left_out_is_not_funded(game, base, monkeypatch):
+    """計算し直しで貿易から外した国（GT-54）に借りている分は、この月は払わない（swap.service）ので、
+    国営の商社の外貨を中央銀行に回さない。ほかの貸し手の利子と、1 年を超えた元本の分は回す。"""
+    from hakoniwa_core import ledger
+    from hakoniwa_core.dates import TURNS_PER_YEAR
+    from hakoniwa_core.trade import swap
+
+    world = copy.deepcopy(base)
+    island = planned_islands(world)[0]
+    [bloc] = blocs.member_of(world, island.id)
+    currency = bloc["currency"]
+    if currency == island.id:
+        pytest.skip("自国の通貨の圏")
+    absent = next(m for m in bloc["members"] if m not in (island.id, currency))
+    for lender, amount in ((currency, 40_000), (absent, 70_000)):
+        swap._book(world, lender, island.id, currency, amount)
+    world.turn += TURNS_PER_YEAR  # 全部が 1 年を超えた元本になる
+    entity = export_plan._entities(island, game.config)[0]
+
+    def funded(relief):
+        """商社の外貨から、中央銀行に回した量（持ち高は手で置く）。"""
+        here = copy.deepcopy(world)
+        mine = here.islands[island.id]
+        export_plan.state_of(mine).pop(export_plan.DEPOSIT, None)
+        for held in fxmoney.holdings(mine).values():
+            held.pop(str(currency), None)
+        fxmoney.holdings(mine).setdefault(entity, {})[str(currency)] = [10**9, 10**9]
+        r = trade_stage._Round(here, replace(_context(game, here), relief=relief))
+        monkeypatch.setattr(r, "_plan_needs", lambda top: {})
+        r._plan_debt_service()
+        return fxmoney.holding(mine, ledger.CB, currency)
+
+    annual = swap.rate(world, game.config, currency)
+    rows = {int(k): v for k, v in swap.owed(island)[str(currency)].items()}
+    assert {currency, absent} <= rows.keys()
+    cost = {lender: v + ledger.interest(v, annual) for lender, v in rows.items()}
+    assert funded(Relief()) == sum(cost.values())
+    assert funded(Relief(no_trade=frozenset([absent]))) == sum(cost.values()) - cost[absent]
+
+
 def test_short_planned_island_borrows_by_swap_and_pays_the_central_bank_back_first(game, base):
     """FX-86: 外貨の足りない計画の島は、中央銀行が融通で借りて国営の商社に渡す（国の中のメモに
     残す）。商社は蓄えの目標を超えた外貨を、預ける前にまず中央銀行に戻し、中央銀行は融通を返せる。
@@ -745,20 +811,18 @@ def test_short_planned_island_borrows_by_swap_and_pays_the_central_bank_back_fir
     assert not fxmoney.reconcile(world)
 
 
-def test_old_swap_principal_stops_new_borrowing_and_debt_service_pays_from_the_trader(
+def test_debt_service_pays_the_interest_and_old_swap_principal_from_the_trader(
     game, base, monkeypatch
 ):
-    """FX-86 の案 1・2（掲示板 #3308）: 返済は古い元本から消えるとみなし、1 年を超えた元本
-    （swap.overdue）が残っている計画の島は、borrow_age_limit なら新しく借りない。debt_service なら
-    利払いと返済の前に、国営の商社の外貨から燃料と主食の注文の額を残した分で、利子と 1 年を超えた
-    元本を中央銀行に回す。borrow_age_limit は既定は切り、debt_service は既定は入（会議 #4102）。"""
+    """FX-86（掲示板 #3308）: 返済は古い元本から消えるとみなす。debt_service（既定は入。会議 #4102）
+    なら、利払いと返済の前に、国営の商社の外貨から燃料と主食の注文の額を残した分で、利子と 1 年を
+    超えた元本（swap.overdue）を中央銀行に回す。"""
     from hakoniwa_core import ledger
     from hakoniwa_core.dates import TURNS_PER_YEAR
     from hakoniwa_core.trade import swap
 
     exp = game.config.raw["planning"]["export"]
-    assert exp["borrow_age_limit"] is False and exp["debt_service"] is True
-    monkeypatch.setitem(exp, "debt_service", False)  # 案 1 を案 2 なしで見る
+    assert exp["debt_service"] is True
     world = copy.deepcopy(base)
     island = planned_islands(world)[0]
     [bloc] = blocs.member_of(world, island.id)
@@ -779,20 +843,10 @@ def test_old_swap_principal_stops_new_borrowing_and_debt_service_pays_from_the_t
     debt = swap.debt_in(island, currency)
     assert swap.overdue(world, island, currency) == debt  # 1 年たてば全部が古い元本
 
-    # 案 1: 古い元本があれば、足りなくても新しく借りない
-    monkeypatch.setitem(exp, "borrow_age_limit", True)
+    # 商社は燃料と主食の分を残して、利子と古い元本を中央銀行に回す（持ち高は手で置くので、
+    # ここから先は帳簿との突き合わせを見ない）
     r = trade_stage._Round(world, _context(game, world))
     key = (island.id, entity, currency)
-    short = fxmoney.holding(island, entity, currency) + 1000
-    monkeypatch.setattr(r, "_plan_needs", lambda top: {key: {1: short}})
-    r._plan_borrow()
-    assert swap.debt_in(island, currency) == debt
-    assert island.stats[f"{export_plan.BORROW}.stop.age"] == 1
-    assert r.plan_loan[key] == 0
-
-    # 案 2: 商社は燃料と主食の分を残して、利子と古い元本を中央銀行に回す（持ち高は手で置くので、
-    # ここから先は帳簿との突き合わせを見ない）
-    monkeypatch.setitem(exp, "debt_service", True)
     for e in export_plan._entities(island, game.config):
         fxmoney.holdings(island).get(e, {}).pop(str(currency), None)
     fxmoney.holdings(island).get(ledger.CB, {}).pop(str(currency), None)
@@ -816,15 +870,15 @@ def test_old_swap_principal_stops_new_borrowing_and_debt_service_pays_from_the_t
     r.fx_queue = {key: {"coal": minimum * 5}}
     assert r._fx_ahead(key, "machinery") == minimum
     assert r._fx_ahead(key, "coal") == 0
-    # 案 2 のときは、支払いのないターンでも、借りた商社は、まだ来ていない燃料と主食の見込みを
-    # 全部取り置く（借りる額は持ち高を足して見込みに届く分なので、持ち高を設備に使うと
+    # 支払いのないターンでも、借りた商社は、まだ来ていない燃料と主食の見込みを全部取り置く
+    # （借りる額は持ち高を足して見込みに届く分なので、持ち高を設備に使うと
     # 借りても足りない）
     kept_now, r.plan_kept = r.plan_kept, {}
     r.plan_loan = {key: 10}
     assert r._fx_ahead(key, "machinery") == minimum * 5
     r.plan_loan = {key: 0}
     assert r._fx_ahead(key, "machinery") == 0  # 借りていなければ取り置かない（既定の名前の順）
-    # 案 2 を切れば、借りたターンも借りた分だけ（前の形）
+    # debt_service を切れば、借りたターンも借りた分だけ（前の形）
     monkeypatch.setitem(exp, "debt_service", False)
     r.plan_loan = {key: 10}
     assert r._fx_ahead(key, "machinery") == 10

@@ -156,6 +156,24 @@ def test_a_halted_trader_keeps_its_blocs(game, warmed):  # noqa: F811
     assert _rows(f) == before
 
 
+def test_a_halted_trader_forgets_only_the_bloc_it_left(game, warmed):  # noqa: F811
+    """止まっている商社の欄にも、抜けた圏は残さない（W-388）。残っている圏は選び直さない。最後の圏を
+    抜けた島の商社にも残らない。"""
+    world, island, f = _scene(game, warmed)
+    f.ext["halted_until"] = world.turn
+    state = island_state(island)["blocs"]
+    state["3"] = _bloc(island.id, ["steel"], {"wood": state["2"]["prices"]["wood"] * 2})
+    del state["2"]
+    traders.entry(f, "steel")["bx"] = 2
+    _choose(game, island, world.turn, gone={2})
+    rows = _rows(f)
+    assert rows["steel"][3:] == (1, 1)  # どちらも圏 2 だった
+    assert rows["wood"][3] == 1  # 圏 3 のほうが高いが、止まっている間は替えない
+    state.clear()
+    _choose(game, island, world.turn, gone={1, 3})
+    assert {row[3:] for row in _rows(f).values()} == {(None, None)}
+
+
 def test_one_bloc_changes_nothing(game, warmed):  # noqa: F811
     """圏が 1 つの島で、商社がその圏だけを使っていれば、見込みも出し直さない。"""
     _, island, f = _scene(game, warmed)
@@ -188,6 +206,22 @@ def _overlap(world):
     rep = next(m for m in bloc["members"] if m != bloc["rep"])
     other.update(id=SECOND_ID, name="second", currency=rep, rep=rep)
     blocs.blocs(world).append(other)
+
+
+def _seesaw(monkeypatch):
+    """島に書く圏の様子で、どの財も、売りのある圏をターンごとに 2 つの圏の間で入れ替える（育った
+    世界で、たまたま入れ替わるのを待たない）。"""
+    from hakoniwa_core.modules.trade import _Round
+
+    write = _Round._view
+
+    def view(self, bloc, island_id, here):
+        seen = write(self, bloc, island_id, here)
+        sells = (bloc["id"] == SECOND_ID) == bool(self.turn % 2)
+        seen["supply"] = sorted(seen["prices"]) if sells else []
+        return seen
+
+    monkeypatch.setattr(_Round, "_view", view)
 
 
 def _stale(game, world):  # noqa: F811
@@ -238,7 +272,7 @@ def test_the_trade_stage_leaves_no_stale_bloc(game, traded, monkeypatch):  # noq
 
 def test_the_export_plan_sees_the_new_blocs(game, traded, monkeypatch):  # noqa: F811
     """計画経済の島の輸出の計画（PL-62）は、選び直した後の圏を読む（稼ぐ通貨と、輸入の荷に取って
-    おく重さを、次のターンに注文を出す圏で数える）。"""
+    おく重さを、次のターンに注文を出す圏で数える）。売りのある圏がターンごとに入れ替わる中で見る。"""
     from hakoniwa_core.modules import trade as trade_stage
 
     seen = []
@@ -255,6 +289,7 @@ def test_the_export_plan_sees_the_new_blocs(game, traded, monkeypatch):  # noqa:
         update(world, island, defs, config, turn, *args)
 
     monkeypatch.setattr(trade_stage.export_plan, "update", spy)
+    _seesaw(monkeypatch)
     for fresh in (True, False):
         world = copy.deepcopy(traded[0])
         _overlap(world)

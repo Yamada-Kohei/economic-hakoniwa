@@ -147,8 +147,9 @@ def _goods_name(good: str) -> str:
 
 def _qty(good: str, units: float) -> str:
     """1 単位で数えた量を、見せる単位の文に（例「1,200 トン」。書き方は UI-116 の量の決まり）。"""
-    text = display.quantity_text(display.shown(good, units))
-    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
+    defs = get_game().defs
+    text = display.quantity_text(defs.shown_amount(good, units))
+    unit = defs.unit_name(good, display.defs_lang(defs))
     return f"{text} {unit}" if unit else text
 
 
@@ -175,7 +176,7 @@ def price_note(
         return None
     shown = shown or _price(ctx, good, price)
     name = what or (gettext("買う指値") if side == "buy" else gettext("売る指値"))
-    rate = f"{_price(ctx, good, market.price)}（{market.label}）"
+    rate = display.with_note(_price(ctx, good, market.price), market.label)
     if side == "buy" and price >= PRICE_HIGH * market.price:
         return gettext("{good}の{name} {shown} は、相場 {rate}の {multiple} 倍以上です。").format(
             good=_goods_name(good), name=name, shown=shown, rate=rate, multiple=PRICE_HIGH

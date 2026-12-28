@@ -11,8 +11,28 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
 
 THREAD_POST_LIMIT = 1000  # 1 つのスレッドの書き込みの数（超えると書けなくなる）
+
+# 初めからある板の名前と説明（migrations/0003_seed_boards.py が日本語で入れる）。訳の拾い出しに
+# 載せるためにここへ並べ、見せるときに今の言語で引く。管理の画面で書き替えた板は、書いたまま出る
+SEED_TEXTS = (
+    gettext_noop("雑談"),
+    gettext_noop("なんでも話す場所。"),
+    gettext_noop("外交"),
+    gettext_noop("同盟・貿易・条約の相談や募集。公式の声明は国際会議場へ。"),
+    gettext_noop("質問"),
+    gettext_noop("遊び方や仕組みの質問。"),
+    gettext_noop("攻略"),
+    gettext_noop("うまくいったやり方や数字の共有。"),
+    gettext_noop("運営からの告知"),
+    gettext_noop("運営からのお知らせ。管理者だけが書けます。"),
+)
+
+
+def _seed_text(text: str) -> str:
+    return gettext(text) if text in SEED_TEXTS else text
 
 
 class Board(models.Model):
@@ -33,6 +53,16 @@ class Board(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def label(self) -> str:
+        """板の名前。初めからある板は今の言語で、管理の画面で名前を替えた板は書いたまま出す。"""
+        return _seed_text(self.name)
+
+    @property
+    def about(self) -> str:
+        """板の説明（出し方は板の名前と同じ）。"""
+        return _seed_text(self.description)
 
 
 class Thread(models.Model):

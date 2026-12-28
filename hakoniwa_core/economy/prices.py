@@ -24,6 +24,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
 from hakoniwa_core.economy.freight import fee as freight_fee
+from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.market import auction
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, IslandState
@@ -41,6 +42,8 @@ from hakoniwa_core.units import (
 Prices = Mapping[str, int]
 # market の切り替え: 燃料と肥料に払える値段を、燃料と肥料が足りているとみた作り方で見る（FM-82）
 SUPPLIED_LIMIT = "supplied_input_limit"
+# market の切り替え: 畑の肥料に払える値段を、肥料なしで作るより得になる値段までにする（MK-62）
+GAIN_LIMIT = "fertilizer_gain_limit"
 
 
 def construction_cost(defs: Defs, kind: str, prices: Prices, wage: float) -> float:
@@ -285,6 +288,11 @@ def input_limit(
     物差し。切なら今の作り方で見るので、燃料を切らして手作業に戻った畑には燃料が要らず、払える値段が
     0 になる。独立採算の農場は燃料の値段が下がっても買い直さず、手作業のままだった（公開世界の掲示板
     t/25 #133。肥料を切らした畑の肥料も同じ）。
+
+    肥料ありの畑の肥料は、market.fertilizer_gain_limit が入なら、肥料なしで作っても出る利益を引いて
+    見る（MK-62。肥料ありでもなしでも利益が同じになる値段。鉄くず charge_limit と同じ形）。肥料が
+    切れても肥料なしの収量になるだけ（FM-53）なので、農場全体の利益をつぎ込む値段までは払わない。
+    肥料なしで作ると損なら、肥料ありの利益が 0 になる値段のまま。
     """
     full = good in (fac.FUEL, fac.FERTILIZER) and config.get("market").get(SUPPLIED_LIMIT, False)
 
@@ -324,6 +332,13 @@ def input_limit(
     room = (
         variable_profit(defs, config, steady, seen, wage, freight, subsidy, fuel_prices={}) + amount
     )
+    if good == fac.FERTILIZER and config.get("market").get(GAIN_LIMIT, False):
+        plain = fac.unfertilized(steady)
+        if fac.recipe_of(defs, plain)["inputs"].get(good, 0) < qty:  # 肥料なしでも作れる畑
+            profit = variable_profit(
+                defs, config, plain, seen, wage, freight, subsidy, fuel_prices={}
+            )
+            room -= max(0, profit)
     return max(0, room * QUANTITY_SCALE // qty)
 
 
@@ -398,11 +413,9 @@ def unit_floor(
     wage: int,
     freight: int,
     fuel_prices: Prices | None = None,
-    *,
-    include_wear: bool = True,
 ) -> int:
     """独立採算の売り手が出せる一番安い希望価格: 1単位あたりの変動費（投入財の運賃を含む）と、
-    全力で動いたときの1単位あたりの設備の傷み（回6）。include_wear が偽なら変動費だけ。
+    全力で動いたときの1単位あたりの設備の傷み（回6）。
 
     希望価格は運賃を払った後に手元に残る額なので、売るときの運賃はここでは足さない（板寄せに
     出すときに足す。hakoniwa_core/modules/market の seller_limit）。作る物が複数なら、変動費を
@@ -424,9 +437,8 @@ def unit_floor(
         cost += amount if g == power else amount + freight_fee(amount, freight, g)
     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
-    if include_wear:
-        worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
-        cost += round_money(worn / TURNS_PER_YEAR)
+    worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
+    cost += round_money(worn / TURNS_PER_YEAR)
     if len(outputs) > 1:
         reference = initial_prices(defs, config)
         worth = {g: max(1, reference.get(g, 0)) * q for g, q in outputs.items()}
@@ -510,19 +522,48 @@ def adapt_usual(island: IslandState, config: GameConfig, asks: dict[str, int]) -
 SITE_USUAL = "site_usual"
 
 
+def _plain_limit(island: IslandState, config: GameConfig, good: str, width: int) -> int:
+    """積算し直した値段を見ない、工事の資材のふだんの指値（material_limit）。"""
+    settings = config.get("household")
+    usual = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
+    _, high = auction.band(island.economy.prices.get(good, 1), width)
+    return min(high, scale_price(usual, max(settings["consumer_goods_tiers"])))
+
+
 def material_limit(island: IslandState, config: GameConfig, good: str, width: int) -> int:
     """工事とインフラの資材の買いの指値: 値幅の上端と、いつもの値段の一番上の段
     （household.consumer_goods_tiers）の安い方（フェーズ3-2。値幅の上端で買い続けると、品薄の
     島で機械と鋼鉄の値段が初めの数十〜数百倍まで上がった。高ければ工事が待つ）。積算し直した
     値段（adapt_materials）があれば、それより低くはしない。"""
-    settings = config.get("household")
-    usual = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
-    _, high = auction.band(island.economy.prices.get(good, 1), width)
-    limit = min(high, scale_price(usual, max(settings["consumer_goods_tiers"])))
+    limit = _plain_limit(island, config, good, width)
     if good in island.ext.get("plan", {}).get("prices", {}):  # 公定価格の財は積算し直さない
         return limit
     ref = island.economy.ext.get(SITE_USUAL, {}).get(good, {}).get("ref", 0)
     return max(limit, ref)
+
+
+def works_slide(config: GameConfig) -> int:
+    """国庫が払う工事の資材の積算の値段が、1 か月に相場へ付いていける割合（1 万分の 1。MK-65、
+    market.works_price_slide）。0 は付いていかない（前の動き）。古い設定では 0。"""
+    return max(0, to_basis(config.get("market").get("works_price_slide", 0)))
+
+
+def _slid(price: int, slide: int) -> int:
+    return price * (BASIS + slide) // BASIS
+
+
+def works_price_cap(island: IslandState, config: GameConfig, good: str) -> int:
+    """国庫が払う工事の資材の指値を、売りの指値に合わせて上げてよい上限（MK-65）: 積算し直した値段
+    （adapt_materials の ref）の market.works_price_slide 増し。まだ積算し直していない財と、ふだんの
+    指値が積算し直した値段に届いた財（どちらも、いつもの値段で待つ）と、公定価格の財は 0
+    （上げない）。"""
+    slide = works_slide(config)
+    if slide <= 0 or good in island.ext.get("plan", {}).get("prices", {}):
+        return 0
+    ref = island.economy.ext.get(SITE_USUAL, {}).get(good, {}).get("ref", 0)
+    if ref <= _plain_limit(island, config, good, to_basis(config.get("market.band"))):
+        return 0
+    return _slid(ref, slide)
 
 
 def site_material_cost(
@@ -545,6 +586,7 @@ def adapt_materials(
     width: int,
     asks: dict[str, int],
     bought: dict[str, int],
+    paid: Mapping[str, int] | None = None,
 ) -> None:
     """工事の資材の積算のし直し（市場の段の終わり。2026-11-01 の価格の決まり方の直し 第2弾）。
 
@@ -565,10 +607,16 @@ def adapt_materials(
     作る費用から決める形にして、石材のない島で建材が約 1.5 倍）、売りがあるのに工事が1年近く買えず、
     公開世界の半分の国で公共事業が止まった。現実の役所も、国内に作り手がなければ輸入品の値段で
     積算し直す。商人より安い島の売り手がいれば、一番安い方になる。
+
+    paid は、国庫が払う工事が指値を ref より上げて買えた財の約定価格（MK-65、works_price_cap の
+    上限まで）。次のターンの ref はその値段にする（毎月の相場で単価を直す）。待っている間に控える
+    一番安い指値も、1 か月に market.works_price_slide までは相場に付いていかせる。前は、売り手が毎月
+    少しずつ値上げすると、待ち始めの月の安い指値で積算し直すので、次の月にまた届かなかった（W-403）。
     """
     turns = config.get("household.reprice_turns")
     if turns <= 0:
         return
+    slide = works_slide(config)
     economy = island.economy
     table = economy.ext.setdefault(SITE_USUAL, {})
     for good in sorted(asks):
@@ -576,7 +624,7 @@ def adapt_materials(
         entry = table.get(good, {})
         if bought.get(good, 0) > 0:
             entry["stall"] = 0
-            ref = entry.pop("ref", 0)
+            ref = max(entry.pop("ref", 0), (paid or {}).get(good, 0))
             if ask > 0:
                 ref = min(ref, ask)
             table[good] = entry  # ref を外したときの、ふだんの指値と比べる
@@ -584,7 +632,8 @@ def adapt_materials(
                 entry["ref"] = ref
         elif ask > 0:
             entry["stall"] = entry.get("stall", 0) + 1
-            entry["low"] = min(ask, entry.get("low", ask)) if entry["stall"] > 1 else ask
+            low = _slid(entry.get("low", ask), slide)
+            entry["low"] = min(ask, low) if entry["stall"] > 1 else ask
             if entry["stall"] >= turns:
                 table[good] = entry
                 if entry["low"] > material_limit(island, config, good, width):
@@ -603,17 +652,14 @@ def price_at(base: int, level: float) -> int:
 
 def add_missing_prices(island: IslandState, defs: Defs, config: GameConfig) -> list[str]:
     """定義にあって島の値段のない財（前のフェーズから続く島の、新しい品目）に値段を置き、置いた財を
-    返す。値段は島の初めの値段に、今の物価指数の倍率を掛けたもの（フェーズ3-2。値段がないと 1 と
-    見て、値幅が 1 のまま動かず、作っても売っても値段が 1 のままだった）。"""
-    from hakoniwa_core.economy.stats import BASE_CPI
-
+    返す。値段は島の初めの値段に、今の物価の高さ（stats.price_level）を掛けたもの（フェーズ3-2。
+    値段がないと 1 と見て、値幅が 1 のまま動かず、作っても売っても値段が 1 のままだった）。"""
     prices = island.economy.prices
     missing = sorted(set(defs.goods) - set(prices))
     if not missing:
         return []
     base = initial_prices(defs, config, base_resources(island))
-    history = island.economy.cpi_history
-    level = history[-1] / BASE_CPI if history and history[-1] > 0 else 1.0
+    level = price_level(island.economy, config)
     for good in missing:
         price = price_at(base.get(good, 1), level)
         prices[good] = price

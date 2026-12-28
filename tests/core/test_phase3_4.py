@@ -754,7 +754,11 @@ def test_unpaid_price_subsidy_is_carried_and_paid_first(game, base):
     world = copy.deepcopy(base)
     island = island_of(world, "planned")
     config = game.config
-    farm = next(f for f in island.facilities if f.built and f.owner == OWNER_STATE)
+    farm = next(
+        f
+        for f in island.facilities
+        if f.built and f.owner == OWNER_STATE and f.accounting == ACCOUNTING_SELF
+    )
     key = f"fac:{farm.id}|{farm.id}"
     island.scratch[planning.GAP] = {"tax": 0, "owed": {key: 10**15}}
     planning.pay_price_subsidies(island, config, world.turn)
@@ -775,6 +779,25 @@ def test_unpaid_price_subsidy_is_carried_and_paid_first(game, base):
     assert planning.owed_total(island) == 0
     assert any(e.kind == "plan_subsidy_lost" for e in island.log)
     logs_ok(game, island)
+
+
+def test_carried_price_subsidy_is_dropped_when_the_seller_moves_to_the_treasury(game, base):
+    """持ち越した価格の補助は、売った施設が国庫直轄に替わっていれば払わずに消す（国が国に払う分。前は、
+    閉じた施設の口座に払っていた。FX-116、W-411）。"""
+    world = copy.deepcopy(base)
+    island = island_of(world, "planned")
+    farm = next(
+        f
+        for f in island.facilities
+        if f.built and f.owner == OWNER_STATE and f.accounting == ACCOUNTING_SELF
+    )
+    entity = f"fac:{farm.id}"
+    island.ext[planning.KEY][planning.OWED] = {f"{entity}|{farm.id}": 1_000}
+    farm.accounting = ACCOUNTING_TREASURY
+    before = ledger.money(island, entity), ledger.money(island, ledger.GOV)
+    planning.pay_price_subsidies(island, game.config, world.turn)
+    assert (ledger.money(island, entity), ledger.money(island, ledger.GOV)) == before
+    assert planning.owed_total(island) == 0
 
 
 def test_retail_price_order(game, base):
@@ -1184,6 +1207,9 @@ def test_planned_traders_sell_at_the_bloc_price(game, base):
     island = island_of(world, "planned")
     [bloc] = blocs.member_of(world, island.id)
     good = "coal"
+    # 圏の今の値段を決めておく（圏に買い手がいなくなると圏の値段は消える。30 ターン後の世界に石炭の
+    # 買い手がいるかに頼らない）
+    bloc["prices"][good] = 500
     [f, *_] = traders_of(island, game.config)
     item = trade_traders.entry(f, good)
     item.update({"dir": trade_traders.EXPORT, "bx": bloc["id"], "x": 10 * QUANTITY_SCALE})
@@ -1192,7 +1218,7 @@ def test_planned_traders_sell_at_the_bloc_price(game, base):
     members = [m for m in bloc["members"] if m in r.islands]
     _, sells, _, asks = r._bloc_orders(bloc, members, good, {}, {})
     [order] = [o for o, a in zip(sells, asks, strict=True) if a.facility is f]
-    assert order.limit == blocs.reference(world, bloc, good) > 0
+    assert order.limit == blocs.reference(world, bloc, good) == 500
     bloc.setdefault("fixed", {})[good] = 1234
     _, sells, _, asks = r._bloc_orders(bloc, members, good, {}, {})
     [order] = [o for o, a in zip(sells, asks, strict=True) if a.facility is f]

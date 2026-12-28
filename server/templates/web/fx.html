@@ -75,7 +75,7 @@
   {% endif %}
 </section>
 
-{% if mine %}
+{% if mine %}{% currency_names %}
 <section class="panel" id="fx-policy">
   <h2>{% translate "為替と資本取引の政策" %}</h2>
   {% with p=fx.policy %}
@@ -108,13 +108,15 @@
     <p class="hint order-caution">{% translate "注意:" %} {{ p.intervention_caution }}</p>
     <label>{% translate "通貨" %} <select name="currency" required>{% for c in p.currencies %}<option value="{{ c.id }}"{% if c.offered is not None %} data-offered="{{ c.offered|floatformat:0 }}"{% endif %}{% if c.wanted is not None %} data-wanted="{{ c.wanted|floatformat:0 }}"{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
     <label>{% translate "毎ターン" %} <select name="side"><option value="buy">{% translate "買う" %}</option><option value="sell">{% translate "売る" %}</option></select></label>
-    <label>{% translate "額（その通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="1" required></label>
+    <label>{% translate "額（その通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="1" required>
+      <span class="warning amount-note" aria-live="polite" data-changed="{% translate "額を入れた後に、介入の通貨が「{was}」から「{now}」に替わりました。額を見直してください。" %}"></span></label>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   <form class="actions" data-order="set_fx_peg">
     <strong>{% translate "固定相場" %}</strong>
     <label>{% translate "通貨" %} <select name="currency" required>{% for c in p.currencies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
-    <label>{% translate "その通貨 1 が自国通貨で（0 でやめる）" %} <input name="rate" type="number" min="0" step="0.0001" required></label>
+    <label>{% translate "その通貨 1 が自国通貨で（0 でやめる）" %} <input name="rate" type="number" min="0" step="0.0001" required>
+      <span class="warning amount-note" aria-live="polite" data-changed="{% translate "レートを入れた後に、固定相場の通貨が「{was}」から「{now}」に替わりました。レートを見直してください。" %}"></span></label>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   {% endif %}
@@ -162,9 +164,10 @@
   <form class="actions" data-order="set_foreign_bonds">
     <strong>{% translate "外国の国債を売り買いする" %}</strong>
     <label>{% translate "持ち手" %} <select name="holder"><option value="gov">{% translate "政府" %}</option>{% if not p.cb_independent %}<option value="cb">{% translate "中央銀行" %}</option>{% endif %}</select></label>
-    <label>{% translate "出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}（{{ i.currency_name }}）</option>{% endfor %}</select></label>
+    <label>{% translate "出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}{% translate "（" %}{{ i.currency_name }}{% translate "）" %}</option>{% endfor %}</select></label>
     <label>{% translate "毎ターン" %} <select name="side"><option value="buy">{% translate "買う" %}</option><option value="sell">{% translate "売る" %}</option></select></label>
-    <label>{% translate "額面（その国の通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="1" required></label>
+    <label>{% translate "額面（その国の通貨。0 でやめる）" %} <input name="amount" type="number" min="0" step="1" required>
+      <span class="warning amount-note" aria-live="polite" data-changed="{% translate "額面を入れた後に、国債の通貨が「{was}」から「{now}」に替わりました。額面を見直してください。" %}"></span></label>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   {% endif %}
@@ -174,7 +177,7 @@
 
 <section class="panel" id="swaps">
   <h2>{% translate "中央銀行どうしの融通" %}</h2>
-  <p class="hint">{% translate "スワップは中央銀行どうしの外貨の貸し借りです。為替市場での通貨の交換とは異なり、返済と利払いが必要です。" %} <a href="{% url 'help' %}#trade">{% translate "貿易と為替の手引き" %}</a></p>
+  <p class="hint">{% translate "スワップは中央銀行どうしの外貨の貸し借りです。為替市場での通貨の交換とは異なり、返済と利払いが必要です。" %} <a href="{% help_section 'trade' %}">{% translate "貿易と為替の手引き" %}</a></p>
   {% with s=fx.swaps %}
   {% if s.owed or s.lent %}
   <div class="table-scroll">

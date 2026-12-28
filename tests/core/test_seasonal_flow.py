@@ -141,6 +141,39 @@ def test_the_lake_carries_the_wet_season_into_the_dry_months(game):
     assert min(_year(game, cold, g)) == 1.0
 
 
+@pytest.mark.parametrize("climate", ["cold", "temperate", "tropical"])
+def test_the_output_of_the_next_month_is_foreseen(game, climate):
+    """発電所が人を雇う時に使う、次の月の見込み（power.staffing）: その年の雨のとおりに流れれば、
+    次の月に本当に出せる量と同じ。売れずに湖に残した水も数える。"""
+    island = _island(game, climate)
+    f = _plant(island, 12, 12)
+    spec, output = _spec(game), game.defs.facilities[KIND]["recipes"]["default"]["outputs"]
+    full = output["electricity"]
+    seen = None
+    for step in range(24):
+        month, rate = step % 12 + 1, 1000 if step % 5 else 700
+        nature.start_flow(island, game.defs, f, month)
+        now = full * nature.water_factor(island, game.defs, spec, f.x, f.y)
+        if seen is not None:
+            assert seen == pytest.approx(now, abs=full * 0.003)
+        seen = nature.next_month_output(island, game.defs, f, month, rate, round(now))
+        nature.end_flow(game.defs, f, rate)
+
+
+def test_a_plant_without_a_river_keeps_its_output(game):
+    """燃料で動く発電所と、季節の流れを見ない世界では、今の月の量のまま。"""
+    island = _island(game)
+    f = Facility(id=island.next_facility_id(), kind="thermal_power_plant", x=5, y=5, built=True)
+    island.facilities.append(f)
+    nature.start_flow(island, game.defs, f, 4)
+    assert nature.next_month_output(island, game.defs, f, 4, 1000, 1234) == 1234
+    old = _game(False)
+    island = _island(old)
+    f = _plant(island, 12, 12)
+    nature.start_flow(island, old.defs, f, 4)
+    assert nature.next_month_output(island, old.defs, f, 4, 1000, 1234) == 1234
+
+
 def test_unsold_power_leaves_the_water_in_the_lake(game):
     island = _island(game, "temperate")
     f = _plant(island, 12, 12)
@@ -233,3 +266,35 @@ def test_a_new_dam_starts_empty_and_the_plan_counts_the_yearly_outlook(game):
     supply, _ = autoplan._flows(island, game.defs, game.config)
     power = game.config.get("power.good")
     assert supply[power] == round(fac.recipe_of(game.defs, f)["outputs"][power] * outlook)
+
+
+@pytest.mark.parametrize("climate", ["cold", "temperate", "tropical"])
+def test_the_months_ahead_are_what_the_plant_then_gets(game, climate):
+    """画面の「この先 1 年の水」（W-404）は、今の湖の水から全力で動かし続けたときに、その後の月に
+    本当に使う水と同じ。雨の多さは年末まで今の年のぶれ、年が明けた後は平年。"""
+    island = _island(game, climate)
+    island.ext[nature.RAIN] = {"factor": 800, "turn": 24}
+    f = _plant(island, 12, 12)
+    turn = 24 + 5  # 3 年目の 5 月まで動かした後
+    for month in range(1, 6):
+        nature.start_flow(island, game.defs, f, month)
+        nature.end_flow(game.defs, f, 1000)
+    seen = nature.months_ahead(island, game.defs, 12, 12, turn)
+    real = []
+    for coming in range(turn + 1, turn + 13):
+        nature.start_flow(island, game.defs, f, (coming - 1) % 12 + 1)
+        real.append(f.ext[nature.FLOW]["release"] / 1000)
+        nature.end_flow(game.defs, f, 1000)
+        if coming % 12 == 0:
+            island.ext[nature.RAIN] = {"factor": 1000, "turn": coming}
+    assert seen == pytest.approx(real, abs=0.003)
+    assert min(seen) < 1.0
+
+
+def test_there_is_nothing_ahead_without_a_plant_or_the_seasons(game):
+    island = _island(game)
+    assert nature.months_ahead(island, game.defs, 12, 12, 5) == []  # 発電所がない
+    off = _game(False)
+    island = _island(off)
+    _plant(island, 12, 12)
+    assert nature.months_ahead(island, off.defs, 12, 12, 5) == []  # 季節を見ない

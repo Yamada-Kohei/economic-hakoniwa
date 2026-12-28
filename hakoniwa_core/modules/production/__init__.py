@@ -27,7 +27,8 @@ economy/experience.py）。年の終わり（12 ターンごと）に、その�
 （フェーズ3-4）は公定価格で値幅 0 にし、発電所は費用に届かなくても売り、足りなければ割当の順位
 （重点産業 → ほかの国営施設 → 家計の配給）で分けます（hakoniwa_core/economy/plan.py）。
 電気代はその場で払い、家計は消費税も払います。
-発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target）。
+発電所の操業目標（雇う人数と買う燃料）は、送電網の買いたい量で決めます（式 power_target。
+power.staffing が入なら、余裕を足した量を同じ割合で受け持つ式 power_level。MK-57）。
 """
 
 from __future__ import annotations
@@ -69,7 +70,7 @@ from hakoniwa_core.geo import components, distance, shortest_path, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import curve_cost, elastic_orders
+from hakoniwa_core.modules.market import SOLD_OUT, curve_cost, elastic_orders
 from hakoniwa_core.modules.population import layer_food_needs
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
@@ -81,6 +82,7 @@ from hakoniwa_core.state import (
     TradeRecord,
 )
 from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import staff
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
@@ -141,6 +143,27 @@ def power_target(demand: int, capacity: int, ctx: StageContext) -> int:
     """
     step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
     return min(fac.FULL, fac.ratio(demand, capacity) + step)
+
+
+def power_level(demand: int, plants: list[tuple[int, int]], ctx: StageContext) -> int:
+    """発電所の操業目標（1000 分の 1）の、余裕を決めて雇う形（MK-57。power.staffing）: 送電網の
+    買いたい量に余裕 power.staffing.reserve を足した量を、どの発電所も同じ割合で受け持つ。
+
+    plants は (次のターンに全力で出せる量の見込み, 設備の割合)。水力の見込みは、次の月の川の水で
+    決まる（nature.next_month_output）。設備の割合がその割合より低い発電所は設備の割合まで
+    動き、足りない分をほかの発電所が受け持つ（傷みは 1 回だけ数える）。どれも設備の割合まで動いて
+    足りなければ全力。買いたい量が少なくても market.target_step は残す（目標 0 の施設は閉じる）。"""
+    need = demand + round_money(demand * ctx.config.get("power.staffing.reserve"))
+    left = sum(out for out, _ in plants)
+    for out, cap in sorted(plants, key=lambda plant: plant[1]):
+        if need * fac.FULL <= left * cap:
+            break
+        need -= fac.scale(out, cap)
+        left -= out
+    if left <= 0:
+        return fac.FULL
+    step = round_money(ctx.config.get("market.target_step") * fac.FULL + 0.5)
+    return min(fac.FULL, max(step, -(-need * fac.FULL // left)))
 
 
 def reaches_power(
@@ -252,6 +275,7 @@ class Production(IslandStage):
             power_fuel.reconcile_book(defs, f, island.economy.prices, ctx.turn)
             f.economy.pop("sales", None)
             f.economy.pop("late_sales", None)
+            f.economy.pop(SOLD_OUT, None)
             fac.step_fields(defs, f, ctx.turn)  # 畑の作付けを進める（回3）
             fac.fit_fields(defs, f, power)  # 肥料の届かない前の作物の畑は肥料なしで（回7）
             nature.start_flow(island, defs, f, month_of(ctx.turn))  # その月の川の水と湖（W-154）
@@ -584,8 +608,8 @@ class Production(IslandStage):
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
-        # 家計が届いた電力（UI-89）: 要る量・届いた量（層ごと）、払えなかった量、能力を使い切った
-        # 網で届かなかった量
+        # 家計が届いた電力（UI-89）: 要る量・届いた量（層ごと）、払えなかった量、売りに出た発電では
+        # 足りない量
         notice = {"home": 0, "unaffordable": 0, "short": 0}
         layer_got: dict[str, int] = {}
         volume = value = 0
@@ -742,13 +766,30 @@ class Production(IslandStage):
                 # 数えない。前は止まった国営の水力も能力に数え、ほかの発電所が操業目標を上げず
                 # 停電が続いた
                 skip_halted = bool(ctx.config.get("power").get("target_skips_halted", False))
-                able = sum(
-                    fac.scale(o, fac.equipment_cap(run.f))
+                # 余裕を決めて雇う（MK-57）。計画経済の公定価格の島は前のまま。入なら、閉鎖の途中と
+                # 差し押さえで止まった発電所も数えない（数えると、動かない発電所が受け持つ分だけ
+                # ほかの発電所が少なく雇い、閉じ終わるまで 1 年ほど停電が続いた）
+                staffed = ctx.config.get("power.staffing.enabled") and not fixed
+                # 雇った人は次のターンに働くので、水力は次の月の川の水で出せる量で数える（水が減る
+                # 前のターンに、火力が人と燃料をそろえる。前は、減った月に初めて足りないと分かった）
+                month = month_of(ctx.turn)
+                counted = [
+                    (
+                        nature.next_month_output(island, defs, run.f, month, rates[run.f.id], o)
+                        if staffed
+                        else o,
+                        fac.equipment_cap(run.f),
+                    )
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
-                )
-                target = ctx.formula("power_target")(demand, able, ctx)
+                    and not (staffed and is_stopped(run.f))
+                ]
+                if staffed:
+                    target = ctx.formula("power_level")(demand, counted, ctx)
+                else:
+                    able = sum(fac.scale(o, cap) for o, cap in counted)
+                    target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
                     if "target" in run.f.economy and not is_stopped(run.f):
                         run.f.economy["target"] = target
@@ -811,7 +852,7 @@ class Production(IslandStage):
         生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得（配当・利子・層の間の
         移り）は市場の段より後に入るので、電気代はターンの初めの預金から払う。電気の予算は使う額の
         見込みで決まり（LB-47 の段の注文は見込みから食べ物の額を除くが、手元のお金からは除かない。
-        既定の1本の注文は除かない）、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
+        切の時の1本の注文は除かない）、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
         （記録だけの回し w238-owners-why-1220 の入・種 2 の島 26、T210〜213: 初めの 3 ターン分の
         うち電気代が 2.1 ターン分）。働く層は賃金が生産の段の後・市場の段の前に入るので今のまま。
         現実の家計も、お金が足りなければ食べ物を先に取り、電気を削る。"""
@@ -931,28 +972,31 @@ class Production(IslandStage):
     ) -> None:
         """送電網の家計に届いた電力を数える（UI-89。計算には使わない）。
 
-        売りに出た発電が売れ残った網では、家計が予算の縛りで買えなかった量（値段の曲線がその値段で
-        買う量 − 予算の中で出した注文のうちその値段で約定する量。値段が高くて控えた分は入れない）を
-        unaffordable に、発電が全部売れた網（発電所のない網を含む）では、届かなかった量を short に
-        足す。発電所の操業目標は家計の要る量で決まる（MK-23）ので、売りに出た量は動ける能力から
-        燃料・人手の足りない分を除いた量になり、人手が足りずに全部売れた網は電力不足に数える。"""
-        spare = result.supply > result.volume
+        short（電力の不足）は、施設と家計の要る量の合計のうち、売りに出た発電では足りない分。
+        不足で料金が上がり、家計が払えずに発電が少しだけ売れ残った網でも、足りない分は不足のまま
+        数える（2026-12-28。前は発電が全部売れたかで分けていて、少しでも売れ残ると不足が 0 に
+        なり、同じ不足が「払えない」に化けた）。
+        unaffordable は、売れ残った発電のうち、お金があれば家計が使えた分: 家計が予算の縛りで買え
+        なかった量（値段の曲線がその値段で買う量 − 予算の中で出した注文のうちその値段で約定する量。
+        値段が高くて控えた分は入れない）で、売れ残りが上限。
+        発電所の操業目標は家計の要る量で決まる（MK-23）ので、売りに出た量は動ける能力から燃料・
+        人手の足りない分を除いた量になり、人手が足りずに全部売れた網は電力不足に数える。"""
         ordered = [0] * len(buyers)
         for o, order in zip(owners, orders, strict=True):
             if auction.buy_limit(order, result.high) >= result.price:
                 ordered[o] += order.quantity
+        unpaid = 0
         for i, b in enumerate(buyers):
-            got = got_of[i]
-            if b.layer:
-                notice["home"] += b.need
-                layer_got[b.layer] = layer_got.get(b.layer, 0) + got
-            if not spare:
-                notice["short"] += max(0, b.need - got)
-            elif b.layer:
-                wanted = b.need
-                if b.curve is not None:
-                    wanted = sum(q for q, lim in b.curve if lim >= result.price)
-                notice["unaffordable"] += max(0, min(b.need, wanted) - ordered[i])
+            if not b.layer:
+                continue
+            notice["home"] += b.need
+            layer_got[b.layer] = layer_got.get(b.layer, 0) + got_of[i]
+            wanted = b.need
+            if b.curve is not None:
+                wanted = sum(q for q, lim in b.curve if lim >= result.price)
+            unpaid += max(0, min(b.need, wanted) - ordered[i])
+        notice["short"] += max(0, sum(b.need for b in buyers) - result.supply)
+        notice["unaffordable"] += min(unpaid, result.supply - result.volume)
 
     @staticmethod
     def _home_stats(
@@ -964,7 +1008,7 @@ class Production(IslandStage):
     ) -> None:
         """家計が電気を使えたかの統計（UI-89）: power.household_unaffordable（家計の要る量のうち、
         発電が売れ残っているのに電気料金を払えずに使えなかった割合）、power.short_supply（要る量の
-        うち、発電が全部売れて届かなかった割合。本当の電力不足）、power.household.<層>（層に届いた
+        うち、売りに出た発電では足りない割合。本当の電力不足）、power.household.<層>（層に届いた
         割合）。power.shortage（records）は意味を変えない。"""
         stats = island.stats
         if totals["demand"]:
@@ -991,7 +1035,8 @@ class Production(IslandStage):
             f = b.run.f
             rate = freight.facility_rates(island, ctx.defs, config).get(f.id, 0)
             wage = f.economy.get("wage", island.economy.average_wage)
-            prices, band = island.economy.prices, config.get("market.band")
+            prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
+            band = config.get("market.band")
             subsidy = production_subsidy_rate(island, ctx.defs, config, f, ctx.turn)
             limit = input_limit(
                 ctx.defs, config, f, power, prices, wage, rate, band, subsidy=subsidy
@@ -1193,3 +1238,4 @@ def register(registry: Registry) -> None:
     )
     registry.add_formula("output_rate", output_rate)
     registry.add_formula("power_target", power_target)
+    registry.add_formula("power_level", power_level)

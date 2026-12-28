@@ -12,6 +12,8 @@ import hashlib
 import struct
 import zlib
 
+from django.utils.translation import gettext
+
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 KEEP = {b"IHDR", b"PLTE", b"IDAT", b"IEND", b"tRNS", b"gAMA", b"sRGB", b"cHRM", b"pHYs", b"sBIT"}
 CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
@@ -31,52 +33,58 @@ def clean(data: bytes, max_bytes: int, max_side: int) -> tuple[bytes, int, int]:
     """PNG を検査して、決まったチャンクだけで作り直した（PNG, 幅, 高さ）を返す。"""
     if len(data) > max_bytes:
         raise PngError(
-            f"国旗の PNG は {max_bytes // 1024} KB までです（いま {len(data) // 1024} KB）"
+            gettext("国旗の PNG は {limit} KB までです（いま {size} KB）").format(
+                limit=max_bytes // 1024, size=len(data) // 1024
+            )
         )
     if not data.startswith(SIGNATURE):
-        raise PngError("PNG の画像ではありません")
+        raise PngError(gettext("PNG の画像ではありません"))
     pos, chunks = len(SIGNATURE), []
     while True:
         if pos + 12 > len(data):
-            raise PngError("PNG が途中で切れています")
+            raise PngError(gettext("PNG が途中で切れています"))
         (length,) = struct.unpack(">I", data[pos : pos + 4])
         kind = data[pos + 4 : pos + 8]
         end = pos + 12 + length
         if end > len(data):
-            raise PngError("PNG が途中で切れています")
+            raise PngError(gettext("PNG が途中で切れています"))
         body = data[pos + 8 : pos + 8 + length]
         (crc,) = struct.unpack(">I", data[end - 4 : end])
         if zlib.crc32(kind + body) != crc:
-            raise PngError("PNG が壊れています（CRC が合いません）")
+            raise PngError(gettext("PNG が壊れています（CRC が合いません）"))
         chunks.append((kind, body))
         pos = end
         if kind == b"IEND":
             break
     if chunks[0][0] != b"IHDR" or len(chunks[0][1]) != 13:
-        raise PngError("PNG の始まりが正しくありません")
+        raise PngError(gettext("PNG の始まりが正しくありません"))
     width, height, depth, color, compression, filtering, interlace = struct.unpack(
         ">IIBBBBB", chunks[0][1]
     )
     if color not in CHANNELS or depth not in DEPTHS[color]:
-        raise PngError("PNG の色の形式に対応していません")
+        raise PngError(gettext("PNG の色の形式に対応していません"))
     if compression != 0 or filtering != 0:
-        raise PngError("PNG の形式が正しくありません")
+        raise PngError(gettext("PNG の形式が正しくありません"))
     if interlace != 0:
         raise PngError(
-            "インターレースの PNG は使えません（インターレースなしで保存し直してください）"
+            gettext("インターレースの PNG は使えません（インターレースなしで保存し直してください）")
         )
     if not (MIN_SIDE <= width <= max_side and MIN_SIDE <= height <= max_side):
-        raise PngError(f"国旗の大きさは縦横とも {MIN_SIDE}〜{max_side} ピクセルです")
+        raise PngError(
+            gettext("国旗の大きさは縦横とも {low}〜{high} ピクセルです").format(
+                low=MIN_SIDE, high=max_side
+            )
+        )
     names = [kind for kind, _ in chunks]
     if names.count(b"IHDR") != 1 or names.count(b"IEND") != 1 or b"IDAT" not in names:
-        raise PngError("PNG の形式が正しくありません")
+        raise PngError(gettext("PNG の形式が正しくありません"))
     if color == 3 and b"PLTE" not in names:
-        raise PngError("パレットのある PNG に色の表がありません")
+        raise PngError(gettext("パレットのある PNG に色の表がありません"))
     palettes = [body for kind, body in chunks if kind == b"PLTE"]
     if len(palettes) > 1 or any(len(p) % 3 or not p or len(p) > 768 for p in palettes):
-        raise PngError("PNG の色の表が正しくありません")
+        raise PngError(gettext("PNG の色の表が正しくありません"))
     if palettes and color in (0, 4):
-        raise PngError("PNG の色の形式に対応していません")
+        raise PngError(gettext("PNG の色の形式に対応していません"))
     _check_pixels(
         b"".join(body for kind, body in chunks if kind == b"IDAT"), width, height, depth, color
     )
@@ -102,11 +110,11 @@ def _check_pixels(idat: bytes, width: int, height: int, depth: int, color: int) 
     try:
         raw = inflater.decompress(idat, expected + 1)
     except zlib.error as e:
-        raise PngError("PNG の画像のデータが壊れています") from e
+        raise PngError(gettext("PNG の画像のデータが壊れています")) from e
     if len(raw) != expected or not inflater.eof or inflater.unconsumed_tail or inflater.unused_data:
-        raise PngError("PNG の画像のデータの長さが大きさと合いません")
+        raise PngError(gettext("PNG の画像のデータの長さが大きさと合いません"))
     if any(raw[i] > 4 for i in range(0, expected, row)):
-        raise PngError("PNG の画像のデータが壊れています")
+        raise PngError(gettext("PNG の画像のデータが壊れています"))
 
 
 # --- 仮の旗 -----------------------------------------------------------------------------------

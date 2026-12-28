@@ -12,6 +12,7 @@ import json
 import pytest
 
 from server.accounts import keys
+from server.game import get_game
 from server.web import overview
 from tests.server.test_ai_players import _keyed, _players, _set_turn, _tool
 from tests.server.test_reports import _stats
@@ -41,13 +42,50 @@ def test_unpaid_bills_are_told_apart_from_a_power_shortage():
     assert "公共料金の上限" in texts[0]
     planned = overview.power_alerts(UNPAID, planned=True)[0].text
     assert "電気の公定価格を下げる" in planned and "公共料金の上限" not in planned
-    # 発電を使い切った分は電力不足（power.shortage ではなく power.short_supply で）
+    # 発電が足りない分は電力不足（power.shortage ではなく power.short_supply で）
     short = [a.text for a in overview.power_alerts({**UNPAID, "power.short_supply": 0.25})]
     assert short[0] == "電力が足りていません（不足率 25.0%）" and len(short) == 2
-    # 知らせの線より小さい払えなさは出さない。統計のない前のターンは今までどおり power.shortage
+    # 知らせの線より小さい払えなさは出さない
     assert overview.power_alerts({**UNPAID, "power.household_unaffordable": 0.01}) == []
-    old = [a.text for a in overview.power_alerts({"power.shortage": 0.3})]
-    assert old == ["電力が足りていません（不足率 30.0%）"]
+
+
+def test_screens_show_only_the_power_that_generation_could_not_supply(client, world):
+    """国勢・経済の画面の上の値とグラフ・主な変化の「電力の不足率」は、発電が足りずに届かなかった割合。
+    控えた分と払えない分も入る power.shortage は、名前を分けて統計を選ぶ欄にだけ出す。"""
+    (alice, _, _), (a, _, _) = _players(world)
+    a.stats.all().delete()
+    _stats(a, 1, {**UNPAID, "power.shortage": 0.1})
+    _stats(a, 2, UNPAID)
+    _set_turn(world, 2)
+    data = client.get(f"/api/islands/{a.id}/economy/overview").json()
+    for part in (data["tiles"], data["summary"]):
+        assert part["stats"]["power.short_supply"] == 0
+        assert part["labels"]["power.short_supply"] == "電力の不足率"
+        assert "power.shortage" not in part["stats"]
+    charts = [c["names"] for c in data["charts"] if any(n.startswith("power.") for n in c["names"])]
+    assert charts == [["power.short_supply", "power.household_unaffordable"]]
+    choices = {c["name"]: c["label"] for c in data["choices"]}
+    assert "使わなかった割合" in choices["power.shortage"]
+    # 控えた分だけが 10% から 60% に増えても、主な変化には出さない。本当の不足が増えたら出す
+    _, token = keys.issue(alice)
+    ai = _keyed(token)
+    assert ai.get(f"/api/islands/{a.id}/summary").json()["notable_changes"] == []
+    _stats(a, 3, {**UNPAID, "power.short_supply": 0.25})
+    _set_turn(world, 3)
+    rows = ai.get(f"/api/islands/{a.id}/summary").json()["notable_changes"]
+    assert [(r["label"], r["before"], r["now"]) for r in rows] == [("電力の不足率", "0%", "25%")]
+
+
+def test_turns_before_the_statistic_fall_back_to_the_old_rate(client, world):
+    """power.short_supply を残していない前の版で進んだターンは、そのころの不足率を出す。"""
+    _, (a, _, _) = _players(world)
+    a.stats.all().delete()
+    _stats(a, 1, {"power.shortage": 0.3})
+    _set_turn(world, 1)
+    data = client.get(f"/api/islands/{a.id}/economy/overview").json()
+    assert data["tiles"]["stats"]["power.short_supply"] == 0.3
+    alerts = client.get(f"/api/islands/{a.id}/summary").json()["alerts"]
+    assert "電力が足りていません（不足率 30.0%）" in alerts
 
 
 def test_summary_page_and_mcp_show_the_same_power_notice(client, world):
@@ -70,3 +108,11 @@ def test_summary_page_and_mcp_show_the_same_power_notice(client, world):
     # 今月すべきことでは、同じ種類の「次にすること」の行が注意に代わる（todo.rows）
     assert steps[0]["text"] in page
     assert [r["kind"] for r in data["todo"] if r["kind"].startswith("power")] == ["power_bill"]
+
+
+def test_help_says_homes_use_less_power_when_the_price_rises(client, world, monkeypatch):
+    """手引き「電力」の、電気料金が上がると家庭は使う電気を減らす（LB-47）は、入の世界だけ出す（既定は切）。"""
+    text = "電気料金が上がると、家庭は使う電気を減らします"
+    assert text not in client.get("/help/").content.decode()
+    monkeypatch.setitem(get_game().config.raw["power"], "household_curve", True)
+    assert text in client.get("/help/").content.decode()

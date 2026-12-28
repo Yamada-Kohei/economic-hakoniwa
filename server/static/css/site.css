@@ -102,6 +102,8 @@ table.market-table td { white-space: nowrap; }
 /* 横に送る箱（.table-scroll）の中でも、見出しと項目の名前を折り返す表（ホームの資源・相手国、金額の表）。
    狭い画面でも、なるべく横に送らずに読めるようにする（UI-121） */
 table.wrap-heads th, table.money-table th { white-space: normal; }
+/* 契約の荷を運ぶ船の表は文が多いので、左にそろえる（設計書 19 の SH-09） */
+table.goods.contract-ships th:nth-child(n+2), table.goods.contract-ships td:nth-child(n+2) { text-align: left; }
 /* 見出しは折り返して表の幅を抑え、資源の列は横に送っても残す（不具合報告 #5: 右の列が隠れて読みにくい） */
 table.market-table thead th { white-space: normal; vertical-align: bottom; min-width: 3.5em; }
 table.market-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
@@ -386,6 +388,9 @@ table.bonds-table th, table.bonds-table td, table.banks-table th, table.banks-ta
 table.budget-table td:first-child { min-width: 7em; }
 /* 貿易圏の値段と商社の表は列が多いので、字を縦に折り返さず横に送る（.table-scroll の中） */
 table.bloc-table th, table.bloc-table td, table.traders-table th, table.traders-table td { white-space: nowrap; }
+/* 貿易圏の一覧と、資源ごとに貿易圏を比べる表（UI-126）: 圏の名前の列だけ折り返し、ほかの列は字を縦に積まない */
+table.other-blocs-table td, table.compare-table td small { white-space: nowrap; }
+table.other-blocs-table td:first-child, table.compare-table td:first-child { white-space: normal; min-width: 7em; }
 table.bonds-table td:nth-child(9), table.bonds-table th:nth-child(9) { text-align: left; }
 table.banks-table td:nth-child(7), table.banks-table th:nth-child(7) { text-align: left; }
 /* 順位・称号・外国の国債の表の、国や持ち手の名前の欄は左に寄せる（フェーズ3-3） */

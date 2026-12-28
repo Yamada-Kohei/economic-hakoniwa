@@ -42,10 +42,12 @@ from server.letters import services as letters
 from server.orders.models import Order
 from server.turns.models import TurnLog
 from server.web import (
+    carriage,
     country,
     diplomacy,
     display,
     food_signal,
+    hydro,
     military,
     rankings,
     reports,
@@ -56,7 +58,7 @@ from server.web import (
     todo,
 )
 from server.web import politics as politics_views
-from server.web.todo import Alert
+from server.web.todo import Alert, short_goods
 from server.web.trade import directory, food_merchant_view, partner_rows
 from server.web.trade import world_state as trade_world_state
 from server.world import models as m
@@ -68,7 +70,7 @@ LOG_TURNS_MAX = 24  # 差分とターンログで1回に返すターン数
 GUIDE_TURNS = 12  # 建国からこのターン数の間、持ち主に「次にすること」と画面の使い方を出す
 NEXT_STEPS_MAX = 3  # 「次にすること」に出す数
 # 機械化した農場の燃料が要る量のこれだけ（1000 分の 1）以上足りないとき、持ち主に知らせる（少しの
-# 取りこぼしは出さない。今月すべきことの買えなかった財の目安 5% と同じ）
+# 取りこぼしは出さない）
 FUEL_SHORT_MIN = 50
 
 
@@ -93,7 +95,7 @@ NOTABLE = {
     "population": ("relative", 0.01, "economy"),
     "unemployment": ("points", todo.UNEMPLOYMENT_RISE, "facilities"),
     "food.ratio": ("points", 0.05, "market"),
-    "power.shortage": ("points", 0.05, "facilities"),
+    "power.short_supply": ("points", 0.05, "facilities"),
     "happiness": ("points", 3, "economy"),
     "gdp": ("relative", 0.05, "economy"),
     "inflation": ("points", 0.02, "economy"),
@@ -292,9 +294,11 @@ def facility_state(
             starting += 1
             continue
         if not row.built:
+            size = display.size_label(f)  # 小さく建てる工事の大きさ（UI-125）
             works.append(
                 {
                     "kind_name": display.facility_label(f),
+                    **({"size_label": size} if size else {}),
                     "x": x,
                     "y": y,
                     "progress": round(row.progress / fac.FULL, 1),
@@ -457,8 +461,9 @@ def _goods(
     island: m.Island, stats: dict[str, float], currency: str, mine: bool = False
 ) -> list[dict[str, Any]]:
     """財ごとの値段と値段の種類（約定・気配・持ち越し・未観測）と最後に約定したターン・売買量・
-    買えなかった量・生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の
-    契約の分として作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
+    買えなかった量（うち売りに出た量が足りなかった分 lacking と、品不足のターンか short。UI-133）・
+    生産量・在庫と、持ち主には国の倉庫から国営の施設に渡した量と、市場の前に輸出の契約の分として
+    作り手から国の倉庫へ移した量（市場の画面の表と同じ。W-171・W-225・W-346）。"""
     keep = (
         "good",
         "name",
@@ -470,6 +475,8 @@ def _goods(
         "volume",
         "demand",
         "unmet",
+        "lacking",
+        "short",
         "production",
         "stock",
         "to_state",
@@ -541,7 +548,7 @@ def hunger_text(row: dict[str, Any]) -> str:
             pct=f"{math.floor(row['fed'] * 1000) / 10:g}"
         )
         if row["reason_text"]:
-            text += f"、{row['reason_text']}"
+            text = gettext("{text}、{reason}").format(text=text, reason=row["reason_text"])
         if row["income_per_person"]:
             text += gettext("（1人あたりの所得 {income}）").format(income=row["income_per_person"])
     else:
@@ -572,10 +579,11 @@ def _alerts(
     turn: int,
     yields: dict[str, Any] | None = None,
     planned: bool = False,
+    island: m.Island | None = None,
 ) -> list[Alert]:
     """気をつけたほうがよいこと（画面の値を言葉にしただけ。先の見込みは入れない）。種類は今月
     すべきことの並べ方と行き先に使う（todo.ORDER）。planned は計画経済の島（電気の打てる手が
-    公定価格になる）。"""
+    公定価格になる）。island は、電力が足りないときに水力発電所の水を見る島。"""
     out = []
     if yields and yields["yield_capped"]:
         maximum = get_game().config.get("bonds.max_yield") * 100
@@ -606,7 +614,7 @@ def _alerts(
             )
         )
     out += [Alert("hunger", hunger_text(row)) for row in hungry]
-    out += power_alerts(stats, planned)
+    out += power_alerts(stats, planned, island)
     if facilities["stopped_count"]:
         out.append(
             Alert(
@@ -626,13 +634,10 @@ def _alerts(
                 ),
             )
         )
-    unmet = [g["name"] for g in goods if g.get("unmet")]
-    if unmet:
-        out.append(
-            Alert(
-                "unmet", gettext("買いたい量に売りが届かなかった財: ") + gettext("・").join(unmet)
-            )
-        )
+    # 品不足の財だけ。売りが残っていて、指値が届かずに買えなかっただけの財は入れない（UI-133）
+    short = [g["name"] for g in short_goods(goods)]
+    if short:
+        out.append(Alert("unmet", gettext("品不足の財: ") + gettext("・").join(short)))
     due = [b for b in bonds if b["maturity"] <= turn + 1]
     if due:
         out.append(
@@ -652,14 +657,6 @@ def _alerts(
     return out
 
 
-def _short_supply(stats: dict[str, float]) -> float:
-    """発電を使い切って届かなかった電力の割合（UI-89 の power.short_supply。その統計のない前の
-    ターンは、今までの power.shortage）。"""
-    if "power.short_supply" in stats:
-        return stats["power.short_supply"]
-    return stats.get("power.shortage", 0.0)
-
-
 def unaffordable_power(stats: dict[str, float]) -> float:
     """家計が発電の売れ残りがあるのに電気料金を払えずに使えなかった電力の割合（知らせの線
     power.household_notice より小さければ 0。UI-89）。"""
@@ -667,19 +664,21 @@ def unaffordable_power(stats: dict[str, float]) -> float:
     return share if share >= get_game().config.get("power.household_notice") else 0.0
 
 
-def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
-    """電力の注意（UI-89）: 発電を使い切って届かなかったときは「電力が足りていません」、発電が売れ
-    残っているのに家計が払えないときは「家計が電気料金を払えない」と打てる手。"""
+def power_alerts(
+    stats: dict[str, float], planned: bool = False, island: m.Island | None = None
+) -> list[Alert]:
+    """電力の注意（UI-89）: 発電が要る量に足りないときは「電力が足りていません」（水力発電所の水が
+    少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気料金を
+    払えない」と打てる手。"""
     out = []
-    short = _short_supply(stats)
+    short = stats.get("power.short_supply", 0.0)
     if short:
         ratio = math.ceil(short * 1000) / 10
-        out.append(
-            Alert(
-                "power",
-                gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}"),
-            )
-        )
+        text = gettext("電力が足りていません（不足率 {ratio}%）").format(ratio=f"{ratio:.1f}")
+        dry = hydro.shortage_note(island) if island is not None else ""
+        if dry:
+            text = gettext("{text}。{note}").format(text=text, note=dry)
+        out.append(Alert("power", text))
     unpaid = unaffordable_power(stats)
     if unpaid:
         percent = math.ceil(unpaid * 1000) / 10
@@ -709,7 +708,7 @@ def power_alerts(stats: dict[str, float], planned: bool = False) -> list[Alert]:
                 )
             )
         if notes:
-            text += "（" + "。".join(notes) + "）"
+            text = display.with_note(text, display.sentences(notes))
         out.append(Alert("power_bill", text + gettext("。打てる手: ") + _power_remedies(planned)))
     return out
 
@@ -988,6 +987,7 @@ def home_lists(
         world.turn,
         reports.yield_data(island),
         planned=_is_planned(island),
+        island=island,
     )
     out += _fuel_alerts(island, mine)
     out += food_signal.alerts(food_signal.brief(island, stats_turn))
@@ -1033,11 +1033,11 @@ def _step(key: str, text: str, page: str, island: m.Island) -> dict[str, Any]:
     return {"key": key, "text": text, "page": page, "url": url, "link_text": link}
 
 
-UNMET_ADVICE_MAX = 3  # 「次にすること」の買えなかった財の行に、打てる手を添える財の数
+UNMET_ADVICE_MAX = 3  # 「次にすること」の品不足の財の行に、打てる手を添える財の数
 
 
 def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
-    """買えなかった財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
+    """品不足の財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
     NEC の 3 年の試し、2026-12-06。shortage_advice）。"""
     names = [g["name"] for g in unmet]
     shown = gettext("・").join(names[:UNMET_ADVICE_MAX])
@@ -1056,7 +1056,7 @@ def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
     parts.append(
         gettext("国の倉庫に在庫があれば、市場の画面の「国の倉庫の売り買い」で売り出せます。")
     )
-    return "".join(parts)
+    return display.run_on(parts)
 
 
 def next_steps(
@@ -1100,7 +1100,7 @@ def next_steps(
                 island,
             )
         )
-    if _short_supply(stats):
+    if stats.get("power.short_supply"):
         out.append(
             _step(
                 "power",
@@ -1174,9 +1174,9 @@ def next_steps(
                 island,
             )
         )
-    unmet = [g for g in goods if g.get("unmet")]
-    if unmet:
-        out.append(_step("unmet", _unmet_text(island, unmet), "market", island))
+    short = short_goods(goods)  # 売りに出た量が足りなかった財だけ（UI-133）
+    if short:
+        out.append(_step("unmet", _unmet_text(island, short), "market", island))
     if losing:
         out.append(
             _step(
@@ -1558,6 +1558,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         world.turn,
         reports.yield_data(island),
         planned=_is_planned(island),
+        island=island,
     )
     alerts += _fuel_alerts(island, mine, viewer)
     # 飢えの前の合図（UI-98）: 食べ物の輸入に頼る割合・外貨の残り・食べ物の作る量の落ち
@@ -1605,7 +1606,20 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         }
         data["warehouse_standing"] = display.warehouse_standing(island)
         data["happiness"] = happiness_brief(island, stats_turn, latest)
+        if carriage.on():
+            data["contract_cargo"] = contract_cargo(island, currency)
     return data
+
+
+def contract_cargo(island: m.Island, currency: str) -> dict[str, Any] | None:
+    """前のターンの契約と物の援助の荷（SH-09。持ち主だけ）: 自国が手配した荷をどの国の船が何割運んだ
+    かと、届ききらなかった契約、ほかの国の荷のために足りない船（SH-24）。中身は carriage.brief。"""
+    world = island.world
+    rows = trade_world_state(world)["contracts"]
+    if not any(carriage.concerns(c, island.id, world.turn) for c in rows):
+        return None
+    here = island_from_row(island)
+    return carriage.brief(here, rows, directory(world), world.turn, currency)
 
 
 def happiness_brief(
@@ -1756,4 +1770,6 @@ def changes(
             "unread_announcements": _board_announce(island),
         }
         data["warehouse_standing"] = display.warehouse_standing(island)
+        if carriage.on():
+            data["contract_cargo"] = contract_cargo(island, currency)
     return data

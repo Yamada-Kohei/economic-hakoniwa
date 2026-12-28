@@ -122,7 +122,8 @@ def banner_html(request) -> str:
     """ほかのサイトに貼ってもらう、当サイトのバナーの HTML（このサイトの住所で書く）。"""
     home = request.build_absolute_uri("/")
     image = request.build_absolute_uri(static(BANNER))
-    return f'<a href="{home}"><img src="{image}" width="88" height="31" alt="経済版箱庭諸国"></a>'
+    name = gettext("経済版箱庭諸国")
+    return f'<a href="{home}"><img src="{image}" width="88" height="31" alt="{name}"></a>'
 
 
 def site_jsonld(request) -> str:
@@ -143,14 +144,22 @@ def site_jsonld(request) -> str:
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
+def _in_language(row: dict[str, Any], key: str) -> str:
+    """top.yaml の欄 key の文を、今の言語で（`message_en` のように書いた欄。なければ日本語）。"""
+    lang = (get_language() or "ja").split("-")[0]
+    return str(row.get(f"{key}_{lang}") or row.get(key) or "")
+
+
 def site_notes() -> dict[str, Any]:
     """管理人の書く欄: 更新履歴（管理画面）・管理人より・リンク集（top.yaml）。"""
     data = _yaml()
-    return {
-        "updates": updates(),
-        "message": str(data.get("message") or ""),
-        "links": list(data.get("links") or []),
-    }
+    links = []
+    for row in data.get("links") or []:
+        link = {"title": _in_language(row, "title"), "url": row["url"]}
+        if row.get("note"):
+            link["note"] = _in_language(row, "note")
+        links.append(link)
+    return {"updates": updates(), "message": _in_language(data, "message"), "links": links}
 
 
 def updates() -> list[dict[str, Any]]:

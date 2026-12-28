@@ -15,6 +15,7 @@ from typing import Any
 from django.core.paginator import Page, Paginator
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods
 
 from server import jsonbody
@@ -47,7 +48,7 @@ def _body(request) -> dict[str, Any]:
     except ValueError:
         data = None
     if not isinstance(data, dict):
-        raise services.BoardError("JSON で送ってください")
+        raise services.BoardError(gettext("JSON で送ってください"))
     return data
 
 
@@ -56,7 +57,7 @@ def _text(data: dict[str, Any], key: str, default: str = "") -> str:
     if value is None:
         return default
     if not isinstance(value, str):
-        raise services.BoardError(f"{key} は文字で送ってください")
+        raise services.BoardError(gettext("{key} は文字で送ってください").format(key=key))
     return value
 
 
@@ -104,7 +105,7 @@ def threads(request):
     if request.GET.get("board"):
         board = services.get_board(request.GET["board"])
         if board is None:
-            return _error("板が見つかりません", 404)
+            return _error(gettext("板が見つかりません"), 404)
     archived = request.GET.get("archived") in ("1", "true")
     size = services.THREAD_LOG_PAGE_SIZE if archived else services.ACTIVE_THREADS_MAX
     page = Paginator(services.board_threads(board, archived=archived), size).get_page(
@@ -115,12 +116,12 @@ def threads(request):
 
 def _new_thread(request) -> JsonResponse:
     if not request.user.is_authenticated:
-        return _error("書き込むにはログインしてください", 403)
+        return _error(gettext("書き込むにはログインしてください"), 403)
     try:
         data = _body(request)
         board = services.get_board(_text(data, "board", DEFAULT_BOARD) or DEFAULT_BOARD)
         if board is None:
-            return _error("板が見つかりません", 404)
+            return _error(gettext("板が見つかりません"), 404)
         thread = services.start_thread(
             request.user,
             board,
@@ -141,7 +142,7 @@ def thread(request, thread_id: int):
     ?from=&to=（番号の範囲）。"""
     found = _visible_thread(thread_id)
     if found is None:
-        return _error("スレッドが見つかりません", 404)
+        return _error(gettext("スレッドが見つかりません"), 404)
     return _thread_page(request, found)
 
 
@@ -176,10 +177,10 @@ def _thread_page(request, found: Thread, status: int = 200) -> JsonResponse:
 def posts(request, thread_id: int):
     """スレッドに書き込む（{"body", "name"?, "identity"?: anon|country|staff, "sage"?}）。"""
     if not request.user.is_authenticated:
-        return _error("書き込むにはログインしてください", 403)
+        return _error(gettext("書き込むにはログインしてください"), 403)
     found = _visible_thread(thread_id)
     if found is None:
-        return _error("スレッドが見つかりません", 404)
+        return _error(gettext("スレッドが見つかりません"), 404)
     try:
         data = _body(request)
         post = services.add_post(
@@ -202,14 +203,14 @@ def one_post(request, thread_id: int, number: int):
     found = _visible_thread(thread_id)
     shown = services.one_post(found, number, request.user) if found else None
     if shown is None:
-        return _error("書き込みが見つかりません", 404)
+        return _error(gettext("書き込みが見つかりません"), 404)
     return _json({"thread": found.id, **_post_json(shown, request.GET.get("ng") == "show")})
 
 
 def _post_of(thread_id: int, number: int) -> tuple[Thread, Post]:
     found = _visible_thread(thread_id)
     if found is None:
-        raise services.BoardError("スレッドが見つかりません", 404)
+        raise services.BoardError(gettext("スレッドが見つかりません"), 404)
     return found, services.find_post(found, number)
 
 
@@ -241,7 +242,7 @@ def notices(request):
     GET は読むだけ、POST は見えたぶんを既読にして返す（ほかのサイトから GET で踏まれて既読に
     ならないように）。"""
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     mark = request.method == "POST"
     rows = services.notices(request.user, mark=mark)
     announced = services.announcements(request.user, mark=mark)
@@ -267,20 +268,20 @@ def ng(request):
     "number"?}。人（person）は書き込みを指して足し、誰かは返さない。ID は書き込みを指すか、
     ID の文字を直接）。"""
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     if request.method == "GET":
         return _json({"rules": services.ng_rules(request.user)})
     try:
         data = _body(request)
         kind = _text(data, "kind")
         if kind not in (NgRule.PERSON, NgRule.IDENT, NgRule.WORD):
-            return _error("kind は word・ident・person のどれかです", 400)
+            return _error(gettext("kind は word・ident・person のどれかです"), 400)
         target_thread = None
         number = data.get("number")
         if data.get("thread") is not None:
             target_thread = _visible_thread(int(data["thread"]))
             if target_thread is None:
-                return _error("スレッドが見つかりません", 404)
+                return _error(gettext("スレッドが見つかりません"), 404)
         rule = services.add_ng(
             request.user,
             kind,
@@ -289,7 +290,7 @@ def ng(request):
             number=int(number) if number is not None else None,
         )
     except (TypeError, ValueError):
-        return _error("thread と number は数で送ってください", 400)
+        return _error(gettext("thread と number は数で送ってください"), 400)
     except services.BoardError as e:
         return _error_from(e)
     return _json(
@@ -300,9 +301,9 @@ def ng(request):
 @require_http_methods(["DELETE"])
 def ng_delete(request, rule_id: int):
     if not request.user.is_authenticated:
-        return _error("ログインしてください", 403)
+        return _error(gettext("ログインしてください"), 403)
     if not services.delete_ng(request.user, rule_id):
-        return _error("その NG はありません", 404)
+        return _error(gettext("その NG はありません"), 404)
     return _json({"deleted": rule_id})
 
 
@@ -311,12 +312,12 @@ def search(request):
     """題名か本文に言葉が入っている書き込み（?q=空白で分けた言葉・?board=・?page=）。過去ログも探す。"""
     query = request.GET.get("q", "").strip()
     if not query:
-        return _error("q（探す言葉）を指定してください", 400)
+        return _error(gettext("q（探す言葉）を指定してください"), 400)
     board = None
     if request.GET.get("board"):
         board = services.get_board(request.GET["board"])
         if board is None:
-            return _error("板が見つかりません", 404)
+            return _error(gettext("板が見つかりません"), 404)
     rows = services.search(query, board)
     page = Paginator(rows, services.SEARCH_PAGE_SIZE).get_page(request.GET.get("page"))
     ng_filter = services.NgFilter.of(request.user)

@@ -13,6 +13,8 @@
 #   試験・設計書・台帳だけの変更に誤って書いた行や、後の変更でずれた行はここに足します。
 # message: 管理人より（改行はそのまま出ます）
 # links:   リンク集（url が / で始まるものはこのサイトの中）
+# message と links の title・note は、名前の後ろに _en を付けた欄に英語の文を書くと、英語の画面では
+#   そちらが出ます（書かなければ日本語のまま出ます）。
 
 updates:
   # 12-15 の本番（#881、ST-27 表示言語の切り替え）。「更新履歴:」の行が書かれなかった分（本番に入る日付で足した）
@@ -130,6 +132,9 @@ update_fixes:
     to: お金の足りない家計は、食べる量を減らす前に安い食べ物へ替えるようにしました。資本家階級が、株を担保にした借入の返済や電気代で食べ物のお金まで使い切らないようにし、豊かな人たちが買わなかった分の食べ物は、次の人たちが買えるようにしました。
   - text: 民間の会社が送電網から離れた所に電力を使う工場を建てるとき、つなぐ送電線も一緒に引くようにしました。店は、発電所のある送電網につながった町にだけ開きます。閉める施設の借入を会社のお金で全部返せるときは、倒産させずに返して閉じます。
     to: 民間の会社が送電網から離れた所に電力を使う工場を建てるとき、つなぐ送電線も一緒に引くようにしました。民間の店は、発電所のある送電網につながった町にだけ開きます。閉める施設の借入を会社のお金で全部返せるときは、倒産させずに返して閉じます。
+  # #963 の行（0eb701ca）は文の終わりが「書いた」で切れている。ほかの行とそろえる
+  - text: 国の工事が作業員を雇えないときの知らせに、公共事業費がインフラの維持や先に払うほかの工事へ回っていることと、工事の優先度を上げる手もあることを書いた
+    to: 国の工事が作業員を雇えないときの知らせに、公共事業費がインフラの維持や先に払うほかの工事へ回っていることと、工事の優先度を上げる手もあることを書きました。
   # 試験・設計書・台帳・中の直しだけの変更に書かれた行（遊ぶ人には関係がない）
   - text: なし（試験だけ）
     hide: true
@@ -158,6 +163,18 @@ update_fixes:
   # 今の動き（輸出の計画 PL-62 の蓄えの使い方）に合わせる
   - text: 計画経済の国営の商社は、少ない外貨を燃料と主食、設備、原料、消費財の順に使うようにしました。
     to: 計画経済の国は、外貨の蓄えが目標より少ない間、蓄えを燃料と主食・設備の輸入に回し、原料と部品・消費財の輸入には使わないようにしました。
+  # MK-63 を入にした PR #981 の、初めの下書きの行（25c47807）。一緒に入にするつもりだった、止まった農場の
+  # 直し（FM-95）は切のまま残したので隠す。値札の直しは、後のコミット（9ec78296）の行が出る
+  - text: 希望価格が高すぎて何か月も1つも売れない売り手が、買い手の払える値段まで値下げするようになりました。燃料や肥料がとても高い島で止まっている農場は、手作業で作る費用をもとに値段を決めて、動き出しやすくなります。
+    hide: true
+  # 魚などの品不足の直し（MK-60）を入にした行（dd52fa5b）。その後で切に戻し、今はまだ動かないので隠す。
+  # 入にする時の行は、別の文で書く（同じ文だと、この印でまた隠れる）
+  - text: 計画経済でない国では、食べ物が足りない月は、家計の取り分の都合で少しだけ売れ残っても、漁港・牧場・食品工場が売り切れたときと同じように作る量を増やすようにしました。足りないのに漁港がほとんど動かない国が減ります。
+    hide: true
+  # 家計の電気を入にした行（#989 の d2b1aa42）。本番に出す前に切へ戻したので隠す。
+  # もう一度入にする時の行は、別の文で書く（同じ文だと、この印でまた隠れる）
+  - text: 電気料金が高くなった時、家庭の電気が全部止まるのでなく、払える分だけ買って使うようにしました。
+    hide: true
   # 同じリリースの首都の旗の直しを 2 行に分けて書いていた（#561）。下の「首都の旗が建物の頂点に…」の 1 行にまとめる
   - text: 官邸と大統領府の首都で、旗が城塞の塔の上にきちんと立つようになりました
     hide: true
@@ -166,24 +183,39 @@ message: |
   ようこそ、経済版箱庭諸国へ。
   島国を建国し、産業と人口を育て、ほかの国と貿易をする経済のシミュレーションです。
   不具合やご意見は掲示板へどうぞ。
+message_en: |
+  Welcome to Hakoniwa: Island Nation Economy Simulator.
+  This is an economic simulation where you found an island nation, grow its industry and population, and trade with other nations.
+  Please post bug reports and comments on the bulletin board.
 
 links:
   - title: 手引き
+    title_en: Guide
     url: /help/
     note: はじめての方はこちら
+    note_en: start here if you are new
   - title: 部門別の順位と称号
+    title_en: Rankings by category and titles
     url: /rankings/
   - title: 世界マップ
+    title_en: World map
     url: /world/
   - title: 掲示板（ゲストブック）
+    title_en: Bulletin board (guest book)
     url: /board/
     note: 足あとをどうぞ
+    note_en: leave a note when you visit
   - title: Diplorb 惑星アシュロン
+    title_en: Diplorb
     url: https://diplorb.com/
     note: 友人のゲームです。球体の惑星を舞台にした戦略ゲーム
+    note_en: a friend's game, a strategy game set on a spherical planet
   - title: 新貿易版箱庭諸国
     url: https://tanstaafl.tokyo/
     note: 管理人の出身の箱庭諸国です。貿易と内政を作り込んだ箱庭
+    note_en: the Hakoniwa Islands game where the site owner started, with detailed trade and domestic affairs (in Japanese)
   - title: Threads（@sevilla_2023_insta）
+    title_en: Threads (@sevilla_2023_insta)
     url: https://www.threads.com/@sevilla_2023_insta
     note: 毎日の近況を投稿しています
+    note_en: daily updates (in Japanese)

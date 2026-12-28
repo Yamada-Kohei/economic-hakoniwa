@@ -434,6 +434,9 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
         item = traders.goods_of(f).get(good, {})
         if item.get("dir") == traders.EXPORT and stock.total(f.stock, good) > 0:
             assert any(o.facility is f and o.side == "sell" for o in orders)
+            # 荷の仕入れ値を安くして、ほかの売り手より先に売れるようにする（売りが余っている財では、
+            # 仕入れ値が島の値段より高い荷は何ターンも売れないことがある）
+            item["held"][1] //= 2
     sent, held = [], [_export_cargo(game, island, good)]
 
     def each(w):
@@ -449,8 +452,7 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
 
     run_checked(game, world, 4, each)
     assert sent == []
-    # 戻した荷は売れて減り、増えない（島の売りが余っている財は、在庫に置く買い手がほかの売り手から
-    # 先に買うので、残りは何ターンも売れないことがある）
+    # 戻した荷は売れて減り、増えない
     assert held[0] > held[-1] and held == sorted(held, reverse=True), held
 
 
@@ -1542,6 +1544,24 @@ def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
     assert str(c) not in rows  # 発行した国の分は 5,000 だけ消して返し終えた
     assert _near(swap.island_state(borrower)[swap.RELIEF_LAPSED][str(c)][str(c)], 11_500)
     assert _near(rows[str(other.id)], 4_500)
+
+
+def test_relief_leaves_a_lender_left_out_of_trade_alone(game, base, monkeypatch):
+    """計算し直しで貿易から外した国（GT-54）が貸した分は、この年は消さない。返し終えていて消せなかった
+    額（RELIEF_LAPSED）にも数えず、ほかの貸し手の分は、いつもと同じだけ消す。"""
+    world = copy.deepcopy(base)
+    issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
+    usual = copy.deepcopy(world)
+    swap.relieve(usual, game.config)
+    swap.relieve(world, game.config, {other.id})
+    rows = swap.owed(borrower)[str(c)]
+    assert rows == {
+        str(c): swap.owed(usual.islands[borrower.id])[str(c)][str(c)],
+        str(other.id): 10_000,
+    }
+    assert swap.RELIEVED_LENT not in swap.island_state(other)
+    assert swap.RELIEF_LAPSED not in swap.island_state(borrower)
+    assert swap.reconcile(world) == [] and check(world) == []
 
 
 def test_relief_writes_down_the_state_traders_deposit_claims_in_proportion(game, base, monkeypatch):

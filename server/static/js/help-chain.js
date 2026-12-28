@@ -2,7 +2,8 @@
 (function(){
 const D=JSON.parse(document.getElementById('chain-data').textContent);
 const G=D.goods, F=D.facs, S=D.sinks;
-const fmt=v=>Number(v).toLocaleString('ja-JP',{maximumFractionDigits:2});
+// 作り方の量は書いてあるとおりに（量の刻みは小数第 3 位まで。chain_map の _amounts）
+const fmt=v=>Number(v).toLocaleString('ja-JP',{maximumFractionDigits:3});
 const tierCls=g=>({1:'raw',2:'mid',3:'fin'})[G[g].tier]||'fin';
 const tierName={raw:'原料',mid:'中間財',fin:'最終財'};
 const gname=g=>G[g]?G[g].n:g;
@@ -17,6 +18,8 @@ const colOf={}; COLS.forEach((c,i)=>c.forEach(g=>colOf[g]=i));
 const isExtra=r=>r.auto||r.grade>0; // auto: 電子機器で自動化した作り方（アルミ版の自動化も。MI-70）
 const EDGES=new Map();
 const has=(list,g)=>list.some(x=>x[0]===g);
+// 原料に混ぜられる物（製鉄所の鉄くず。f.mix は [品目, 産出のうちそれから作れる割合]）の説明
+const mixNote=f=>interpolate(gettext('安いときは、作る量の %(share)s までを混ぜて作る'),{share:`${Math.round(f.mix[1]*100)}%`},true);
 for(const f of F){
   const rs=f.r.filter(r=>r.out.length);
   const outs=new Set(rs.flatMap(r=>r.out.map(x=>x[0])));
@@ -30,6 +33,12 @@ for(const f of F){
       const k=i+'>'+o;
       const e=EDGES.get(k)||{i,o,solid:false,auto:true,via:new Set()};
       e.solid=e.solid||solid; e.auto=e.auto&&onlyAuto; e.via.add(f.n);
+      EDGES.set(k,e);
+    }
+    if(f.mix){ // 混ぜられる物からも線を引く（混ぜないときもあるので点線）
+      const k=f.mix[0]+'>'+o;
+      const e=EDGES.get(k)||{i:f.mix[0],o,solid:false,via:new Set()};
+      e.auto=false; e.via.add(f.n);
       EDGES.set(k,e);
     }
   }
@@ -146,6 +155,8 @@ function select(s){sel=s;applySel();}
 const gspan=(g,q)=>`<span class="g${g==='electricity'?' e':''}">${gname(g)}${q!==undefined?` <span class="num">${fmt(q)}</span>${G[g]?G[g].u:''}`:''}</span>`;
 const chip=g=>`<button type="button" class="chip ${tierCls(g)}" data-g="${g}">${gname(g)}</button>`;
 const recName=(f,r)=>r.rn||(f.r.length>1?r.id:'');
+// 作り方の並び rs で作る物の名前（同じ名前は 1 つに。物を作らない学校などは ''）
+const outNames=rs=>[...new Set(rs.flatMap(r=>r.out.map(x=>gname(x[0]))))].join('・');
 function renderPanel(up,down){
   const P=document.getElementById('chain-panel');
   if(!sel){P.innerHTML='<p class="hint">図の品目か使い道を押すと、ここに作る施設・使う施設・さかのぼると要る原料が出ます。下の表の品目名からも選べます。</p>';return;}
@@ -160,13 +171,18 @@ function renderPanel(up,down){
     const o=r.out.find(x=>x[0]===g); if(o)makers.push({f,r});
     const i=r.in.find(x=>x[0]===g); if(i)users.push({f,r,q:i[1]});
   }
-  const mk=makers.map(({f,r})=>`<li><b>${f.n}</b>${recName(f,r)?`（${recName(f,r)}）`:''}: ${r.in.length?r.in.map(x=>gspan(x[0],x[1])).join('・'):'材料なし'} → ${r.out.map(x=>gspan(x[0],x[1])).join('・')}${r.res?' ・鉱脈が要る':''}</li>`).join('')||'<li>どの施設も作らない</li>';
+  const mk=makers.map(({f,r})=>`<li><b>${f.n}</b>${recName(f,r)?`（${recName(f,r)}）`:''}: ${r.in.length?r.in.map(x=>gspan(x[0],x[1])).join('・'):'材料なし'} → ${r.out.map(x=>gspan(x[0],x[1])).join('・')}${r.res?' ・鉱脈が要る':''}</li>`)
+    .concat(F.filter(f=>f.mix&&f.r.some(r=>has(r.out,g))).map(f=>`<li><b>${f.n}</b>: ${gspan(f.mix[0])}${interpolate(gettext('（%(note)s）'),{note:mixNote(f)},true)}</li>`))
+    .join('')||'<li>どの施設も作らない</li>';
   const byFac=new Map();
   users.forEach(u=>{const k=u.f.n;const cur=byFac.get(k)||[];cur.push(u);byFac.set(k,cur);});
   const us=[...byFac.entries()].map(([n,list])=>{
-    const outs=[...new Set(list.flatMap(u=>u.r.out.map(x=>gname(x[0]))))];
+    const outs=outNames(list.map(u=>u.r));
     const qs=[...new Set(list.map(u=>fmt(u.q)))];
-    return `<li><b>${n}</b>: ${qs.join(' / ')}${info.u}${outs.length?` → ${outs.join('・')}`:'（教材として使う）'}</li>`;}).join('')||'<li>工場の材料には使わない</li>';
+    return `<li><b>${n}</b>: ${qs.join(' / ')}${info.u}${outs?` → ${outs}`:'（教材として使う）'}</li>`;})
+    // 混ぜて使う施設（混ぜる量はそのときの値段と手元しだいなので、量でなく割合の上限を書く）
+    .concat(F.filter(f=>f.mix&&f.mix[0]===g).map(f=>`<li><b>${f.n}</b>: ${mixNote(f)} → ${outNames(f.r)}</li>`))
+    .join('')||'<li>工場の材料には使わない</li>';
   const sk=S.filter(s=>s.g.includes(g)).map(s=>s.n).join('、')||'なし';
   const raws=[...(up||[])].filter(x=>G[x]&&G[x].tier===1);
   P.innerHTML=`<div class="title"><b>${info.n}</b><span class="tag ${cls}">${tierName[cls]}</span><span class="small">単位 ${info.u||'—'}</span></div>
@@ -206,7 +222,7 @@ function renderTable(){
     return `<div class="card"><div class="head"><b>${f.n}</b><span class="small num">人手 ${fmt(total)}${st.engineer?`（技術者 ${fmt(st.engineer)}）`:''}</span></div>
       <div class="meta"><span>場所: ${place||'—'}</span><span>建てる: ${f.turns||'—'} か月${f.mat.length?'・'+f.mat.map(x=>`${gname(x[0])} ${fmt(x[1])}${G[x[0]].u}`).join('・'):''}</span></div>
       ${main.map(r=>recHtml(f,r)).join('')}
-      ${f.mix?`<div class="rec"><span class="rn">${interpolate(gettext('安いときは、作る量の %(share)s までを混ぜて作る'),{share:`${Math.round(f.mix[1]*100)}%`},true)}</span><div class="flow">${link(f.mix[0])}</div></div>`:''}
+      ${f.mix?`<div class="rec"><span class="rn">${mixNote(f)}</span><div class="flow">${link(f.mix[0])}</div></div>`:''}
       ${grades.length?`<details><summary>機械化・近代化した作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
     </div>`;}).join('')}</div>`).join('');
   bindChips(document.getElementById('chain-table'));

@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.test import override_settings
 
 from hakoniwa_core import ledger
+from hakoniwa_core.economy.stats import SPENDING
 from hakoniwa_core.trade import unit_weight
 from server.economy.models import Account
 from server.game import get_game
@@ -22,6 +23,7 @@ from server.turns.services import run_turn
 from server.web import display, reports
 from server.web import trade as trade_views
 from server.world import models as m
+from server.world.repository import load_island
 from tests.server.test_phase1 import _login, _own_island
 
 pytestmark = pytest.mark.django_db
@@ -258,6 +260,25 @@ def test_merchant_tapering_on_trade_page_and_alerts(client, world):
     assert data["active"] is False and data["goods"] == [] and alerts == []
 
 
+def test_merchant_multipliers_include_the_price_level(client, world):
+    """商人の買い値の倍率も、売り値の倍率と同じく島の物価を入れて出す（買い値だけ物価を入れる前の
+    倍率が出て、下の表の買い値と食い違っていた）。"""
+    config = get_game().config
+    own = _own_island(client)
+    run_turn(force=True)  # 商人が来始める
+    here = load_island(own)
+    here.economy.cpi_history = [200.0]  # 物価が建国の時の 2 倍
+    here.economy.ext.pop(SPENDING, None)  # 払った代金の記録（FX-118）があると、指数より先に使う
+    view = trade_views.merchant_view(here, m.World.objects.get().turn)
+    assert view["active"] is True
+    for name in ("multiplier", "buy_multiplier"):
+        assert view[name] == round(config.get(f"foreign_merchant.{name}") * 2, 2)
+    row = next(g for g in view["goods"] if g["buy_price"] and g["price"] >= 100)
+    assert row["buy_price"] / row["price"] == pytest.approx(
+        view["buy_multiplier"] / view["multiplier"], rel=0.02
+    )
+
+
 def test_food_merchant_on_merchant_page_and_alerts(client, world):
     """物がないときの海外の食料商人（FX-73。W-239）が来ていると、貿易の「海外の商人」のタブと持ち主の
     国の要約の注意に出る。"""
@@ -462,6 +483,32 @@ def test_fx_page_shows_the_traders_deposit_in_the_reserves(client, world):
     assert kept is None and note not in html and "預かりは商社の物なので" not in html
 
 
+def test_fx_page_shows_the_treasury_run_traders_part_on_its_own_row(client, world):
+    """政府の外貨を、国庫直轄の商社の分と分けて持つ島（FX-115）では、その分を政府の次の行に出す。
+    外国の国庫直轄の商社が持つ自国通貨は、商社などに数える。"""
+    own, second, _ = _trading_world(client)
+    ext = m.Island.objects.get(pk=own.pk).ext
+    ext["trade"]["fx"] = {
+        "cb": {str(second.id): [3000, 2900]},
+        "gov": {str(second.id): [500, 500]},
+        "gov:trade": {str(second.id): [700, 690]},
+    }
+    m.Island.objects.filter(pk=own.pk).update(ext=ext)
+    name = ledger.nonresident_account(ledger.nonresident(second.id, "gov:trade"))
+    Account.objects.create(island=own, name=name, balance=90)
+    data = client.get(f"/api/islands/{own.id}/fx").json()
+    [row] = data["nonresident"]
+    assert (row["gov"], row["facilities"]) == (0, 90)
+    rows = data["holdings"]
+    assert [(r["holder"], r["name"], r["currencies"][0]["amount"]) for r in rows] == [
+        ("gov", "政府", 500),
+        ("gov:trade", "政府（国庫直轄の商社の分）", 700),
+        ("cb", "中央銀行（外貨準備）", 3000),
+    ]
+    page = client.get(f"/islands/{own.id}/fx/").content.decode()
+    assert "政府（国庫直轄の商社の分）" in page
+
+
 # 貿易の入口のタブ（W-247）と、持ち主に出す命令の欄
 TRADE_TAB_ORDERS = {
     "trade": ("propose_contract",),
@@ -632,6 +679,17 @@ def test_help_tells_of_the_second_bloc_only_with_the_switches(client, world, mon
         assert (text in client.get("/help/").content.decode()) is (fresh and second)
 
 
+def test_help_tells_of_whole_cargoes_only_with_the_switch(client, world, monkeypatch):
+    """圏の荷は最低 1 単位（MK-53）は、切り替えが入の世界だけ手引きに出す。"""
+    trade = get_game().config.raw["trade"]
+    for least, shown in ((0, None), (1, "1 単位"), (0.5, "0.5 単位")):
+        monkeypatch.setitem(trade, "min_shipment", least)
+        page = client.get("/help/").content.decode()
+        assert ("貿易圏の市場で売り買いする荷は" in page) is (shown is not None)
+        if shown:
+            assert f"どの財も {shown}（" in page
+
+
 def test_every_import_shortfall_reason_has_a_name():
     """商社が輸入の狙う量を買えなかったわけ（貿易の段の WHY_*）は、どれも貿易の画面に名前がある。"""
     from hakoniwa_core.modules import trade as trade_stage
@@ -685,7 +743,7 @@ def test_help_has_two_guides(client, world):
     general = client.get("/help/").content.decode()
     hakoniwa = client.get("/help/hakoniwa/").content.decode()
     assert "/help/hakoniwa/" in general
-    assert 'href="/help/"' in hakoniwa
+    assert '<a href="/help/topics/">詳しい決まりを知りたい方は' in hakoniwa
     assert f"{hours} 時間おき" in general and f"{hours} 時間おき" in hakoniwa
 
 
@@ -817,6 +875,7 @@ def test_trade_orders_are_accepted(client, world):
         ("cancel_contract", {"contract": 1}),
         ("propose_contract_change", {"contract": 1, "quantity": 2}),
         ("accept_contract_change", {"change": 1}),
+        ("refuse_contract_change", {"change": 2, "note": "今の条件のままで"}),
     ]
     # 圏を抜ける・契約をやめるは戻せない命令なので、確かめた印を付ける（UI-75）
     body = {"orders": [{"kind": k, "payload": p} for k, p in orders], "confirm": True}
@@ -1022,10 +1081,11 @@ def test_contract_change_form_on_an_active_contract(client, world):
     assert change["mine"] is True and change["quantity"] == 3.0 and change["price"] == 600
 
 
-def test_contract_change_from_the_screen_keeps_its_values_and_can_be_accepted(client, world):
+def test_contract_change_from_the_screen_keeps_its_values_and_can_be_answered(client, world):
     """画面の欄から送る変更の申し込み（G-1）: 欄の値は文字列で、trade.js が形を直してから
     1 件ずつの入り口へ送る。見せる単位（石炭は 25 倍）の量 400・値段 33,000 がずれない値で
-    保存され、相手の変更を受ける命令が列に入り、受けた変更が契約に効くところまでを通す。"""
+    保存され、相手の変更を受ける命令が列に入り、受けた変更が契約に効くところまでを通す。次に届いた
+    変更は断れて、すぐ消える（FX-119）。"""
     own, second, _ = _trading_world(client)
     body = {"orders": [{"kind": "accept_contract", "payload": {"contract": 1}}]}
     res = client.put(f"/api/islands/{own.id}/orders", body, content_type="application/json")
@@ -1079,6 +1139,31 @@ def test_contract_change_from_the_screen_keeps_its_values_and_can_be_accepted(cl
     [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
     assert contract["quantity"] == 200 and contract["price"] == 20000
     assert contract["changes"] == []
+
+    # 断る: 届いた変更の横に「変更を受ける」と「変更を断る」が並ぶ。断ると次の更新で消え、前の
+    # 条件のまま続く
+    Order.objects.create(
+        island=second, seq=1, kind="propose_contract_change", payload={"contract": 1, "price": 1}
+    )
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    [theirs] = contract["changes"]
+    html = client.get(f"/islands/{own.id}/trade/contracts/").content.decode()
+    for kind, label in (("accept", "変更を受ける"), ("refuse", "変更を断る")):
+        form = html.split(f'data-order="{kind}_contract_change">')[1].split("</form>")[0]
+        assert f'name="change" value="{theirs["id"]}"' in form and label in form
+    order = {"kind": "refuse_contract_change", "payload": {"change": theirs["id"]}}
+    res = client.post(items, order, content_type="application/json")
+    assert res.status_code == 200, res.content.decode()
+    pending = Order.objects.get(island=own, kind="refuse_contract_change", status="pending")
+    assert display.describe_order(pending.kind, pending.payload).endswith(
+        f": 変更 {theirs['id']} 番"
+    )
+    run_turn(force=True)
+    [contract] = client.get(f"/api/islands/{own.id}/trade").json()["contracts"]
+    assert contract["changes"] == [] and contract["price"] == 20000
+    log = client.get(f"/islands/{own.id}/log/").content.decode()
+    assert f"条件の変更の申し込み（{theirs['id']}番）を断りました" in log
 
 
 def test_help_explains_the_export_plan_and_shop_prices(client, world):

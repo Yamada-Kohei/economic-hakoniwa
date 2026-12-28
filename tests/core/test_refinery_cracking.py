@@ -40,9 +40,11 @@ def cracking():
     return _game(True)
 
 
-def test_it_is_off_by_default(base_game):  # noqa: F811
-    assert base_game.config.get("firms.refinery_cracking") is False
-    assert set(base_game.defs.facilities["refinery"]["recipes"]) == {"default", "automated"}
+def test_it_is_on_by_default(base_game):  # noqa: F811
+    """既定は入（2026-12-27。測り switches-on4-1227）。"""
+    assert base_game.config.get("firms.refinery_cracking") is True
+    recipes = {"default", "automated", "petrochemical"}
+    assert set(base_game.defs.facilities["refinery"]["recipes"]) == recipes
 
 
 def test_the_recipe_trades_fuel_for_chemicals_and_costs_more_power(cracking):

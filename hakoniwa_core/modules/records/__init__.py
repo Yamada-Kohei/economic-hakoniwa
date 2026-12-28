@@ -35,7 +35,15 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.debt import annual_gdp, total_debt
 from hakoniwa_core.economy.households import close_income, set_jobless
-from hakoniwa_core.economy.stats import inflation, update_cpi
+from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.economy.stats import (
+    SPENDING,
+    inflation,
+    keep_spending,
+    paid_level_turns,
+    update_cpi,
+)
+from hakoniwa_core.exploration import base_resources
 from hakoniwa_core.military.forces import soldiers as military_soldiers
 from hakoniwa_core.modules.labor import engineer_unemployment, has_own_wage
 from hakoniwa_core.modules.population import (
@@ -49,7 +57,7 @@ from hakoniwa_core.modules.population import (
     subsistence_persons,
 )
 from hakoniwa_core.registry import IslandStage, Registry
-from hakoniwa_core.state import IslandState, LogEntry
+from hakoniwa_core.state import IslandState, LogEntry, widths
 from hakoniwa_core.trade import balance
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, from_milli, to_basis
@@ -90,6 +98,7 @@ class LedgerCheckFailed(Exception):
 
 class Records(IslandStage):
     name = "records"
+    checks = True
 
     def run_island(self, island: IslandState, ctx: StageContext) -> None:
         # 人口と住宅地の段で変わったマスの、自給の農業ができる村かの印を書き直す（W-272。切なら
@@ -112,6 +121,11 @@ class Records(IslandStage):
             self._check(island, ctx)
         # 節目（建国記念日・人口・GDP。案27）: 統計がそろったので、迎えた節目をログに残す
         milestones.celebrate(island, ctx.turn)
+
+    def rest_island(self, island: IslandState, ctx: StageContext) -> None:
+        """計算し直しでひと月休ませた国（GT-54）も、帳簿の確かめだけは行う（世界の段で動く。GT-55）。"""
+        if island.has_economy:
+            self._check(island, ctx)
 
     # --- 人と物 -------------------------------------------------------------------
 
@@ -188,6 +202,11 @@ class Records(IslandStage):
             retail_prices = planning.retail_prices(island, config)
             traded = {g: retail_prices.get(g) or p for g, p in traded.items()}
         cpi = update_cpi(economy, defs, config, prices, bought, traded)
+        if paid_level_turns(config) > 0:  # 初めの値段に掛ける物価の高さの元（FX-118）
+            first = initial_prices(defs, config, base_resources(island))
+            keep_spending(economy, defs, config, first, bought)
+        else:
+            economy.ext.pop(SPENDING, None)
         stats["cpi"] = cpi
         stats["inflation"] = inflation(economy)
         for good, price in sorted(prices.items()):
@@ -325,6 +344,7 @@ class Records(IslandStage):
             return
         problems = ledger.check(island, opening, ctx.defs.journal_kinds())
         problems += shares.problems(island)  # 株主の名簿（出した株 = 名簿の株数の和。SM-01）
+        problems += widths.problems(island)  # DB の整数の列に入らない数（GT-55）
         if problems:
             shown = " / ".join(problems[:5])
             more = f"（ほかに {len(problems) - 5} 件）" if len(problems) > 5 else ""

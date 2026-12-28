@@ -100,7 +100,10 @@ def test_trade_is_set_up_on_every_island(game, traded):
         shipping = shipping_of(island, game.config)
         assert shipping is not None and shipping.x < 0  # マスを持たない
         assert ships.fleet(shipping) >= game.config.get("trade.start_ships") * QUANTITY_SCALE // 2
-        assert traders_of(island, game.config)
+    # 商社は、貿易の始まりにどの島にもできる（その後に賃金が払えずつぶれる商社はありうる）
+    fresh = generate_world(7, 4, game.config, game.defs)
+    run(game, fresh, 1)
+    assert all(traders_of(island, game.config) for island in fresh.islands.values())
 
 
 def test_blocs_form_and_goods_are_shipped(game, traded):
@@ -217,14 +220,14 @@ def test_one_sided_orders_move_by_the_unmatched_share():
 
 
 def _pair(game, traded):
-    """決済通貨を使っている島と、その通貨と、その島の商社の主体（写した世界で）。"""
+    """決済通貨を使っている、商社のある島と、その通貨と、その島の商社の主体（写した世界で）。"""
     world = copy.deepcopy(traded[0])
     for bloc in blocs.blocs(world):
         for member in bloc["members"]:
-            if member != bloc["currency"]:
-                island = world.islands[member]
-                trader = traders_of(island, game.config)[0]
-                return world, island, bloc["currency"], entity_of(game.config, trader)
+            island = world.islands[member]
+            here = traders_of(island, game.config)
+            if member != bloc["currency"] and here:
+                return world, island, bloc["currency"], entity_of(game.config, here[0])
     raise AssertionError("決済通貨を使う島がない")
 
 
@@ -631,12 +634,13 @@ def test_contract_change_expires_and_cancel_blocks_changes(game, traded):
 
 
 def test_answering_contracts_uses_no_admin_power(game):
-    """相手の出した条件に答えるだけの命令（契約を受ける・条件の変更を受ける・断る・やめる・札を
+    """相手の出した条件に答えるだけの命令（契約を受ける・断る・やめる、条件の変更を受ける・断る、札を
     入れる）は行政力を使わず、条件を作る命令（申し込む・変更を申し込む・入札を出す）は 1（FX-99。
-    2026-12-19、公開世界の掲示板 t/25 #137・#140、本人のカード「受ける側だけ 0」。断る・札は
-    W-322）。"""
+    2026-12-19、公開世界の掲示板 t/25 #137・#140、本人のカード「受ける側だけ 0」。契約を断る・札は
+    W-322、変更を断るは FX-119）。"""
     cost = {kind: spec["admin_cost"] for kind, spec in game.defs.orders.items()}
-    answers = ("accept_contract", "accept_contract_change", "cancel_contract", "bid_tender")
+    answers = ("accept_contract", "cancel_contract", "bid_tender")
+    answers += ("accept_contract_change", "refuse_contract_change")
     assert all(cost[kind] == 0 for kind in answers)
     proposals = ("propose_contract", "propose_contract_change", "open_tender")
     assert all(cost[kind] == 1 for kind in proposals)

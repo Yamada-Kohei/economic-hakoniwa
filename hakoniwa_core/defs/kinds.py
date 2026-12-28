@@ -412,5 +412,5 @@ KINDS: dict[str, KindSpec] = {
 
 # 表示名のファイルで使える種類。messages はターンログなどの文面、recipes は作り方の表示名、
 # units は量の単位（goods.yaml の unit）の表示名、industries は産業の分類（facilities.yaml の
-# industry）。
-LOCALE_KINDS = (*KINDS, "messages", "recipes", "units", "industries")
+# industry）、place_styles は地名の様式（naming.yaml の places。日本語は label に書く）。
+LOCALE_KINDS = (*KINDS, "messages", "recipes", "units", "industries", "place_styles")

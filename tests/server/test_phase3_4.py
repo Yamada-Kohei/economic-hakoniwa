@@ -80,6 +80,10 @@ def test_plan_page_for_a_planned_economy(client, world):
         g for g in get_game().defs.goods if g in config.get("planning.held_goods")
     ]
     assert any(r["cost"] for r in data["rows"])  # 原価は市場の段で解いてある
+    # 国営の商業・サービス業は決まった人数がないので、「全力の人数」は雇う人数の目安（0 と出ていた）
+    island.facilities.filter(kind="services").update(owner="state")
+    staff = client.get(f"/api/islands/{island.id}/plan").json()["staff"]
+    assert next(r for r in staff if r["kind"] == "services")["full"] > 0
     html = client.get(f"/islands/{island.id}/plan/").content.decode()
     assert 'data-order="set_official_price"' in html
     assert 'data-order="review_official_prices"' in html
@@ -89,6 +93,23 @@ def test_plan_page_for_a_planned_economy(client, world):
     client.logout()
     data = client.get(f"/api/islands/{island.id}/plan").json()
     assert data["planned"] and "rows" not in data and "queue" in data
+
+
+def test_held_goods_are_listed_before_the_first_update(client, world):
+    """最初の更新までは公定価格の表が空でも、据え置く財の欄は出す（見直す幅だけを変えて送っても外れない）。"""
+    island = m.Island.objects.order_by("id").first()
+    island.regime = {**island.regime, "economy": "planned"}
+    island.owner = _login(client)
+    island.save()
+    data = client.get(f"/api/islands/{island.id}/plan").json()
+    assert data["rows"] == [] and data["held"] and not any(g["listed"] for g in data["held"])
+    boxes = '<input type="checkbox" name="held" value="{}" checked>'
+    html = client.get(f"/islands/{island.id}/plan/").content.decode()
+    assert all(boxes.format(g["id"]) in html for g in data["held"])
+    # 表に載った後は、表の財の欄の印だけ（同じ財を 2 つ出さない）
+    run_turn(force=True)
+    html = client.get(f"/islands/{island.id}/plan/").content.decode()
+    assert all(html.count(boxes.format(g["id"])) == 1 for g in data["held"])
 
 
 def test_plan_page_for_a_mixed_economy_shows_price_controls(client, world):

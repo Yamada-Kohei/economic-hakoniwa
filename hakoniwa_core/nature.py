@@ -45,6 +45,7 @@ from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+from hakoniwa_core.dates import is_year_end, month_of
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.state import IslandState, LogEntry, Tile
 
@@ -388,6 +389,30 @@ def lake_of(
     return f.ext.get(LAKE, 0) / FULL
 
 
+def months_ahead(
+    island: IslandState, defs: Defs, x: int, y: int, turn: int, months: int = YEAR
+) -> list[float]:
+    """(x, y) に建っている水力発電所が、ターン turn の後の months か月に使える水の見込み（月ごと。
+    全力を 1 として。W-404 の画面の見込み）。今の湖の水から全力で動かし続けるとみて、雨の多さは
+    年末までがその年のぶれ、年が明けた後は平年とみる。季節の流れを見ないときと、湖の水が決まって
+    いないときは空。"""
+    f = _plant_at(island, defs, x, y)
+    spec = water_spec(defs.facilities[f.kind]["recipes"][f.recipe]) if f is not None else None
+    lake = lake_of(island, defs, spec, x, y) if spec is not None else None
+    if lake is None:
+        return []
+    usual = water_ratio(island, defs, spec, x, y, weather=False)
+    mean, out = usual * rain_year(island), []
+    for coming in range(turn + 1, turn + months + 1):
+        flow = flow_of(defs, island, month_of(coming)) or 0.0
+        use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
+        lake = min(spec["storage"], avail - use)
+        out.append(use)
+        if is_year_end(coming):  # 次の年の雨のぶれは、年の終わりに引く（events）
+            mean = usual
+    return out
+
+
 def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
     """生産の段の初めに、水力発電所 f のその月に使う水と使える水を決めて ext["water_flow"] に置く
     （W-154。季節の流れを見ないとき・建っていないときは置かない）。"""
@@ -403,6 +428,31 @@ def start_flow(island: IslandState, defs: Defs, f: Any, month: int) -> None:
         lake = normal_lake(defs, island, mean, spec["storage"], month)
     use, avail = lake_release(mean * flow, lake, mean, spec["storage"])
     f.ext[FLOW] = {"release": round(use * FULL), "avail": round(avail * FULL)}
+
+
+def next_month_output(
+    island: IslandState, defs: Defs, f: Any, month: int, rate: int, output: int
+) -> int:
+    """水力発電所 f が次の月に全力で出せる量の見込み（power.staffing、MK-57）。output は、その月
+    （month）に使う水で全力で出せる量で、rate はその月の稼働率（1000 分の 1）。
+
+    湖には、その月に使える水から動いた分を引いた水が残り、次の月は平年の流れにその年の雨のぶれを
+    掛けた水が流れ込むと見る。川の流れは暦で決まるので、発電所を動かす人は、水の減る月を前もって
+    知っている。季節の流れを見ない発電所（燃料で動く物も）は output のまま。"""
+    flow = f.ext.get(FLOW)
+    recipe = defs.facilities[f.kind]["recipes"].get(f.recipe)
+    spec = water_spec(recipe) if recipe is not None else None
+    later = flow_of(defs, island, month % YEAR + 1)
+    if flow is None or spec is None or later is None or flow["release"] <= 0:
+        return output
+    storage = spec["storage"]
+    used = flow["release"] * max(0, min(FULL, rate)) / FULL
+    lake = max(0.0, min(storage, (flow["avail"] - used) / FULL))
+    mean = water_ratio(island, defs, spec, f.x, f.y)
+    use, _ = lake_release(mean * later, lake, mean, storage)
+    weight = recipe["factors"]["water"]
+    now = 1 + weight * (flow["release"] / FULL - 1)
+    return round(output * (1 + weight * (use - 1)) / now) if now > 0 else output
 
 
 def end_flow(defs: Defs, f: Any, rate: int) -> None:

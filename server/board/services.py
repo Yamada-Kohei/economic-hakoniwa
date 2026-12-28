@@ -17,6 +17,7 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Max, Q, QuerySet
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from server.board import identity as ident_mod
 from server.board.models import (
@@ -79,8 +80,8 @@ def board_summaries() -> list[dict[str, Any]]:
     return [
         {
             "slug": b.slug,
-            "name": b.name,
-            "description": b.description,
+            "name": b.label,
+            "description": b.about,
             "staff_only": b.staff_only,
             "threads": b.thread_count,
             "updated_at": latest.get(b.id),
@@ -114,7 +115,7 @@ def visible_thread(thread_id: int) -> Thread | None:
 def thread_view(thread: Thread) -> dict[str, Any]:
     return {
         "id": thread.id,
-        "board": {"slug": thread.board.slug, "name": thread.board.name},
+        "board": {"slug": thread.board.slug, "name": thread.board.label},
         "title": thread.title,
         "posts": thread.post_count,
         "created_at": thread.created_at,
@@ -178,11 +179,11 @@ def post_view(
     if post.island_name:
         island = {"id": post.island_id, "name": post.island_name}
     if post.by_staff:
-        name = ident_mod.STAFF_NAME
+        name = gettext(ident_mod.STAFF_NAME)
     elif island:
         name = island["name"]
     else:
-        name = post.name or ident_mod.NO_NAME
+        name = post.name or gettext(ident_mod.NO_NAME)
     return {
         "number": post.number,
         "name": name,
@@ -264,20 +265,20 @@ def page_of(number: int) -> int:
 def _clean_body(body: str) -> str:
     body = body.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not body:
-        raise BoardError("本文を書いてください")
+        raise BoardError(gettext("本文を書いてください"))
     if len(body) > BODY_MAX:
-        raise BoardError(f"本文は {BODY_MAX} 字までです")
+        raise BoardError(gettext("本文は {limit} 字までです").format(limit=BODY_MAX))
     if body.count("\n") + 1 > BODY_LINES_MAX:
-        raise BoardError(f"本文は {BODY_LINES_MAX} 行までです")
+        raise BoardError(gettext("本文は {limit} 行までです").format(limit=BODY_LINES_MAX))
     return body
 
 
 def _clean_title(title: str) -> str:
     title = " ".join(title.replace("\x00", "").split())
     if not title:
-        raise BoardError("題名を書いてください")
+        raise BoardError(gettext("題名を書いてください"))
     if len(title) > TITLE_MAX:
-        raise BoardError(f"題名は {TITLE_MAX} 字までです")
+        raise BoardError(gettext("題名は {limit} 字までです").format(limit=TITLE_MAX))
     return title
 
 
@@ -290,17 +291,22 @@ def _check_newcomer(user) -> None:
     )
     if wait > timedelta(0):
         minutes = int(wait.total_seconds() // 60) + 1
-        raise BoardError(f"登録してしばらくは使えません。あと {minutes} 分ほどお待ちください", 429)
+        raise BoardError(
+            gettext("登録してしばらくは使えません。あと {minutes} 分ほどお待ちください").format(
+                minutes=minutes
+            ),
+            429,
+        )
 
 
 def _check_writer(user, board: Board, body: str, *, new_thread: bool) -> None:
     """書いてよい人か。登録してすぐ・連投・書きすぎ・同じ文の連投を断る（管理者は除く）。"""
     if not user.is_authenticated:
-        raise BoardError("書き込むにはログインしてください", 403)
+        raise BoardError(gettext("書き込むにはログインしてください"), 403)
     if user.is_staff:
         return
     if board.staff_only:
-        raise BoardError("この板は管理者だけが書けます", 403)
+        raise BoardError(gettext("この板は管理者だけが書けます"), 403)
     _check_newcomer(user)
     now = timezone.now()
     mine = Post.objects.filter(author=user)
@@ -308,27 +314,32 @@ def _check_writer(user, board: Board, body: str, *, new_thread: bool) -> None:
     gap = timedelta(seconds=settings.HAKONIWA_BOARD_INTERVAL_SECONDS)
     if last is not None and now - last < gap:
         seconds = int((gap - (now - last)).total_seconds()) + 1
-        raise BoardError(f"連続では書けません。あと {seconds} 秒お待ちください", 429)
+        raise BoardError(
+            gettext("連続では書けません。あと {seconds} 秒お待ちください").format(seconds=seconds),
+            429,
+        )
     since = now - timedelta(days=1)
     if mine.filter(created_at__gte=since).count() >= settings.HAKONIWA_BOARD_POSTS_PER_DAY:
-        raise BoardError("24 時間に書ける数の上限に達しました", 429)
+        raise BoardError(gettext("24 時間に書ける数の上限に達しました"), 429)
     if mine.filter(created_at__gte=since, body=body).exists():
-        raise BoardError("同じ内容の書き込みはできません", 429)
+        raise BoardError(gettext("同じ内容の書き込みはできません"), 429)
     if (
         new_thread
         and Thread.objects.filter(author=user, created_at__gte=since).count()
         >= settings.HAKONIWA_BOARD_THREADS_PER_DAY
     ):
-        raise BoardError("24 時間に立てられるスレッドの数の上限に達しました", 429)
+        raise BoardError(gettext("24 時間に立てられるスレッドの数の上限に達しました"), 429)
 
 
 def _writer(user, board: Board, name: str, identity: str) -> dict[str, Any]:
     """名前・トリップ・国名・管理者の印・ID（Post の欄の値）。"""
     if identity not in IDENTITIES:
-        raise BoardError("identity は anon・country・staff のどれかです")
+        raise BoardError(gettext("identity は anon・country・staff のどれかです"))
     shown, trip = ident_mod.split_name(name or "")
-    if not user.is_staff and ident_mod.STAFF_NAME in shown:
-        raise BoardError("名前に「運営」は使えません")
+    if not user.is_staff:
+        for staff in ident_mod.staff_names():
+            if staff.casefold() in shown.casefold():
+                raise BoardError(gettext("名前に「{name}」は使えません").format(name=staff))
     fields: dict[str, Any] = {
         "name": shown,
         "trip": trip,
@@ -340,12 +351,12 @@ def _writer(user, board: Board, name: str, identity: str) -> dict[str, Any]:
     if identity == "country":
         island = own_island(user)
         if island is None:
-            raise BoardError("国名で書けるのは、自分の国を持つ人だけです", 403)
+            raise BoardError(gettext("国名で書けるのは、自分の国を持つ人だけです"), 403)
         # 国名で書く（と運営として書く）ときは ID を付けない（名無しで書いた書き込みと結びつけない）
         fields.update(name="", island=island, island_name=island.name, ident="")
     elif identity == "staff" or (board.staff_only and user.is_staff):
         if not user.is_staff:
-            raise BoardError("管理者だけが選べます", 403)
+            raise BoardError(gettext("管理者だけが選べます"), 403)
         fields.update(name="", by_staff=True, ident="")
     return fields
 
@@ -400,9 +411,12 @@ def _lock_writer(user) -> None:
 def _write(thread: Thread, user, body: str, writer: dict[str, Any], *, sage: bool) -> Post:
     locked = Thread.objects.select_for_update().get(pk=thread.pk)
     if locked.archived or locked.hidden:
-        raise BoardError("このスレッドは過去ログです", 409)
+        raise BoardError(gettext("このスレッドは過去ログです"), 409)
     if locked.closed or locked.post_count >= THREAD_POST_LIMIT:
-        raise BoardError(f"このスレッドは {THREAD_POST_LIMIT} 件に届いて書けません", 409)
+        raise BoardError(
+            gettext("このスレッドは {limit} 件に届いて書けません").format(limit=THREAD_POST_LIMIT),
+            409,
+        )
     number = locked.post_count + 1
     try:
         with transaction.atomic():
@@ -410,7 +424,9 @@ def _write(thread: Thread, user, body: str, writer: dict[str, Any], *, sage: boo
                 thread=locked, number=number, author=user, body=body, sage=sage, **writer
             )
     except IntegrityError as e:  # 同時に同じ番号を取った
-        raise BoardError("ほかの書き込みと重なりました。もう一度送ってください", 409) from e
+        raise BoardError(
+            gettext("ほかの書き込みと重なりました。もう一度送ってください"), 409
+        ) from e
     now = timezone.now()
     changes: dict[str, Any] = {
         "post_count": number,
@@ -454,18 +470,18 @@ def prune(board: Board) -> int:
 def find_post(thread: Thread, number: int) -> Post:
     post = thread.posts.filter(number=number).first()
     if post is None:
-        raise BoardError("その番号の書き込みはありません", 404)
+        raise BoardError(gettext("その番号の書き込みはありません"), 404)
     if post.hidden:
-        raise BoardError("この書き込みは非表示です", 404)
+        raise BoardError(gettext("この書き込みは非表示です"), 404)
     return post
 
 
 def toggle_like(user, post: Post) -> dict[str, Any]:
     """いいねを付ける・外す。自分の書き込みには付けられない。"""
     if not user.is_authenticated:
-        raise BoardError("ログインしてください", 403)
+        raise BoardError(gettext("ログインしてください"), 403)
     if post.author_id == user.id:
-        raise BoardError("自分の書き込みにはいいねできません")
+        raise BoardError(gettext("自分の書き込みにはいいねできません"))
     _check_newcomer(user)
     with transaction.atomic():
         like, created = Like.objects.get_or_create(post=post, user=user)
@@ -480,16 +496,16 @@ def toggle_like(user, post: Post) -> dict[str, Any]:
 def report_post(user, post: Post, reason: str) -> Report:
     """荒らし・不適切な書き込みを管理者に通報する（ゲームの不具合の報告とは別）。"""
     if not user.is_authenticated:
-        raise BoardError("ログインしてください", 403)
+        raise BoardError(gettext("ログインしてください"), 403)
     if post.author_id == user.id:
-        raise BoardError("自分の書き込みは通報できません")
+        raise BoardError(gettext("自分の書き込みは通報できません"))
     _check_newcomer(user)
     reason = reason.replace("\x00", "").strip()[:REASON_MAX]
     report, created = Report.objects.get_or_create(
         post=post, reporter=user, defaults={"reason": reason}
     )
     if not created:
-        raise BoardError("この書き込みはすでに通報しています", 409)
+        raise BoardError(gettext("この書き込みはすでに通報しています"), 409)
     return report
 
 
@@ -511,31 +527,31 @@ def add_ng(
 ) -> NgRule:
     """NG を足す。word は言葉・ID、人（person）と ID は thread と number で書き込みを指す。"""
     if not user.is_authenticated:
-        raise BoardError("ログインしてください", 403)
+        raise BoardError(gettext("ログインしてください"), 403)
     mine = NgRule.objects.filter(user=user)
     if mine.count() >= NG_MAX:
-        raise BoardError(f"NG は {NG_MAX} 件までです")
+        raise BoardError(gettext("NG は {limit} 件までです").format(limit=NG_MAX))
     word = word.strip()[:WORD_MAX]
     target = None
     label = ""
     if kind in (NgRule.PERSON, NgRule.IDENT) and thread is not None and number is not None:
         post = find_post(thread, number)
         if post.by_staff:
-            raise BoardError("運営の書き込みは NG にできません")
+            raise BoardError(gettext("運営の書き込みは NG にできません"))
         if post.author_id == user.id:
-            raise BoardError("自分は NG にできません")
-        label = f"{thread.title} の {post.number} 番"
+            raise BoardError(gettext("自分は NG にできません"))
+        label = gettext("{title} の {number} 番").format(title=thread.title, number=post.number)
         if kind == NgRule.PERSON:
             target = post.author
             if target is None:
-                raise BoardError("この書き込みの人は NG にできません")
+                raise BoardError(gettext("この書き込みの人は NG にできません"))
             word = face_of(post)  # 名無しで書いたものか、その国名で書いたものだけに効く
         else:
             word = post.ident
     elif kind not in (NgRule.IDENT, NgRule.WORD):
-        raise BoardError("書き込みを指してください（thread と number）")
+        raise BoardError(gettext("書き込みを指してください（thread と number）"))
     if not word:
-        raise BoardError("NG にする言葉か ID を書いてください")
+        raise BoardError(gettext("NG にする言葉か ID を書いてください"))
     existing = mine.filter(kind=kind, word=word, target=target).first()
     if existing is not None:
         return existing

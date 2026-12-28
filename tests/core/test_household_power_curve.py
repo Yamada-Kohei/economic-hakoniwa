@@ -13,8 +13,9 @@ import dataclasses
 import pytest
 
 from hakoniwa_core.economy import Payer, funds, household
+from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import elastic_orders
-from hakoniwa_core.modules.production import Production
+from hakoniwa_core.modules.production import Production, _Buyer
 from hakoniwa_core.state.generate import generate_world
 from tests.core.test_finance import context
 from tests.core.test_trade import run
@@ -73,6 +74,46 @@ def test_households_buy_what_they_can_when_the_bill_tops_their_share(game, base)
     assert 0 < on.stats["power.household_unaffordable"] < off.stats["power.household_unaffordable"]
 
 
+@pytest.mark.parametrize(
+    ("offered", "short", "unaffordable"),
+    [
+        (500, 500, 0),  # 全部売れた: 届かなかった量はみな不足
+        (600, 400, 50),  # 足りないうえに、料金が高くて 50 だけ売れ残った: 不足は不足のまま
+        (1200, 0, 450),  # 足りている: 家計が払えずに買えなかった量
+    ],
+)
+def test_what_counts_as_short_and_as_unaffordable(offered, short, unaffordable):
+    """不足は、要る量に発電が足りない分。払えない分は、お金があれば売れ残った発電で足りた分（UI-89）。"""
+    home = household("general")
+    buyers = [
+        _Buyer("fac:1", Payer("fac:1"), 200),
+        _Buyer(home, Payer(home), 800, layer="general", curve=[(800, 1100)]),
+    ]
+    orders = [auction.Order(200, 1100, 5), auction.Order(350, 1000, 4)]  # 家計が払えるのは 350 まで
+    result = auction.clear(orders, [auction.Order(offered, 900)], 1000, 1000, None)
+    notice, got = {"home": 0, "unaffordable": 0, "short": 0}, {}
+    Production._note_homes(notice, got, buyers, [0, 1], orders, result.bought, result)
+    assert notice == {"home": 800, "short": short, "unaffordable": unaffordable}
+    assert got == {"general": min(350, offered - 200)}
+
+
+def test_a_shortage_stays_a_shortage_when_some_power_is_left_unsold(game, base):
+    """発電が要る量に足りない島では、家計が払えずに発電が売れ残っても、足りない分を不足に数える。
+
+    前は、発電が少しでも売れ残ると不足を 0 とし、届かなかった分をみな「払えない」に数えた
+    （2026-12-28 に直した）。"""
+    small = copy.deepcopy(base)
+    for island in small.islands.values():
+        for f in island.facilities:
+            if f.kind.endswith("power_plant"):
+                f.workers //= 2  # 人手が半分になり、発電は要る量に足りない
+    stats = produce(game, small, settings(game, True, share=0.002))[0].stats
+    need, offered, used = (stats[f"power.{k}"] for k in ("demand", "capacity", "used"))
+    assert used < offered < need
+    assert stats["power.short_supply"] == pytest.approx((need - offered) / need)
+    assert stats["power.household_unaffordable"] > 0
+
+
 @pytest.mark.parametrize("share", [0.3, 0.05, 0.02])
 @pytest.mark.parametrize("tax", [None, 2000, 5000])
 @pytest.mark.parametrize("economy", ["market", "mixed"])
@@ -99,12 +140,14 @@ def test_planned_islands_keep_the_ration(game, base):
     }
 
 
-def test_curve_off_keeps_the_old_single_order(game, base):
-    """切なら前の1本の注文のまま（既定は切）。"""
+def test_the_curve_is_off_by_default(game, base):
+    """既定は切（2026-12-28 の朝に入にして、本番に出す前に戻した）。切なら前の1本の注文のまま
+    （払える値段の内なら要る量を全部買う）。"""
     assert game.config.get("power.household_curve") is False
     default, _ = produce(game, base, game.config)
     off, _ = produce(game, base, settings(game, False))
     assert default.scratch.get("household_power") == off.scratch.get("household_power")
+    assert off.stats["power.household.general"] == 1
 
 
 def test_band_steps_fill_the_gap_and_the_top_step_is_always_there():

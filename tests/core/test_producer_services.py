@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -33,7 +34,7 @@ from hakoniwa_core.economy.prices import initial_prices, subsidized_floor
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.game import Game
 from hakoniwa_core.market import auction
-from hakoniwa_core.modules import build_registry, firms
+from hakoniwa_core.modules import build_registry, firms, labor
 from hakoniwa_core.modules import market as market_module
 from hakoniwa_core.modules.firms import EntryExit
 from hakoniwa_core.modules.market import (
@@ -402,10 +403,9 @@ def test_every_office_charges_the_going_rate_and_shares_a_slump(game, world):
     assert result.sold == [15_000, 5_000]
 
 
-def test_a_dear_office_sells_at_the_going_rate_too(game, world, monkeypatch):
-    """自分の変動費が島の料金より高い事業所も、同じ値段で売る。人件費は払い終えていて人月はためて
-    おけないので、変動費を値下げの下限にする決まり（W-297）が入の世界でも、下限を付けない。"""
-    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", True)
+def test_a_dear_office_sells_at_the_going_rate_too(game, world):
+    """自分の費用が島の料金より高い事業所も、同じ値段で売る。人件費は払い終えていて人月はためて
+    おけないので、売り値を費用で止めない。"""
     island = island_of(world, "market")
     (office,) = offices(island)
     twin = copy.deepcopy(office)
@@ -424,7 +424,6 @@ def test_a_dear_office_sells_at_the_going_rate_too(game, world, monkeypatch):
         island.economy.prices,
         twin.economy["wage"],
         0,
-        include_wear=False,
     )
     assert own > going
     market, table = Market(), {}
@@ -489,6 +488,219 @@ def test_entry_is_judged_at_a_price_it_can_really_get(game, world):
         island.economy.prices[GOOD] = price
         assert expected(OFFICE) == {**average, GOOD: min(price, quote)}
     assert expected("steel_mill") is average
+
+
+def _next_pay(game, world, island, f, level, short=False, going=5, growth=1.1):
+    """施設 f の次の賃金（一般・技術者。どちらも島の平均の賃金の何倍か）。技術者の相場は平均の
+    going 倍（0 ならなし）で、今の賃金は、一般を平均の level 倍、技術者を平均の 5 × level 倍。
+    施設の生産性がこの 1 年で growth 倍になり、その分を賃金に乗せる月とする。"""
+    average = island.economy.average_wage
+    island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = average * going
+    f.economy["wage"], f.economy["engineer_wage"] = (
+        round(average * level),
+        round(average * 5 * level),
+    )
+    f.economy["engineers"] = fac.engineers_of(game.defs, f)
+    f.economy["wanted"] = f.workers * (2 if short else 1)
+    f.economy["engineers_wanted"] = f.economy["engineers"] * (2 if short else 1)
+    f.economy[labor.PRODUCTIVITY_YEAR] = fac.productivity_of(f) / growth
+    ctx = replace(context(game, world), turn=f.id + TURNS_PER_YEAR * 100)
+    pay = [game.engine.formulas[k](island, f, ctx) for k in ("wage_update", "engineer_wage_update")]
+    return [x / average for x in pay]
+
+
+def test_office_pay_follows_what_other_employers_pay(game, world, state_office):
+    """PS-15: 事業所の賃金は、一般の働き手も技術者も島の相場に合わせる。低ければ、ほかの施設と同じ
+    1 か月の上げ幅の上限までの速さで相場へ上げ、高ければ上げずに待つ（下限だけだと、生産性の伸びで
+    上がった分が残って、相場から上へ離れ続ける）。人手の足りない月は、一般の賃金だけを相場より上へ
+    上げる（技術者は、上げてもほかの施設から移らない）。ほかの施設と、計画経済の島は今までどおり。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    island.economy.prices[GOOD] *= 10  # 今の料金で払える額（LB-06）では止まらない
+    assert _next_pay(game, world, island, office, 0.98, growth=1) == [1, 5]
+    assert _next_pay(game, world, island, office, 1) == [1, 5]
+    top = 1 + game.config.get("labor.max_raise")
+    general, skilled = _next_pay(game, world, island, office, 0.8, growth=1)
+    assert general == pytest.approx(0.8 * top, rel=0.002)
+    assert skilled == pytest.approx(4 * top, rel=0.002)
+    general, skilled = _next_pay(game, world, island, office, 1.5)
+    assert 1 <= general <= 1.5 and 5 <= skilled <= 7.5
+    general, skilled = _next_pay(game, world, island, office, 1.5, short=True)
+    assert general > 1.5 * 1.1 and skilled == 7.5
+    # ほかに技術者を雇う施設がなければ、相場がないので、ふつうの決まりで動く
+    assert _next_pay(game, world, island, office, 1, going=0)[1] == pytest.approx(5.5, rel=0.02)
+    plant = factory(island)
+    assert _next_pay(game, world, island, plant, 0.98, growth=1)[0] < 0.99
+    assert _next_pay(game, world, island, plant, 1.5)[1] > 7.5
+    planned = island_of(state_office, "planned")
+    (office,) = offices(planned)
+    general, skilled = _next_pay(game, state_office, planned, office, 0.8)
+    assert general == pytest.approx(0.88, rel=0.01) and skilled == pytest.approx(4.4, rel=0.01)
+
+
+def test_a_low_price_holds_back_only_the_general_pay(game, world):
+    """今の料金で払える額より上げない決まり（LB-06）は、事業所でも一般の賃金だけに効く。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    island.economy.prices[GOOD] = 1
+    general, skilled = _next_pay(game, world, island, office, 0.98)
+    assert general == pytest.approx(0.98, rel=0.001) and skilled == 5
+
+
+def test_the_going_rate_for_engineers_leaves_out_the_offices(game, world):
+    """技術者の相場は、事業所のほかの施設が払う賃金の平均（事業所どうしが互いを物差しにして、高いほうへ
+    寄り続けないように）。ほかに雇う施設がなければ相場はなく、新しい事業所は今の事業所の平均で雇う。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.economy["engineer_wage"] *= 3
+    paid = {f.id: f.economy.get("engineer_wage", 0) for f in island.facilities}
+    run(game, world, 1)
+    seats = {f.id: f.economy.get("engineers", 0) for f in island.facilities if f.id in paid}
+    del seats[office.id]
+    others = sum(paid[i] * n for i, n in seats.items()) // sum(seats.values())
+    assert office.economy["engineers"] > 0
+    assert ps.elsewhere_pay(island) == ps.going_pay(island) == others < paid[office.id]
+    del island.scratch[ps.ENGINEER_WAGE_ELSEWHERE]
+    assert ps.elsewhere_pay(island) == 0
+    assert ps.going_pay(island) == island.scratch["engineer_wage"] > others
+
+
+def test_the_fee_does_not_drift_away_from_a_new_offices_price(game, world):
+    """料金は事業所の一般の働き手の賃金からも決まる。賃金が平均から離れて下がると、料金が新しい
+    事業所の定価を下回り、足りない月が続いても次の会社の採算が合わない。下がっていた賃金は、数か月で
+    相場に戻る。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    for pay in ("wage", "engineer_wage"):
+        office.economy[pay] = round(office.economy[pay] * 0.85)
+    run(game, world, 6)
+    want = ps.standing_quote(island, game.defs, game.config, world.turn)
+    assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.05)
+    assert office.economy["engineer_wage"] == pytest.approx(ps.elsewhere_pay(island), rel=0.01)
+
+
+def test_the_fee_leaves_out_pay_above_the_going_rate(game, world):
+    """PS-06: 料金に載せる技術者の賃金は、島の相場まで。賃金は下がらないので、相場の下がった島の
+    事業所は高いまま払い続けるが、その分は料金に載らず、もうけから出る。相場より安く雇えている間は、
+    払っている賃金で数えるので、相場が跳ねた月も、料金は払う賃金と同じ速さでしか上がらない。"""
+
+    def month(office_level, others_level):
+        """事業所とほかの施設の技術者の賃金を、それぞれこの倍にした次の月の、料金と事業所の赤字の月数。"""
+        w = copy.deepcopy(world)
+        island = island_of(w, "market")
+        for f in island.facilities:
+            level = office_level if f.kind == OFFICE else others_level
+            if "engineer_wage" in f.economy:
+                f.economy["engineer_wage"] = round(f.economy["engineer_wage"] * level)
+        run(game, w, 1)
+        return island.economy.prices[GOOD], offices(island)[0].economy["loss_streak"]
+
+    usual, _ = month(1, 1)
+    assert month(3, 1) == (usual, 1)
+    assert month(0.8, 1)[0] < usual * 0.95
+    assert usual < month(1, 3)[0] <= usual * 1.03
+
+
+def test_the_fee_never_counts_engineers_below_the_general_pay(game, world):
+    """技術者は一般の席にも就けるので、事業所は技術者に一般の賃金より安くは払わない（LB-07）。技術者が
+    余って、相場が事業所の一般の賃金より安い島でも、料金には一般の賃金までを載せる。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.stock[GOOD] = [[world.turn, 1000]]
+    average = island.economy.average_wage
+    office.economy["wage"], office.economy["engineer_wage"] = average * 2, average * 4
+
+    def fee(going):
+        island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = average * going
+        return ps.going_rate(island, game.defs, game.config, world.turn)
+
+    assert fee(1) == fee(2) < fee(3) < fee(4) == fee(5)
+
+
+def test_an_office_that_overpays_does_not_last(game, world):
+    """相場よりずっと高く払う事業所は、料金に載せられない分が赤字になり、賃金を払いきれずに働き手が
+    減っていく。島の仕事は、相場で雇う新しい事業所へ移る。"""
+    island = island_of(world, "market")
+    (old,) = offices(island)
+    old.economy["engineer_wage"] *= 3
+    run(game, world, 12)
+    going = ps.elsewhere_pay(island)
+    for office in offices(island):
+        assert office.economy["engineer_wage"] == pytest.approx(going, rel=0.05)
+    assert sum(f.workers for f in offices(island) if f is not old) > old.workers
+
+
+def test_an_office_without_engineers_offers_the_going_rate(game, world):
+    """技術者のいない事業所は、席が空いた物も、建ったばかりの物と同じく今の相場で募集する（前の高い
+    賃金をもらう人はもういない）。技術者のいない島では一般の賃金の決まった倍で、空いた席が続いても
+    上げない。"""
+    island = island_of(world, "market")
+    (office,) = offices(island)
+    office.economy["engineer_wage"] *= 3
+    office.economy["engineers"] = 0  # 島の技術者は、ほかの施設の席も埋まらない数しかいない
+    island.economy.workers[fac.ENGINEER] //= 10
+    run(game, world, 1)
+    assert office.economy["engineers_wanted"] > 0 == office.economy.get("engineers", 0)
+    assert office.economy["engineer_wage"] == ps.elsewhere_pay(island) > office.economy["wage"]
+    for _ in range(3):
+        island.economy.workers[fac.ENGINEER] = 0
+        run(game, world, 1)
+    ratio = game.config.get("labor.engineer_wage_ratio")
+    assert ps.going_pay(island) == 0
+    assert office.economy["engineer_wage"] == office.economy["wage"] * ratio
+    want = ps.standing_quote(island, game.defs, game.config, world.turn)
+    assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.05)
+
+
+def test_a_new_office_is_judged_at_what_engineers_earn_now(game, world):
+    """新しい事業所の定価と採算の見込みは、技術者を島の今の平均の賃金で雇うとして数える（一般の賃金の
+    決まった倍だと、技術者の足りない島で安く見積もって建ち、建ってから仕事がない）。"""
+    island = island_of(world, "market")
+    defs, config, ctx = game.defs, game.config, context(game, world)
+    probe = productivity.probe(island, defs, config, OFFICE, "default", island.capital)
+    average = firms.average_prices(island, config.get("firms.price_turns"))
+    usual = island.economy.average_wage * config.get("labor.engineer_wage_ratio")
+
+    def quote(pay):
+        island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = pay
+        return ps.quote(island, defs, config, probe, world.turn)
+
+    def expected_return(pay):
+        island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = pay
+        return firms.entry_return(island, ctx, OFFICE, "default", average, 0, 10**6, island.capital)
+
+    fee = quote(usual)
+    assert quote(0) == fee  # 席に就いた技術者のいない島は、決まった倍で見る
+    hours = fac.outputs_of(defs, probe)[GOOD] / 1000
+    extra = usual * 2 * fac.engineers_of(defs, probe) / hours
+    markup = 1 + config.get("producer_services.markup")
+    assert quote(usual * 3) - fee == pytest.approx(extra * markup, rel=0.01)
+    island.economy.prices[GOOD] = fee  # 島の今の料金は、技術者の安いころのまま
+    assert expected_return(usual) > 0 > expected_return(usual * 3)
+    plant = productivity.probe(island, defs, config, "steel_mill", "default", island.capital)
+    assert ps.at_going_pay(island, config, plant) is plant  # ほかの施設の見込みは変えない
+
+
+@pytest.mark.parametrize("level", [5, 1.2])
+def test_a_new_office_opens_at_what_engineers_earn_now(game, world, level):
+    """建った事業所は、見積もりと同じ島の今の平均の賃金で、初めの月から技術者を募集する（一般の賃金の
+    決まった倍で始めると、技術者の高い島では初めの月に雇えず、安い島では見積もりより高い）。"""
+    island = island_of(world, "market")
+    old = offices(island)
+    for f in island.facilities:
+        if "engineer_wage" in f.economy:
+            f.economy["engineer_wage"] = round(island.economy.average_wage * level)
+    pos, _ = EntryExit()._site(island, context(game, world), OFFICE, "default")
+    island.tile(*pos).zone = ZONE_OFFICE
+    where = {"facility": OFFICE, "x": pos[0], "y": pos[1]}
+    island.orders.append(OrderState(id=900, seq=900, kind="build", payload=where))
+    run(game, world, 3)
+    (new,) = (f for f in offices(island) if f not in old)
+    assert new.workers == 0  # この月に建ったばかり
+    assert new.economy["engineer_wage"] == ps.going_pay(island)
+    assert ps.going_pay(island) == pytest.approx(island.economy.average_wage * level, rel=0.05)
+    run(game, world, 1)
+    assert new.economy["engineers"] > 0
 
 
 def test_the_list_price_is_not_a_sign_of_shortage(game, world, monkeypatch):
@@ -939,7 +1151,6 @@ def test_refused_orders_bring_the_office_back(game, world, monkeypatch):
     island, office, full = _shrunk(game, world)
     island.scratch.clear()
     ctx = context(game, world)
-    assert game.config.get("market.shortage_response") is False
     assert shortage_shares(island, ctx) == {(office.id, GOOD): full - fac.scale(full, 500)}
     asked = operating_target(island, copy.deepcopy(office), ctx)
     monkeypatch.setitem(island.scratch, SHORTAGE_SHARES, {})  # 断った注文を知らない事業所

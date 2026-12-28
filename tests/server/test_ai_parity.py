@@ -53,6 +53,7 @@ PRESENTATION = {
     "rates_idle",
     "band",  # 為替の幅の % の文（答えの band）
     "show_guide",  # はじめの手順（MCP は INSTRUCTIONS と guide）
+    "contract_freight",  # 申し込みの欄の計算に渡す数（partners の freight と goods の weight）
 }
 # 画面の値と形が違うもの: 画面の文脈の名前 → 道具の答えの場所（. でたどる）
 ALIASES = {
@@ -92,6 +93,33 @@ def _screen_names() -> set[str]:
 
     walk(get_resolver().url_patterns, "")
     return names
+
+
+def _guide_spec() -> dict:
+    return next(spec for spec in mcp._tool_specs() if spec["name"] == "guide")
+
+
+@pytest.mark.django_db
+def test_instructions_talk_only_about_the_tools_that_exist(monkeypatch):
+    """始めの説明は、使える道具と手引きの分だけを載せる（W-385）。一人用の Steam 版は公開の世界
+    だけの道具を外して同じ入口を使うので、その話が残ると、AI が無い道具を探す。"""
+    whole = str(mcp.INSTRUCTIONS)
+    assert set(mcp.GUIDE_NOTES) == {*mcp.GUIDES} - {"general"}  # 名前の書き間違いで消えない
+    for text, needs in mcp.INSTRUCTION_PARTS:
+        assert str(text) in whole
+        assert set(needs) <= {*mcp.TOOLS_BY_NAME, *mcp.GUIDES}, needs  # 名前の書き間違いで消えない
+    public = [name for name in mcp.TOOLS_BY_NAME if name.startswith(("board", "hall"))]
+    for name in (*public, "report_bug"):
+        monkeypatch.delitem(mcp.TOOLS_BY_NAME, name)
+    before = _guide_spec()
+    monkeypatch.delitem(mcp.GUIDES, "terms")
+    after = _guide_spec()  # 道具 guide の選べる名前と説明からも、外した手引きが消える
+    assert "terms" in str(before) and "利用規約" in str(before)
+    assert "terms" not in str(after) and "利用規約" not in str(after) and "chain" in str(after)
+    solo = str(mcp.INSTRUCTIONS)
+    for word in ("掲示板", "国際会議場", "report_bug", "利用規約"):
+        assert word in whole and word not in solo, word
+    assert solo == str(mcp.INSTRUCTION_PARTS[0][0]) and "set_orders" in solo and "公電" in solo
 
 
 def test_every_screen_has_an_ai_way():
@@ -267,6 +295,16 @@ def test_screens_show_nothing_the_ai_cannot_read(played, monkeypatch):
         + "、".join(problems)
         + "。JSON API（server/web/api.py）と道具（server/web/mcp.py）に足す"
     )
+
+
+def test_map_gives_no_rate_to_firms_without_a_fixed_crew(played):
+    """運送会社・海運会社は運ぶ荷に合わせて雇い、全力がないので、「稼働 0%」と出さない。"""
+    _, ai, own, _ = played
+    lines = _tool(ai, "map").splitlines()
+    for kind in ("transport", "shipping", "services"):
+        number = own.facilities.get(kind=kind).number
+        [line] = [text for text in lines if f"#{number} " in text]
+        assert ("稼働" in line) == (kind == "services"), line
 
 
 def test_summary_has_what_the_island_screen_has(played):

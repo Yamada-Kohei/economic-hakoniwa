@@ -392,7 +392,7 @@ def cmd_facilities(c: Client, a) -> int:
         count += 1
         place = f"({row['x']},{row['y']})" if row["on_map"] else "マスなし"
         rate = row.get("operating_rate")
-        rate_text = "未観測" if rate is None else f"{rate}%"
+        rate_text = "—" if rate is None else f"{rate}%"  # 運送会社・海運会社には、全力の枠がない
         print(
             f"#{row['number']} {place} {row['name']}（{row['kind_name']}） {state} "
             f"稼働 {rate_text} 従業者 {row['workers']} "

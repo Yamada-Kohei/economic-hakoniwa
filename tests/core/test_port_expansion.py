@@ -171,6 +171,47 @@ def test_crane_raises_the_port_capacity_once(game, traded):  # noqa: F811
     assert fac.size_of(port) == 1
 
 
+def test_crane_takes_the_turns_of_its_own_definition(game, traded):  # noqa: F811
+    # 全員と資材がそろえば、クレーンの工期（3 ターン）で済む。前は進みを港の工事の人手（500 人）で
+    # 数えていたので、クレーンの人手（300 人）がそろっても 1 ターンに 6 割で、5 ターンかかった
+    from hakoniwa_core.modules.construction import Construction
+
+    world, island = _island(game, traded)
+    port = _port(island, game.config)
+    ctx = _context(game, world)
+    site = start_expansion(island, ctx, port, crane=True)
+    spec = game.defs.facilities[port.kind]["crane"]
+    site.stock = {g: [[0, q]] for g, q in spec["materials"].items()}
+    turns = 0
+    while site in island.facilities:
+        site.workers = fac.construction_labor(game.defs, site)
+        Construction().run_island(island, ctx)
+        turns += 1
+    assert turns == spec["turns"] == 3
+    assert port.ext[fac.CRANE]
+
+
+def test_second_expansion_slows_down_when_a_part_of_the_crew_is_missing(game, traded):  # noqa: F811
+    # 2 回目の建て増しは人手が 1.5 倍（W-310）。3 分の 2 しか集まらない月は、3 分の 2 だけ進む。
+    # 前は進みを 1 回目の人手で数えていたので、3 分の 2 でも全速で進んだ（W-431）
+    from hakoniwa_core.modules.construction import Construction
+
+    world, island = _island(game, traded)
+    port = _port(island, game.config)
+    ctx = _context(game, world)
+    port.ext[fac.SIZE] = 2
+    site = start_expansion(island, ctx, port)
+    site.stock = {g: [[0, q]] for g, q in fac.materials_of(game.defs, site).items()}
+    crew = fac.construction_labor(game.defs, site)
+    site.workers = crew * 2 // 3
+    Construction().run_island(island, ctx)
+    assert site.progress == fac.FULL * site.workers // crew < fac.FULL
+    before = site.progress
+    site.workers = crew  # 全員そろえば、1 ターンに 1 ターン分
+    Construction().run_island(island, ctx)
+    assert site.progress == before + fac.FULL
+
+
 def test_crane_materials_use_the_same_units_as_construction(game):  # noqa: F811
     """公開世界 #31/21: クレーンの資材が 1000 分の 1 のまま（機械 0.1 台・鋼鉄 0.2 トン）だった。"""
     crane = game.defs.facilities["port"]["crane"]["materials"]

@@ -8,8 +8,10 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import scale
 from hakoniwa_core.economy import equipment
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.construction import Construction
 from hakoniwa_core.state import OrderState
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.turn.context import StageContext
 
 
 @pytest.fixture(scope="module")
@@ -193,6 +195,34 @@ def test_repairs_of_an_expanded_facility_need_the_whole_size(game, world):
     one = fac.materials_of(game.defs, plant)
     plant.ext[fac.SIZE] = 3
     assert fac.materials_of(game.defs, plant) == {g: q * 3 for g, q in one.items()}
+
+
+def test_repairs_of_an_expanded_facility_need_the_whole_crew(game, world):
+    """建て増した施設の修理の人手は規模の倍。足りない月は、集まった割合だけ進む。前は進みを規模 1 の
+    人手で数えていたので、規模 2 なら半分の人数でも全速で直った（W-431）。"""
+    island, plant = _state_plant(world)
+    one = fac.construction_labor(game.defs, plant)
+    plant.ext[fac.SIZE] = 2
+    crew = fac.construction_labor(game.defs, plant)
+    assert crew == 2 * one
+    plant.built, plant.ext["repair"], plant.progress = False, True, 0
+    plant.stock = {g: [[0, q]] for g, q in fac.materials_of(game.defs, plant).items()}
+    ctx = StageContext(
+        defs=game.defs,
+        config=game.config,
+        registry=game.registry,
+        formulas=game.engine.formulas,
+        turn=world.turn + 1,
+        seed=world.seed,
+        stage="construction",
+        before=None,
+    )
+    plant.workers = crew // 2
+    Construction().run_island(island, ctx)
+    assert plant.progress == fac.FULL // 2
+    plant.workers = crew
+    Construction().run_island(island, ctx)
+    assert plant.progress == fac.FULL * 3 // 2
 
 
 def _finish(game, world, island, site):

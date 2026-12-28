@@ -334,7 +334,8 @@ def plan_data(island: m.Island, mine: bool, stats: dict[str, float]) -> dict[str
         turnover_rate=round(core.policy.consumption_tax * 100 / 10000, 2),
         retail_floor=round(config.get("planning.retail.floor") * 100),
         held=[
-            {"id": g, "name": defs.name("goods", g, display.defs_lang(defs))}
+            # listed: 公定価格の表（rows）に載っているか（建国して最初の更新までは載らない）
+            {"id": g, "name": defs.name("goods", g, display.defs_lang(defs)), "listed": g in prices}
             for g in display.goods_in_order(defs)
             if g in held
         ],
@@ -446,7 +447,7 @@ def staff_plan_rows(island: m.Island, core: IslandState) -> list[dict[str, Any]]
             "kind_name": display.kind_label(defs, f.kind, f.recipe),
             "workers": f.workers,
             "needed": f.economy.get("wanted", 0),
-            "full": fac.workers_of(defs, f),
+            "full": display.crew_needed(defs, f),
             "cap": f.ext.get(planning.STAFF_CAP),
             "capped": bool(f.ext.get(planning.STAFF_CAPPED)),
             "priority": fac.priority_of(defs, config, f),

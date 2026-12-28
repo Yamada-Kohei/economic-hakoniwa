@@ -264,7 +264,9 @@ def set_defense(island: IslandState, payload: dict[str, Any], ctx: StageContext)
         # 額だけ・分け方だけを替えるときは、決めていないほうを今のままにする
         share = payload.get("personnel_share")
         if share is None:
-            share = budget.get(BUDGET_PERSONNEL, 0) * 100 // now if now else 100
+            # 四捨五入で、決めたときの % に戻る（下で切り捨てて分けるので、ここも切り捨てると、額を
+            # 替えるたびに 1% ずつ減る）
+            share = (budget.get(BUDGET_PERSONNEL, 0) * 100 + now // 2) // now if now else 100
         budget[BUDGET_PERSONNEL] = annual * share // 100
         budget[BUDGET_PROCUREMENT] = annual - annual * share // 100
     if "volunteer_wage" in payload:

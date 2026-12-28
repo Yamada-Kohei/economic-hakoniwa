@@ -1,0 +1,11 @@
+{% load i18n display_tags %}
+        {# 貿易圏 b の様子の表。加盟している圏と、ほかの圏の値段を見る欄（UI-126）で同じ物を使う #}
+        <table class="info">
+          <tr><th>{% translate "代表" %}</th><td>{{ b.rep_name }}{% if b.is_rep %} {% translate "（この国）" %}{% endif %}</td></tr>
+          <tr><th>{% translate "加盟国" %}</th><td>{% for x in b.members %}<a href="{% url 'island_trade' x.id %}">{{ x.name }}</a>{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</td></tr>
+          <tr><th>{% translate "加盟" %}</th><td>{% if b.open %}{% translate "誰でも入れる" %}{% else %}{% translate "代表の承認が要る" %}{% endif %}</td></tr>
+          <tr><th>{% translate "決済通貨" %}</th><td>{{ b.currency_name }}{% if mine and b.currency != island.id and b.rate %}<br><small>{% if b.estimate %}{% blocktranslate with c=b.currency_name r=b.rate|floatformat:4 %}目安のレート: {{ c }} 1 = 自国通貨 {{ r }}（この国がまだ使っていない通貨なので、平均賃金の比で直した目安）{% endblocktranslate %}{% else %}{% blocktranslate with c=b.currency_name r=b.rate|floatformat:4 %}今のレート: {{ c }} 1 = 自国通貨 {{ r }}{% endblocktranslate %}{% endif %}</small>{% endif %}</td></tr>
+          <tr><th>{% translate "圏内の関税" %}</th><td>{% if b.no_tariff %}{% translate "なし（圏の市場で買った荷に関税をかけない決まり）" %}{% else %}{% translate "加盟国が決める" %}{% endif %}</td></tr>
+          {% if b.fixed %}<tr><th>{% translate "圏内の固定価格" %}</th><td>{% for f in b.fixed %}{{ f.name }} {{ b.currency_symbol|currency_prefix }}{{ f.price|floatformat:"-1g" }}/{{ f.unit }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% endfor %}</td></tr>{% endif %}
+          {% if b.leaving %}<tr><th></th><td class="warning-cell">{% translate "次のターンに抜けます（運ぶ途中の荷はそのまま届きます）。" %}</td></tr>{% endif %}
+        </table>

@@ -47,7 +47,7 @@ from hakoniwa_core.facilities import is_land, producible_goods
 from hakoniwa_core.geo import NEIGHBORS8, within
 from hakoniwa_core.ledger import GOV
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
-from hakoniwa_core.state import Facility, IslandState, LogEntry
+from hakoniwa_core.state import Facility, IslandState, LogEntry, Tile
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import from_milli, money_of
 
@@ -148,6 +148,13 @@ class Works:
 
     # --- 仕事の一覧 -----------------------------------------------------------------
 
+    def _amount(self, tile: Tile, kind: str, now: int, upkeep: bool) -> int:
+        """整備度が now のマスで、維持か新しい工事が 1 ターンに上げる量（要らなければ 0 以下）。"""
+        keep, step = infra.keep(tile, kind), self.step(kind)
+        if upkeep:
+            return min(keep - now, step)
+        return min(infra.FULL - max(now, keep), step - min(step, max(0, keep - now)))
+
     def upkeep(self, ahead: bool = False) -> list[Item]:
         """維持の仕事（整備度が目標より低いマス）。施設と町のマスとその隣から先に、y, x の順。
 
@@ -172,12 +179,11 @@ class Works:
             for kind in sorted(tile.infra):
                 if kind not in self.defs.infrastructure:
                     continue
-                target = infra.keep(tile, kind)
                 now = infra.level(tile, kind)
                 if ahead:
                     now = max(0, now - self.wear(kind))
-                if now < target:
-                    amount = min(target - now, self.step(kind))
+                amount = self._amount(tile, kind, now, True)
+                if amount > 0:
                     items.append(Item(kind, tile.x, tile.y, amount, True))
         items.sort(key=lambda i: ((i.x, i.y) not in near, i.y, i.x, i.kind))
         cache[ahead] = [self.cost(i) for i in items]
@@ -205,12 +211,29 @@ class Works:
             now = infra.level(tile, kind)
             if ahead and now > 0:
                 now = max(0, now - self.wear(kind))
-            keep = infra.keep(tile, kind)
-            step = self.step(kind)
-            amount = min(infra.FULL - max(now, keep), step - min(step, max(0, keep - now)))
+            amount = self._amount(tile, kind, now, False)
             if amount > 0:
                 items.append(self.cost(Item(kind, x, y, amount, False)))
         return items
+
+    def after(self, items: list[Item], done: dict[tuple[str, int, int], int]) -> list[Item]:
+        """次のターンの仕事の見積もり items（upkeep・build の ahead）を、このターンの工事で整備度が
+        done（種類とマス → 量）だけ上がった後の量に直す（IN-46）。"""
+        out = []
+        for item in items:
+            rise = done.get((item.kind, item.x, item.y), 0)
+            if rise <= 0:
+                out.append(item)
+                continue
+            tile = self.island.tile(item.x, item.y)
+            now = infra.level(tile, item.kind) + rise
+            if not item.upkeep and now >= infra.FULL:  # 仕上がって、工事の列から外れる
+                continue
+            later = max(0, now - self.wear(item.kind))
+            amount = self._amount(tile, item.kind, later, item.upkeep)
+            if amount > 0:
+                out.append(self.cost(Item(item.kind, item.x, item.y, amount, item.upkeep)))
+        return out
 
 
 def forget_upkeep(island: IslandState) -> None:
@@ -312,6 +335,9 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep: 
     if cap is not None and keep:
         cap = state["reach"] = max(cap, keep)
     candidates = works.upkeep() if upkeep else works.build()
+    # このターンの工事で上がる見込みの整備度（種類とマス → 量。IN-46。切り替えが入のときだけ数える）
+    done = state.setdefault("done", {})
+    after_work = bool(ctx.config.get("infrastructure.estimate_after_work"))
     # 土木業者が受け持つ分（IN-29・IN-31）: 注文の代金を先に取り置き、残りを直営で雇う
     probe = dict(have)
     labor_all = 0
@@ -362,6 +388,9 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep: 
             share = min(1.0, max(0, cap * 1000 + covered - planned) / item.labor)
         for good, qty in item.materials.items():
             have[good] = have.get(good, 0) - math.ceil(qty * share)
+        if after_work:
+            key = (item.kind, item.x, item.y)
+            done[key] = done.get(key, 0) + int(item.amount * share)
         state["items"].append(item)
         planned += item.labor
         if why == "funds":
@@ -385,29 +414,40 @@ def plan(island: IslandState, ctx: StageContext, upkeep: bool, wage: int, keep: 
         state["upkeep_labor"] = state.get("upkeep_labor", 0) + planned - before
     else:
         state["why"] = why
-    hold = min(_material_cost(island, ctx, works, upkeep, have), funds.available(island, PAYER))
+    cost = _material_cost(island, ctx, works, upkeep, have, done)
+    hold = min(cost, funds.available(island, PAYER))
     funds.commit(island, PAYER, hold)
     state.setdefault("holds", []).append(hold)
     return workers
 
 
 def _material_cost(
-    island: IslandState, ctx: StageContext, works: Works, upkeep: bool, have: dict[str, int]
+    island: IslandState,
+    ctx: StageContext,
+    works: Works,
+    upkeep: bool,
+    have: dict[str, int],
+    done: dict[tuple[str, int, int], int] | None = None,
 ) -> int:
     """次のターンの仕事に市場で買う資材の代金の見込み（工事の資材の指値、家計の運賃の率で）。
 
     国の倉庫の在庫と、前のターンに売りに出ていた量までで見積もる（施設の工事の SiteFunds と同じ）。
+    have は、このターンの仕事に使った後に残る資材の見込みなので、その仕事で上がる整備度 done も
+    見込みに入れる（IN-46。入れないと、このターンに直す分の資材をもう一度数える）。
     """
     from hakoniwa_core.economy.freight import last_household
     from hakoniwa_core.economy.prices import material_limit
     from hakoniwa_core.units import money_of, part, to_basis
 
+    def later(items: list[Item]) -> list[Item]:
+        return works.after(items, done) if done else items
+
     have = {g: max(0, q) for g, q in have.items()}  # このターンの仕事に使った後に残る見込み
     if not upkeep:  # 新しい工事の見積もりでは、次のターンの維持の分が先に使う
-        for item in works.upkeep(ahead=True):
+        for item in later(works.upkeep(ahead=True)):
             for good, qty in item.materials.items():
                 have[good] = max(0, have.get(good, 0) - qty)
-    items = works.upkeep(ahead=True) if upkeep else works.build(ahead=True)
+    items = later(works.upkeep(ahead=True) if upkeep else works.build(ahead=True))
     want: dict[str, int] = {}
     for item in items:
         for good, qty in item.materials.items():

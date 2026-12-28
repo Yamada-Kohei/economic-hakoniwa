@@ -42,8 +42,10 @@ from server.orders.models import Order
 from server.turns import services as turn_services
 from server.web import (
     budget_guide,
+    carriage,
     display,
     helptext,
+    hydro,
     order_confirm,
     order_notes,
     overview,
@@ -51,6 +53,7 @@ from server.web import (
     reports,
     shortage_advice,
     stocks_view,
+    urban_mine,
 )
 from server.web import chain as chain_views
 from server.web import changes as changes_views
@@ -65,6 +68,7 @@ from server.web import producer_services as upkeep_view
 from server.web import top as top_page
 from server.web import trade as trade_views
 from server.web import views as pages
+from server.web.todo import short_goods
 from server.world import models as m
 from server.world.repository import load_island
 from server.world.services import grid_size
@@ -151,7 +155,7 @@ def defs(request):
                     key: display.message(f"name_{key}")
                     for key in game.config.get("founding.name_max")
                 },
-                "place_styles": place_styles(d, game.config),
+                "place_styles": place_styles(d, game.config, display.defs_lang(d)),
                 "place_style": default_place_style(d, game.config),
             },
             "theme": _theme(game.config.raw.get("theme", "default")),
@@ -202,6 +206,8 @@ def _order_schema(kind: str, schema: Any) -> Any:
     """命令の中身の形。値段の項目は見せる単位で小数も書けるので number にする（W-30・W-182）。"""
     if not isinstance(schema, dict):
         return schema
+    if not carriage.on():
+        schema = carriage.without_field(schema)
     spec = display.ORDER_UNITS.get(kind)
     if spec is not None:
         schema = _number_prices(schema, spec[2])
@@ -227,8 +233,7 @@ def _number_prices(schema: dict[str, Any], price_keys: tuple[str, ...]) -> dict[
 
 def _shown_amounts(amounts: dict[str, int]) -> dict[str, float]:
     """財 → 1000 分の 1 単位の量を、財 → 見せる量に（display_scale を掛ける。W-30）。"""
-    d = get_game().defs
-    return {g: round(d.shown_amount(g, from_milli(q)), 3) for g, q in amounts.items()}
+    return {g: display.exact_amount(q, g) for g, q in amounts.items()}
 
 
 def _charge(charge: Mapping[str, Any]) -> dict[str, Any]:
@@ -506,6 +511,8 @@ def island_map(request, island_id: int):
             "recipe": f.recipe,
             "grade": (f.ext or {}).get("grade"),
             "size": (f.ext or {}).get("size", 1),
+            # 小さく建てた施設（FM-85）の大きさ（全力の 1 つ分に対する %。ふつうの施設には付けない）
+            **({"share": display.size_share(f)} if fac.PART in (f.ext or {}) else {}),
             # 複数パターンの絵の番号（建てた時に決まり、あとから変わらない。docs/map-art.md）
             "look": facility_look(island.id, f.number, f.ext),
             "status": f.status,
@@ -645,8 +652,11 @@ def tile(request, island_id: int, x: int, y: int):
         f = None
     if f is not None:
         data["facility"] = display.facility_info(f, island, _mine(request, row.island))
-    water = _water(row, f)
-    if water is not None:  # 水力発電所の見込み（W-148）
+    if f is None:
+        water = _site_water(row)
+    else:
+        water = hydro.plant(row.island, f) if f.built else None
+    if water is not None:  # 水力発電所の見込み（W-148）と、建っている発電所の水（UI-127）
         data["water" if f is None else "facility_water"] = water
     if mine and f is None and reclamation.reclaimable(d, row.terrain):
         data["reclaim"] = _reclaim(row)
@@ -669,49 +679,32 @@ def _reclaim(row: m.Tile) -> dict[str, Any]:
     }
 
 
-def _water(row: m.Tile, f: m.Facility | None) -> dict[str, Any] | None:
-    """山のマスに水力発電所を建てたときの見込みか、建っている水力発電所の今の出力（全力を 100）。
-    集水域は周りのマスの地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
-    game = get_game()
-    defs = game.defs
-    if f is None and row.terrain != "mountain":
+def _site_water(row: m.Tile) -> dict[str, Any] | None:
+    """山のマスに水力発電所を建てたときの見込み（年の平均の出力。全力を 100）。集水域は周りのマスの
+    地形で決まる。近くの水力発電所と水を分け合うので、島の施設も読む。"""
+    defs = get_game().defs
+    if row.terrain != "mountain":
         return None
-    if f is not None:
-        recipes = defs.facilities.get(f.kind, {}).get("recipes", {})
-        spec = nature.water_spec(recipes.get(f.recipe, {}))
-        kind = f.kind
-    else:
-        kind, spec = next(
-            (
-                (k, w)
-                for k, v in defs.facilities.items()
-                if v.get("buildable") is not False
-                and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
-                and row.terrain in v["terrain"]
-            ),
-            (None, None),
-        )
+    kind, spec = next(
+        (
+            (k, w)
+            for k, v in defs.facilities.items()
+            if v.get("buildable") is not False
+            and (w := nature.water_spec(v["recipes"].get("default", {}))) is not None
+            and row.terrain in v["terrain"]
+        ),
+        (None, None),
+    )
     if spec is None:
         return None
-    island = load_island(row.island)
-    here = nature.water_factor(island, defs, spec, row.x, row.y, weather=False)
-    out = {
+    here = nature.water_factor(load_island(row.island), defs, spec, row.x, row.y, weather=False)
+    return {
         "kind": kind,
         "kind_name": defs.name("facilities", kind, display.defs_lang(defs)),
         "percent": round(here * 100),
+        "min": round(spec["min"] * 100),
+        "buildable": here >= spec["min"],
     }
-    if f is None:
-        out["min"] = round(spec["min"] * 100)
-        out["buildable"] = here >= spec["min"]
-    else:  # 建っている発電所は、気候と今の年の雨のぶれも入れた出力
-        out["percent"] = round(nature.water_factor(island, defs, spec, row.x, row.y) * 100)
-        out["year"] = round(nature.rain_year(island) * 100)
-        out["site"] = round(here * 100)
-        lake = nature.lake_of(island, defs, spec, row.x, row.y)
-        if lake is not None:  # ダムの湖の水と、ためられる量（全力の水の何か月分か。W-154）
-            out["lake"] = round(lake, 1)
-            out["storage"] = spec["storage"]
-    return out
 
 
 # --- 統計（経済・市場・施設・金融の画面） ---------------------------------------------
@@ -855,9 +848,20 @@ def stocks(request, island_id: int):
 @require_GET
 def trade(request, island_id: int):
     """島の貿易。だれにでも輸出・輸入・貿易収支・船の数と貿易圏の加盟を、持ち主には貿易圏の値段・
-    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。"""
+    契約・商社・船団と港・運ぶ途中の荷・海外の商人も（server/web/trade.py）。?bloc=（島の入って
+    いない貿易圏の番号）を付けるとその圏の財ごとの値段 other_bloc も、?good=（財）を付けると全部の
+    貿易圏の値段の比べ compare も、持ち主に返す（UI-126）。"""
     island = get_object_or_404(m.Island.objects.select_related("world"), pk=island_id)
-    return _json(trade_views.trade_data(island, _mine(request, island), _currency(island)))
+    bloc, good = request.GET.get("bloc") or None, request.GET.get("good") or None
+    data = trade_views.trade_data(
+        island, _mine(request, island), _currency(island), bloc=bloc, good=good
+    )
+    if bloc is not None and data.get("other_bloc", 0) is None:
+        text = gettext("島の入っていない貿易圏の番号ではありません（番号は other_blocs の id）")
+        return _json({"error": text}, status=404)
+    if good is not None and data.get("compare", 0) is None:
+        return _json({"error": gettext("商社が貿易圏で売り買いする財ではありません")}, status=404)
+    return _json(data)
 
 
 @require_GET
@@ -1042,11 +1046,11 @@ def market_table(request, island_id: int):
     if mine:
         state = display.island_for_naming(island)
         data["short"] = reports.short_facilities(island, state)
-        # 買えなかった財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）
+        # 品不足の財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）。
+        # 売りが残っていて指値が届かなかっただけの財には付けない（UI-133）
         settling = shortage_advice.settling(island)
-        for row in data["rows"]:
-            if row.get("unmet"):
-                row["advice"] = shortage_advice.advice(state, row["good"], settling)
+        for row in short_goods(data["rows"]):
+            row["advice"] = shortage_advice.advice(state, row["good"], settling)
     return _json(data)
 
 
@@ -1584,6 +1588,10 @@ def check(request, island_id: int):
         data["commute"] = {"radius": radius, "labor": labor, "employed": employed}
         data["notes"] = _build_notes(state, kind, x, y, labor - employed)
         data["notes"] += _budget_notes(island, state, kind)
+        # 回収業者とくずを使う施設: 島で集まるくずの見込み（UI-122）。建て増しは今の作り方で見る
+        target = fac.expansion_target(state, kind, x, y)
+        recipe = payload.get("recipe") or fac.default_recipe(get_game().defs, kind)
+        data["notes"] += urban_mine.build_notes(state, kind, target.recipe if target else recipe)
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
         # 休む決まった買い）への注意

@@ -6,6 +6,7 @@ from django import forms
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext_lazy
 
 from server.hall import services
 from server.turns.services import get_world
@@ -13,9 +14,11 @@ from server.web import diplomacy
 
 
 class StatementForm(forms.Form):
-    title = forms.CharField(label="題名", max_length=services.TITLE_MAX)
+    title = forms.CharField(label=gettext_lazy("題名"), max_length=services.TITLE_MAX)
     body = forms.CharField(
-        label="本文", max_length=services.BODY_MAX, widget=forms.Textarea(attrs={"rows": 5})
+        label=gettext_lazy("本文"),
+        max_length=services.BODY_MAX,
+        widget=forms.Textarea(attrs={"rows": 5}),
     )
 
 

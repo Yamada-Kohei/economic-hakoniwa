@@ -305,7 +305,7 @@ def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
     (_, _, _), (island, _, _) = _players(world)
     alerts = [
         todo.Alert("bonds_due", "次のターンに満期になる国債が 1 本あります"),
-        todo.Alert("unmet", "買いたい量に売りが届かなかった財: 木材"),
+        todo.Alert("unmet", "品不足の財: 木材"),
     ]
     facilities = {"stopped": [], "stopped_count": 0}
     rows = todo.rows(island, alerts, [], facilities, [], {}, {}, {})
@@ -315,22 +315,23 @@ def test_bonds_due_next_turn_is_not_a_thing_to_do(world):
 
 
 def test_unmet_goods_get_a_row_each_with_what_to_build(world):
-    """買いたかった量のうち買えなかった割合の大きい財は、作る施設の名前と地図へのリンクつきで
-    1 件ずつ出る（少しの取りこぼしは出さない。島で作れない財は貿易の画面へ）。
-    2026-12-06 Steam 版の試しから。"""
+    """品不足の財は、買いたかった量に売りが足りなかった割合の大きい順に、作る施設の名前と地図への
+    リンクつきで 1 件ずつ出る（少しの取りこぼしと、売りが残っていて指値が届かなかっただけの財は
+    出さない。島で作れない財は貿易の画面へ）。2026-12-06 Steam 版の試しと UI-133 から。"""
     (_, _, _), (island, _, _) = _players(world)
     defs = get_game().defs
     wood = defs.name("goods", "wood", "ja")
     goods = [
-        {"good": "grain", "name": "穀物", "demand": 100.0, "unmet": 1.0},
-        {"good": "wood", "name": wood, "demand": 100.0, "unmet": 62.0},
-        {"good": "crude_oil", "name": "原油", "demand": 100.0, "unmet": 30.0},
+        dict(good="grain", name="穀物", demand=100.0, unmet=1.0, lacking=1.0, short=False),
+        dict(good="crude_oil", name="原油", demand=100.0, unmet=70.0, lacking=30.0, short=True),
+        dict(good="wood", name=wood, demand=100.0, unmet=64.0, lacking=62.0, short=True),
+        dict(good="fish", name="魚", demand=100.0, unmet=80.0, lacking=0.0, short=False),
     ]
     rows = todo._unmet_goods(island, goods)
-    assert [r["good"] for r in rows][:1] == ["wood"]  # 割合の大きい順。1% の穀物は出ない
-    assert "grain" not in [r["good"] for r in rows]
+    # 足りなかった割合の大きい順（買えなかった量の多い順ではない）。1% の穀物と、物のある魚は出ない
+    assert [r["good"] for r in rows] == ["wood", "crude_oil"]
     first = rows[0]
-    assert first["kind"] == "unmet_good" and "62%" in first["text"]
+    assert first["kind"] == "unmet_good" and "買いたかった量の 38% でした" in first["text"]
     assert first["makers"] and all(n in first["text"] for n in first["makers"])
     assert first["url"].endswith("#island-map")
     assert todo.RANK["unmet"] < todo.RANK["unmet_good"] < todo.RANK["unemployment"]
@@ -454,7 +455,8 @@ def test_fuel_short_farms_contract_changes_and_open_tenders_are_rows(world):
     prefix = display.currency_prefix(c["currency_symbol"])
     terms = f"1ターン {ch['quantity']:,g} {c['unit']}・1単位 {prefix}{ch['price']:,g}・無期限"
     assert f"（変えた後: {terms}）" in change["text"]
-    assert "受けなければ申し込みから 12 ターンで消えます" in change["text"]
+    assert "受けるか断るかを選べます" in change["text"]
+    assert "返事をしなければ、申し込みから 12 ターンで消えます" in change["text"]
     # 入札: 札を入れられる 2 件を 1 行に（締め切りの早い物の日付も）
     [tender] = [r for r in rows if r["kind"] == "tender_open"]
     assert tender["url"] == f"{base}/trade/contracts/#tenders"
@@ -519,8 +521,8 @@ def test_fuel_short_farm_rows_point_others_to_the_fuel_page_and_are_capped(world
 
 def test_rows_stay_for_orders_that_do_not_answer_and_go_with_a_cancel(world):
     """国庫直轄に変えない会計方式の命令や札の取り下げ（値段のない札）を列に入れても、燃料の農場と
-    入札の行は消えない。契約をやめる命令を列に入れた契約の、条件の変更の申し込みは出さない（やめると
-    申し込みも消える）。止まった農場は燃料の農場の行に出さず、止まった施設の行に出す（ネオンの見直し
+    入札の行は消えない。断る命令（FX-119）を列に入れた条件の変更の申し込みと、契約をやめる命令を
+    列に入れた契約の物は出さない（やめると申し込みも消える）。止まった農場は燃料の農場の行に出さず、止まった施設の行に出す（ネオンの見直し
     #9502・#9504）。"""
     made = _fuel_change_tender_world(world)
     island = made["island"]
@@ -541,6 +543,12 @@ def test_rows_stay_for_orders_that_do_not_answer_and_go_with_a_cancel(world):
     [tender] = [r for r in rows if r["kind"] == "tender_open"]
     assert "札を入れられる入札が 2 件あります（石炭・木材。" in tender["text"]
     assert [r for r in rows if r["kind"] == "contract_change"]
+    answer = {"change": made["change"]["id"]}
+    refuse = Order.objects.create(
+        island=island, seq=3, kind="refuse_contract_change", payload=answer
+    )
+    assert not [r for r in _summary(token, island)["todo"] if r["kind"] == "contract_change"]
+    refuse.delete()
     Order.objects.create(island=island, seq=3, kind="cancel_contract", payload={"contract": 4})
     rows = _summary(token, island)["todo"]
     assert not [r for r in rows if r["kind"] == "contract_change"]

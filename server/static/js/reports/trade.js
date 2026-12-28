@@ -1,11 +1,12 @@
 // 貿易の画面（概要と、契約・貿易圏・船と港・海外の商人のタブ）: 輸出・輸入と船のグラフと、
 // 貿易の命令（貿易圏を作る・入る・抜ける・設定・代表を譲る・引き継ぐ、二国間契約の申し込み・
-// 受ける・やめる・条件の変更の申し込みと受ける、入札の手続きと罰金の決定、
+// 受ける・やめる・条件の変更の申し込みと受ける・断る、入札の手続きと罰金の決定、
 // フェーズ3-3 の関税・輸出補助・輸入の割り当て・禁輸・援助）。表の中の小さな
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
+import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
 import { mountCharts } from "./common.js";
-import { currencyNumber, fillBlocCurrencies, showCurrencyReset } from "./contract-currency.js";
+import { currencyNumber, fillBlocCurrencies } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
 // 入力欄の名前ごとの値の形（ほかは文字）
@@ -23,6 +24,19 @@ const folded = location.hash ? document.getElementById(location.hash.slice(1)) :
 if (folded instanceof HTMLDetailsElement) folded.open = true;
 
 mountCharts();
+
+// 契約の申し込みとお金の援助の額は、入れた後に相手の国を替えて通貨が替わったら知らせる（UI-131）。契約の
+// 通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨も並べ直す（FX-112）
+for (const form of document.querySelectorAll("form[data-order][data-island]")) {
+  const { currency_of: currency, partner, price } = form.elements;
+  const currencyOf = currencies();
+  const now = () => currencyOf(currencyNumber(currency.value, partner.value) ?? form.dataset.island);
+  const note = new AmountNote(form, price ? "price" : "amount", now);
+  partner.addEventListener("change", () => fillBlocCurrencies(form, note, currencyOf));
+  currency.addEventListener("change", () => { note.lost = null; }); // 通貨を選び直したら、外した通貨へは戻さない
+  fillBlocCurrencies(form, note, currencyOf);
+}
+
 const orders = await mountOrders();
 
 /** 入力欄の値から命令の中身を作る。空の欄は入れない。作れなければ null と、そのわけ。 */
@@ -76,9 +90,55 @@ document.addEventListener("submit", async (e) => {
     if (notice) notice.textContent = problem;
     return;
   }
+  if (!confirmAmounts(form)) {
+    if (notice) notice.textContent = gettext("命令を追加しませんでした。");
+    return;
+  }
   await orders.add(kind, payload);
   if (notice) notice.textContent = orders.message;
 });
+
+// 契約の申し込みの、運賃まで入れた 1 単位の値段の目安（SH-09）: 買う国が船を手配する時と、売る国が
+// 手配する時を並べる。運賃は、相手の国ごとの荷 1 トンの運賃 × 品の重さ（サーバーが #contract-freight に
+// 置く。表がない画面と、契約の荷の船の決まりが切の世界では何もしない）。
+const freightForm = document.querySelector('form[data-order="propose_contract"]');
+const freightTable = freightForm?.querySelector(".contract-freight");
+const freightData = JSON.parse(document.getElementById("contract-freight")?.textContent || "null");
+
+function showContractFreight() {
+  const fields = freightForm.elements;
+  const partner = freightData.partners[fields.partner.value];
+  const weight = freightData.goods[fields.good.value];
+  const rates = partner?.freight[fields.side.value];
+  const chosen = fields.currency_of.value;
+  const foreign = chosen === "partner";
+  // 貿易圏の決済通貨（FX-112）。運賃は、自国の通貨の額を今のレートで直す
+  const bloc = partner?.currencies?.[chosen];
+  const symbol = bloc ? bloc.currency : foreign ? partner?.currency : freightData.currency;
+  const price = fields.price.value === "" ? NaN : Number(fields.price.value);
+  const text = (value) => (Number.isFinite(value)
+    ? `${value < 0 ? "-" : ""}${symbol}${Math.abs(value).toLocaleString("ja-JP", { maximumSignificantDigits: 4 })}`
+    : "-");
+  for (const row of freightTable.querySelectorAll("tr[data-carriage]")) {
+    const seller = row.dataset.carriage === "seller";
+    const rate = rates?.[row.dataset.carriage][foreign ? "partner" : "own"];
+    const freight = rate === undefined || weight === undefined ? NaN : (rate * weight) / (bloc?.rate ?? 1);
+    const cells = {
+      freight,
+      pays: seller ? price : price + freight, // 買う国が払う 1 単位の値段（運賃まで）
+      gets: seller ? price - freight : price, // 売る国に残る 1 単位の値段（運賃を引いて）
+    };
+    for (const [name, value] of Object.entries(cells)) {
+      row.querySelector(`[data-cell="${name}"]`).textContent = text(value);
+    }
+  }
+}
+if (freightTable && freightData) {
+  freightForm.addEventListener("input", showContractFreight);
+  // 相手を替えると、上の見張りが通貨の欄を並べ直した後に、もう一度出す（選べなくなった通貨は自国の通貨に戻る）
+  freightForm.addEventListener("change", showContractFreight);
+  showContractFreight();
+}
 
 // 入札の札の値段（出した国の通貨）の横に、今のレートで自国の通貨にするといくらかを出す（W-322。
 // 入力に合わせて変わる。画面の目安で、払いと受け取りは落札した後のレートで換わる）。
@@ -97,13 +157,3 @@ document.addEventListener("input", (e) => {
   const label = input.dataset.ownEstimate === "1" ? input.dataset.ownLabelEstimate : input.dataset.ownLabel;
   note.textContent = label.replace("{value}", `${input.dataset.ownSymbol}${text}`);
 });
-
-// 契約の申し込みの通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨を並べ直す（FX-112）
-const proposal = document.querySelector('form[data-order="propose_contract"]');
-if (proposal) {
-  proposal.elements.partner.addEventListener("change", () => fillBlocCurrencies(proposal));
-  for (const name of ["currency_of", "price"]) { // 通貨か値段を入れ直したら、戻したという注意は消す
-    proposal.elements[name].addEventListener("input", () => showCurrencyReset(proposal, false));
-  }
-  fillBlocCurrencies(proposal);
-}

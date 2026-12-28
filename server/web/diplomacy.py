@@ -16,7 +16,8 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core.diplomacy import clauses as cl
 from server.game import get_game
-from server.web import display
+from server.hall.services import shown_text
+from server.web import carriage, display
 from server.world import models as m
 
 KEY = "diplomacy"
@@ -123,6 +124,7 @@ TERM_KEYS = (
     "price",
     "turns",
     "delivery",
+    "carriage",  # 契約の荷の船を手配する側（SH-02。売る国の時だけ残る）
     "contract",
     "done",
     "rate",
@@ -150,8 +152,8 @@ def _treaty_row(t: dict[str, Any], names: dict[int, str]) -> dict[str, Any]:
     a, b = t["parties"]
     return {
         "id": t["id"],
-        "title": t["title"],
-        "text": t.get("text", ""),
+        "title": shown_text(t["title"]),
+        "text": shown_text(t.get("text", "")),
         "parties": [_ref(names, a), _ref(names, b)],
         "proposer": _ref(names, t["proposer"]),
         "clauses": [_clause_row(c, names) for c in t["clauses"]],
@@ -203,11 +205,14 @@ def diplomacy_data(island: m.Island, mine: bool) -> dict[str, Any]:
         "violations": [
             {
                 **v,
-                "treaty_title": v.get(
-                    "title",
-                    next(
-                        (t["title"] for t in raw.get("treaties", []) if t["id"] == v["treaty"]), ""
-                    ),
+                "treaty_title": shown_text(
+                    v.get(
+                        "title",
+                        next(
+                            (t["title"] for t in raw.get("treaties", []) if t["id"] == v["treaty"]),
+                            "",
+                        ),
+                    )
                 ),
                 "clause_name": display.message(f"clause_{v['clause']}"),
                 "reason_name": display.message(f"why_{v['reason']}"),
@@ -259,6 +264,8 @@ def rules() -> dict[str, Any]:
     貿易圏の決済通貨も選べるか contract_bloc_currency（FX-112）。"""
     config = get_game().config
     out = {k: config.get(f"diplomacy.{k}") for k in RULES}
+    if carriage.on():  # 契約の条項で、船を手配する側を選べる世界（SH-06）
+        out["contract_carriage"] = True
     out["contract_bloc_currency"] = config.get("trade.contract_bloc_currency")
     return out
 

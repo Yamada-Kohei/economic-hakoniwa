@@ -271,9 +271,11 @@ def test_the_best_export_bloc_comes_before_the_import_bloc(game, base, monkeypat
     assert item[traders.REEXPORT_BLOC] == 2
 
 
-def test_a_bloc_the_island_is_not_in_is_replaced(game, base, monkeypatch, switched_on):
-    """輸出し直している圏が入っていない圏（FX-64 が圏の外の荷を買う圏を選んだ・島が圏を抜けた）
-    なら、入っている圏に替え、圏で売れなかったターン数を数え直す。"""
+@pytest.mark.parametrize("on", [True, False])
+def test_a_bloc_the_island_is_not_in_is_replaced(game, base, monkeypatch, on):
+    """輸出し直している圏が入っていない圏（島が圏を抜けたなど）なら、入っている圏に替え、圏で売れ
+    なかったターン数を数え直す。切でも、持ちすぎの分の輸出し直し（FX-64）で同じにする（W-388）。"""
+    monkeypatch.setitem(game.config.raw["trade"], "reexport_unsold_imports", on)
     world = copy.deepcopy(base)
     island, f, item = unsold(world, game, monkeypatch)
     clearance = game.config.get("trade.clearance_turns")

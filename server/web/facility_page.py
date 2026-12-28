@@ -15,10 +15,11 @@ from django.db.models import Max
 from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
+from hakoniwa_core.economy import services
 from server.economy.models import FacilityBook
 from server.game import get_game
 from server.turns.models import TurnLog
-from server.web import display
+from server.web import display, hydro
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -41,7 +42,8 @@ RESULTS_MAX = 10  # 前のターンの結果に出す行の数
 
 
 def _goods(items: list[dict[str, Any]]) -> str:
-    return "、".join(
+    """財と量の並びの文。量の書き方は地図のマスの窓（panel.js の goodsText）と同じ（UI-116）。"""
+    return gettext("、").join(
         f"{g['name']} {display.quantity_text(g['amount'])} {g['unit']}".rstrip() for g in items
     )
 
@@ -67,13 +69,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
     ]
     if info.get("firm_name"):
         rows.append((gettext("企業"), info["firm_name"]))
-    if info.get("size", 1) > 1 or info.get("expanding"):
-        more = (
-            gettext("（建て増しの工事 {count} 件）").format(count=info["expanding"])
-            if info.get("expanding")
-            else ""
-        )
-        rows.append((gettext("規模"), f"{info['size']}{more}"))
+    if info.get("size_text"):
+        rows.append((gettext("規模"), info["size_text"]))
     if info.get("grade_name"):
         rows.append((gettext("段階"), info["grade_name"]))
     if info.get("recipe_name"):
@@ -102,15 +99,18 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         if info.get("materials"):
             rows.append((gettext("建設資材"), _goods(info["materials"])))
     elif info.get("workers_needed") is not None and not info.get("monument"):
-        rows.append(
-            (
-                gettext("従業者"),
-                gettext("{workers} / {needed} 人").format(
-                    workers=f"{info['workers']:,}", needed=f"{info['workers_needed']:,}"
-                ),
-            )
-        )
-        rows.append((gettext("稼働率"), _pct(info["operating_rate"])))
+        workers, needed = f"{info['workers']:,}", f"{info['workers_needed']:,}"
+        if info["workers_needed"]:
+            crew = gettext("{workers} / {needed} 人").format(workers=workers, needed=needed)
+            rows += [(gettext("従業者"), crew), (gettext("稼働率"), _pct(info["operating_rate"]))]
+        elif info["kind"] == services.settings(get_game().config)["facility"]:
+            # 商業・サービス業: 売れる物が途絶えて、雇う人数の目安が 0
+            rows.append((gettext("従業者"), gettext("{count} 人").format(count=workers)))
+        else:  # 運送会社・海運会社: 全力の人数と稼働率がない
+            crew = gettext("{workers} 人（運ぶ荷の量に合わせて雇います）").format(workers=workers)
+            rows.append((gettext("従業者"), crew))
+        # 水力発電所の今月の水・ダムの湖・この先 1 年の見込み（UI-127）
+        rows += [(r["label"], r["text"]) for r in (info.get("water") or {}).get("rows", [])]
         if info.get("equipment") is not None:
             worn = gettext("（傷んだ分は作れません）") if info["equipment"] < 1 else ""
             rows.append((gettext("設備"), _pct(info["equipment"]) + worn))
@@ -143,6 +143,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
             rows.append((gettext("教育"), info["education"]))
         if info.get("inputs"):
             rows.append((gettext("投入（1ターン）"), _goods(info["inputs"])))
+        if info.get("mixing"):  # 製鉄所が鉄くずを混ぜているとき（FM-88）
+            rows.append((info["mixing"]["label"], info["mixing"]["text"]))
         if info.get("outputs"):
             rows.append((gettext("産出（1ターン）"), _goods(info["outputs"])))
         if info.get("transition"):
@@ -158,13 +160,15 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         )
     if info.get("closing") is not None:
         sale = info.get("closing_sale")
-        text = gettext("{turn}から閉鎖中。").format(turn=display.turn_text(info["closing"]))
+        texts = [gettext("{turn}から閉鎖中。").format(turn=display.turn_text(info["closing"]))]
         if sale:
-            text += gettext(
-                "居抜きで売りに出しています（売り値 {price}）。"
-                "{until}までに売れなければマスを空けます"
-            ).format(price=sale["price"], until=display.turn_text(sale["until"]))
-        rows.append((gettext("閉鎖"), text))
+            texts.append(
+                gettext(
+                    "居抜きで売りに出しています（売り値 {price}）。"
+                    "{until}までに売れなければマスを空けます"
+                ).format(price=sale["price"], until=display.turn_text(sale["until"]))
+            )
+        rows.append((gettext("閉鎖"), display.run_on(texts)))
     if info.get("foreclosed"):
         s = info["foreclosed"]
         how = gettext("動かしながら") if s["running"] else gettext("止めたまま")
@@ -176,6 +180,7 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
                 ),
             )
         )
+        rows.extend((note["label"], note["text"]) for note in s["notes"])
     if info.get("stock"):
         rows.append((gettext("施設在庫"), _goods(info["stock"])))
     for fuel in info.get("fuel_reserves") or []:
@@ -187,9 +192,13 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
         rows.append(
             (
                 gettext("{name}の備え").format(name=fuel["name"]),
-                f"{display.quantity_text(fuel['amount'])} {fuel['unit']}（{months}）",
+                display.with_note(
+                    f"{display.quantity_text(fuel['amount'])} {fuel['unit']}", months
+                ),
             )
         )
+    for mined in info.get("urban_mine") or []:  # 回収業者: 都市鉱山の量と集まる見込み（UI-122）
+        rows += [(row["label"], row["text"]) for row in mined["rows"]]
     return [{"label": label, "text": text} for label, text in rows]
 
 
@@ -346,6 +355,9 @@ def facility_data(
         return None
     state = display.island_for_naming(island)
     info = display.facility_info(row, state, mine)
+    water = hydro.plant(island, row) if row.built else None
+    if water is not None:
+        info["water"] = water
     f = facility_from_row(row)
     x, y = fac.position(f)  # 町の中の店は町のマス
     data: dict[str, Any] = {

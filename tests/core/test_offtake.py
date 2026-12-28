@@ -23,6 +23,7 @@ from hakoniwa_core.trade import offtake, traders
 from tests.core.test_trade import _context, run
 
 TURNS = 12
+QTY = 1000  # 契約を結ばせる商社が、圏で毎ターン売れていることにする量
 
 
 @pytest.fixture(scope="module")
@@ -32,28 +33,21 @@ def game():
 
 @pytest.fixture(scope="module")
 def base(game):
-    """引き取り契約を入れて TURNS ターン回した 6 島。試験ごとに写す。"""
+    """引き取り契約を入れて TURNS ターン回し、契約を 1 つ結ばせた 6 島。試験ごとに写す。"""
     raw = game.config.raw["trade"]["offtake"]
     assert raw["enabled"] is False and raw["goods"] == ["coal"]  # 既定は切り、初版は石炭
-    raw["enabled"] = True
-    # 引き取り契約（既定は切、W-307 は台帳の 9b）の場面は、W-297 の値下げの前の道筋で作る（値下げ
-    # が入ると 12 ターンで結ぶ契約の組が変わり、ここの場面が作れない。契約の仕組みは変わらない）
-    market_raw = game.config.raw["market"]
-    markdown = market_raw.get("ask_to_variable_cost", False)
-    market_raw["ask_to_variable_cost"] = False
-    try:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(raw, "enabled", True)
         world = generate_world(1, 6, game.config, game.defs)
         run(game, world, TURNS)
-    finally:
-        raw["enabled"] = False
-        market_raw["ask_to_variable_cost"] = markdown
+        patch.setattr(traders, "exportable", lambda *a: True)
+        strike_contract(game, world)
     return world
 
 
 @pytest.fixture
 def on(game, monkeypatch):
     monkeypatch.setitem(game.config.raw["trade"]["offtake"], "enabled", True)
-    monkeypatch.setitem(game.config.raw["market"], "ask_to_variable_cost", False)
     return game
 
 
@@ -64,11 +58,37 @@ def aim(item, qty, cancel):
     item["x"] = qty  # 頭打ちで抑えた分（投資の合図）は見ない
 
 
-def with_contract(world):
+def strike_contract(game, world):
+    """石炭の作り手と商社のいる計画経済でない島で、圏で QTY ずつ売れ続けている商社に、次のターンの
+    申し込み（offtake.propose）で契約を結ばせる。
+
+    世界の道筋だけで結ぶのを待つと、ほかの仕組みの既定を替えたときに契約のない世界になり、下の試験が
+    中身を見ずに飛ばされていた（2026-12-22 に直した）。"""
+    defs, config = game.defs, game.config
+    turn = world.turn + 1
     for island in world.islands.values():
-        if island.has_economy and offtake.contracts(island):
-            return island, offtake.contracts(island)[0]
-    pytest.skip("契約を結んだ島がない")
+        if not island.has_economy or traders.is_planned(island):
+            continue
+        rooms = [
+            offtake.spare(island, defs, config, f, "coal")
+            for f in island.facilities
+            if "coal" in fac.outputs_of(defs, f) and f.built
+        ]
+        sellers = traders.traders_of(island, config, turn)
+        if not sellers or max(rooms, default=0) < QTY:
+            continue
+        offtake.contracts(island).clear()
+        item = traders.entry(sellers[0], "coal")
+        item["dir"] = traders.EXPORT
+        aim(item, QTY, config.get("trade.contract_cancel_turns"))
+        offtake.propose(island, defs, config, turn)
+        return
+
+
+def with_contract(world):
+    found = [i for i in world.islands.values() if i.has_economy and offtake.contracts(i)]
+    assert found, "契約を結んだ島がない"
+    return found[0], offtake.contracts(found[0])[0]
 
 
 def test_default_is_off_and_leaves_no_contracts(game):

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import replace
+from functools import reduce
 from types import SimpleNamespace
 from typing import Any, NamedTuple
 
@@ -33,6 +35,7 @@ from hakoniwa_core.economy import (
     receivership,
     recycling,
     retail,
+    services,
 )
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
@@ -43,11 +46,13 @@ from hakoniwa_core.modules.banking import ENTRY as BANK_ENTRY
 from hakoniwa_core.modules.bonds import CUT, UNDERWRITE
 from hakoniwa_core.modules.failures import METHODS as RESOLUTION_METHODS
 from hakoniwa_core.modules.population import dwelling_status, work_step_materials
+from hakoniwa_core.modules.records import is_short, shortfall
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import (
     ACCOUNTING_SELF,
     ACCOUNTING_TREASURY,
+    OWNER_PRIVATE,
     OWNER_STATE,
     Facility,
     IslandState,
@@ -55,8 +60,15 @@ from hakoniwa_core.state import (
 )
 from hakoniwa_core.state.serialize import build
 from hakoniwa_core.trade import KEY as TRADE_KEY
-from hakoniwa_core.trade import currency_labels
-from hakoniwa_core.units import BASIS, MAX_NUMBER, from_milli, money_of, quantity_text
+from hakoniwa_core.trade import currency_labels, traders
+from hakoniwa_core.units import (
+    BASIS,
+    MAX_NUMBER,
+    from_milli,
+    money_of,
+    quantity_text,
+    to_basis,
+)
 from server.economy.models import Account, FacilityBook, Loan, MarketRecord
 from server.game import get_game
 from server.letters.services import LETTER_LOG
@@ -65,8 +77,39 @@ from server.world.repository import facility_from_row, island_from_row, load_isl
 
 
 def message(key: str, **args: Any) -> str:
+    """定義データの文面（messages）を、今の言語で（UI-129）。"""
     game = get_game()
-    return format_log(game.defs, key, args, calendar=game.calendar)
+    return format_log(game.defs, key, args, defs_lang(game.defs), game.calendar)
+
+
+def with_note(text: str, note: str) -> str:
+    """文や名前の後ろに、かっこ書きを添える（かっこの形は言語ごと）。"""
+    return gettext("{text}（{note}）").format(text=text, note=note)
+
+
+def run_on(texts: Iterable[str]) -> str:
+    """続けて読む文を並べる（日本語はそのまま続け、英語では間を空ける。空の文は飛ばす）。"""
+    shown = [t for t in texts if t]
+    return (
+        reduce(lambda a, b: gettext("{first}{second}").format(first=a, second=b), shown)
+        if shown
+        else ""
+    )
+
+
+def quoted(text: str) -> str:
+    """名前や題を、かぎかっこ（英語では引用符）に入れる。"""
+    return gettext("「{text}」").format(text=text)
+
+
+def sentences(parts: list[str]) -> str:
+    """文を句点でつなぐ（終わりの句点は付けない。空の文は飛ばす）。"""
+    shown = [p for p in parts if p]
+    return (
+        reduce(lambda a, b: gettext("{text}。{note}").format(text=a, note=b), shown)
+        if shown
+        else ""
+    )
 
 
 # 称号の文（ターンログ）。文に称号の名前 {title} を足して書く
@@ -102,7 +145,7 @@ def turn_text(turn: int) -> str:
 
     暦の文面は定義データの locale に言語別の書式があるので、今の言語で書く
     （英語では「箱庭暦, Year 32, Month 11 (Turn 383)」）。暦の名前そのものは
-    世界のデータなので訳さない。ターンの記録（ログ）側は従来どおり日本語。
+    世界のデータなので訳さない。
     """
     game = get_game()
     return format_turn(game.defs, turn, game.calendar, defs_lang(game.defs))
@@ -146,6 +189,14 @@ def calendar_settings() -> dict[str, Any]:
 def amount(milli: int, good: str) -> float:
     """財 good の 1000 分の 1 単位の量を、見せる量に（display_scale を掛け、小数第1位まで）。"""
     return round(get_game().defs.shown_amount(good, from_milli(milli)), 1)
+
+
+def exact_amount(milli: int, good: str) -> float:
+    """財 good の 1000 分の 1 単位の量を、丸めずに見せる量に（作り方の投入と産出・資材の表）。
+    小数第1位に丸めると、小さな施設の少ない量が実際とずれる（回収業者の石油燃料 0.05 トンが倍の
+    0.1 トンに、製鉄所がごくわずかに混ぜた鉄くずが 0.0 トンになる。ネオンの見回り #9957）。"""
+    # 量の刻み（1000 分の 1）に display_scale を掛けた数は小数第 3 位まで。その先は計算の誤差
+    return round(get_game().defs.shown_amount(good, from_milli(milli)), 3)
 
 
 def shown(good: str, value: float) -> float:
@@ -268,12 +319,66 @@ def kind_label(defs: Any, kind: str, recipe: str | None = None) -> str:
     W-262、掲示板 #25 の 21 番）。作る物が変わらない施設は種類の名前だけ。"""
     name = defs.name("facilities", kind, defs_lang(defs))
     product = product_of(defs, kind, recipe)
-    return f"{name}（{product}）" if product else name
+    return with_note(name, product) if product else name
 
 
 def facility_label(f: Facility) -> str:
     """施設 f の種類の表示名（作る物を添える。kind_label）。"""
     return kind_label(get_game().defs, f.kind, f.recipe)
+
+
+def size_share(f: Facility) -> int | float | None:
+    """小さく建てた施設（FM-85）とその工事の大きさ: 全力の 1 つ分に対する %（12.5・25 など。ログと
+    同じ数）。ふつうの施設は None。"""
+    if fac.PART not in (f.ext or {}):
+        return None
+    return fac.percent(fac.size_of(f) * fac.part_of(f))
+
+
+def size_label(f: Facility) -> str:
+    """施設の大きさの短い文（施設の一覧と AI の地図）: 建て増した施設は規模、小さく建てた施設
+    （FM-85）は全力の何 % か（その建て増しの工事は足す分）。ふつうの大きさ（規模 1）は空。"""
+    share = size_share(f)
+    if share is None:
+        size = fac.size_of(f)
+        return gettext("規模 {size}").format(size=size) if size > 1 else ""
+    if fac.expansion_of(f) is not None:
+        return gettext("全力の {share}% 分").format(share=share)
+    return gettext("全力の {share}% の大きさ").format(share=share)
+
+
+def size_text(island: IslandState, f: Facility) -> str:
+    """マスの欄と施設のページの「規模」の行の文（段6 A3・FM-85）。ふつうの大きさ（規模 1）で、
+    建て増しの工事もなければ空（行を出さない）。"""
+    size, share, works = fac.size_of(f), size_share(f), fac.pending_expansions(island, f)
+    if share is None:
+        if not works:
+            return str(size) if size > 1 else ""
+        return gettext("{size}（建て増しの工事 {count} 件）").format(size=size, count=works)
+    if fac.expansion_of(f) is not None:
+        return gettext("全力の {share}% 分（小さく建てた施設の建て増しの工事）").format(share=share)
+    if works:
+        return gettext("全力の {share}% の大きさ（建て増しの工事 {count} 件）").format(
+            share=share, count=works
+        )
+    if share >= 100:  # 全力の 1 つ分に届いていれば「小さな施設」とは書かない
+        return size_label(f)
+    if f.owner == OWNER_PRIVATE:
+        return gettext(
+            "全力の {share}% の大きさ（島の買いたい量に合わせた小さな施設で、"
+            "売れ行きを見て大きくなります）"
+        ).format(share=share)
+    return gettext("全力の {share}% の大きさ（小さく建てた施設）").format(share=share)
+
+
+def crew_needed(defs: Any, f: Facility) -> int:
+    """施設 f が全力で動くのに要る人数。工事中は、雇いたい建設労働者の数（雇用の段の数え方と同じく、
+    施設の大きさ・造成・その場で作る資材・高くつく建て増し・クレーンの工事の人手を入れる）。
+    商業・サービス業は、決まった人数がないので雇う人数の目安（回4）。運送会社と海運会社は、運ぶ荷に
+    合わせて雇うので 0。"""
+    if not f.built:
+        return fac.construction_labor(defs, f)
+    return fac.workers_of(defs, f) or int(f.economy.get(services.SEATS, 0))
 
 
 def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> dict[str, Any]:
@@ -297,6 +402,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         "workers": f.workers,
         "operating_rate": f.operating_rate / fac.FULL,
         "size": fac.size_of(f),  # 規模（段6 A3。建て増した数 + 1）
+        "size_text": size_text(island, f),  # 「規模」の行の文（UI-125）
         "expanding": fac.pending_expansions(island, f),
         "works": pending_works(defs, island, f),
         "works_label": message("works_label"),
@@ -318,6 +424,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             .values_list("good", "qty")
         ],
     }
+    small = fac.PART in f.ext  # 小さく建てた施設（FM-85）
+    if small:
+        info["share"] = size_share(f)  # 大きさ（全力の 1 つ分に対する %。地図と一覧の API と同じ）
     if not fdef:
         return info
     if power_fuel.is_thermal(defs, f):
@@ -326,7 +435,12 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
         info["hint"] = recipe_hint(island, f) + status_hint(f)
-        from server.web import slowdown  # slowdown は display を使うので、ここで読み込む
+        # どちらも display を使うので、ここで読み込む
+        from server.web import slowdown, urban_mine
+
+        mined = urban_mine.stock(island, f)  # 回収業者: 都市鉱山の量と見込み（UI-122）
+        if mined:
+            info["urban_mine"] = mined
 
         # 生産調整中・生産停止中のわけと打てる手（W-250）。打てる手は、わけに合わせたものにする
         # 市場の記録を読むのは、わけを出す施設のときだけ（ほかの施設の窓を重くしない）
@@ -346,7 +460,8 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
     if steps:  # 農場の段階（W-190。FM-50）: 今の段階と、次に上げる工事・機械の残り
         grade = fac.grade_of(f)
         info["grade_name"] = message(fac.grade_name(defs, f.kind, grade))
-        if grade < len(steps):
+        # 小さく建てた施設は、全力の 1 つ分に育つまで段階を上げられない（わけは expand_info）
+        if grade < len(steps) and not small:
             info["grade_next"] = {
                 "name": message(fac.grade_name(defs, f.kind, grade + 1)),
                 "materials": goods_list(steps[grade]["materials"]),
@@ -431,18 +546,19 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         pending = f.ext.get(fac.RECIPE_NEXT)
         if pending in recipes:
             info["recipe_next_name"] = defs.recipe_name(f.kind, pending, defs_lang(defs))
+    info["workers_needed"] = crew_needed(defs, f)
+    if f.built and not info["workers_needed"]:
+        info["operating_rate"] = None  # 運送会社・海運会社: 運ぶ荷に合わせて雇い、全力がない
     if f.built:
-        info["workers_needed"] = fac.workers_of(defs, f)
         # 投入と産出は今の作り方で。畑を作り替えている途中なら、収穫している畑を混ぜた作り方（前の
         # 作物の畑の分も含む。蒔いて育っている畑は何も出さない）と、畑の内訳（Codex の試し遊び）
         recipe = fac.recipe_of(defs, f) if f.recipe in recipes else {}
         info["inputs"] = goods_list(recipe.get("inputs", {}))
         info["outputs"] = goods_list(recipe.get("outputs", {}))
+        info.update(mixing_info(defs, f))
         if fac.FIELDS in f.economy:
             info["transition"] = crop_transition(f)
     else:
-        construction = fdef["construction"]
-        info["workers_needed"] = construction.get("labor", 0) + fac.site_labor(f)
         if f.ext.get(fac.SITE_WORK):
             info["site_work"] = True  # 工業団地の外の空き地を造成して建てている（FM-61）
         # 工事全体のうち進んだ割合（progress は 1000 で1ターン分）
@@ -538,7 +654,9 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
     ほかは規模を 1 つ上げる建て増し（段6 A3）。建て増せない種類と、いちばん上の段階の農場は None。
     今は命令が通らないとき（民営・工事中・規模の上限など）は problem にわけの文を入れる。"""
     steps = fac.grade_steps(defs, f.kind)
-    if steps:
+    # 小さく建てた施設（FM-85）は、命令では規模も段階も上げられない（わけは problem に出る）
+    small = fac.PART in f.ext
+    if steps and not small:
         grade = fac.grade_of(f)
         if grade >= len(steps):
             return None
@@ -547,10 +665,13 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
         materials, turns = step["materials"], step["turns"]
     else:
         limit = fac.max_size(defs, f.kind)
-        if limit <= 1:
+        if limit <= 1 and not steps:
             return None
         construction = defs.facilities[f.kind]["construction"]
-        label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
+        if small:
+            label = message("work_expand")
+        else:
+            label = message("expand_size", size=fac.size_of(f) + 1, max=limit)
         materials, turns = construction.get("materials", {}), construction["turns"]
         size = fac.size_of(f) + fac.pending_expansions(island, f)
         factor = fac.expansion_factor(defs, f.kind, size)
@@ -617,7 +738,7 @@ def crop_transition(f: Facility) -> dict[str, Any]:
         "fields": fields,
         "sown": sown,
         "ready_turn": max((x["ready_turn"] for x in sown), default=None),
-        "text": gettext("作り替えの途中: ") + "、".join(parts)
+        "text": gettext("作り替えの途中: ") + gettext("、").join(parts)
         if parts
         else gettext("作り替えの途中"),
     }
@@ -648,7 +769,7 @@ def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | No
         now = _materials(equipment.wants(defs, config, f))
     goal = equipment.level(config, f) / fac.FULL
     words = {
-        key: "、".join(
+        key: gettext("、").join(
             f"{m['name']} {quantity_text(m['amount'])} {m['unit']}".rstrip() for m in rows
         )
         for key, rows in (("now", now), ("full", full))
@@ -672,14 +793,25 @@ def equipment_repair(defs: Any, config: Any, f: Facility) -> dict[str, Any] | No
 
 
 def _materials(amounts: dict[str, int]) -> list[dict[str, Any]]:
-    """goods_list と同じ形で、小さな量も 0 にしない（1 か月の傷みは小数第 1 位に届かないことが
-    多い）。"""
-    defs = get_game().defs
-    rows = goods_list({g: q for g, q in amounts.items() if q > 0})
-    for row in rows:
-        shown_amount = defs.shown_amount(row["good"], from_milli(amounts[row["good"]]))
-        row["amount"] = round(shown_amount, 3)
-    return rows
+    """要る資材（0 の物は除く）の並び。小さな量も丸めない（goods_list）。"""
+    return goods_list({g: q for g, q in amounts.items() if q > 0})
+
+
+def mixing_info(defs: Any, f: Facility) -> dict[str, Any]:
+    """原料に混ぜられる物（製鉄所の鉄くず。FM-88）を混ぜて作っている施設の、その文。投入にその品が
+    加わり、ふだんの原料と要る従業者が減るわけ（ネオンの見回り #9957）。混ぜていなければ空。"""
+    charge = fac.charge_of(defs, f.kind)
+    mixed = f.economy.get(fac.CHARGE_SHARE, 0)
+    if charge is None or mixed <= 0:
+        return {}
+    text = gettext(
+        "{good}（作る量の {pct}% をこれで作り、その分、{replaced}と働き手が少なくて済みます）"
+    ).format(
+        good=_goods_names([charge["good"]]),
+        pct=quantity_text(charge["share"] * mixed * 100 / fac.FULL**2),
+        replaced=_goods_names(charge["replaces"]),
+    )
+    return {"mixing": {"label": gettext("混ぜている原料"), "text": text}}
 
 
 def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
@@ -688,7 +820,8 @@ def engineers_info(f: Facility, fdef: Any) -> dict[str, Any]:
     技術者の要らない施設では、一般の仕事に回った技術者がいるときだけ出す。
     """
     out: dict[str, Any] = {}
-    needed = fdef.get("staff", {}).get(fac.ENGINEER, 0) * fac.size_of(f)  # 規模の分（段6 A3）
+    # 規模（段6 A3）と、小さく建てた大きさ（FM-85）の分（core の engineers_of と同じ数え方）
+    needed = fac.scaled(f, fdef.get("staff", {}).get(fac.ENGINEER, 0))
     if needed:
         out["engineers_needed"] = needed
         out["engineers"] = f.economy.get("engineers", 0)
@@ -815,24 +948,25 @@ def housing_work_why(island: IslandState, f: Facility, work: dict[str, Any] | No
     if work is None:
         work = next((w for w in pub.works_pending(island) if (w["x"], w["y"]) == (f.x, f.y)), None)
     if work is None:
-        return "、".join(parts)
+        return gettext("、").join(parts)
     game = get_game()
     defs = game.defs
     held = pub.state(island)["stock"]
     want = work_step_materials(defs, game.config, f, work)
     short = {g: q - stock.total(held, g) for g, q in want.items() if stock.total(held, g) < q}
     if not short:
-        return "、".join(parts)
+        return gettext("、").join(parts)
     lang = defs_lang(defs)
-    have = "・".join(
-        f"{defs.name('goods', g, lang)} {quantity_text(amount(min(stock.total(held, g), q), g))}/"
-        f"{quantity_text(amount(q, g))} {defs.unit_name(g, lang)}"
+    have = gettext("・").join(
+        f"{defs.name('goods', g, lang)} "
+        f"{quantity_text(exact_amount(min(stock.total(held, g), q), g))}/"
+        f"{quantity_text(exact_amount(q, g))} {defs.unit_name(g, lang)}"
         for g, q in sorted(want.items())
     )
     budget = (island.policy.budget or {}).get(pub.HOUSING, 0) // TURNS_PER_YEAR
     if budget <= 0:
         parts.append(message("housing_work_no_budget", have=have))
-        return "、".join(parts)
+        return gettext("、").join(parts)
     prices = island.economy.prices
     cost = sum(money_of(prices.get(g, 0), q) for g, q in short.items())
     months = max(1, math.ceil(cost / budget)) if cost > 0 else 1
@@ -845,7 +979,7 @@ def housing_work_why(island: IslandState, f: Facility, work: dict[str, Any] | No
             months=months,
         )
     )
-    return "、".join(parts)
+    return gettext("、").join(parts)
 
 
 # お金が足りないだけの確かめの失敗（命令は出せて、出したときに「国庫が足りません」と知らせる）
@@ -937,6 +1071,7 @@ def facility_finance(
             # 管財人が動かしているか（FM-59）と、次に売り値を下げるターン（下限なら None）
             "running": in_receivership(f),
             "next_cut": receivership.next_cut(config, book, since, turn),
+            **receivership_terms(config, f, turn, mine),
         }
     if is_self_supporting(f) and not is_bank(config, f):
         # 補助金は独立採算の施設にだけ出る（銀行を除く）。出ている補助金は公表された政策
@@ -969,6 +1104,60 @@ def facility_finance(
                 method: message(f"resolution_{method}") for method in RESOLUTION_METHODS
             }
     return out
+
+
+def receivership_terms(config, f: Facility, turn: int, mine: bool = False) -> dict[str, Any]:
+    """差し押さえた施設が、いつまでにどうなるか（管財人の歯止め FM-78・FM-79 が入の世界だけ）:
+    取り壊すターン wind_up（清算に移った施設。決まっていなければ None）と、画面に出す見出しと
+    文の並び notes。turn は次の更新のターン。賃金と税を払いきれない月の数は持ち主だけ（mine）。"""
+    seized = f.economy["foreclosed"]
+    wind_up = None
+    rows: list[tuple[str, str]] = []
+    if not receivership.limits_on(config):
+        pass
+    elif traders.awaiting_cargo(f):
+        text = gettext("新しい仕入れをやめ、船で運ぶ途中の荷が着くのを待って取り壊します。")
+        rows.append((gettext("取り壊し"), text))
+    elif in_receivership(f):
+        rows = _receiver_deadline(config, seized, turn)
+        if mine:
+            rows += _receiver_unpaid(config, seized)
+    elif seized.get(receivership.WIND_UP) is not None:
+        wind_up = seized[receivership.WIND_UP]
+        text = gettext("売れなければ、遅くとも{turn_text}に取り壊します。")
+        rows.append((gettext("取り壊し"), text.format(turn_text=turn_text(wind_up))))
+    return {"wind_up": wind_up, "notes": [{"label": a, "text": b} for a, b in rows]}
+
+
+def _receiver_deadline(config, seized: dict[str, Any], turn: int) -> list[tuple[str, str]]:
+    """管財人が動かしている施設の期限（FM-78）の、見出しと文。まだ数え始めていなければ空。"""
+    end = receivership.term_end(config, seized)
+    if end is None:
+        return []
+    if turn <= end:
+        text = gettext(
+            "{turn_text}まで。それまでに運転資金を返しきり、翌月の支払いの分を持てなければ、"
+            "清算に移ります（働き手は全員解雇）。"
+        ).format(turn_text=turn_text(end))
+    else:
+        text = gettext(
+            "期限を過ぎました。自分の稼ぎで払えている間は動かし続け、翌月の支払いの分が"
+            "足りなくなれば清算に移ります（働き手は全員解雇）。"
+        )
+    return [(gettext("管財人の期限"), text)]
+
+
+def _receiver_unpaid(config, seized: dict[str, Any]) -> list[tuple[str, str]]:
+    """管財人の施設が賃金と税を払いきれない月の数（FM-79）の、見出しと文。なければ空。資金計画
+    （firms.receiver_limits.budget）が切なら、続いても清算に移らないので出さない。"""
+    months = seized.get(receivership.UNPAID_MONTHS)
+    if not months or not receivership.budget_on(config):
+        return []
+    text = gettext(
+        "払いきれず、銀行からも借りられない月が {months} か月続いています。"
+        "{limit} か月続くと清算に移ります（働き手は全員解雇）。"
+    ).format(months=months, limit=config.get("firms.receiver_limits.unpaid_turns"))
+    return [(gettext("賃金と税の未払い"), text)]
 
 
 def facility_loans(
@@ -1010,6 +1199,10 @@ def sale_text(row: m.Facility, f: Facility, island: IslandState, currency: str =
             if cut is not None
             else gettext("、下限")
         )
+        if seized["wind_up"] is not None:
+            later += gettext("、売れなければ{turn_text}に取り壊す").format(
+                turn_text=turn_text(seized["wind_up"])
+            )
         return gettext("管財人（{bank}）が{how}売りに出し中: 売り値 {price}{later}").format(
             bank=seized["bank"], how=how, price=seized["price"], later=later
         )
@@ -1268,9 +1461,9 @@ def status_text(f: Facility) -> str:
     if row.on_power:  # 電力の行は文に電力が入っている
         return text
     if row.tail == stops.ITEM and good:  # 年の予算の月割りが足りない（項目の名前。LB-45）
-        return text + f"（{message(f'budget_{good}')}）"
+        return with_note(text, message(f"budget_{good}"))
     if good and row.tail == stops.GOOD:
-        text += f"（{get_game().defs.name('goods', good, defs_lang(get_game().defs))}）"
+        text = with_note(text, get_game().defs.name("goods", good, defs_lang(get_game().defs)))
     return text
 
 
@@ -1434,12 +1627,14 @@ def recipe_hint(island: IslandState, f: Facility) -> str:
 
 
 def goods_list(amounts: dict[str, int]) -> list[dict[str, Any]]:
+    """作り方の投入と産出・工事の資材の並び（財 → 1000 分の 1 単位の量）を、画面と API に出す行に。
+    量は丸めない（exact_amount。文字にするときの桁は、画面の量の書き方が決める）。"""
     defs = get_game().defs
     return [
         {
             "good": g,
             "name": defs.name("goods", g, defs_lang(defs)),
-            "amount": amount(q, g),
+            "amount": exact_amount(q, g),
             "unit": defs.unit_name(g, defs_lang(defs)),
         }
         for g, q in sorted(amounts.items())
@@ -1682,11 +1877,12 @@ def _build_label(defs: Any, kind: str, recipe: str | None) -> str:
     shown = defs.recipe_name(kind, recipe, defs_lang(defs))
     if not product:  # 作る物は同じで作り方だけ違う（食品工場など）
         return gettext("{label}・{shown}").format(label=label, shown=shown)
-    if shown.startswith(f"{product}（") and shown.endswith("）"):  # 「穀物（肥料あり）」
+    detail = re.fullmatch(re.escape(product) + r" ?[（(](.+)[）)]", shown)
+    if detail:  # 「穀物（肥料あり）」
         return gettext("{name}（{product}・{detail}）").format(
             name=defs.name("facilities", kind, defs_lang(defs)),
             product=product,
-            detail=shown[len(product) + 1 : -1],
+            detail=detail.group(1),
         )
     return label
 
@@ -1766,7 +1962,7 @@ def describe_order(
         return f"{name}: {where} → {shown}"
     if kind in ("rename_island", "rename_facility", "rename_place"):
         new = payload.get("name", "")
-        return f"{name}: {where} 「{new}」" if where else f"{name}: 「{new}」"
+        return f"{name}: {where} {quoted(new)}" if where else f"{name}: {quoted(new)}"
     if kind in ("set_taxes", "set_labor_policy", "set_budget"):
         parts = []
         for k, v in payload.items():
@@ -1852,13 +2048,17 @@ def _describe_military(kind: str, payload: dict[str, Any], name: str) -> str:
         return f"{name}: " + (gettext("沈める") if payload.get("sink") else gettext("追い返す"))
     if kind == "set_defense":
         parts = []
-        if payload.get("annual") is not None:
-            share = payload.get("personnel_share", 100)
-            parts.append(
-                gettext("年 {annual}（兵の分 {share}%）").format(
-                    annual=f"{payload['annual']:,}", share=share
-                )
+        annual, share = payload.get("annual"), payload.get("personnel_share")
+        if annual is not None:
+            # 分け方を書かない命令は、今の割合のまま（国防費がまだ 0 なら全部が兵の分。set_defense）
+            text = (
+                gettext("年 {annual}（兵の分 {share}%）")
+                if share is not None
+                else gettext("年 {annual}（兵の分は今の割合のまま。初めて決めるなら 100%）")
             )
+            parts.append(text.format(annual=f"{annual:,}", share=share))
+        elif share is not None:
+            parts.append(gettext("兵の分 {share}%").format(share=share))
         if payload.get("volunteer_wage") is not None:
             parts.append(
                 gettext("志願の賃金 {volunteer_wage}%").format(
@@ -1881,11 +2081,13 @@ def _describe_diplomacy(kind: str, payload: dict[str, Any], name: str) -> str:
     """外交の命令（フェーズ4-1）の説明。ほかの命令は ""。島は番号から名前にする。"""
     if kind == "declare_war":
         text = f"{name}: {island_name(payload.get('target'))}"
-        return f"{text}（{payload['reason']}）" if payload.get("reason") else text
+        return with_note(text, payload["reason"]) if payload.get("reason") else text
     if kind == "propose_treaty":
-        kinds = gettext("・").join(clause_summary(c) for c in payload.get("clauses", []))
-        title = f"「{payload['title']}」" if payload.get("title") else ""
-        return f"{name}: {island_name(payload.get('partner'))} {title}{kinds}"
+        clauses = gettext("・").join(clause_summary(c) for c in payload.get("clauses", []))
+        if payload.get("title"):
+            title = payload["title"]
+            clauses = gettext("「{title}」{clauses}").format(title=title, clauses=clauses)
+        return f"{name}: {island_name(payload.get('partner'))} {clauses}"
     if kind in ("sign_treaty", "refuse_treaty", "withdraw_treaty", "denounce_treaty"):
         return gettext("{name}: 条約 {treaty} 番").format(name=name, treaty=payload.get("treaty"))
     return ""
@@ -1911,7 +2113,7 @@ def clause_summary(c: dict[str, Any]) -> str:
         currency = currency_name(c["currency"]) if "currency" in c else gettext("売る国の通貨")
         shown = shown_clause(c)
         quantity, price = shown.get("quantity", 0), shown.get("price", 0)
-        return gettext(
+        text = gettext(
             "{label}（{island_name}が{goods_name}を毎ターン {quantity} {unit}、"
             "1{unit} {price}（{currency}）で {turns} ターン）"
         ).format(
@@ -1924,6 +2126,7 @@ def clause_summary(c: dict[str, Any]) -> str:
             currency=currency,
             turns=c.get("turns", 0),
         )
+        return with_carriage(text, c)
     if kind == "peg":
         return gettext("{label}（{island_name}が相手の通貨 1 を {rate} に固定）").format(
             label=label, island_name=island_name(c.get("pegger")), rate=f"{c.get('rate', 0):g}"
@@ -1947,13 +2150,23 @@ def clause_summary(c: dict[str, Any]) -> str:
     return label
 
 
+def with_carriage(text: str, terms: dict[str, Any]) -> str:
+    """契約の条件の文に、売る国が船を手配すること（SH-02）を添える。何も選んでいない条件と、いつもの
+    とおり買う国が手配する条件は、そのまま。"""
+    if terms.get("carriage") != "seller":
+        return text
+    return gettext("・").join([text, str(CARRIAGES["seller"])])
+
+
 def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
     """貿易の命令（フェーズ3-1）の説明。ほかの命令は ""。島と通貨は番号から名前にする。"""
     defs = get_game().defs
     bloc = _bloc_name(payload["bloc"]) if "bloc" in payload else ""
     if kind == "create_bloc":
         entry = gettext("誰でも入れる") if payload.get("open", True) else gettext("加盟は承認制")
-        return f"{name}: 「{payload.get('name', '')}」（{entry}）"
+        return gettext("{name}: 「{bloc}」（{entry}）").format(
+            name=name, bloc=payload.get("name", ""), entry=entry
+        )
     if kind in ("join_bloc", "leave_bloc", "take_over_bloc"):
         return f"{name}: {bloc}"
     if kind == "bloc_settings":
@@ -1982,14 +2195,14 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             good = payload["fixed_good"]
             price = payload.get("fixed_price", 0)
             unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
-            fixed = (
-                gettext("1{unit}あたり {price} に固定").format(unit=unit, price=f"{price:,}")
+            text = (
+                gettext("{name}の値段を1{unit}あたり {price} に固定")
                 if price
-                else gettext("の固定をやめる")
+                else gettext("{name}の値段の固定をやめる")
             )
             parts.append(
-                gettext("{name}の値段を{fixed}").format(
-                    name=defs.name("goods", good, defs_lang(defs)), fixed=fixed
+                text.format(
+                    name=defs.name("goods", good, defs_lang(defs)), unit=unit, price=f"{price:,}"
                 )
             )
         return f"{name}: {bloc} " + gettext("・").join(parts)
@@ -2008,7 +2221,7 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             if payload.get("indefinite")
             else gettext("{turns} ターン").format(turns=payload.get("turns", 0))
         )
-        delivery_part = gettext("・") + delivery if delivery else ""
+        delivery_part = with_carriage(gettext("・") + delivery if delivery else "", payload)
         return gettext(
             "{name}: {partner}に{goods_name}を毎ターン {quantity} {unit}{side}"
             "（1{unit} {price}・{currency}・{period}{delivery_part}）"
@@ -2047,11 +2260,13 @@ def _describe_trade(kind: str, payload: dict[str, Any], name: str) -> str:
             parts.append(gettext("無期限"))
         elif payload.get("turns") is not None:
             parts.append(gettext("期間 {turns} ターン").format(turns=payload["turns"]))
+        if payload.get("carriage") in CARRIAGES:
+            parts.append(str(CARRIAGES[payload["carriage"]]))
         detail = gettext("・").join(parts) if parts else gettext("申し込みの取り下げ")
         return gettext("{name}: 契約 {contract} 番（{detail}）").format(
             name=name, contract=payload.get("contract"), detail=detail
         )
-    if kind == "accept_contract_change":
+    if kind in ("accept_contract_change", "refuse_contract_change"):
         return gettext("{name}: 変更 {change} 番").format(name=name, change=payload.get("change"))
     return _describe_tender(kind, payload, name) or _describe_policy(kind, payload, name)
 
@@ -2099,9 +2314,9 @@ def _describe_tender(kind: str, payload: dict[str, Any], name: str) -> str:
         deadline=payload.get("deadline", 0),
     )
     delivery = DELIVERIES.get(payload.get("delivery"), "")
-    return (
-        gettext("{text}（{delivery}）").format(text=text, delivery=delivery) if delivery else text
-    )
+    if delivery:
+        text = gettext("{text}（{delivery}）").format(text=text, delivery=delivery)
+    return with_carriage(text, payload)
 
 
 def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
@@ -2217,7 +2432,7 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
             name=name, verb=gettext("始める") if payload.get("on") else gettext("やめる")
         )
     if kind == "rename_leader":
-        return f"{name}: 「{payload.get('name', '')}」"
+        return f"{name}: {quoted(payload.get('name', ''))}"
     if kind in ("set_official_price", "set_retail_price", "set_price_floor"):
         good = defs.name("goods", payload.get("good", ""), defs_lang(defs))
         price = payload.get("price", 0)
@@ -2242,7 +2457,7 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
                 defs.name("goods", g, defs_lang(defs)) for g in payload["held"]
             ) or gettext("なし")
             parts.append(gettext("小売を据え置く財 {held}").format(held=held))
-        return f"{name}: " + "、".join(parts)
+        return f"{name}: " + gettext("、").join(parts)
     if kind == "set_priority_industries":
         names = [defs.name("industries", i, defs_lang(defs)) for i in payload.get("industries", [])]
         return f"{name}: " + (gettext("・").join(names) or gettext("なし"))
@@ -2259,7 +2474,7 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
                 gettext("枠を外す") if cap is None else gettext("{cap} 人").format(cap=f"{cap:,}")
             )
             rows.append(f"{where} {cap_text}")
-        return f"{name}: " + "、".join(rows)
+        return f"{name}: " + gettext("、").join(rows)
     if kind == "set_export_plan":
         rows = []
         for entry in payload.get("plans", []):
@@ -2269,7 +2484,8 @@ def _describe_politics(kind: str, payload: dict[str, Any], name: str) -> str:
             unit = defs.unit_name(good, defs_lang(defs)) if good in defs.goods else ""
             amount = f"{exact_number_text(qty)} {unit}"
             rows.append(f"{label} {gettext('輸出しない') if not qty else amount}")
-        return f"{name}: " + ("、".join(rows) or gettext("名指しをやめる（全部の財を自動で選ぶ）"))
+        every = gettext("名指しをやめる（全部の財を自動で選ぶ）")
+        return f"{name}: " + (gettext("、").join(rows) or every)
     return ""
 
 
@@ -2287,6 +2503,12 @@ DELIVERIES = {
     "market": gettext_lazy("届いた物は市場に出す"),
     "warehouse": gettext_lazy("届いた物は国の倉庫に置く"),
 }
+# 契約の荷の船を手配して、運賃を払う側（SH-02。hakoniwa_core/trade/contracts.py）。値段に運賃が
+# 入っているかは、買い手と売り手のどちらにも大事なので、いつも添える
+CARRIAGES = {
+    "buyer": gettext_lazy("買う国が船を手配（運賃は別）"),
+    "seller": gettext_lazy("売る国が船を手配（値段は運賃込み）"),
+}
 
 
 def _bloc_name(bloc_id: Any) -> str:
@@ -2295,7 +2517,7 @@ def _bloc_name(bloc_id: Any) -> str:
     blocs = ((world.ext or {}).get(TRADE_KEY) or {}).get("blocs", []) if world else []
     for b in blocs:
         if b.get("id") == bloc_id:
-            return f"「{b.get('name', '')}」"
+            return quoted(b.get("name", ""))
     return gettext("貿易圏 {bloc_id} 番").format(bloc_id=bloc_id)
 
 
@@ -2304,20 +2526,21 @@ def island_name(island_id: Any) -> str:
     return row if row is not None else gettext("島 {island_id}").format(island_id=island_id)
 
 
-def currency_name(island_id: Any) -> str:
-    """通貨（番号は島の番号）の名前。同じ名前の通貨がほかの島にもあれば国名を前に付ける。島が
-    なければ番号。"""
+def currency_names() -> dict[int, str]:
+    """通貨（番号は島の番号）の名前。同じ名前の通貨がほかの島にもあれば国名を前に付ける。"""
     names = {
         i: (name, (names or {}).get("currency", name))
         for i, name, names in m.Island.objects.values_list("id", "name", "names")
     }
+    return currency_labels(names)
+
+
+def currency_name(island_id: Any) -> str:
+    """通貨 island_id（currency_names）の名前。島がなければ番号。"""
     try:
-        key = int(island_id)
-    except (TypeError, ValueError):
-        key = None
-    if key not in names:
+        return currency_names()[int(island_id)]
+    except (TypeError, ValueError, KeyError):
         return gettext("通貨 {island_id}").format(island_id=island_id)
-    return currency_labels(names)[key]
 
 
 def currency_symbol(island_id: Any) -> str:
@@ -2377,12 +2600,14 @@ def _describe_finance(kind: str, payload: dict[str, Any], name: str, where: str)
         ):
             if payload.get(key):
                 term = payload.get(f"{key}_term")
-                term_text = f"（{defs.name('finance', term, defs_lang(defs))}）" if term else ""
-                parts.append(f"{label} {payload[key]:,}{term_text}")
+                text = f"{label} {payload[key]:,}"
+                if term:
+                    text = with_note(text, defs.name("finance", term, defs_lang(defs)))
+                parts.append(text)
         terms = payload.get("terms") or {}
         total = sum(terms.values())
         if total > 0:
-            shares = "、".join(
+            shares = gettext("、").join(
                 f"{defs.name('finance', t, defs_lang(defs))} {share * 100 / total:.0f}%"
                 for t, share in terms.items()
                 if share
@@ -2779,7 +3004,7 @@ def log_entries(logs) -> list[dict[str, Any]]:
                     **args,
                     "recipe": game.defs.recipe_name(facility, name, defs_lang(game.defs)),
                 }
-        text = format_log(game.defs, log.kind, args, calendar=game.calendar)
+        text = format_log(game.defs, log.kind, args, defs_lang(game.defs), game.calendar)
         entry = {"turn": log.turn, "kind": log.kind, "text": text}
         facility = args.get("facility")
         if isinstance(facility, str) and facility in game.defs.facilities:
@@ -2835,7 +3060,9 @@ SUMMARY_STATS = [
     ("education.level", gettext_lazy("教育水準"), "percent"),
     ("engineers", gettext_lazy("技術者"), gettext_lazy("人")),
     ("engineers.unemployment", gettext_lazy("技術者の失業率"), "%"),
-    ("power.shortage", gettext_lazy("電力の不足率"), "%"),
+    # 本当の電力不足（売りに出た発電では、要る量に足りない割合。UI-89）。発電が足りているときに
+    # 控えた分は入らない
+    ("power.short_supply", gettext_lazy("電力の不足率"), "%"),
     # 商業・サービス業の店と人口の増減のわけ（Codex の試し遊び、ターン 250〜300）
     ("services.workers", gettext_lazy("商業・サービス業就業者数"), gettext_lazy("人")),
     ("services.seats", gettext_lazy("商業・サービス業の求人数"), gettext_lazy("人")),
@@ -2854,11 +3081,15 @@ SUMMARY_STATS = [
 
 
 def latest_stats(island: m.Island) -> tuple[int | None, dict[str, float]]:
+    """島の直近のターンと、その統計（名前 → 値）。"""
     last = island.stats.order_by("-turn").values_list("turn", flat=True).first()
     if last is None:
         return None, {}
-    rows = island.stats.filter(turn=last).values_list("name", "value")
-    return last, dict(rows)
+    stats = dict(island.stats.filter(turn=last).values_list("name", "value"))
+    # 電力の不足率（UI-89）を残していない前の版で進んだターンは、そのころの不足率で代える
+    if "power.shortage" in stats:
+        stats.setdefault("power.short_supply", stats["power.shortage"])
+    return last, stats
 
 
 def admin_power(island: m.Island, stats: dict[str, float]) -> int:
@@ -2913,8 +3144,8 @@ def summary(stats: dict[str, float], currency: str = "") -> list[dict[str, Any]]
 WEIGHT_UNIT = gettext_lazy(" トン")
 WEIGHT_PRICE_STATS = ("freight.ship_rate",)
 # 量と数の統計の単位（W-343・UI-116）: 財の量（good:<財>）とこの単位の統計は quantity_text で
-# 書く（10 以上は整数で三桁区切り、10 未満は小数第 1 位まで。四捨五入で 0 になる小さな量だけ有効数字
-# 2 桁）。幸福度や政情のような点数（単位なし）は今までどおり小数第 1 位まで
+# 書く（10 以上は整数で三桁区切り、10 未満は小数第 1 位まで、1 に満たない量は有効数字 2 桁）。
+# 幸福度や政情のような点数（単位なし）は今までどおり小数第 1 位まで
 QUANTITY_UNITS = (
     WEIGHT_UNIT,
     gettext_lazy("人"),
@@ -3004,25 +3235,26 @@ def stat_text(key: str, value: float, unit: str, currency: str = "") -> str:
         return money_text(round(value), currency)
     if unit == "fx":
         return f"{value:.4f}"
+    # 丸めて 0 になる小さな減りは、「-0.0%」と書かずに「0.0%」にする（z の書き方）
     if unit == "index":
-        return f"{value:.1f}"
+        return f"{value:z.1f}"
     if unit == "rate":
-        return f"{value:.2f}%"
+        return f"{value:z.2f}%"
     if unit == "percent":
-        return f"{value:.1f}%"
+        return f"{value:z.1f}%"
     if unit == "ratio":
         return gettext("{value} 倍").format(value=f"{value:.2f}")
     if key == "inflation":
-        return f"{value * 100:+.1f}%"
+        return f"{value * 100:+z.1f}%"
     if unit == "%":
-        text = f"{value * 100:.0f}%"
+        text = f"{value * 100:z.0f}%"
         if value < 1 and text == "100%":  # 99.9% を 100% と出さない（食料充足率。Codex の試し遊び）
             return f"{math.floor(value * 1000) / 10:.1f}%"
         return text
     if quantity:  # 量と数（W-343）
         return f"{quantity_text(value)}{unit}"
     if isinstance(value, float) and not value.is_integer():
-        return f"{value:,.1f}{unit}"
+        return f"{value:z,.1f}{unit}"
     return f"{int(value):,}{unit}"
 
 
@@ -3092,6 +3324,7 @@ def goods_table(
                     "production": shown(good, made),
                     "price": price_text(good, record.price, currency) if record is not None else "",
                     "volume": amount(record.volume, good) if record is not None else "",
+                    "price_kind": price_kind(record),
                     "price_kind_name": PRICE_KINDS[price_kind(record)],
                 }
             )
@@ -3107,6 +3340,22 @@ def unmet(record: MarketRecord | None) -> int:
     if record.unmet is not None:
         return record.unmet
     return max(0, record.demand - record.volume)
+
+
+def lacking(record: MarketRecord | None) -> int:
+    """売りに出た量で足りなかった量（1000 分の 1 単位。買いたい量 − 売りに出た量。UI-133）。
+
+    買えなかった量（unmet）のうち、売りが残っているのに指値が届かず買えなかった分は入らない（物は
+    あるので、作る施設を建てても輸入しても買えるようにならない）。手引きの「品不足」・ターンログの
+    知らせ・産業の鎖と同じ数え方（records.shortfall）。"""
+    return 0 if record is None else shortfall(record)
+
+
+def in_short_supply(record: MarketRecord | None) -> bool:
+    """このターンが、手引きの「品不足のターン」か（買いたい量の records.shortage.share 以上、
+    売りに出た量が足りない。UI-133）。"""
+    share = to_basis(get_game().config.get("records.shortage.share"))
+    return record is not None and is_short(record, share)
 
 
 def latest_markets(island: m.Island, turn: int | None) -> dict[str, Any]:

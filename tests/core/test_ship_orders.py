@@ -26,9 +26,16 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.economy.households import living_keep, owners_spare
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.accounts import set_accounting
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.failures import bankrupt
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility
+from hakoniwa_core.state import (
+    ACCOUNTING_SELF,
+    ACCOUNTING_TREASURY,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    Facility,
+)
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import orders, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
@@ -54,8 +61,8 @@ def base(game):
 def _setup(game, base):
     """島1に民営の造船所を足し、海運業に船が足りない記録（1.5 隻分）とお金を持たせる。
 
-    船の値段は、造船所の造る費用までは上げておく（上げ止め FX-110 の島では、造船所は造る費用より
-    安い注文を受けず、注文の値段が島の値段と違う額になる）。"""
+    船の値段は、造船所の見積もり（造る費用に 1 割を足した額。FX-117）までは上げておく（上げ止めの島
+    （FX-110）では、造船所は見積もりより安い注文を受けず、注文の値段が島の値段と違う額になる）。"""
     world = copy.deepcopy(base)
     island = world.islands[1]
     config = game.config
@@ -82,8 +89,9 @@ def _setup(game, base):
     f.economy[orders.SHORT_LOAD] = [config.get("trade.ship_capacity") * 1500] * turns
     f.stock.pop(config.get("trade.ship_good"), None)
     good = config.get("trade.ship_good")
-    cost = orders._cost(island, game.defs, config, yard, world.turn + 1)
-    price = island.economy.prices[good] = max(island.economy.prices[good], cost)
+    _, quotes = orders.takers(island, game.defs, config, world.turn + 1)
+    quote = quotes.get(yard.id, 0)
+    price = island.economy.prices[good] = max(island.economy.prices[good], quote)
     ledger.pay(
         island, ledger.GOV, facility_entity(f.id), money_of(price, 3 * MILLI), "capital_injection"
     )
@@ -174,6 +182,101 @@ def test_late_order_is_cancelled_and_the_prepayment_is_refunded(game, base):
         lambda _bank, _value: None,
     )
     assert left == paid - (paid - paid // 2)
+
+
+def _to_state(island, f):
+    """海運業を国営の独立採算にする。"""
+    f.owner = OWNER_STATE
+    assert f.accounting == ACCOUNTING_SELF
+
+
+def _to_treasury(game, world, island, f):
+    """国営の海運業の会計を国庫直轄に替える（預金は国庫に戻り、口座を閉じる）。"""
+    place = {"x": f.x, "y": f.y, "accounting": ACCOUNTING_TREASURY}
+    set_accounting(island, place, context(game, world, "execute_orders"))
+    assert _money(island, f) == 0
+
+
+def test_order_goes_on_after_the_shipping_line_moves_to_the_treasury(game, base):
+    """独立採算で注文した海運業を国庫直轄に替えると、残りの代金は国の費目から払う（前は、閉じた口座から
+    払おうとして買い手の不履行になり、前払いを失っていた。FX-116、W-411）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    _to_state(island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    deposit = order["paid"]
+    _to_treasury(game, world, island, f)
+    stock.add(yard.stock, good, order["qty"], turn, game.defs.goods)
+    before = _money(island, yard)
+    orders.run(island, game.defs, config, turn + 1)
+    # 費目の取り置きで払える分だけ払い、残りは次のターンに払う（はじめから国庫直轄の海運業と同じ）
+    received = _money(island, yard) - before
+    assert received > 0 and order["paid"] == deposit + received
+    assert order["payer"] == ledger.GOV and orders.on_order(island, f) == order["qty"]
+
+
+@pytest.mark.parametrize("private", [False, True])
+def test_order_is_paid_by_the_shipping_line_after_it_leaves_the_treasury(game, base, private):
+    """国庫直轄で注文した海運業を独立採算か民営に替えると、残りの代金は海運業の口座から払う（前は、船は
+    海運業の物になるのに、国が払い続けた。W-422）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    good = config.get("trade.ship_good")
+    own = facility_entity(f.id)
+    _to_state(island, f)
+    _to_treasury(game, world, island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    assert order["payer"] == ledger.GOV
+    if private:
+        f.owner = OWNER_PRIVATE
+    f.accounting = ACCOUNTING_SELF
+    value = money_of(order["price"], order["qty"])
+    ledger.pay(island, ledger.GOV, own, value, "capital_injection")
+    stock.add(yard.stock, good, order["qty"], turn, game.defs.goods)
+    before, state, deposit = _money(island, f), ledger.money(island, ledger.GOV), order["paid"]
+    orders.run(island, game.defs, config, turn + 1)
+    assert orders.ORDERS not in yard.economy  # 作り上げてあったので、残りを払って引き渡した
+    assert before - _money(island, f) == value - deposit
+    assert ledger.money(island, ledger.GOV) == state
+
+
+def test_refund_goes_to_the_treasury_after_the_shipping_line_moved_there(game, base):
+    """会計を替えた後の返金は、注文の取り消し・造船所の借り・差し押さえの請求のどれも、使えない口座で
+    なく国庫に入る（FX-116、W-411）。"""
+    world, island, f, yard = _setup(game, base)
+    config = game.config
+    _to_state(island, f)
+    turn = world.turn + 1
+    orders.place(island, game.defs, config, f, turn)
+    (order,) = yard.economy[orders.ORDERS]
+    paid, late = order["paid"], order["due"] + config.get("trade.order_late_turns") + 1
+    yard_entity, buyer = facility_entity(yard.id), facility_entity(f.id)
+    # 替える前に取り消した分の、造船所の借り（海運業の名前で残っている）
+    yard.economy[orders.REFUNDS] = {buyer: 1_000}
+    ledger.pay(island, ledger.GOV, yard_entity, 10_000, "capital_injection")
+    _to_treasury(game, world, island, f)
+    before = ledger.money(island, ledger.GOV)
+    orders.run(island, game.defs, config, late)
+    assert orders.ORDERS not in yard.economy and orders.REFUNDS not in yard.economy
+    assert ledger.money(island, ledger.GOV) - before == paid + 1_000
+    # 差し押さえの請求
+    held = ledger.money(island, yard_entity)
+    claims = {arrears.ORDERS: {buyer: 2_000}}
+    arrears.pay_claims(island, yard_entity, held, claims, lambda _bank, _value: None)
+    assert ledger.money(island, ledger.GOV) - before == paid + 3_000
+    assert claims[arrears.ORDERS] == {}
+    # 造船所も国庫直轄なら、国が国に返す分は消すだけ
+    yard.owner, yard.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    yard.economy[orders.REFUNDS] = {buyer: 1_000}
+    orders.run(island, game.defs, config, late + 1)
+    assert orders.REFUNDS not in yard.economy
+    assert ledger.money(island, ledger.GOV) - before == paid + 3_000
+    assert _money(island, f) == 0
 
 
 def test_order_of_a_bankrupt_shipping_line_is_cancelled_without_refund(game, base):

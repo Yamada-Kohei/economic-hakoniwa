@@ -46,7 +46,7 @@ from hakoniwa_core.trade import abroad
 from hakoniwa_core.units import from_milli, to_basis
 from server.economy.models import Account, FacilityBook, MarketRecord, Trade
 from server.game import get_game
-from server.web import budget_guide, display, slowdown, subsidy_budget
+from server.web import budget_guide, display, hydro, slowdown, subsidy_budget
 from server.world import models as m
 from server.world.repository import bond_from_row, facility_from_row, load_money
 
@@ -189,10 +189,13 @@ _EXTRA_STATS = [
     ("freight.surcharge", gettext_lazy("運賃の割り増し（運送業の人手不足）"), "ratio"),
     ("loans.write_off", gettext_lazy("貸倒損失（1ターン）"), "money"),
     ("power.used", gettext_lazy("電力供給量"), "good:electricity"),
-    # 家計が電気を使えたか（UI-89）。どれも 0〜1 の割合
+    # 電気が届いたか（UI-89）。発電が足りずに届かなかった割合は display.SUMMARY_STATS の
+    # power.short_supply（電力の不足率）。どれも 0〜1 の割合
     (
-        "power.short_supply",
-        gettext_lazy("電気の要る量のうち、発電が足りずに届かなかった割合"),
+        "power.shortage",
+        gettext_lazy(
+            "電気の要る量のうち、使わなかった割合（発電の不足・払えない分・料金を見て控えた分の合計）"
+        ),
         "%",
     ),
     (
@@ -1090,7 +1093,10 @@ def economy_charts() -> list[dict[str, Any]]:
             "title": gettext("インフラの平均の整備度（陸のマス）"),
             "names": [f"infra.{kind}" for kind in defs.infrastructure],
         },
-        {"title": gettext("電力の不足率"), "names": ["power.shortage"]},
+        {
+            "title": gettext("電力の不足率と、払えずに使えなかった割合"),
+            "names": ["power.short_supply", "power.household_unaffordable"],
+        },
         {
             "title": gettext("人口と就業者"),
             "names": ["population", "labor", "employed", "services.workers"],
@@ -1124,7 +1130,7 @@ ECONOMY_TILES = [
     "fiscal.balance",
     "education.level",
     "engineers",
-    "power.shortage",
+    "power.short_supply",
 ]
 
 
@@ -1289,6 +1295,9 @@ def market_table(
             note = good_note(good)
             if note is None:
                 row["unmet"] = display.amount(display.unmet(record), good)
+                # 買えなかった量のうち、売りに出た量が足りなかった分と、品不足のターンか（UI-133）
+                row["lacking"] = display.amount(display.lacking(record), good)
+                row["short"] = display.in_short_supply(record)
             else:
                 row["note"] = note
             previous = before.get(good)
@@ -1366,6 +1375,8 @@ def market_series(
         }
         if note is None:  # 企業向けサービスは、買えなくても足りない財に数えない（good_note）
             data["latest"]["unmet"] = _qty(good, display.unmet(latest))
+            data["latest"]["lacking"] = _qty(good, display.lacking(latest))
+            data["latest"]["short"] = display.in_short_supply(latest)
     if mine:
         state = display.island_for_naming(island)
         turn = latest.turn if latest is not None else None
@@ -1525,9 +1536,11 @@ def trade_note(good: str, grain: str, buyer: str, seller: str) -> str:
 # 約定の記録の主体の名前（施設・家計・銀行のほか）
 ENTITY_NAMES = {
     "gov": gettext_lazy("政府"),
+    "gov:trade": gettext_lazy("政府（国庫直轄の商社の分）"),  # 外貨だけ（FX-115）
     "works": gettext_lazy("公共事業"),
     "warehouse": gettext_lazy("国の倉庫"),
     "cb": gettext_lazy("中央銀行"),
+    "merchant": gettext_lazy("海外の商人"),
 }
 
 
@@ -1630,12 +1643,19 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             "status_text": display.status_text(f),
             "hint": display.recipe_hint(state, f) + display.status_hint(f),
             "workers": f.workers,
-            "workers_needed": (fac.workers_of(game.defs, f) if fdef else 0)
-            if f.built
-            else fdef.get("construction", {}).get("labor", 0),
+            "workers_needed": display.crew_needed(defs, f) if fdef else 0,
             "operating_rate": round(f.operating_rate * 100 / fac.FULL) if f.built else None,
             "has_books": bool(books_of),
         }
+        if f.built and not item["workers_needed"]:
+            item["operating_rate"] = None  # 運送会社・海運会社: 運ぶ荷に合わせて雇い、全力がない
+        label = display.size_label(f)
+        if label:  # ふつうの大きさでない施設に、大きさの短い文（UI-125）
+            item["size_label"] = label
+        if fac.PART in f.ext:  # 小さく建てた施設（FM-85）の大きさ（全力の 1 つ分に対する %）
+            item["share"] = display.size_share(f)
+        if not f.built and item["status_text"] != display.message("status_construction"):
+            item["construction_note"] = item["status_text"]  # 「建設中」だけでなく、わけもある
         why = slowdown.explain(facts, f) if fdef else None
         if why is not None:  # 生産調整中・生産停止中のわけと、わけに合わせた打てる手（W-250）
             item["slowdown"] = why
@@ -1651,10 +1671,12 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             worn = display.equipment_info(game.defs, game.config, f)
             if worn:
                 item["equipment"] = round(worn["equipment"] * 100)
+        water = hydro.month(f) if f.built else None  # 水力発電所の今月の水（UI-127）
+        if water is not None:
+            item["water"] = water
         if f.built and fac.FIELDS in f.economy:  # 畑を作り替えている途中の内訳
             item["transition"] = display.crop_transition(f)["text"]
-        if services.is_services(config, f):  # 雇う人数の目安と、店の場所ごとの人数（回4）
-            item["workers_needed"] = f.economy.get(services.SEATS, 0)
+        if services.is_services(config, f):  # 店の場所ごとの人数（回4）
             shops = shop_rows(island, state, f)
         number = f.economy.get(companies.FIRM)
         if number is not None and companies.record(state, int(number)) is not None:

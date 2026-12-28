@@ -16,9 +16,11 @@ import json
 import math
 from typing import Any
 
+from django.utils.translation import gettext
+
 
 def _reject(name: str) -> Any:
-    raise ValueError(f"JSON に {name} は書けません")
+    raise ValueError(gettext("JSON に {name} は書けません").format(name=name))
 
 
 # 小数（倍精度）で、整数をずれなく表せる範囲
@@ -29,7 +31,7 @@ def _number(text: str) -> float | int:
     """小数点か指数のある数。整数に等しければ整数にする（_EXACT 以上なら小数のまま）。"""
     value = float(text)
     if not math.isfinite(value):  # 1e999 のような、大きすぎて inf になる数
-        raise ValueError("JSON の数が大きすぎます")
+        raise ValueError(gettext("JSON の数が大きすぎます"))
     return int(value) if value.is_integer() and abs(value) < _EXACT else value
 
 
@@ -37,6 +39,6 @@ def loads(raw: bytes | str) -> Any:
     try:
         return json.loads(raw, parse_constant=_reject, parse_float=_number)
     except RecursionError as e:  # 深く入れ子にした本文
-        raise ValueError("JSON の入れ子が深すぎます") from e
+        raise ValueError(gettext("JSON の入れ子が深すぎます")) from e
     except UnicodeDecodeError as e:
-        raise ValueError("JSON を UTF-8 として読めません") from e
+        raise ValueError(gettext("JSON を UTF-8 として読めません")) from e

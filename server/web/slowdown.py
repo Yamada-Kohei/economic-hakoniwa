@@ -35,7 +35,13 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics, stops
 from hakoniwa_core.economy import is_self_supporting, is_stopped
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.modules.market import COST_FLOOR, MERCHANT, inventory_turns
+from hakoniwa_core.modules.market import (
+    COST_FLOOR,
+    MERCHANT,
+    SOLD_OUT,
+    inventory_turns,
+    sales_seen,
+)
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
 from hakoniwa_core.trade import contract_goods
 from server.economy.models import MarketRecord, Trade
@@ -225,7 +231,9 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
     defs, config = game.defs, game.config
     state, cur = facts.state, facts.currency
     name = defs.name("goods", good, display.defs_lang(defs))
-    offered, sold, priced_out = f.economy.get("sales", {}).get(good, [0, 0, 0])
+    offered, sold, priced_out = sales_seen(f, good, f.economy.get(SOLD_OUT, ()))
+    # 取り分で止まった家計が買えた分だけの売れ残り（計算の側は売り切れとみる。MK-60）
+    wanted = sold - f.economy.get("sales", {}).get(good, [0, 0, 0])[1]
     late_offered = f.economy.get("late_sales", {}).get(good, [0, 0])[0]
     record = facts.records.get(good)
     unmet = display.unmet(record)
@@ -264,7 +272,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                 text += gettext(
                     "（今の値段 {price} は1単位の費用 {floor} より安く、試しに作ることもしません）"
                 ).format(price=_price(good, price, cur), floor=_price(good, floor, cur))
-            out.append(("no_buyers", text + "。"))
+            out.append(("no_buyers", text + gettext("。")))
     else:
         counted = unmet > 0 and floor is not None and price >= floor  # 売れたと見る分
         if priced_out > 0 and not counted:
@@ -334,7 +342,7 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
                 text += gettext("（市場の買い注文 {demand}に、売り注文 {supply}）").format(
                     demand=_qty(good, record.demand), supply=_qty(good, record.supply)
                 )
-            out.append(("unsold", text + "。"))
+            out.append(("unsold", text + gettext("。")))
     if expected is not None:
         ctx = SimpleNamespace(config=config, defs=defs)
         turns = inventory_turns(ctx, good)
@@ -360,10 +368,23 @@ def _market_reasons(facts: Facts, f: Facility, good: str) -> list[tuple[str, str
         # 島 2 の建材工場。T224 に売り切れ、操業目標を 26% から 46% へ上げていた）
         target = round(f.economy.get(TARGET, fac.FULL) * 100 / fac.FULL)
         rate = round(f.operating_rate * 100 / fac.FULL)
-        text = gettext(
-            "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が"
-            "残っています。"
-        ).format(name=name, offered=_qty(good, offered), unmet=_qty(good, unmet))
+        if wanted > 0:
+            text = gettext(
+                "売りに出した{name} {offered}のうち {rest}が残りましたが、取り分で止まった家計が"
+                "もっと買いたかったので、売り切れと同じに見ます。市場には買えなかった買い手"
+                "（{unmet}）が残っています。"
+            )
+        else:
+            text = gettext(
+                "売りに出した{name} {offered}は全部売れ、市場には買えなかった買い手（{unmet}）が"
+                "残っています。"
+            )
+        text = text.format(
+            name=name,
+            offered=_qty(good, offered),
+            rest=_qty(good, wanted),
+            unmet=_qty(good, unmet),
+        )
         if target > rate:
             step = round(config.get("market.max_target_change") * 100)
             text += gettext(
@@ -395,10 +416,9 @@ def _hint(facts: Facts, f: Facility, kinds: list[str], good: str | None) -> str:
             if action not in picked and action not in impossible:
                 picked.append(action)
     name = defs.name("goods", good, display.defs_lang(defs)) if good else ""
-    steps = "、".join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
-    return "".join(dict.fromkeys(notes)) + (
-        gettext("{steps}ことができます。").format(steps=steps) if steps else ""
-    )
+    steps = gettext("、").join(gettext(ACTIONS[a]).format(good=name) for a in picked[:4])
+    able = gettext("{steps}ことができます。").format(steps=steps) if steps else ""
+    return display.run_on([*dict.fromkeys(notes), able])
 
 
 def _impossible(good: str) -> set[str]:
@@ -414,8 +434,11 @@ def _impossible(good: str) -> set[str]:
 
 
 def _qty(good: str, milli: float) -> str:
-    unit = get_game().defs.unit_name(good, display.defs_lang(get_game().defs))
-    amount = display.quantity_text(display.amount(round(milli), good))
+    """財 good の 1000 分の 1 単位の量を、単位を付けた文に。先に小数第 1 位へ丸めない（1 単位だけの
+    売れ残り、魚なら 0.025 トンが、「0 トン」になるため）。"""
+    defs = get_game().defs
+    unit = defs.unit_name(good, display.defs_lang(defs))
+    amount = display.quantity_text(display.exact_amount(round(milli), good))
     return f"{amount} {unit}" if unit else amount
 
 

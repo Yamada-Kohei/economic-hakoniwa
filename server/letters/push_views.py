@@ -6,6 +6,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.translation import gettext
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_http_methods
 
@@ -18,29 +19,33 @@ from server.letters.models import PushSubscription
 @require_http_methods(["POST", "DELETE"])
 def subscription(request) -> JsonResponse:
     if not request.user.is_authenticated or getattr(request, "api_key", None):
-        return JsonResponse({"error": "ブラウザでログインしてください"}, status=403)
+        return JsonResponse({"error": gettext("ブラウザでログインしてください")}, status=403)
     island = services.own_island(request.user)
     if island is None:
-        return JsonResponse({"error": "自分の国を持つ人だけが使えます"}, status=403)
+        return JsonResponse({"error": gettext("自分の国を持つ人だけが使えます")}, status=403)
     try:
         data = jsonbody.loads(request.body)
         if not isinstance(data, dict):
-            raise ValueError("JSON のオブジェクトで送ってください")
+            raise ValueError(gettext("JSON のオブジェクトで送ってください"))
         endpoint = push.validate_endpoint(data.get("endpoint"))
         if request.method == "DELETE":
             PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
             return JsonResponse({"ok": True})
         if account_keys.is_ai_island(island):
-            return JsonResponse({"error": "AI の国は API の未読数を使ってください"}, status=403)
+            return JsonResponse(
+                {"error": gettext("AI の国は API の未読数を使ってください")}, status=403
+            )
         if not push.configured():
-            return JsonResponse({"error": "ブラウザ通知はまだ設定されていません"}, status=503)
+            return JsonResponse(
+                {"error": gettext("ブラウザ通知はまだ設定されていません")}, status=503
+            )
         keys = data.get("keys")
         if not isinstance(keys, dict):
-            raise ValueError("通知の鍵を送ってください")
+            raise ValueError(gettext("通知の鍵を送ってください"))
         p256dh = push.validate_key(keys.get("p256dh"), 65)
         auth = push.validate_key(keys.get("auth"), 16)
     except ValueError as exc:
-        return JsonResponse({"error": str(exc) or "JSON で送ってください"}, status=400)
+        return JsonResponse({"error": str(exc) or gettext("JSON で送ってください")}, status=400)
     PushSubscription.objects.update_or_create(
         endpoint=endpoint,
         defaults={"user": request.user, "p256dh": p256dh, "auth": auth, "last_outbox_id": 0},

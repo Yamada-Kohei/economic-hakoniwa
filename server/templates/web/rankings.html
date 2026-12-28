@@ -65,7 +65,7 @@
 
 <section class="panel" id="awards">
   <h2>{% translate "世界の賞と受賞国" %}</h2>
-  <p class="hint">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% url 'help' %}#country-pages">{% translate "賞の手引き" %}</a></p>
+  <p class="hint">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% help_section 'country-pages' %}">{% translate "賞の手引き" %}</a></p>
   <div class="award-grid">
     {% translate "繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}
     {% translate "超繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name table=data.table %}

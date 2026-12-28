@@ -28,6 +28,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -57,6 +58,8 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
+from hakoniwa_core.trade import closed
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
 
@@ -78,7 +81,7 @@ class FirmsFunds(IslandStage):
             self._run_firm(island, ctx, number, rec, profits)
         # この月の連結の利益を、上場の審査と値踏みのために記録する（設計書 16。切なら何もしない）
         stocks.record_earnings(island, ctx.config)
-        dissolve(island, ctx)
+        dissolve(island, ctx, closed.owners(island))
         record_stats(island, ctx)
 
     def _run_firm(
@@ -141,7 +144,7 @@ class FirmsFunds(IslandStage):
                     ctx.defs,
                     config,
                     f,
-                    island.economy.prices,
+                    ship_orders.prices_for(ctx.defs, config, f, island.economy.prices),  # FX-117
                     f.economy.get("wage", 0),
                     rates.get(f.id, 0),
                 )
@@ -222,8 +225,9 @@ class FirmsFunds(IslandStage):
             outputs = set(fac.recipe_of(defs, f)["outputs"])
             sole = any(makers.get(g, 0) <= 1 for g in outputs)
             supplier = bool(outputs & used)
+            seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
             profit = variable_profit(
-                defs, config, f, prices, f.economy.get("wage", 0), rates.get(f.id, 0)
+                defs, config, f, seen, f.economy.get("wage", 0), rates.get(f.id, 0)
             )
             if sole and profit > 0:
                 # 島でただ1つの作り手で変動費の利益が出ている施設は閉めない（閉めても企業の現金
@@ -307,14 +311,17 @@ def _seized_claims_left(island: IslandState, name: str) -> bool:
     return False
 
 
-def dissolve(island: IslandState, ctx: StageContext) -> None:
-    """施設がなく、差し押さえの残りもない企業を消す（民営は預金を株主に返し、株を消す）。"""
+def dissolve(island: IslandState, ctx: StageContext, waiting: Iterable[str] = ()) -> None:
+    """施設がなく、差し押さえの残りもない企業を消す（民営は預金を株主に返し、株を消す）。waiting の
+    企業は残す（閉じた施設の外貨の売り代金をまだ受け取っていない企業。trade/closed.py。FX-116）。
+    計画経済に移るときは株主の層がなくなるので、待たずに消す（代金は国庫に入る）。"""
     held = {co.firm_of(f) for f in island.facilities}
     owners = {
         f.economy["foreclosed"].get("owner")
         for f in island.facilities
         if isinstance(f.economy.get("foreclosed"), dict)
     }
+    owners.update(waiting)
     for key in sorted(island.economy.firms, key=int):
         number = int(key)
         if number in held or co.entity(number) in owners:

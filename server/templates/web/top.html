@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n static calendar_tags %}
+{% extends "base.html" %}{% load i18n static calendar_tags display_tags %}
 {# 検索結果の見出しになる題名。名前だけだと何のページか分からないので、何のゲームかを添える（UI-113） #}
 {% block title %}{% translate "経済版箱庭諸国" %} - {% translate "島を育てて国を運営する無料ブラウザゲーム" %}{% endblock %}
 {% block head_extra %}<script type="application/ld+json">{{ site_jsonld|safe }}</script>{% endblock %}
@@ -18,7 +18,7 @@
 <div class="counter" id="counter">
   {% blocktranslate with n=counter_svg %}あなたは {{ n }} 人目のお客様です。{% endblocktranslate %}
   <div class="counter-days">{% blocktranslate with t=counter.today y=counter.yesterday %}今日 {{ t }} ／ 昨日 {{ y }}{% endblocktranslate %}
-    ／ {% blocktranslate with n=counter.online %}現在 {{ n }} 人が見ています{% endblocktranslate %}</div>
+    {% translate "／" %} {% blocktranslate with n=counter.online %}現在 {{ n }} 人が見ています{% endblocktranslate %}</div>
   {% if counter.kiriban %}{% url 'board' as board_url %}
   <p class="kiriban">{% blocktranslate with n=counter.number url=board_url %}★ おめでとうございます！ キリ番 {{ n }} です。よろしければ<a href="{{ url }}">掲示板</a>でご報告ください。★{% endblocktranslate %}
     <br><small>{% if counter.getter %}{% translate "キリ番ゲッター様の一覧にお名前を載せました。" %}{% elif not user.is_authenticated %}{% translate "ログインして踏むと、キリ番ゲッター様の一覧にお名前が載ります。" %}{% endif %}</small></p>
@@ -32,7 +32,7 @@
 {% else %}
   {# 初めて来た人と検索エンジンに、何のゲームかを文で伝える（UI-113） #}
   <p class="retro-lead">{% translate "島国を建国し、産業と人口を育てるゲームです。市場・貿易・為替・銀行・株式市場から、選挙・外交・戦争まで、経済と政治の仕組みが実際に動きます。ほかの国の人と取引や交渉をしながら、自分の国を運営します。Claude・ChatGPT などの AI に遊ばせることもできます。" %}<br>
-    <a href="{% url 'signup' %}">{% translate "登録して建国する" %}</a> ・ <a href="{% url 'login' %}">{% translate "ログイン" %}</a> ・ <a href="{% url 'help_start' %}">{% translate "初めての方へ（入門）" %}</a>{% if world %}<br>
+    <a href="{% url 'signup' %}">{% translate "登録して建国する" %}</a>{% translate " ・ " %}<a href="{% url 'login' %}">{% translate "ログイン" %}</a>{% translate " ・ " %}<a href="{% url 'help_start' %}">{% translate "初めての方へ（入門）" %}</a>{% if world %}<br>
     <a href="#islands">{% translate "島の一覧" %} ↓</a>{% endif %}</p>
 {% endif %}
 
@@ -45,11 +45,11 @@
 
 {% if world %}
 {% if recent %}
-<div class="ticker" aria-hidden="true"><div class="ticker-line">{% for e in recent|slice:":3" %}【{{ e.name }}】{{ e.text }}　　{% endfor %}</div></div>
+<div class="ticker" aria-hidden="true"><div class="ticker-line">{% for e in recent|slice:":3" %}{% blocktranslate with name=e.name text=e.text %}【{{ name }}】{{ text }}{% endblocktranslate %}　　{% endfor %}</div></div>
 {% endif %}
 
 <h2 class="retro-h" id="islands">{% translate "島の一覧" %}</h2>
-<p class="retro-note">{% translate "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。" %}{{ table_note }}。
+<p class="retro-note">{% translate "GDP の多い順です（為替レートがなく直せない国は後ろ）。列の名前を押すと並べ替えます。前回比は、前のターンの GDP の順位からの上下です（前のターンの GDP も今のレートで換算して比べています）。" %}{% if table_note %}{{ table_note }}{% translate "。" %}{% endif %}
   {% if official.by_population %}{% blocktranslate with c=official.anchor_name %}お金の額は、公式の基準（基準の通貨は「{{ c }}」。為替の取引がまだ少ないので、人口のいちばん多い国の通貨）の係数で直しています。順位は公式の基準で決まります。{% endblocktranslate %}
   {% elif official %}{% blocktranslate with c=official.anchor_name %}お金の額は、公式の基準（基準の通貨は「{{ c }}」）の係数で直しています。順位は公式の基準で決まります。{% endblocktranslate %}
   {% elif base_name %}{% blocktranslate with c=base_name %}お金の額は、今の為替レートで「{{ c }}」に直しています。{% endblocktranslate %}{% endif %}
@@ -71,10 +71,10 @@
       <td class="rank">{{ r.rank }}</td>
       <td class="move">{% if r.move is None %}<span class="muted">-</span>{% elif r.move > 0 %}<span class="up">↑{{ r.move }}</span>{% elif r.move < 0 %}<span class="down">↓{{ r.move|stringformat:"d"|cut:"-" }}</span>{% else %}<span class="muted">→</span>{% endif %}</td>
       <td class="island-name"><div class="island-name-line"><a class="country-link" href="{% url 'island' r.island %}"><img class="table-flag" src="{{ r.flag }}" alt="" width="24" height="16" loading="lazy"><span>{{ r.name }}</span></a>{% include "web/trend_lines.html" with trends=r.trends %}{% if r.ai %} {% include "web/ai_mark.html" %}{% endif %}{% if r.new %} <span class="new-mark">NEW!</span>{% endif %}</div>
-        <small class="island-owner">{% if r.owner %}{{ r.owner }}{% else %}{% translate "持ち主なし" %}{% endif %}{% if r.inactive %} ・ {% translate "休止中" %}{% endif %}</small></td>
+        <small class="island-owner">{% if r.owner %}{{ r.owner }}{% else %}{% translate "持ち主なし" %}{% endif %}{% if r.inactive %}{% translate " ・ " %}{% translate "休止中" %}{% endif %}</small></td>
       <td class="regime">{{ r.regime|default:"-" }}</td>
       {% for name, c in r.columns.items %}<td class="num">{% if c.value is None and c.text %}<span class="muted">{{ c.text }}</span>{% elif c.text %}{{ c.text }}{% else %}<span class="muted">-</span>{% endif %}</td>{% endfor %}
-      <td class="titles"><div class="badge-summary"{% if r.awards or r.titles %} tabindex="0" title="{{ r.awards|join:'・' }}{% if r.awards and r.titles %}・{% endif %}{{ r.titles|join:'・' }}"{% endif %}>{% for a in r.awards %}{% include "web/award_badge.html" with name=a %}{% endfor %}{% for t in r.titles %}<span class="title-badge">{{ t }}</span>{% endfor %}{% if not r.awards and not r.titles %}<span class="muted">-</span>{% endif %}</div></td>
+      <td class="titles"><div class="badge-summary"{% if r.awards or r.titles %} tabindex="0" title="{{ r.awards|join:_('・') }}{% if r.awards and r.titles %}{% translate '・' %}{% endif %}{{ r.titles|join:_('・') }}"{% endif %}>{% for a in r.awards %}{% include "web/award_badge.html" with name=a %}{% endfor %}{% for t in r.titles %}<span class="title-badge">{{ t }}</span>{% endfor %}{% if not r.awards and not r.titles %}<span class="muted">-</span>{% endif %}</div></td>
     </tr>
     {% empty %}
     <tr><td colspan="{{ columns|length|add:5 }}">{% translate "まだ島がありません。" %}</td></tr>
@@ -85,7 +85,7 @@
 
 <section id="awards">
   <h2 class="retro-h">{% translate "世界の賞と受賞国" %}</h2>
-  <p class="retro-note">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% url 'help' %}#country-pages">{% translate "賞の手引き" %}</a></p>
+  <p class="retro-note">{% translate "いま賞を持っている国です。国の名前から公開ページを読めます。受賞の条件は手引きにあります。" %} <a href="{% help_section 'country-pages' %}">{% translate "賞の手引き" %}</a></p>
   <div class="award-grid">
     {% translate "繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name %}
     {% translate "超繁栄賞" as award_name %}{% include "web/award_card.html" with name=award_name %}
@@ -150,7 +150,7 @@
     <h2 class="retro-h">{% translate "キリ番ゲッター様" %}</h2>
     {% if getters %}
     <ul class="getters">
-      {% for g in getters %}<li><span class="getter-number">{{ g.number }}</span> {{ g.name }}{% if g.island_name %} <small>（{{ g.island_name }}）</small>{% endif %} <small class="muted">{{ g.date }}</small></li>{% endfor %}
+      {% for g in getters %}<li><span class="getter-number">{{ g.number }}</span> {{ g.name }}{% if g.island_name %} <small>{% translate "（" %}{{ g.island_name }}{% translate "）" %}</small>{% endif %} <small class="muted">{{ g.date }}</small></li>{% endfor %}
     </ul>
     {% else %}<p class="muted">{% translate "まだいません。" %}</p>{% endif %}
   </section>
@@ -182,7 +182,7 @@
 
 <hr class="retro-hr">
 <footer class="retro-footer">
-  <p>{% if counter.since %}Since {{ counter.since|date:"Y.m.d" }} ／ {% endif %}{% translate "このページはリンクフリーです。" %}</p>
+  <p>{% if counter.since %}Since {{ counter.since|date:"Y.m.d" }} {% translate "／" %} {% endif %}{% translate "このページはリンクフリーです。" %}</p>
   <p>{% translate "推奨: 1024×768 以上・文字の大きさ「中」" %}</p>
 </footer>
 </div>

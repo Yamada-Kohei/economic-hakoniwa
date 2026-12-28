@@ -223,6 +223,39 @@ def test_reply_declines_with_a_note_and_a_decline_log(game, warmed):  # noqa: F8
     assert not [k for k, p in plan.orders if p.get("contract") == c["id"]]
 
 
+def test_changes_of_terms_are_accepted_or_refused_with_a_note(game, warmed):  # noqa: F811
+    """届いた条件の変更（FX-70）にも必ず返事をする: 見合えば受け、見合わなければ断る命令（FX-119）で
+    断る（申し込みはすぐ消える）。自分の変更の申し込みが同じ契約に残っていても断れる。"""
+    world = _fresh(warmed)
+    user = world.islands[NPC]
+    price = user.economy.prices["wood"]
+    payload = {"partner": NPC, "side": "sell", "good": "wood", "quantity": 1, "price": price}
+    payload |= {"currency": NPC, "turns": 24}
+    player = world.islands[PLAYER]
+    assert contracts.propose(world, player, payload, world.turn) is None
+    c = contracts.contracts(world)[-1]
+    assert contracts.accept(world, user, c, world.turn) is None
+
+    def asked(**terms):
+        assert contracts.propose_change(world, player, c, terms, world.turn) is None
+        _market(user, "wood", demand=10_000, volume=4_000, supply=4_000, price=price)
+        [ch] = [ch for ch in contracts.changes(world) if ch["proposer"] == PLAYER]
+        [(kind, answer)] = [o for o in _npc_orders(game, world).orders if "change" in o[1]]
+        assert answer["change"] == ch["id"] and answer["note"]
+        return ch, kind, answer
+
+    assert contracts.propose_change(world, user, c, {"quantity": 2}, world.turn) is None
+    ch, kind, answer = asked(price=price * 3)
+    assert kind == "refuse_contract_change"
+    _step(game, world, {NPC: [(kind, answer)]})
+    assert contracts.find_change(world, ch["id"]) is None and c["price"] == price
+    kinds = [e.kind for e in player.log]
+    assert "contract_change_declined" in kinds and "contract_note" in kinds
+    user.economy.prices["wood"] = price  # 回した 1 ターンの間に動いた相場を戻す
+    _, kind, _ = asked(quantity=1.5)
+    assert kind == "accept_contract_change"
+
+
 def test_counter_offer_declines_and_proposes_again(game, warmed):  # noqa: F811
     world = _fresh(warmed)
     price = world.islands[NPC].economy.prices["wood"]

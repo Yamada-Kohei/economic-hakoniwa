@@ -14,9 +14,10 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
-from hakoniwa_core.economy import producer_services
+from hakoniwa_core.economy import producer_services, receivership
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from hakoniwa_core.units import from_milli
 from server.accounts import keys
@@ -28,6 +29,7 @@ from server.letters.services import own_island
 from server.turns.models import TurnLog
 from server.web import (
     awards,
+    carriage,
     chain,
     chain_map,
     counter,
@@ -384,16 +386,25 @@ TRADE_OTHERS_NOTE = gettext_lazy(
 )
 
 
-def _trade(request, island_id: int, page: str, title: str, template: str):
+def _trade(request, island_id: int, page: str, title: str, template: str, **pick: str | None):
     """貿易の入口のタブ（UI-71・W-247）。どのタブも中身は JSON API の /trade と同じ trade_data で、
-    タブごとにその一部を出す。他国には国全体の数と貿易圏の加盟だけ。"""
+    タブごとにその一部を出す。他国には国全体の数と貿易圏の加盟だけ。pick は API の ?bloc=・?good=
+    と同じ、値段を見る貿易圏と財（UI-126）。"""
     island, context, stats = _report(request, island_id, page, title)
-    data = trade.trade_data(island, context["mine"], context["currency"], stats)
+    data = trade.trade_data(island, context["mine"], context["currency"], stats, **pick)
     names = trade.TRADE_STATS if context["mine"] else trade.PUBLIC_TRADE_STATS
     # 概要の表の上の方に輸出・輸入・貿易収支の行（overview の rows）があるので、下の統計の行には
     # 出さない（同じ表に同じ行が 2 度出ていた。W-343）
     names = [n for n in names if n not in trade.OVERVIEW_STATS]
     context.update(trade=data, stats=reports.stat_rows(stats, names, context["currency"]))
+    if context["mine"] and "contract_carriage" in data:
+        if page == "trade":
+            context["contract_freight"] = carriage.form_data(data, context["currency"])
+        elif page == "trade_contracts":  # 荷を運ぶ船の表に出す契約（終わった契約は出さない）
+            context["ship_contracts"] = [c for c in data["contracts"] if c["state"] != "ended"]
+    # 選んだ貿易圏や財が見つからなければ（なくなった圏の古いリンクなど）、その欄にそう書く
+    picked = {"bloc": "other_bloc", "good": "compare"}
+    context["missing"] = [k for k, v in pick.items() if v and data.get(picked[k], 0) is None]
     if not context["mine"]:
         context["note"] = TRADE_OTHERS_NOTE
     return render(request, template, context)
@@ -418,9 +429,18 @@ def trade_contracts_page(request, island_id: int):
 
 
 def trade_blocs_page(request, island_id: int):
-    """貿易のタブ「貿易圏」: 加盟している圏（持ち主には圏の値段と代表の設定も）と、ほかの圏・圏を
-    作る欄（持ち主だけ）。"""
-    return _trade(request, island_id, "trade_blocs", gettext("貿易圏"), "web/trade_blocs.html")
+    """貿易のタブ「貿易圏」: 加盟している圏（持ち主には圏の値段と代表の設定も）と、持ち主だけの、
+    1 つの資源の値段を全部の圏で比べる表（?good=）・ほかの圏とその値段（?bloc=）・圏を作る欄
+    （UI-126）。"""
+    return _trade(
+        request,
+        island_id,
+        "trade_blocs",
+        gettext("貿易圏"),
+        "web/trade_blocs.html",
+        bloc=request.GET.get("bloc") or None,
+        good=request.GET.get("good") or None,
+    )
 
 
 def trade_fleet_page(request, island_id: int):
@@ -1089,6 +1109,21 @@ def _upkeep_help(config) -> dict | None:
     }
 
 
+def _receiver_help(config) -> dict | None:
+    """手引きの「差し押さえと管財人」に出す、管財人の期限の数（設計書 5 の FM-78・FM-79）。
+
+    歯止めが切の世界は None で、行を出さない。
+    """
+    if not receivership.limits_on(config):
+        return None
+    limits = config.get("firms.receiver_limits")
+    return {
+        "turns": limits["loan_turns"],
+        "unpaid": limits["unpaid_turns"] if receivership.budget_on(config) else None,
+        "sale": config.get("firms.sale_turns"),
+    }
+
+
 def _help_context() -> dict:
     game = get_game()
     defs = game.defs
@@ -1142,7 +1177,18 @@ def _help_context() -> dict:
         "sale_cut_turns": game.config.get("firms.sale_cut_turns"),
         # 倒産を出した企業の実績（FM-65）
         "track_record_turns": game.config.get("firms.track_record_turns"),
+        # 管財人の歯止めと期限（FM-78・FM-79。入の世界だけ行を出す）
+        "receiver_help": _receiver_help(game.config),
+        # 家庭が電気を買える分だけ買う（LB-47）と、製油所の化学品寄りの作り方（FM-76）。
+        # どちらも入の世界だけ行を出す
+        "household_curve": bool(game.config.get("power.household_curve")),
+        "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
+        if "petrochemical" in defs.facilities["refinery"]["recipes"]
+        else "",
         "site_turns": game.config.get("firms.site_work")["turns"],
+        # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
+        "small_unit": _small_unit(game.config),
+        "entry_counts_imports": game.config.get("firms.entry_counts_imports"),  # FM-96
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
@@ -1180,6 +1226,20 @@ def _help_context() -> dict:
         **_per_person_help(game),
         **_goods_help(game),
     }
+
+
+def _small_unit(config) -> str:
+    """手引きに出す、小さく建てる施設（FM-85）の大きさの刻み（全力の 1 つ分に対する %）。"""
+    spec = config.get("firms.small_entry")
+    return f"{spec['unit'] * 100:g}" if spec["enabled"] else ""
+
+
+def _staffing_help(config) -> dict:
+    """手引きに出す、発電所の雇い方（MK-57）の余裕と、1 ターンに上げる賃金の上限（%）。切なら空。"""
+    spec = config.get("power.staffing")
+    if not spec["enabled"]:
+        return {}
+    return {key: f"{spec[key] * 100:g}" for key in ("reserve", "max_raise")}
 
 
 def _grade_help(game) -> dict:
@@ -1220,8 +1280,8 @@ def _grade_help(game) -> dict:
             )
     return {
         "grades": out,
-        "grade_kinds": "・".join(defs.name("facilities", kind, lang) for kind in graded),
-        "grade_hands": "・".join(hands),
+        "grade_kinds": gettext("・").join(defs.name("facilities", kind, lang) for kind in graded),
+        "grade_hands": gettext("・").join(hands),
     }
 
 
@@ -1266,6 +1326,12 @@ def _goods_help(game) -> dict:
             "ratio": f"{config.get('market.clearance_ratio'):g}",
             "turns": config.get("market.clearance_turns"),
             "floor": percent(config.get("market.clearance_floor")),
+        },
+        "power_staffing": _staffing_help(config),
+        # 国の工事の資材の積算（MK-16・MK-65）: 積算し直すまでのターン数と、付いていく値上がり
+        "works": {
+            "turns": config.get("household.reprice_turns"),
+            "slide": percent(config.get("market.works_price_slide")),
         },
         "trucks": {
             "drivers": config.get("freight.trucks.drivers"),
@@ -1397,6 +1463,7 @@ def _trade_help(game) -> dict:
     """手引きの「貿易と為替」に出す数（game.yaml の trade・fx・foreign_merchant と定義データ）。"""
     config, defs = game.config, game.defs
     settings = config.get("foreign_merchant")
+    least = float(config.get("trade").get("min_shipment", 0) or 0)
     return {
         "ship_speed": config.get("trade.ship_speed"),
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
@@ -1408,7 +1475,12 @@ def _trade_help(game) -> dict:
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
+        # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）
+        "steady_turns": config.get("trade.clearance_turns") * config.get("trade.steady_import"),
+        "trader_expand": config.get("trade.trader_expand"),
+        "trade_rollover": config.get("loans.trade_rollover"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
+        "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
         "cancel_turns": config.get("trade.contract_cancel_turns"),
         "proposal_turns": contracts.KEEP_ENDED,
@@ -1432,12 +1504,17 @@ def _trade_help(game) -> dict:
         "order_deposit": f"{config.get('trade.order_deposit') * 100:g}",
         "order_progress": f"{config.get('trade.order_progress') * 100:g}",
         "order_late_turns": config.get("trade.order_late_turns"),
+        # 造船所が頼まれた値段で採算を見るか（FX-117）と、見積もりに足すもうけの割合（%）
+        "order_price": ship_orders.priced(config),
+        "order_markup": f"{config.get('trade.order_price.markup') * 100:g}",
         "contract_bloc_currency": config.get("trade.contract_bloc_currency"),  # FX-112
         "swap_repay_other": swap_repay_other_shown(config),  # FX-104
         # 持ち主のいない国が代表の貿易圏も引き継げるか（FX-13。切り替えが入で、この世界が持ち主の
         # いない島に印を付けるとき。一人用は付けないので、手引きは休止中だけの文のまま）
         "bloc_take_over_unowned": bool(config.get("trade.bloc_take_over_unowned"))
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
+        # 契約の荷の船を手配する側を選べ、ほかの国の空いた船にも載せるか（SH-01・SH-02）
+        "contract_carriage": carriage.on(),
         # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
         "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）

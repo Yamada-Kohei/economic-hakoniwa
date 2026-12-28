@@ -211,8 +211,8 @@ export class TilePanel {
     }
     const rows = [["種類", f.kind_name], ["所有", `${f.owner_name}・${f.accounting_name}`]];
     if (f.firm_name) rows.push(["企業", f.firm_name]);
-    // 規模（段6 A3）: 同じマスに同じ施設を建てると建て増しの工事になり、済むと規模が 1 つ上がる
-    if (f.size > 1 || f.expanding) rows.push(["規模", `${f.size}${f.expanding ? `（建て増しの工事 ${f.expanding} 件）` : ""}`]);
+    // 規模（段6 A3）と、小さく建てた施設の大きさ（FM-85）。文はサーバーが作る（施設のページと同じ。UI-125）
+    if (f.size_text) rows.push(["規模", f.size_text]);
     // 建て増し・クレーンの工事の進み（公開世界 #31/21）
     if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
     // 農場などの段階（W-190・W-208）: 手作業・機械化・近代化。同じマスに同じ施設を建てると次の段階への工事になる
@@ -236,17 +236,10 @@ export class TilePanel {
       }
     } else if (f.workers_needed != null && !f.monument) {
       rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
-      rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
-      // 水力発電所（W-148）: 川の水で出る分。近くの水力発電所と水を分け合い、雨の少ない年は下がる
-      if (water && water.lake == null) rows.push(["水の量（全力に対して）", `${water.percent}%（場所は ${water.site}%、今年の雨は平年の ${water.year}%）`]);
-      // ダムの湖（W-154）: 月ごとの川の流れをためて使う。乾季や冬に湖が空になると、流れ込む分だけで動く。
-      // 出る分は今月の水、場所は年の平均なので、2 つを掛けた数にはならない
-      if (water && water.lake != null) {
-        rows.push([gettext("今月の水の量（全力に対して）"),
-          interpolate(gettext("%(percent)s%（場所は年の平均で %(site)s%、今年の雨は平年の %(year)s%）"), water, true)]);
-        rows.push([gettext("ダムの湖の水"),
-          interpolate(gettext("全力の水の %(lake)s か月分（ためられるのは %(storage)s か月分）"), water, true)]);
-      }
+      if (f.operating_rate != null) rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
+      // 水力発電所（W-148・W-154・UI-127）: 今月の水・ダムの湖・この先 1 年の見込み。行の文は施設の
+      // ページと同じ（server/web/hydro.py）。出る分は今月の水、場所は年の平均で、掛けた数にはならない
+      for (const r of water?.rows || []) rows.push([r.label, r.text]);
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {
@@ -275,6 +268,8 @@ export class TilePanel {
       if (f.engineers_general) rows.push(["一般の仕事に就いた技術者", `${f.engineers_general.toLocaleString()} 人`]);
       if (f.education) rows.push(["教育", f.education]);
       if (f.inputs?.length) rows.push(["投入（1ターン）", goodsText(f.inputs)]);
+      // 製鉄所が鉄くずを混ぜているとき（FM-88）: 投入に鉄くずが加わり、ほかの原料と人手が減るわけ
+      if (f.mixing) rows.push([f.mixing.label, f.mixing.text]);
       if (f.outputs?.length) rows.push(["産出（1ターン）", goodsText(f.outputs)]);
       // 畑を作り替えている途中: 前の作物の畑（要る原料）と、蒔いて育てている畑（収穫の始まる月）
       if (f.transition) rows.push(["作付けの切り替え", f.transition.text.replace(/^作り替えの途中: /, "")]);
@@ -297,12 +292,16 @@ export class TilePanel {
       const run = s.running ? "管財人として動かしながら売りに出しています" : "止めたまま売りに出しています";
       const cut = s.next_cut != null ? `売れなければ${turnDate(s.next_cut)}に下げます` : "売り値は下限です";
       rows.push(["管財人", `${s.bank}が${run}。売り値 ${s.price}（${cut}）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します`]);
+      // 期限と取り壊す時（歯止めが入の世界だけ。文はサーバーが作る）
+      for (const note of s.notes || []) rows.push([note.label, note.text]);
     }
     if (f.stock.length) rows.push(["施設在庫", goodsText(f.stock)]);
     for (const fuel of f.fuel_reserves || []) {
       const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
       rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
     }
+    // 回収業者: 都市鉱山の量と集まる見込み（UI-122。文は server/web/urban_mine.py）
+    for (const mined of f.urban_mine || []) rows.push(...mined.rows.map((r) => [r.label, r.text]));
     const parts = [`<h3>${escapeHtml(f.name)}</h3>${this.facilityLink(f)}${table(rows)}`];
     if (f.slowdown) parts.push(slowdownHtml(f.slowdown));
     if (f.owner === "private" && Object.keys(this.defs.facilities[f.kind]?.recipes || {}).length > 1) {

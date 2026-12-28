@@ -13,6 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import F, QuerySet
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from server.accounts import keys as account_keys
 from server.letters.models import Letter, PushOutbox, PushSubscription
@@ -85,20 +86,28 @@ def send_letter(user, sender: Island, to: int, subject: str, body: str) -> Lette
     # 2件が同時に重複の検査を通らないようにする（持ち主の値は変えない）。
     Island.objects.filter(pk=sender.pk).update(owner_id=F("owner_id"))
     if to == sender.id:
-        raise LetterError("自分の島には送れません")
+        raise LetterError(gettext("自分の島には送れません"))
     recipient = Island.objects.filter(pk=to, world=sender.world).first()
     if recipient is None:
-        raise LetterError(f"番号 {to} の島はありません")
+        raise LetterError(gettext("番号 {number} の島はありません").format(number=to))
     if recipient.owner_id is None and not settings.HAKONIWA_LETTERS_TO_UNOWNED:
-        raise LetterError("この島には持ち主がいません")  # 読む人がいない（見本の島など）
+        raise LetterError(gettext("この島には持ち主がいません"))  # 読む人がいない（見本の島など）
     if not subject:
-        raise LetterError("件名を書いてください")
+        raise LetterError(gettext("件名を書いてください"))
     if len(subject) > SUBJECT_MAX:
-        raise LetterError(f"件名は {SUBJECT_MAX} 字までです（いまは {len(subject)} 字）")
+        raise LetterError(
+            gettext("件名は {limit} 字までです（いまは {count} 字）").format(
+                limit=SUBJECT_MAX, count=len(subject)
+            )
+        )
     if not body:
-        raise LetterError("本文を書いてください")
+        raise LetterError(gettext("本文を書いてください"))
     if len(body) > BODY_MAX:
-        raise LetterError(f"本文は {BODY_MAX} 字までです（いまは {len(body)} 字）")
+        raise LetterError(
+            gettext("本文は {limit} 字までです（いまは {count} 字）").format(
+                limit=BODY_MAX, count=len(body)
+            )
+        )
     limit = settings.HAKONIWA_LETTERS_PER_DAY
     now = timezone.now()
     if Letter.objects.filter(
@@ -108,12 +117,14 @@ def send_letter(user, sender: Island, to: int, subject: str, body: str) -> Lette
         body=body,
         sent_at__gte=now - timedelta(minutes=1),
     ).exists():
-        raise LetterError("同じ公電を続けて送ろうとしています", status=409)
+        raise LetterError(gettext("同じ公電を続けて送ろうとしています"), status=409)
     since = now - timedelta(days=1)
     if Letter.objects.filter(sender=sender, sent_at__gte=since).count() >= limit:
         raise LetterError(
-            f"1つの島から送れる公電は 24 時間に {limit} 通までです。"
-            "しばらく待ってから送ってください",
+            gettext(
+                "1つの島から送れる公電は 24 時間に {limit} 通までです。"
+                "しばらく待ってから送ってください"
+            ).format(limit=limit),
             status=429,
         )
     letter = Letter.objects.create(

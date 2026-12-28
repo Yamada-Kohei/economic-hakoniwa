@@ -10,7 +10,7 @@
   {% if mine or military.civil_war.active %}<a href="#civil-war">{% translate "内戦" %}</a>{% endif %}
   <a href="#forces">{% translate "兵と国防費" %}</a>
   {% if mine %}<a href="#units">{% translate "部隊" %}</a><a href="#fleets">{% translate "艦隊" %}</a><a href="#bases">{% translate "基地と陣地" %}</a><a href="#commands">{% translate "軍の命令" %}</a>{% endif %}
-  <a href="{% url 'help' %}#military">{% translate "軍と部隊の手引き" %}</a>
+  <a href="{% help_section 'military' %}">{% translate "軍と部隊の手引き" %}</a>
   {% if mine %}<a href="#supply">{% translate "負傷者と補給" %}</a><a href="#occupation">{% translate "占領と捕虜" %}</a><a href="#war-stats">{% translate "戦争の数" %}</a>{% endif %}
 </nav>
 <div class="report-layout{% if mine %} with-orders{% endif %}"><div class="report-main">

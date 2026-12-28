@@ -14,9 +14,12 @@
   定義データやプレイヤーの入力に由来する名前は原文のまま。文の中では
   `{name}` のような置き場で渡されるので、そのまま置く。
 - **定義データの表示名**（施設名・品目名・体制名など）はこの表の訳語を使う。
-- **断片の文言**（単位・助数詞・文の途中から始まる続き）は、元の前後の空白と
-  句読点の位置をそのまま保つ。単位は文に埋め込まれる形では小文字にする
-  （例: 「 トン」→ " tons"、「隻」→ "ships"）。見出しや単独表示では表の形。
+- **断片の文言**（単位・助数詞・文の途中から始まる続き）は、使う所で英語として
+  読めるように、訳の前後の空白と句読点を決める。日本語で数や文に続けて書く物は、
+  訳の頭に空白を置く（例: 「人」→ " people"、「 トン」→ " tons"）。つなぎ方の
+  決まりは docs/i18n.md の「文のつなぎ方と区切り」。
+- **数**は、1 のときも読める形にする（"There are {n} other stopped facilities" でなく
+  "Other stopped facilities: {n}"）。
 - **数の書式指定は文言に入れない**: `{x:,}` のような桁区切り指定は置き場に
   付けない（値は整形済みで渡される）。「万」は前例どおり
   `{n} 万` → `{n}0 thousand` の形にする。
@@ -506,6 +509,7 @@
 | 契約で届いた物の行き先を替える | Change Destination of Contract Deliveries |
 | 二国間契約の条件の変更を申し込む | Propose Bilateral Contract Change |
 | 二国間契約の条件の変更を受ける | Accept Bilateral Contract Change |
+| 二国間契約の条件の変更を断る | Refuse Bilateral Contract Change |
 | 関税 | Set Tariff |
 | 輸出補助 | Set Export Subsidy |
 | 輸入の割り当て | Set Import Quota |
@@ -578,17 +582,21 @@
 
 ## 単位
 
+単位は数の後ろに付くので、小文字の複数形で書く（366 tons）。1 単位の値段は、単位の名前を使わず
+「per unit」と書く（per tons にならないように）。
+
 | 日本語 | English |
 |---|---|
-| トン | Ton |
+| トン | tons |
 | m³ | m³ |
-| 台 | Units |
-| 個 | Item |
+| 台 | units |
+| 隻 | ships |
+| 個 | items |
 | MWh | MWh |
-| 組 | Set |
-| ガロン | Gallon |
-| バレル | Barrel |
-| 人月 | Person-Month |
+| 組 | sets |
+| ガロン | gallons |
+| バレル | barrels |
+| 人月 | person-months |
 
 ## 建国の型
 

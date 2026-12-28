@@ -111,6 +111,13 @@ def part_of(f: Facility) -> int:
     return int(f.ext.get(PART, FULL))
 
 
+def percent(milli: int) -> int | float:
+    """全力の 1 つ分に対する 1000 分の 1 の大きさ milli を、画面とログに見せる % に（12.5・25 など。
+    整数なら小数を付けない）。"""
+    share = round(milli * 100 / FULL, 1)
+    return int(share) if share == int(share) else share
+
+
 def units(f: Facility) -> int | float:
     """施設の大きさ（全力の 1 つ分を 1 とした数）: 規模。小さく建てた施設（FM-85）は規模 × PART /
     1000（小数）。"""
@@ -673,6 +680,27 @@ def supplied(f: Facility) -> Facility:
     return replace(f, economy=economy)
 
 
+def unfertilized(f: Facility) -> Facility:
+    """肥料が手元に 1 つもないとみた写し（肥料ありの畑がみな肥料なしの作り方で動く。FM-53）。肥料に
+    払える値段の見込みに使う（prices.input_limit。MK-62）。"""
+    return replace(f, economy={**f.economy, FERTILIZER_SHARE: 0})
+
+
+def runs_without(defs: Defs, kind: str, recipe: str, good: str) -> bool:
+    """作り方 recipe の施設が、原料 good が切れても止まらないか: 機械の畑の燃料（手作業に戻る。
+    FM-51）、肥料ありの畑の肥料（肥料なしの収量になる。FM-53）、手元になくても動く消耗品（FM-67）。"""
+    entry = defs.facilities[kind]["recipes"][recipe]
+    if good in entry.get("optional_inputs", ()):
+        return True
+    if good == FUEL:
+        return entry.get("grade", 0) > 0
+    return (
+        good == FERTILIZER
+        and grow_turns(defs, kind, recipe) > 0
+        and unfertilized_recipe(defs, kind, recipe) is not None
+    )
+
+
 def grow_turns(defs: Defs, kind: str, recipe: str) -> int:
     """作り方 recipe の作物が蒔いてから収穫まで育つターン数（育つ期間のない作り方は 0）。"""
     return int(defs.facilities[kind]["recipes"][recipe].get("grow_turns", 0))
@@ -1074,16 +1102,6 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     return out
 
 
-def progress_labor(defs: Defs, f: Facility) -> int:
-    """工事 f が 1 ターンに 1000 進む人手: 定義の工事の人手（小さく建てた施設とその建て増しの工事は
-    その大きさの分。FM-85）と、造成・その場で作る資材の分（site_labor）。"""
-    labor = defs.facilities[f.kind]["construction"].get("labor", 0)
-    part = f.ext.get(PART)
-    if part is not None:
-        labor = by_part(labor, int(part))
-    return labor + site_labor(f)
-
-
 def site_labor(f: Facility) -> int:
     """工事の人手に足す作業員: 空き地の工場の造成（FM-61）、資材をその場で作る分（W-289）と、
     引き込みの送電線（FM-84）。どれもない工事は 0。"""
@@ -1119,8 +1137,10 @@ def own_material_labor(
 
 
 def construction_labor(defs: Defs, f: Facility) -> int:
-    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
-    は labor_factor 倍。W-310）。"""
+    """工事 f の 1 ターンの人手: 雇いたい人数で、そろえば 1 ターンに 1000 進む（足りなければ、
+    集まった割合だけ進む）。定義の工事の人手の、施設の大きさの分（小さく建てた施設 FM-85、建て
+    増した施設の修理）に、造成・その場で作る資材・引き込みの送電線の分（site_labor）を足す。
+    クレーンを入れる工事はクレーンの人手、高くつく建て増しは labor_factor 倍（W-310）。"""
     labor = scaled(f, defs.facilities[f.kind]["construction"].get("labor", 0))
     if f.ext.get(CRANE) and EXPANDS in f.ext:
         labor = defs.facilities[f.kind]["crane"]["labor"]
@@ -1167,16 +1187,24 @@ def input_ratio(defs: Defs, f: Facility, power: str) -> tuple[int, str | None]:
     return found, short
 
 
-def labor_demand(defs: Defs, f: Facility, turn: int, power: str | None = None) -> int:
+def labor_demand(
+    defs: Defs, f: Facility, turn: int, power: str | None = None, fit: bool = False
+) -> int:
     """このターンに雇いたい人数。工事中は手元の資材で進められる分の人手、動いている施設は
     操業目標（economy["target"]、1000 分の 1）の分だけ（設備の割合まで。回6）。
 
     お金の経済の施設は、power（電力の財）を渡すと、手元の原料で動ける分までにする（原料が届く
     まで、動けない人を雇って賃金だけ払わない。工事中の資材と同じ）。
+
+    fit が真なら、仕上がるターンの工事は、残りの進みに要る人手だけにする（LB-51）。
     """
     if not f.built:
         labor = construction_labor(defs, f)  # 直しは規模の分（段6 A3）
-        return -(-labor * material_ratio(defs, f) // FULL)  # 切り上げ
+        rate = material_ratio(defs, f)
+        left = total_progress(defs, f) - f.progress
+        if fit and left > 0:
+            rate = min(rate, left)
+        return -(-labor * rate // FULL)  # 切り上げ
     if is_halted(f, turn):
         return 0
     # 設備が傷んで作れない分の人は雇わない（回6）

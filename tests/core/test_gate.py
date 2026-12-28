@@ -48,6 +48,10 @@ MERCHANT_CALM = 12  # 海外の商人が去った後、値段を見ないター�
 WAREHOUSE_TURNS = 1
 WAREHOUSE_RUN = 3
 NEED_MIN = 1000  # 1000 分の 1 単位（1 単位）
+# 短い外れ（GT-53）: 財の値段が目安を外れてから戻るまでの間が、全部で BRIEF_TURNS ターンより短く、
+# どの外れも目安の BRIEF_REACH 倍の幅の内なら、落ちにしない
+BRIEF_TURNS = 12
+BRIEF_REACH = 2
 
 
 @pytest.fixture(scope="module")
@@ -190,6 +194,8 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 島で作る財の品不足（GT-52）: 作り手がみな全力の近くで動いても足りない間は、値段が目安の上に
     # 外れても落ちにせず、記録に残す
     print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
+    # 短い外れ（GT-53）: 1 年より短い間に、値段が自分で目安の内へ戻った外れは、落ちにせず記録に残す
+    print("\n".join(_excuse_brief(recorder.islands[island.id], first_made)))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
     assert produced.get("iron_ore", 0) > 0
     assert produced.get("steel", 0) > 0
@@ -267,8 +273,14 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # のは値段でなく、足りない分の手当て（燃料なら畑が手作業に戻って人手が増える）。境目は値段や
     # 落ちたターンからは決めない
     # 国の倉庫に売りに出せる荷が戻って足りるターンが続けば、品不足を抜けて値段を見る（#4429）
+    # 島で少し作った後に作るのが止まり、商人が去るまで戻らない財も、止まった後は「島で作らない財」と
+    # 同じ（GT-58。MK-60 と MK-63 を入にした種 1 で、民営の製油所が T31・T32 の 2 ターンだけ燃料を
+    # 作って止まり、T211 から商人の売りだけでは足りないのに、値段の目安で落ちた）
+    ended = _ended(made_turns, leave)
     scarce = {
-        g: t0 for g in unmade if (t0 := _shortage_from(offered, needed, g, leave)) is not None
+        g: t0
+        for g in unmade | set(ended)
+        if (t0 := _shortage_from(offered, needed, g, leave)) is not None and t0 > ended.get(g, 0)
     }
     short_turns = {g: _shortage_turns(stored, needed, g, t0, leave) for g, t0 in scarce.items()}
     priced = [
@@ -313,10 +325,12 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         if turn <= 1:
             continue
         mark = f"）: {good} の値段が"
-        calm = turn + MERCHANT_CALM + 1
+        calm = _priced_from(first_made, good)
         priced = [m for m in priced if mark not in m]
-        if calm <= leave - tail - 1:
-            priced += [m for m in recorder.failures(start=calm, end=leave - tail - 1) if mark in m]
+        # 品不足に切り替えたターンは見ない（GT-58）
+        seen = [t for t in range(calm, leave - tail) if t not in short_turns.get(good, ())]
+        for lo, hi in _spans(seen):
+            priced += [m for m in recorder.failures(start=lo, end=hi) if mark in m]
         priced += late_failures(max(calm, leave + MERCHANT_CALM), good)
     failures = [m for m in recorder.failures() if any(h in m for h in hard) and "の値段が" not in m]
     failures += [m for m in priced if "の値段が" in m]
@@ -350,7 +364,8 @@ def _tight_goods(defs, config, island) -> set[str]:
 
     全力の近くの線は、企業が設備を増やす合図（market の record_missed）と同じ物を使う。作り手が
     1 つでもそれより低く動いていれば、売れ行き・人手・原料のどのせいでも当てない（足りないのは設備で
-    なく、動かし方なので）。"""
+    なく、動かし方なので）。設備が傷み切って止まった作り手（稼働率 0）も、動いているとは数えない
+    （全力の近くの線が 0 になり、倉庫や輸入の売りが売り切れると当たってしまう）。"""
     use = config.get("firms.invest_use")
     busy: dict[str, bool] = {}
     inputs: set[str] = set()
@@ -358,7 +373,8 @@ def _tight_goods(defs, config, island) -> set[str]:
         if not f.built:
             continue
         inputs |= {g for g, q in fac.recipe_of(defs, f, fuelled=False)["inputs"].items() if q > 0}
-        near = f.operating_rate >= min(fac.FULL, equipment.condition(f)) * use
+        full = min(fac.FULL, equipment.condition(f)) * use
+        near = f.operating_rate > 0 and f.operating_rate >= full
         for g, q in fac.outputs_of(defs, f).items():
             if q > 0:
                 busy[g] = busy.get(g, True) and near
@@ -367,7 +383,7 @@ def _tight_goods(defs, config, island) -> set[str]:
         for m in island.markets
         if m.good in inputs
         and busy.get(m.good)
-        and m.volume >= m.supply
+        and m.volume >= m.supply > 0
         and unmet_demand(island, config, m) > 0
     }
 
@@ -386,6 +402,53 @@ def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
                 f"作り手が全力でも足りない {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
                 f"（T{min(over)}〜T{max(over)}）・最大 {max(over.values()):.2f} 倍"
             )
+    return notes
+
+
+def _priced_from(first_made: dict[str, int], good: str) -> int:
+    """財 good の値段を目安と比べ始めるターン: 島で作り始めるのが後になった財は、初めて作ってから
+    MERCHANT_CALM ターンの後（gate.START より前のこともある）。ほかの財は gate.START。"""
+    turn = first_made.get(good, 1)
+    return turn + MERCHANT_CALM + 1 if turn > 1 else gate.START
+
+
+def _excuse_brief(rec, first_made: dict[str, int]) -> list[str]:
+    """値段の短い外れ（GT-53）を目安から外し（rec.price_ratio から抜く）、その記録を返す。
+
+    財ごとに、値段が目安を外れてから内へ戻るまでの間（売り買いのないターンも数える）を並べ、戻った間
+    だけを外す。その長さの合計が BRIEF_TURNS 以上のときと、目安の BRIEF_REACH 倍の幅を超えたときは、
+    財ごと外さない（作り手が増えずに値段が戻らない、何度も繰り返す、跳ね上がる、のどれかなので）。
+    数えるのは、その財を見始めるターン（_priced_from）から後にも外れていた間だけ（またぐ間は、
+    外れた初めから数える）。それより前の外れしかない間は、もともと見ないので、長さにも幅にも記録にも
+    入れない（売り買いが途絶えて、内へ戻ったのが見始めるターンの後になっても同じ）。"""
+    low, high = gate.PRICE_RANGE
+    notes = []
+    for g, ratios in sorted(rec.price_ratio.items()):
+        spells: list[tuple[list[int], int]] = []  # （外れたターン, 内へ戻ったターン）
+        out: list[int] = []
+        for t in sorted(ratios):
+            if not low <= ratios[t] <= high:
+                out.append(t)
+            elif out:
+                spells.append((out, t))
+                out = []
+        start = _priced_from(first_made, g)
+        spells = [(turns, back) for turns, back in spells if turns[-1] >= start]
+        away = sum(back - turns[0] for turns, back in spells)
+        if out and out[-1] >= start:  # 戻らないまま終わった間（外さない）
+            away += out[-1] + 1 - out[0]
+        brief = [t for turns, _ in spells for t in turns]
+        worst = [ratios[t] for t in brief]
+        if not brief or away >= BRIEF_TURNS:
+            continue
+        if min(worst) < low / BRIEF_REACH or max(worst) > high * BRIEF_REACH:
+            continue
+        for t in brief:
+            del ratios[t]
+        notes.append(
+            f"短い外れ {g}: {len(brief)} ターン（T{brief[0]}〜T{brief[-1]}）、初めの "
+            f"{min(worst):.2f}〜{max(worst):.2f} 倍"
+        )
     return notes
 
 
@@ -533,29 +596,70 @@ def _excuse_dead_end(rec, initial: dict[str, int], stuck: dict) -> list[str]:
     return notes
 
 
+def _ended(made_turns: dict[str, set[int]], leave: int) -> dict[str, int]:
+    """島で作るのが止まり、商人が去る（leave）まで戻らなかった財 → 最後に作ったターン（GT-58）。
+    止まってから MERCHANT_CALM ターン以上たっている物だけ（作り方の切り替えなどの短い休みは
+    入れない）。去った後に作り始めた物も、去る前は「作らない財」と同じ。"""
+    out = {}
+    for good, turns in made_turns.items():
+        before = [t for t in turns if t < leave]
+        if before and leave - max(before) > MERCHANT_CALM:
+            out[good] = max(before)
+    return out
+
+
+def test_goods_made_for_a_while_count_as_unmade_after_the_maker_stops():
+    """少し作って止まった財は、止まった後は「島で作らない財」と同じに見る（GT-58）。"""
+    leave = 241
+    made = {"fuel": {31, 32}, "steel": set(range(50, 300)), "chemicals": set(range(20, 235))}
+    assert _ended(made, leave) == {"fuel": 32}  # 短い休みと、作り続けている物は入れない
+    assert _ended({"fuel": {31, 32, 260}}, leave) == {
+        "fuel": 32
+    }  # 去った後に戻っても、去る前は同じ
+
+
 def _shortage_from(
     offered: dict[int, dict[str, int]], needed: dict[int, dict[str, int]], good: str, leave: int
 ) -> int | None:
     """商人が去る（leave）前のターンまで、商人の売りの予定が島の施設の全力で要る量を続けて下回る
-    ようになった最初のターン（GT-46）。商人が去る前のターンに下回っていなければ None。"""
+    ようになった最初のターン（GT-46）。商人が去る前のターンに下回っていなければ None。
+    要る量が NEED_MIN 未満のターンは判定しない（_shortage_turns と同じ。人手などでほとんど動かない
+    施設の 0.1 単位に満たない燃料で、品不足に入ったことにしない）。"""
     start = None
     for t in range(leave - 1, 0, -1):
         need = needed.get(t, {}).get(good, 0)
+        if 0 < need < NEED_MIN:
+            continue
         if need <= 0 or offered.get(t, {}).get(good, 0) >= need:
             break
         start = t
     return start
 
 
+def test_shortage_start_ignores_turns_with_little_need():
+    """品不足の始まり（GT-46）は、要る量が 1 単位に満たないターンを数えない。"""
+    offered = {t: {"fuel": 50} for t in range(1, 10)}
+    little = {t: {"fuel": 63} for t in range(1, 10)}
+    assert _shortage_from(offered, little, "fuel", 10) is None
+    # 1 単位以上要るターンで足りなければ、間に 1 単位に満たないターンがあっても、そこが始まり
+    mixed = {t: {"fuel": 63 if t in (6, 9) else 2000 if t >= 4 else 40} for t in range(1, 10)}
+    offered[3] = {"fuel": 5000}
+    mixed[3] = {"fuel": 2000}
+    assert _shortage_from(offered, mixed, "fuel", 10) == 4
+
+
 def _sellable(defs, config, island, goods) -> dict[str, int]:
     """国の倉庫の、売りに出せる荷（1000 分の 1）: 備蓄の放出の決まり（Market._release_orders）と
     同じく、放出が止まっていれば 0、工事・インフラ・設備の直しの資材と国の穀物の備蓄と定めた
-    売り買いの品目は 0、軍の取り置きを引く。荷のない財は入れない。"""
+    売り買いの品目は 0、軍の取り置きと、国の工事がこれから使う分（MK-64）を引く。荷のない財は
+    入れない。"""
     if not island.policy.warehouse_release:
         return {}
-    skip = Market._construction_goods(defs) | set(standing.settings(island))
+    skip = Market._construction_goods(defs, config) | set(standing.settings(island))
     skip.add(config.get("food_reserve")["good"])
-    keep = autoplan._military_keep(island, config)
+    keep = dict(autoplan._military_keep(island, config))
+    for good, qty in Market._works_keep(island, defs, config).items():
+        keep[good] = keep.get(good, 0) + qty
     out = {}
     for g in goods:
         if g in skip:

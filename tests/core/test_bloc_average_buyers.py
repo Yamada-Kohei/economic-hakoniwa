@@ -13,13 +13,26 @@ from types import SimpleNamespace
 
 import pytest
 
-from hakoniwa_core import stock
+from hakoniwa_core import autoplan, stock
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import trade as trade_stage
-from hakoniwa_core.modules.market import GROUP_HOUSEHOLD, GROUP_PRIVATE, GROUP_TRADER
-from hakoniwa_core.modules.trade import MARKET_WHY, WHY_BUYERS, WHY_MONEY, check, market_buyers
+from hakoniwa_core.modules.market import (
+    GROUP_HOUSEHOLD,
+    GROUP_MERCHANT,
+    GROUP_PRIVATE,
+    GROUP_STATE,
+    GROUP_TRADER,
+)
+from hakoniwa_core.modules.trade import (
+    MARKET_WHY,
+    WHY_BUYERS,
+    WHY_MONEY,
+    check,
+    market_buyers,
+    market_leftovers,
+)
 from hakoniwa_core.state.model import PRICE_CARRY, PRICE_TRADE, MarketRecord
-from hakoniwa_core.trade import blocs, traders, traders_of
+from hakoniwa_core.trade import blocs, tradable_goods, traders, traders_of
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS
 from tests.core.test_trade import _context, run
@@ -161,25 +174,32 @@ def test_switched_on_the_average_leaves_out_members_without_buyers(game, traded,
     """買いも売りもない財の圏の値段は、商社のほかの買い手のいた加盟国の値段の平均へ寄せる（初値の国
     と、商社の輸出の仕入れだけの国を入れない）。"""
     world = copy.deepcopy(traded[0])
-    run(game, world, 1)
-    bloc = _bloc(world)
     checked = 0
-    for good, price in bloc["prices"].items():
-        if bloc["demand"].get(good) or bloc["supply"].get(good) or blocs.fixed_price(bloc, good):
-            continue
-        bidders = [m for m in bloc["members"] if good in market_buyers(world.islands[m])]
-        if not bidders or len(bidders) == len(bloc["members"]):
-            continue
-        target = blocs.home_average(world, bloc, good, bidders)
-        everyone = blocs.home_average(world, bloc, good)
-        before = bloc["history"][good][-2]
-        if target == everyone or before == target:
-            continue
-        # 値幅の中で、買い手のいた加盟国の平均の側へ動いた
-        assert abs(price - target) < abs(before - target) or price == target
-        checked += 1
-    if not checked:
-        pytest.skip("買い手のいない加盟国のある、売り買いのない財がこの世界になかった")
+    # そういう財があるかは世界の様子しだいなので、見つかるまで何ターンか回す
+    for _ in range(12):
+        run(game, world, 1)
+        bloc = _bloc(world)
+        for good, price in bloc["prices"].items():
+            if (
+                bloc["demand"].get(good)
+                or bloc["supply"].get(good)
+                or blocs.fixed_price(bloc, good)
+            ):
+                continue
+            bidders = [m for m in bloc["members"] if good in market_buyers(world.islands[m])]
+            if not bidders or len(bidders) == len(bloc["members"]):
+                continue
+            target = blocs.home_average(world, bloc, good, bidders)
+            everyone = blocs.home_average(world, bloc, good)
+            before = bloc["history"][good][-2]
+            if target == everyone or before == target:
+                continue
+            # 値幅の中で、買い手のいた加盟国の平均の側へ動いた
+            assert abs(price - target) < abs(before - target) or price == target
+            checked += 1
+        if checked:
+            break
+    assert checked, "買い手のいない加盟国のある、売り買いのない財がこの世界になかった"
 
 
 def test_switched_on_unsold_exports_of_a_good_without_a_price_say_no_buyers(game, traded, switched):
@@ -306,3 +326,107 @@ def test_switched_on_reexport_keeps_the_import_reason_when_the_price_goes(game, 
         item = traders.goods_of(f)[good]
         assert item[MARKET_WHY] == WHY_BUYERS
         assert item["why"] == WHY_MONEY
+
+
+@pytest.fixture
+def sees_spare(game, monkeypatch, switched):
+    monkeypatch.setitem(game.config.raw["trade"], "plan_sees_spare", True)
+
+
+def test_market_leftovers_leave_out_the_goods_from_outside():
+    """商社の荷と海外の商人の荷は数えず、島の売り手の売れ残りだけを数える。"""
+
+    def record(good, sellers):
+        return MarketRecord(good, 100, 0, 0, 0, PRICE_TRADE, {}, sellers)
+
+    island = SimpleNamespace(
+        markets=[
+            record("crude_oil", {GROUP_PRIVATE: [9_000, 2_000]}),
+            record("coal", {GROUP_PRIVATE: [5_000, 5_000]}),  # 売り切れ
+            record("bauxite", {GROUP_TRADER: [4_000, 0]}),  # 商社の荷だけ
+            record("fuel", {GROUP_MERCHANT: [6_000, 100]}),  # 海外の商人の荷だけ
+            record("steel", {GROUP_TRADER: [4_000, 0], GROUP_STATE: [10, 9]}),
+            MarketRecord("clothing", 100, 0, 1_200, 0, PRICE_CARRY),
+        ]
+    )
+    assert market_leftovers(island) == {"crude_oil", "steel"}
+
+
+def _spare_of(game, world, island_id):
+    """ほかの加盟国に余っていて、圏の値段のない貿易のできる財（圏ごとの様子に書かれているはずの物）。"""
+    out = {}
+    for bloc in blocs.member_of(world, island_id):
+        goods = set()
+        for m in bloc["members"]:
+            if m != island_id:
+                goods |= market_leftovers(world.islands[m])
+        out[str(bloc["id"])] = goods.intersection(tradable_goods(game.defs)) - set(bloc["prices"])
+    return out
+
+
+def test_the_plan_counts_goods_left_over_in_other_members(game, traded, sees_spare):
+    """FX-114（W-363）: 圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば、標準の
+    計画は貿易で手に入る物と見る（切なら、使う工場の見込みが立たず、買い手がいつまでも現れない）。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 2)
+    assert check(world) == []
+    seen = 0
+    for i, island in world.islands.items():
+        if not island.has_economy:
+            continue
+        expected = _spare_of(game, world, i)
+        views = traders.views(island)
+        assert {k: set(v.get("spare", ())) for k, v in views.items()} == expected
+        goods = set().union(*expected.values()) if expected else set()
+        traded_goods = autoplan._traded(island, game.config)
+        assert goods <= traded_goods
+        for view in views.values():
+            view.pop("spare", None)
+        seen += len(goods - autoplan._traded(island, game.config))
+    assert seen, "余っている財がどれも圏の売りの記録にあり、入の試験が効いていない"
+
+
+def test_switched_off_the_view_has_no_spare_goods(game, traded, switched, monkeypatch):
+    monkeypatch.setitem(game.config.raw["trade"], "plan_sees_spare", False)
+    world = copy.deepcopy(traded[0])
+    run(game, world, 2)
+    for island in world.islands.values():
+        if island.has_economy:
+            assert all("spare" not in v for v in traders.views(island).values())
+
+
+def test_goods_of_an_embargoed_member_are_not_spare(game, traded, sees_spare):
+    """禁輸で取引できない国にだけ余っている財と、その国が輸出を止めている財は、手に入る物に数えない。"""
+    world = copy.deepcopy(traded[0])
+    run(game, world, 1)
+    bloc = _bloc(world)
+    first, second = bloc["members"][:2]
+    good = "crude_oil"
+    for m in bloc["members"]:
+        island = world.islands[m]
+        island.markets = [r for r in island.markets if r.good != good]
+    world.islands[second].markets.append(
+        MarketRecord(good, 100, 0, 0, 5_000, PRICE_TRADE, {}, {GROUP_PRIVATE: [5_000, 0]})
+    )
+    bloc["prices"].pop(good, None)
+    assert good in trade_stage._Round(world, _context(game, world))._spare(bloc, first)
+    assert good not in trade_stage._Round(world, _context(game, world))._spare(bloc, second)
+    world.islands[first].policy.embargoes = {str(second): [good]}
+    assert good not in trade_stage._Round(world, _context(game, world))._spare(bloc, first)
+    world.islands[first].policy.embargoes = {}
+    world.islands[second].policy.export_caps[good] = 0
+    assert good not in trade_stage._Round(world, _context(game, world))._spare(bloc, first)
+
+
+def test_the_view_of_a_far_bloc_has_no_spare_goods(game, traded, sees_spare, monkeypatch):
+    """圏の外から買う道（FX-89）の様子には、余っている財を書かない（標準の計画は入っている圏だけを
+    見るので、使われない記録が世界に残る）。"""
+    world = copy.deepcopy(traded[0])
+    bloc = _bloc(world)
+    first, outsider = bloc["members"][:2]
+    round_ = trade_stage._Round(world, _context(game, world))
+    monkeypatch.setattr(round_, "_spare", lambda *_: ["crude_oil"])
+    here = SimpleNamespace()
+    assert round_._view(bloc, first, here)["spare"] == ["crude_oil"]
+    bloc["members"] = [m for m in bloc["members"] if m != outsider]
+    assert "spare" not in round_._view(bloc, outsider, here)

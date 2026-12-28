@@ -185,11 +185,17 @@ def clean_shot(raw: Any) -> tuple[bytes, str, int, int] | None:
 def _check_text(text: Any, kind: Any) -> tuple[str, str]:
     text = (text or "").replace("\x00", "").strip()
     if not text:
-        raise ReportError("何が起きたかを書いてください")
+        raise ReportError(gettext("何が起きたかを書いてください"))
     if len(text) > TEXT_MAX:
-        raise ReportError(f"{TEXT_MAX} 字までです（いまは {len(text)} 字）")
+        raise ReportError(
+            gettext("{limit} 字までです（いまは {count} 字）").format(
+                limit=TEXT_MAX, count=len(text)
+            )
+        )
     if kind and kind not in KINDS:
-        raise ReportError(f"種類は {'・'.join(sorted(KINDS))} のどれかです")
+        raise ReportError(
+            gettext("種類は {kinds} のどれかです").format(kinds=gettext("・").join(sorted(KINDS)))
+        )
     return text, kind or ""
 
 
@@ -219,13 +225,20 @@ def submit(
     now = timezone.now()
     mine = BugReport.objects.filter(user=user)
     if mine.filter(created_at__gte=now - timedelta(minutes=1)).count() >= PER_MINUTE:
-        raise ReportError("続けて送りすぎです。少し待ってください", 429)
+        raise ReportError(gettext("続けて送りすぎです。少し待ってください"), 429)
     limit = settings.HAKONIWA_BUG_REPORTS_PER_DAY
     if mine.filter(created_at__gte=now - timedelta(days=1)).count() >= limit:
-        raise ReportError(f"報告は 24 時間に {limit} 件までです。しばらく待ってください", 429)
+        raise ReportError(
+            gettext("報告は 24 時間に {limit} 件までです。しばらく待ってください").format(
+                limit=limit
+            ),
+            429,
+        )
     same = mine.filter(text=text, created_at__gte=now - timedelta(days=1)).first()
     if same is not None:
-        raise ReportError(f"同じ内容を報告済みです（報告番号 {same.pk}）", 429)
+        raise ReportError(
+            gettext("同じ内容を報告済みです（報告番号 {number}）").format(number=same.pk), 429
+        )
     island = Island.objects.filter(owner=user).select_related("world").first()
     world = island.world if island is not None else get_world()
     context = clean_client(client)
@@ -306,13 +319,20 @@ def submit_steam(
     steam = BugReport.objects.filter(via="steam")
     mine = steam.filter(context__install=install)
     if mine.filter(created_at__gte=now - timedelta(minutes=1)).count() >= PER_MINUTE:
-        raise ReportError("続けて送りすぎです。少し待ってください", 429)
+        raise ReportError(gettext("続けて送りすぎです。少し待ってください"), 429)
     limit = settings.HAKONIWA_BUG_REPORTS_PER_DAY
     if mine.filter(created_at__gte=now - timedelta(days=1)).count() >= limit:
-        raise ReportError(f"報告は 24 時間に {limit} 件までです。しばらく待ってください", 429)
+        raise ReportError(
+            gettext("報告は 24 時間に {limit} 件までです。しばらく待ってください").format(
+                limit=limit
+            ),
+            429,
+        )
     same = mine.filter(text=text, created_at__gte=now - timedelta(days=1)).first()
     if same is not None:
-        raise ReportError(f"同じ内容を報告済みです（報告番号 {same.pk}）", 429)
+        raise ReportError(
+            gettext("同じ内容を報告済みです（報告番号 {number}）").format(number=same.pk), 429
+        )
     mark = ip_mark(ip)
     per_ip = settings.HAKONIWA_STEAM_REPORTS_PER_IP_DAY
     if steam.filter(context__ip=mark, created_at__gte=now - timedelta(days=1)).count() >= per_ip:

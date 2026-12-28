@@ -18,7 +18,8 @@ def test_start_guide_links_both_ways_and_names_the_statuses(client, world):
     """入門と詳しい仕組みは互いにリンクし、施設の状態の言葉は画面と同じ名前で出る。"""
     start = client.get("/help/start/").content.decode()
     general = client.get("/help/").content.decode()
-    assert 'href="/help/"' in start and 'href="/help/start/"' in general
+    assert '<a href="/help/topics/">手引き：詳しい仕組み</a>' in start
+    assert 'href="/help/start/"' in general
     for key, _text in STATUS_HELP:
         assert status_help_name(key) in start
     # 作る量を 0 まで下げて止まったときの言葉も、画面と同じ名前で出す（UI-84）
@@ -32,10 +33,22 @@ def test_start_guide_links_both_ways_and_names_the_statuses(client, world):
 def test_start_guide_links_point_at_real_sections(client, world):
     """入門の「詳しく」と、画面ごとの手引きのリンクは、手引きにある節を指す。"""
     pages = {name: client.get(reverse(name)).content.decode() for name in ("help", "help_start")}
-    targets = re.findall(r'href="/help/#([a-z-]+)"', pages["help_start"])
+    targets = re.findall(r'href="/help/topics/[a-z]+/#([a-z-]+)"', pages["help_start"])
+    assert targets
     targets = [("help", a) for a in targets] + [t for t in SCREEN_HELP.values() if t[1]]
     for page, anchor in targets:
         assert f'id="{anchor}"' in pages[page], (page, anchor)
+
+
+@pytest.mark.django_db
+def test_manual_pages_close_their_lists(client, world):
+    """手引きの項目は、どれも閉じてある（閉じ忘れると、後の項目が前の項目の中に下がって出る）。"""
+    tags = ("section", "dl", "dt", "dd", "ul", "ol", "li", "table", "tr", "td", "th", "p")
+    for name in ("help", "help_start", "help_chain", "help_fx", "help_ai", "help_hakoniwa"):
+        page = client.get(reverse(name)).content.decode()
+        for tag in tags:
+            opened = len(re.findall(rf"<{tag}\b", page))
+            assert opened == page.count(f"</{tag}>"), (name, tag)
 
 
 @pytest.mark.django_db
