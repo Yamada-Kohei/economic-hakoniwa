@@ -1,0 +1,303 @@
+{
+ "name": "release-next-hcoff-1228",
+ "commit": "048a806596fc1196dab68060d1acdfbcb94b0cd5",
+ "pool": "any",
+ "files": [
+  "release_run.py",
+  "w364_dig.py"
+ ],
+ "patches": [
+  "hcoff.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rel-hcoff-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-none-s1"
+   ],
+   "summary": [
+    "rel-hcoff-none-s1.json",
+    "rel-hcoff-none-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-none-s2"
+   ],
+   "summary": [
+    "rel-hcoff-none-s2.json",
+    "rel-hcoff-none-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-small-s1"
+   ],
+   "summary": [
+    "rel-hcoff-small-s1.json",
+    "rel-hcoff-small-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-small-s2",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-small-s2"
+   ],
+   "summary": [
+    "rel-hcoff-small-s2.json",
+    "rel-hcoff-small-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-small-s3",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-small-s3"
+   ],
+   "summary": [
+    "rel-hcoff-small-s3.json",
+    "rel-hcoff-small-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-small-s4",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-small-s4"
+   ],
+   "summary": [
+    "rel-hcoff-small-s4.json",
+    "rel-hcoff-small-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-independent-s1"
+   ],
+   "summary": [
+    "rel-hcoff-independent-s1.json",
+    "rel-hcoff-independent-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-independent-s2"
+   ],
+   "summary": [
+    "rel-hcoff-independent-s2.json",
+    "rel-hcoff-independent-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-war-s1"
+   ],
+   "summary": [
+    "rel-hcoff-war-s1.json",
+    "rel-hcoff-war-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-war-s2",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-hcoff-war-s2"
+   ],
+   "summary": [
+    "rel-hcoff-war-s2.json",
+    "rel-hcoff-war-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-open-s1"
+   ],
+   "summary": [
+    "rel-hcoff-open-s1.json",
+    "rel-hcoff-open-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-open-s2"
+   ],
+   "summary": [
+    "rel-hcoff-open-s2.json",
+    "rel-hcoff-open-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-plan-s1"
+   ],
+   "summary": [
+    "rel-hcoff-plan-s1.json",
+    "rel-hcoff-plan-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-plan-s2"
+   ],
+   "summary": [
+    "rel-hcoff-plan-s2.json",
+    "rel-hcoff-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-plan-s3"
+   ],
+   "summary": [
+    "rel-hcoff-plan-s3.json",
+    "rel-hcoff-plan-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-hcoff-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rel-hcoff-plan-s4"
+   ],
+   "summary": [
+    "rel-hcoff-plan-s4.json",
+    "rel-hcoff-plan-s4.dig.json"
+   ],
+   "large": []
+  }
+ ]
+}
