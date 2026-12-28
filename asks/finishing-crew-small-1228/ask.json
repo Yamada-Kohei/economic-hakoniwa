@@ -1,0 +1,685 @@
+{
+ "name": "finishing-crew-small-1228",
+ "commit": "7d2d1c5f6496b46329e44d3d07853977b2d8bd75",
+ "pool": "any",
+ "files": [
+  "small_people_probe.py",
+  "finishing_crew_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fcs-off-full-small-s13",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s13"
+   ],
+   "summary": [
+    "fcs-off-full-small-s13.json",
+    "fcs-off-full-small-s13.fc.json",
+    "fcs-off-full-small-s13.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s13",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "13",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s13"
+   ],
+   "summary": [
+    "fcs-on-full-small-s13.json",
+    "fcs-on-full-small-s13.fc.json",
+    "fcs-on-full-small-s13.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s14",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s14"
+   ],
+   "summary": [
+    "fcs-off-full-small-s14.json",
+    "fcs-off-full-small-s14.fc.json",
+    "fcs-off-full-small-s14.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s14",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "14",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s14"
+   ],
+   "summary": [
+    "fcs-on-full-small-s14.json",
+    "fcs-on-full-small-s14.fc.json",
+    "fcs-on-full-small-s14.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s15",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s15"
+   ],
+   "summary": [
+    "fcs-off-full-small-s15.json",
+    "fcs-off-full-small-s15.fc.json",
+    "fcs-off-full-small-s15.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s15",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "15",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s15"
+   ],
+   "summary": [
+    "fcs-on-full-small-s15.json",
+    "fcs-on-full-small-s15.fc.json",
+    "fcs-on-full-small-s15.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s16",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s16"
+   ],
+   "summary": [
+    "fcs-off-full-small-s16.json",
+    "fcs-off-full-small-s16.fc.json",
+    "fcs-off-full-small-s16.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s16",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "16",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s16"
+   ],
+   "summary": [
+    "fcs-on-full-small-s16.json",
+    "fcs-on-full-small-s16.fc.json",
+    "fcs-on-full-small-s16.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s17",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s17"
+   ],
+   "summary": [
+    "fcs-off-full-small-s17.json",
+    "fcs-off-full-small-s17.fc.json",
+    "fcs-off-full-small-s17.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s17",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "17",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s17"
+   ],
+   "summary": [
+    "fcs-on-full-small-s17.json",
+    "fcs-on-full-small-s17.fc.json",
+    "fcs-on-full-small-s17.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s18",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s18"
+   ],
+   "summary": [
+    "fcs-off-full-small-s18.json",
+    "fcs-off-full-small-s18.fc.json",
+    "fcs-off-full-small-s18.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s18",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "18",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s18"
+   ],
+   "summary": [
+    "fcs-on-full-small-s18.json",
+    "fcs-on-full-small-s18.fc.json",
+    "fcs-on-full-small-s18.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "19",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s19"
+   ],
+   "summary": [
+    "fcs-off-full-small-s19.json",
+    "fcs-off-full-small-s19.fc.json",
+    "fcs-off-full-small-s19.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s19",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "19",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s19"
+   ],
+   "summary": [
+    "fcs-on-full-small-s19.json",
+    "fcs-on-full-small-s19.fc.json",
+    "fcs-on-full-small-s19.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "20",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s20"
+   ],
+   "summary": [
+    "fcs-off-full-small-s20.json",
+    "fcs-off-full-small-s20.fc.json",
+    "fcs-off-full-small-s20.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s20",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "20",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s20"
+   ],
+   "summary": [
+    "fcs-on-full-small-s20.json",
+    "fcs-on-full-small-s20.fc.json",
+    "fcs-on-full-small-s20.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "21",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s21"
+   ],
+   "summary": [
+    "fcs-off-full-small-s21.json",
+    "fcs-off-full-small-s21.fc.json",
+    "fcs-off-full-small-s21.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s21",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "21",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s21"
+   ],
+   "summary": [
+    "fcs-on-full-small-s21.json",
+    "fcs-on-full-small-s21.fc.json",
+    "fcs-on-full-small-s21.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "22",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s22"
+   ],
+   "summary": [
+    "fcs-off-full-small-s22.json",
+    "fcs-off-full-small-s22.fc.json",
+    "fcs-off-full-small-s22.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s22",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "22",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s22"
+   ],
+   "summary": [
+    "fcs-on-full-small-s22.json",
+    "fcs-on-full-small-s22.fc.json",
+    "fcs-on-full-small-s22.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s23",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "23",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s23"
+   ],
+   "summary": [
+    "fcs-off-full-small-s23.json",
+    "fcs-off-full-small-s23.fc.json",
+    "fcs-off-full-small-s23.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s23",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "23",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s23"
+   ],
+   "summary": [
+    "fcs-on-full-small-s23.json",
+    "fcs-on-full-small-s23.fc.json",
+    "fcs-on-full-small-s23.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s24",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "24",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s24"
+   ],
+   "summary": [
+    "fcs-off-full-small-s24.json",
+    "fcs-off-full-small-s24.fc.json",
+    "fcs-off-full-small-s24.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s24",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "24",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s24"
+   ],
+   "summary": [
+    "fcs-on-full-small-s24.json",
+    "fcs-on-full-small-s24.fc.json",
+    "fcs-on-full-small-s24.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s25",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "25",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s25"
+   ],
+   "summary": [
+    "fcs-off-full-small-s25.json",
+    "fcs-off-full-small-s25.fc.json",
+    "fcs-off-full-small-s25.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s25",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "25",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s25"
+   ],
+   "summary": [
+    "fcs-on-full-small-s25.json",
+    "fcs-on-full-small-s25.fc.json",
+    "fcs-on-full-small-s25.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s26",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "26",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s26"
+   ],
+   "summary": [
+    "fcs-off-full-small-s26.json",
+    "fcs-off-full-small-s26.fc.json",
+    "fcs-off-full-small-s26.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s26",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "26",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s26"
+   ],
+   "summary": [
+    "fcs-on-full-small-s26.json",
+    "fcs-on-full-small-s26.fc.json",
+    "fcs-on-full-small-s26.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s27",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "27",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s27"
+   ],
+   "summary": [
+    "fcs-off-full-small-s27.json",
+    "fcs-off-full-small-s27.fc.json",
+    "fcs-off-full-small-s27.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s27",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "27",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s27"
+   ],
+   "summary": [
+    "fcs-on-full-small-s27.json",
+    "fcs-on-full-small-s27.fc.json",
+    "fcs-on-full-small-s27.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-off-full-small-s28",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "28",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-off-full-small-s28"
+   ],
+   "summary": [
+    "fcs-off-full-small-s28.json",
+    "fcs-off-full-small-s28.fc.json",
+    "fcs-off-full-small-s28.pp.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fcs-on-full-small-s28",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "28",
+    "--turns",
+    "500",
+    "--name",
+    "fcs-on-full-small-s28"
+   ],
+   "summary": [
+    "fcs-on-full-small-s28.json",
+    "fcs-on-full-small-s28.fc.json",
+    "fcs-on-full-small-s28.pp.json"
+   ],
+   "large": []
+  }
+ ]
+}
