@@ -200,6 +200,8 @@ def test_spare_cash_leaves_the_corporate_tax_of_the_month(game, warmed, limits):
     ならないので残さない。"""
     world, island = _setup(game, warmed)
     f = _seize(game, world, island)
+    # 在庫の増減がない月で見る（在庫が増えた分の税は、見込みに入らない。tax_ahead の説明）
+    books.stock_flows(island).pop(f.id, None)
     entity = facility_entity(f.id)
     ctx = context(game, world, "banking")
     owed = receivership.owed(island, f)

@@ -3,18 +3,28 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, NamedTuple
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.state import Facility
+from hakoniwa_core.state import Facility, IslandState, MarketRecord
 from hakoniwa_core.units import money_of, unit_price
 
 BOOK = "fuel_book"  # f.economy: 財 → {quantity（1000分の1単位）, value（運賃を除く取得原価）}
 FLOW = "fuel_flow"  # f.economy: turn, acquired・used（財ごとの量）, value（原価の増減）
 FUELS = frozenset(("coal", "fuel"))
+RESERVES = "fuel_reserves"  # island.scratch: 財 → Reserves（reserve_in_demand が切なら書かない）
+
+
+class Reserves(NamedTuple):
+    """このターンの、発電所の燃料の備えの買い（FM-97）。市場の記録の買いたい量と買えなかった量には
+    入れていない分（売れた量には、備えに買えた分がもう入っている）。"""
+
+    ordered: int = 0  # 注文した量
+    short: int = 0  # うち、今の値段で買えなかった量
+    burned: int = 0  # うち、使った分の補充（備えを増やす分を除く）
 
 
 def fuel_goods(defs: Defs, f: Facility, all_recipes: bool = False) -> set[str]:
@@ -24,6 +34,34 @@ def fuel_goods(defs: Defs, f: Facility, all_recipes: bool = False) -> set[str]:
         return set()
     recipes = definition["recipes"].values() if all_recipes else (fac.recipe_of(defs, f),)
     return {g for recipe in recipes for g, q in recipe["inputs"].items() if q > 0 and g in FUELS}
+
+
+def reserve_in_demand(config: GameConfig) -> bool:
+    """発電所の燃料の備えの買いを、商社の狙う量と新しい工場の見込みが見る買いたい量に入れる切り替え
+    （FM-97）。古い設定では切。"""
+    return bool(config.get("power").get("fuel_reserve_in_demand", False))
+
+
+def _reserves(island: IslandState, good: str) -> Reserves:
+    return island.scratch.get(RESERVES, {}).get(good, Reserves())
+
+
+def wanted(island: IslandState, record: MarketRecord) -> int:
+    """運ぶ側（商社の狙う量）が見る、島の買いたい量（FM-97）: 市場の記録の買いたい量に、発電所の
+    燃料の備えの買いの注文を足す（備えを積み増す分も、商社が運んでこないと積めない）。"""
+    return record.demand + _reserves(island, record.good).ordered
+
+
+def burned(island: IslandState, record: MarketRecord) -> int:
+    """掘る側（新しい工場の見込み）が見る、島の買いたい量（FM-97）: 市場の記録の買いたい量に、
+    備えの買いのうち使った分の補充を足す（備えを積み増す分は一度きりなので、何年も使う施設を
+    建てる見込みには入れない）。"""
+    return record.demand + _reserves(island, record.good).burned
+
+
+def reserve_short(island: IslandState, good: str) -> int:
+    """燃料の備えの買いのうち、今の値段で買えなかった量（FM-97）。"""
+    return _reserves(island, good).short
 
 
 def is_thermal(defs: Defs, f: Facility) -> bool:

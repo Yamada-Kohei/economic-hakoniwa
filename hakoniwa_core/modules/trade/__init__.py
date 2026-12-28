@@ -164,6 +164,9 @@ class _ImportTerms:
     profit: int  # 島の値段 − 原価（自国通貨。FX-62 の取り逃した儲け）
     # 1 単位の借りた船の運賃の見込み（決済通貨。決済通貨で払うので、外貨の見込みと割り振りに足す）
     charter: int = 0
+    # 前の圏の値段で儲けが残り、指値もその値段に届く（届かない注文は、圏の値段が下がらなければ
+    # 約定しない。FX-111）
+    reach: bool = True
 
 
 @dataclass
@@ -186,7 +189,8 @@ class _ImportAsk:
     qty: int  # 船・割り当てで縮めた量。決済通貨を割り振った後は、縮めた後の量
     flow: int  # そのうち 1 ターンに流れる分
     unit: int  # 1 単位のお金（指値と、同じお金で払う運賃など）
-    rank: float  # 儲けの割合（島の値段 − 原価）÷ 原価
+    # 配る順: (約定する見込みがあるか（_allocate）, 儲けの割合（島の値段 − 原価）÷ 原価)
+    rank: tuple[bool, float]
     cut_money: int = 0  # 流れる分のうち、決済通貨で削った量
     why: str | None = None  # 縮めたわけ
 
@@ -1389,8 +1393,11 @@ class _Round:
         """取り逃した儲け（FX-62）: 引き合う輸入のうち、商社の扱える重さか自分のお金で買えなかった
         量を数える。お金の分は、前のターンの銀行の段で銀行の体力（自己資本比率・大口融資の規制）に
         断られた商社と、外貨の注文を出しきったのに為替で買えなかった分は数えない（新しい商社も同じ
-        壁に当たるため）。船・割り当ても数えない。"""
+        壁に当たるため）。船・割り当ても数えない。仕入れを続ける決まり（FX-111）が入なら、指値が圏の
+        値段に届かない注文も数えない（重さやお金があっても買えなかった）。"""
         if traders.is_planned(island) or terms.profit <= 0:
+            return
+        if not terms.reach and traders.steady_import(island, self.config):
             return
         missed = cut_capacity
         if cut_money > 0 and traders.state_of(f).get("bank_wall") != self.turn - 1:
@@ -1469,7 +1476,7 @@ class _Round:
                     by_good[good] = by_good.get(good, 0) + qty
         for f in traders_of(island, self.config):
             goods = self.missed.get((island.id, f.id), {})
-            profit = cost = cap_profit = cap_cost = 0
+            profit = cost = cap_profit = cap_cost = load = 0
             for good, (qty, unit_profit, unit_cost, cut) in sorted(goods.items()):
                 # 島の市場の本当の品不足（約定の値段以上で買えなかった量。FX-65）までに縮める
                 unmet = traders.true_shortage(island, records.get(good))
@@ -1480,6 +1487,11 @@ class _Round:
                 cut = shrunk * min(cut, qty) // max(1, qty)
                 cap_profit += money_of(unit_profit, cut)
                 cap_cost += money_of(unit_cost, cut)
+                load += weight(self.defs, good, cut)
+            if self.config.get("trade.trader_expand"):  # 建て増し 1 つで扱える分まで
+                cap_profit, cap_cost = traders.one_more_size(
+                    island, self.defs, self.config, f, load, cap_profit, cap_cost
+                )
             turn = traders.state_of(f).setdefault("turn", {})
             turn["missed"] = [profit, cost]
             turn["missed_cap"] = [cap_profit, cap_cost]
@@ -3049,6 +3061,10 @@ class _Round:
         仕入れの見込みを残した預金から運賃と使用料も払う）で、1 ターンに流れる分をその順に、余りを
         足りない分を埋める注文に同じ順に配る。外貨で縮んだ量のまま、扱える重さ（輸出の荷の分を引いた
         残り）を同じ形で割り振る。約定しなかった分の重さは、今どおり板寄せの後に戻す（_refund）。
+        仕入れを続ける決まり（FX-111）が入なら、前の圏の値段では儲けの残らない財と、取り分を引いた
+        指値がその値段に届かない財の注文は、1 ターンに流れる分も、引き合う財の足りない分を埋める
+        注文の後に配る（約定しにくい注文が、引き合う財の枠を先に取らないように。ネオン #9763・
+        #10045）。
         計画経済の島の商社は割り振らない（注文は前のまま）。"""
         self.alloc = {}
         self.splits = {}
@@ -3061,6 +3077,7 @@ class _Round:
                 continue
             groups: dict[tuple[str, int], list[_ImportAsk]] = {}  # 持ち主・通貨ごとの注文
             asks: dict[int, list[_ImportAsk]] = {}  # 商社ごと（財の名前の順）
+            steady_on = traders.steady_import(island, self.config)
             for f in traders_of(island, self.config, self.turn):
                 for good, item in sorted(traders.goods_of(f).items()):
                     if item.get("dir") != traders.IMPORT or item.get("bm") is None:
@@ -3095,7 +3112,10 @@ class _Round:
                             unit += terms.freight_unit + terms.fee_unit
                         else:  # 借りた船の運賃は決済通貨で払う
                             unit += terms.charter
-                        rank = terms.profit / max(1, terms.cost)
+                        first = terms.reach or not steady_on
+                        if not first:  # 流れる分も、埋める注文の中でも、後に配る（FX-111）
+                            flow = 0
+                        rank = (first, terms.profit / max(1, terms.cost))
                         ask = _ImportAsk(f, good, bloc_id, want, min(want, flow), unit, rank)
                         entity = traders.purse(island, self.config, f, currency)
                         groups.setdefault((entity, currency), []).append(ask)
@@ -3161,6 +3181,10 @@ class _Round:
         if not price:
             return None, WHY_NO_PRICE
         cut = to_basis(self.config.get("trade.trader_cut"))
+        seen = self.found.get(island.id, {}).get(good)
+        if seen is not None and seen.steady and not self.config.get("trade.steady_keep_cut"):
+            # 続けている財は、取り分を削ってでも仕入れる（FX-111。traders.prospects と同じ見方）
+            cut = 0
         unit = unit_weight(self.defs, good)
         home = island.economy.prices.get(good, 0)
         if good == self.config.get("trade.ship_good"):  # 海運業の払う一番高い値段まで（FX-110）
@@ -3202,7 +3226,11 @@ class _Round:
                 return None, WHY_PRICE
         # 1 単位の輸入の原価（自国通貨。圏の値段・関税・運賃・使用料）と、島の値段との差（FX-62）
         cost = price * duty_rate // BASIS + freight_unit + fee_unit
-        terms = _ImportTerms(min(limit, high), freight_unit, fee_unit, cost, home - cost, charter)
+        limit = min(limit, high)
+        profit = home - cost
+        terms = _ImportTerms(
+            limit, freight_unit, fee_unit, cost, profit, charter, profit > 0 and limit >= price
+        )
         return terms, None
 
     def _import_room(

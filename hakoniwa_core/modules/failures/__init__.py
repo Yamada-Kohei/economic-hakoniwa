@@ -65,7 +65,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.modules.banking import is_planned
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry
-from hakoniwa_core.trade import closed
+from hakoniwa_core.trade import closed, traders
 from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import part, to_basis
@@ -226,7 +226,7 @@ def bankrupt(island: IslandState, ctx: StageContext, f: Facility, run: bool | No
     # 記録も、管財人のもとの稼ぎから取り直す
     for key in ("unpaid", "arrears_months", "closing", receivership.SALE_BOOK, "idle_turns"):
         f.economy.pop(key, None)
-    for key in ("loss_streak", "ebitda"):
+    for key in ("loss_streak", "ebitda", traders.MARGINS):
         f.economy.pop(key, None)
     if run:
         receivership.fund(island, ctx, f)  # 次のターンの賃金と仕入れの分を、差し押さえた銀行が貸す

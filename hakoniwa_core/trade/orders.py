@@ -658,10 +658,12 @@ def run(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
         claims = _claims_of(yard)
         for o in list(orders_of(yard)):
             buyer = island.facility(o["buyer"])
-            if buyer is not None and not closed.has_account(buyer) and o["payer"] != ledger.GOV:
-                # 独立採算の海運業を国庫直轄に替えた: 残りの代金は国の費目から払う（閉じた口座からは
-                # 払えず、買い手の不履行になっていた。FX-116）
-                o["payer"], o["item"] = ledger.GOV, STATE_FACILITIES
+            if buyer is not None and closed.has_account(buyer) == (o["payer"] == ledger.GOV):
+                # 注文した後に海運業の会計が替わった: 残りの代金は、いまの会計で払う。国庫直轄に
+                # 替えた後は国の費目から（閉じた口座からは払えず、買い手の不履行になっていた。
+                # FX-116）、独立採算か民営に替えた後は海運業の口座から（国が払い続けていた。W-422）
+                o["payer"] = entity_of(config, buyer)
+                o["item"] = STATE_FACILITIES if o["payer"] == ledger.GOV else ""
             if buyer is None or SEIZED in buyer.economy:
                 _cancel(island, config, yard, o, False)
             elif o["built"] < o["qty"] and turn > o["due"] + late:

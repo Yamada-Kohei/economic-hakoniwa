@@ -121,6 +121,7 @@ def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  
         found[GOOD].export_limit = 1  # 輸出は引き合わなくなり、輸入が引き合う
         found[GOOD].import_bloc, found[GOOD].import_currency = 1, island.id
         found[GOOD].import_price, found[GOOD].import_limit = 10, HOME
+        found[GOOD].import_start = HOME  # 仕入れを始める値（FX-111）でも引き合う
         island.markets[-1] = MarketRecord(GOOD, HOME, 0, 5_000, 0, PRICE_QUOTE)
         _update(game, world, island)
         assert item["dir"] == turned
@@ -186,6 +187,12 @@ def _order(game, traded, m, carry=0, money=None):  # noqa: F811
     return order.quantity if order is not None else 0, item.get(traders.CARRY, 0)
 
 
+def _clear_marks(item):
+    """試しの世界で付いた、値下げ中・輸出し直し・2 番目の圏の印を消す（値下げ中は注文しない）。"""
+    for key in (traders.OUTLET, traders.REEXPORT, traders.SOURCES):
+        item.pop(key, None)
+
+
 def _ordered(game, traded, m, carry=0, money=None, pays=None):  # noqa: F811
     """_order の中身。(注文, 財の帳簿, (島, 財, 注文したターン)) を返す。pays を渡せば、使える決済
     通貨は、指値でおよそ pays 買える額にする。"""
@@ -199,8 +206,7 @@ def _ordered(game, traded, m, carry=0, money=None, pays=None):  # noqa: F811
         and i["m"] > 0
         and lots.parcel(game.config, game.defs.goods, g) <= LOT
     )
-    for key in (traders.OUTLET, traders.REEXPORT, traders.SOURCES):
-        item.pop(key, None)
+    _clear_marks(item)
     item.update(m=m, hold=item["held"][0])
     if carry:
         item[traders.CARRY] = carry
@@ -268,8 +274,8 @@ def test_foreign_money_is_bought_for_a_whole_unit(game, traded, monkeypatch):  #
             if item.get("dir") == traders.IMPORT and lots.shipment(
                 game.config, game.defs.goods, good
             ) in (1, LOT):
+                _clear_marks(item)
                 item.update(m=15, hold=item["held"][0])
-                item.pop(traders.SOURCES, None)
                 if carry:
                     item[traders.CARRY] = carry
         # 0 は、扱える重さや船が足りず、このターンには運べない財
@@ -315,7 +321,13 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
                 traders.goods_of(t).pop(good, None)
                 t.stock.pop(good, None)
     # 加盟国の値段の平均を今の圏の値段より下に置く（売り手のいる市場なら買いの指値の方へ上がり、
-    # 売り手がいなければ平均の方へ下がるので、値段の動く向きで見分けられる）
+    # 売り手がいなければ平均の方へ下がるので、値段の動く向きで見分けられる）。買い手の島の値段も、
+    # 輸入がまだ引き合う所まで下げる
+    prices = island.economy.prices
+    while outbids(good, bloc):
+        lowest = prices[good]
+        prices[good] = lowest * 9 // 10
+    prices[good] = lowest
     for m in bloc["members"]:
         if m != island.id:
             world.islands[m].economy.prices[good] = blocs.reference(world, bloc, good) // 2
@@ -323,6 +335,7 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
     entity = traders.fx_entity(game.config, f)
     fxmoney.holdings(island).setdefault(entity, {})[str(bloc["currency"])] = [10**9, 10**9]
     f.stock.pop(good, None)  # 買い手の手元の荷をなくし、要る量の全部を注文させる
+    _clear_marks(traders.goods_of(f)[good])
     traders.goods_of(f)[good].update(m=10 * LOT, hold=20 * LOT, held=[0, 0])
     seller = next(
         world.islands[m]

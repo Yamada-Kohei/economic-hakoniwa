@@ -184,6 +184,8 @@ class Accounts(IslandStage):
                 cash = ebitda - items.get(books.INVENTORY, 0)
                 keep = settings["ebitda_turns"]
                 f.economy["ebitda"] = [*f.economy.get("ebitda", []), cash][-keep:]
+            # 商社の建て増しの審査で見る稼ぎ（W-308）
+            traders.keep_margin(island, config, f, ebitda)
             if bank:
                 f.economy["profits"] = [*f.economy.get("profits", []), profit][-YEAR:]
                 banks.watch_costs(config, f)

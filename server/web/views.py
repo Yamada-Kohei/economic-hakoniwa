@@ -1188,6 +1188,7 @@ def _help_context() -> dict:
         "site_turns": game.config.get("firms.site_work")["turns"],
         # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
         "small_unit": _small_unit(game.config),
+        "entry_counts_imports": game.config.get("firms.entry_counts_imports"),  # FM-96
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
@@ -1231,6 +1232,14 @@ def _small_unit(config) -> str:
     """手引きに出す、小さく建てる施設（FM-85）の大きさの刻み（全力の 1 つ分に対する %）。"""
     spec = config.get("firms.small_entry")
     return f"{spec['unit'] * 100:g}" if spec["enabled"] else ""
+
+
+def _staffing_help(config) -> dict:
+    """手引きに出す、発電所の雇い方（MK-57）の余裕と、1 ターンに上げる賃金の上限（%）。切なら空。"""
+    spec = config.get("power.staffing")
+    if not spec["enabled"]:
+        return {}
+    return {key: f"{spec[key] * 100:g}" for key in ("reserve", "max_raise")}
 
 
 def _grade_help(game) -> dict:
@@ -1317,6 +1326,12 @@ def _goods_help(game) -> dict:
             "ratio": f"{config.get('market.clearance_ratio'):g}",
             "turns": config.get("market.clearance_turns"),
             "floor": percent(config.get("market.clearance_floor")),
+        },
+        "power_staffing": _staffing_help(config),
+        # 国の工事の資材の積算（MK-16・MK-65）: 積算し直すまでのターン数と、付いていく値上がり
+        "works": {
+            "turns": config.get("household.reprice_turns"),
+            "slide": percent(config.get("market.works_price_slide")),
         },
         "trucks": {
             "drivers": config.get("freight.trucks.drivers"),
@@ -1460,6 +1475,10 @@ def _trade_help(game) -> dict:
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
+        # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）
+        "steady_turns": config.get("trade.clearance_turns") * config.get("trade.steady_import"),
+        "trader_expand": config.get("trade.trader_expand"),
+        "trade_rollover": config.get("loans.trade_rollover"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
         "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
         "bloc_band": f"{config.get('trade.bloc_band') * 100:g}",
