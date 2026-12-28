@@ -189,10 +189,13 @@ _EXTRA_STATS = [
     ("freight.surcharge", gettext_lazy("運賃の割り増し（運送業の人手不足）"), "ratio"),
     ("loans.write_off", gettext_lazy("貸倒損失（1ターン）"), "money"),
     ("power.used", gettext_lazy("電力供給量"), "good:electricity"),
-    # 家計が電気を使えたか（UI-89）。どれも 0〜1 の割合
+    # 電気が届いたか（UI-89）。発電が足りずに届かなかった割合は display.SUMMARY_STATS の
+    # power.short_supply（電力の不足率）。どれも 0〜1 の割合
     (
-        "power.short_supply",
-        gettext_lazy("電気の要る量のうち、発電が足りずに届かなかった割合"),
+        "power.shortage",
+        gettext_lazy(
+            "電気の要る量のうち、使わなかった割合（発電の不足・払えない分・料金を見て控えた分の合計）"
+        ),
         "%",
     ),
     (
@@ -1090,7 +1093,10 @@ def economy_charts() -> list[dict[str, Any]]:
             "title": gettext("インフラの平均の整備度（陸のマス）"),
             "names": [f"infra.{kind}" for kind in defs.infrastructure],
         },
-        {"title": gettext("電力の不足率"), "names": ["power.shortage"]},
+        {
+            "title": gettext("電力の不足率と、払えずに使えなかった割合"),
+            "names": ["power.short_supply", "power.household_unaffordable"],
+        },
         {
             "title": gettext("人口と就業者"),
             "names": ["population", "labor", "employed", "services.workers"],
@@ -1124,7 +1130,7 @@ ECONOMY_TILES = [
     "fiscal.balance",
     "education.level",
     "engineers",
-    "power.shortage",
+    "power.short_supply",
 ]
 
 
