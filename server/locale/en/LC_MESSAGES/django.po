@@ -12412,8 +12412,8 @@ msgid "家の広さは所得とともに広がります。住む人の望む広�
 msgstr "House size grows with income. The size residents want (per person) grows from 16㎡ at founding in proportion to the square root of real income (minimum 12㎡)."
 
 #: server/templates/web/help.html:4240
-msgid "家庭の要る電気のうち、料金を払えずに使えなかった割合は、経済の画面のグラフに別の線で出ます。"
-msgstr "The share of the electricity needed by homes that could not be used because the bill could not be paid is shown as a separate line in the chart on the Economy screen."
+msgid "家庭の要る電気のうち、発電が売れ残っているのに、料金を払えずに使えなかった割合は、経済の画面のグラフに別の線で出ます。"
+msgstr "The share of the electricity needed by homes that could not be used because the bill could not be paid, even though some generation was left unsold, is shown as a separate line in the chart on the Economy screen."
 
 #: server/web/founding.py:207
 msgid "家庭の電力 {power} 倍"
@@ -19248,13 +19248,13 @@ msgstr "The amount the issuing country's Central Bank creates new and lends is u
 msgid "発行額"
 msgstr "Issuance amount"
 
-#: server/templates/web/help.html:4239
-msgid "発電が売れ残っているときに、施設や家庭が電気料金を見て控えた分と、料金を払えずに使えなかった分は入りません。"
-msgstr "While some generation is left unsold, it does not count electricity that facilities and homes chose not to use because of the price, or could not use because they could not pay."
-
 #: server/templates/web/help.html:300
 msgid "発電が足りず、要る分を買えなかった施設は「電力不足」と表示されます。発電が全部売れたときは、値段が上がって買い負けても「電力不足」のままです。"
 msgstr "Facilities where generation was short and the needed amount could not be bought are shown as \"Electric Power shortage\". When all generation is sold, even if the price rises and they lose the purchase, it remains \"Electric Power shortage\"."
+
+#: server/templates/web/help.html:4239
+msgid "発電が足りているときに、施設や家庭が電気料金を見て控えた分と、料金を払えずに使えなかった分は入りません。"
+msgstr "It does not count electricity that facilities and homes chose not to use because of the price, or could not use because they could not pay, while there is enough generation."
 
 #: server/web/overview.py:693
 msgid "発電は {left}% 売れ残っています"
