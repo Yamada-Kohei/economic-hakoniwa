@@ -208,6 +208,22 @@ def _overlap(world):
     blocs.blocs(world).append(other)
 
 
+def _seesaw(monkeypatch):
+    """島に書く圏の様子で、どの財も、売りのある圏をターンごとに 2 つの圏の間で入れ替える（育った
+    世界で、たまたま入れ替わるのを待たない）。"""
+    from hakoniwa_core.modules.trade import _Round
+
+    write = _Round._view
+
+    def view(self, bloc, island_id, here):
+        seen = write(self, bloc, island_id, here)
+        sells = (bloc["id"] == SECOND_ID) == bool(self.turn % 2)
+        seen["supply"] = sorted(seen["prices"]) if sells else []
+        return seen
+
+    monkeypatch.setattr(_Round, "_view", view)
+
+
 def _stale(game, world):  # noqa: F811
     """次のターンに買う圏が、いまの圏の様子で選ぶ圏と食い違う注文の数と、輸入の注文の数。計画経済の
     島は、輸出の計画（PL-62）で払える決済通貨が替わるので、計画を立てる時に見る（下の試験）。"""
@@ -256,7 +272,7 @@ def test_the_trade_stage_leaves_no_stale_bloc(game, traded, monkeypatch):  # noq
 
 def test_the_export_plan_sees_the_new_blocs(game, traded, monkeypatch):  # noqa: F811
     """計画経済の島の輸出の計画（PL-62）は、選び直した後の圏を読む（稼ぐ通貨と、輸入の荷に取って
-    おく重さを、次のターンに注文を出す圏で数える）。"""
+    おく重さを、次のターンに注文を出す圏で数える）。売りのある圏がターンごとに入れ替わる中で見る。"""
     from hakoniwa_core.modules import trade as trade_stage
 
     seen = []
@@ -273,6 +289,7 @@ def test_the_export_plan_sees_the_new_blocs(game, traded, monkeypatch):  # noqa:
         update(world, island, defs, config, turn, *args)
 
     monkeypatch.setattr(trade_stage.export_plan, "update", spy)
+    _seesaw(monkeypatch)
     for fresh in (True, False):
         world = copy.deepcopy(traded[0])
         _overlap(world)
