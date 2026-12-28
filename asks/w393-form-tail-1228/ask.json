@@ -1,0 +1,334 @@
+{
+ "name": "w393-form-tail-1228",
+ "commit": "8d9ad840f3333249b7c6357e97fd9c743dccbd44",
+ "pool": "any",
+ "files": [
+  "w393_tail_probe.py"
+ ],
+ "patches": [
+  "w393f.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w393t-off-none-s19",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "19",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-none-s19"
+   ],
+   "summary": [
+    "w393t-off-none-s19.json",
+    "w393t-off-none-s19.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-none-s19",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "19",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-none-s19"
+   ],
+   "summary": [
+    "w393t-on-none-s19.json",
+    "w393t-on-none-s19.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-none-s20",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "20",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-none-s20"
+   ],
+   "summary": [
+    "w393t-off-none-s20.json",
+    "w393t-off-none-s20.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-none-s20",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "20",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-none-s20"
+   ],
+   "summary": [
+    "w393t-on-none-s20.json",
+    "w393t-on-none-s20.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-none-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "21",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-none-s21"
+   ],
+   "summary": [
+    "w393t-off-none-s21.json",
+    "w393t-off-none-s21.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-none-s21",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "21",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-none-s21"
+   ],
+   "summary": [
+    "w393t-on-none-s21.json",
+    "w393t-on-none-s21.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-none-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "22",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-none-s22"
+   ],
+   "summary": [
+    "w393t-off-none-s22.json",
+    "w393t-off-none-s22.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-none-s22",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "22",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-none-s22"
+   ],
+   "summary": [
+    "w393t-on-none-s22.json",
+    "w393t-on-none-s22.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-independent-s21",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "21",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-independent-s21"
+   ],
+   "summary": [
+    "w393t-off-independent-s21.json",
+    "w393t-off-independent-s21.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-independent-s21",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "21",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-independent-s21"
+   ],
+   "summary": [
+    "w393t-on-independent-s21.json",
+    "w393t-on-independent-s21.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-independent-s22",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "22",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-independent-s22"
+   ],
+   "summary": [
+    "w393t-off-independent-s22.json",
+    "w393t-off-independent-s22.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-independent-s22",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "22",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-independent-s22"
+   ],
+   "summary": [
+    "w393t-on-independent-s22.json",
+    "w393t-on-independent-s22.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-independent-s23",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "23",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-independent-s23"
+   ],
+   "summary": [
+    "w393t-off-independent-s23.json",
+    "w393t-off-independent-s23.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-independent-s23",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "23",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-independent-s23"
+   ],
+   "summary": [
+    "w393t-on-independent-s23.json",
+    "w393t-on-independent-s23.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-off-independent-s24",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "24",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-off-independent-s24"
+   ],
+   "summary": [
+    "w393t-off-independent-s24.json",
+    "w393t-off-independent-s24.w393t.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w393t-on-independent-s24",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "24",
+    "--turns",
+    "420",
+    "--name",
+    "w393t-on-independent-s24"
+   ],
+   "summary": [
+    "w393t-on-independent-s24.json",
+    "w393t-on-independent-s24.w393t.json"
+   ],
+   "large": []
+  }
+ ]
+}

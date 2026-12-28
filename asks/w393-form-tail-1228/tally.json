@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w393t-(?P<arm>off|on)-(?P<scenario>[a-z]+)-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "scenario",
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "tail",
+   "label": "301〜420 ターンの、食品工場が 1 つも無い島×ターン（計画経済でない島、8 組の合計）が、入で切の 1 割以上は増えないか、増えても差が揺れ（組の差の標準偏差 × √8）の 2 倍以内"
+  }
+ ]
+}
