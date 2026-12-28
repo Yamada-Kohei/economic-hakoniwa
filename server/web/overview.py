@@ -667,9 +667,9 @@ def unaffordable_power(stats: dict[str, float]) -> float:
 def power_alerts(
     stats: dict[str, float], planned: bool = False, island: m.Island | None = None
 ) -> list[Alert]:
-    """電力の注意（UI-89）: 発電を使い切って届かなかったときは「電力が足りていません」（水力発電所の
-    水が少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気
-    料金を払えない」と打てる手。"""
+    """電力の注意（UI-89）: 発電が要る量に足りないときは「電力が足りていません」（水力発電所の水が
+    少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気料金を
+    払えない」と打てる手。"""
     out = []
     short = stats.get("power.short_supply", 0.0)
     if short:
