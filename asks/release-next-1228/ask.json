@@ -1,0 +1,301 @@
+{
+ "name": "release-next-1228",
+ "commit": "048a806596fc1196dab68060d1acdfbcb94b0cd5",
+ "pool": "any",
+ "files": [
+  "release_run.py",
+  "w364_dig.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rel-next-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-plan-s1"
+   ],
+   "summary": [
+    "rel-next-plan-s1.json",
+    "rel-next-plan-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-plan-s2"
+   ],
+   "summary": [
+    "rel-next-plan-s2.json",
+    "rel-next-plan-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-plan-s3"
+   ],
+   "summary": [
+    "rel-next-plan-s3.json",
+    "rel-next-plan-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-plan-s4"
+   ],
+   "summary": [
+    "rel-next-plan-s4.json",
+    "rel-next-plan-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-open-s1"
+   ],
+   "summary": [
+    "rel-next-open-s1.json",
+    "rel-next-open-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-open-s2"
+   ],
+   "summary": [
+    "rel-next-open-s2.json",
+    "rel-next-open-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-small-s1"
+   ],
+   "summary": [
+    "rel-next-small-s1.json",
+    "rel-next-small-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-small-s2",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-small-s2"
+   ],
+   "summary": [
+    "rel-next-small-s2.json",
+    "rel-next-small-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-small-s3",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-small-s3"
+   ],
+   "summary": [
+    "rel-next-small-s3.json",
+    "rel-next-small-s3.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-small-s4",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rel-next-small-s4"
+   ],
+   "summary": [
+    "rel-next-small-s4.json",
+    "rel-next-small-s4.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-independent-s1"
+   ],
+   "summary": [
+    "rel-next-independent-s1.json",
+    "rel-next-independent-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-independent-s2"
+   ],
+   "summary": [
+    "rel-next-independent-s2.json",
+    "rel-next-independent-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-none-s1"
+   ],
+   "summary": [
+    "rel-next-none-s1.json",
+    "rel-next-none-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-none-s2"
+   ],
+   "summary": [
+    "rel-next-none-s2.json",
+    "rel-next-none-s2.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-war-s1"
+   ],
+   "summary": [
+    "rel-next-war-s1.json",
+    "rel-next-war-s1.dig.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rel-next-war-s2",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rel-next-war-s2"
+   ],
+   "summary": [
+    "rel-next-war-s2.json",
+    "rel-next-war-s2.dig.json"
+   ],
+   "large": []
+  }
+ ]
+}
