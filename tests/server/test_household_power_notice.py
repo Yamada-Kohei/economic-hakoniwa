@@ -42,7 +42,7 @@ def test_unpaid_bills_are_told_apart_from_a_power_shortage():
     assert "公共料金の上限" in texts[0]
     planned = overview.power_alerts(UNPAID, planned=True)[0].text
     assert "電気の公定価格を下げる" in planned and "公共料金の上限" not in planned
-    # 発電を使い切った分は電力不足（power.shortage ではなく power.short_supply で）
+    # 発電が足りない分は電力不足（power.shortage ではなく power.short_supply で）
     short = [a.text for a in overview.power_alerts({**UNPAID, "power.short_supply": 0.25})]
     assert short[0] == "電力が足りていません（不足率 25.0%）" and len(short) == 2
     # 知らせの線より小さい払えなさは出さない

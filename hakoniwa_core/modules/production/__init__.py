@@ -608,8 +608,8 @@ class Production(IslandStage):
         band_low, _ = bounds or auction.band(reference, width, cap)
         rates: dict[int, int] = {}
         totals = {"capacity": 0, "demand": 0, "used": 0}
-        # 家計が届いた電力（UI-89）: 要る量・届いた量（層ごと）、払えなかった量、能力を使い切った
-        # 網で届かなかった量
+        # 家計が届いた電力（UI-89）: 要る量・届いた量（層ごと）、払えなかった量、売りに出た発電では
+        # 足りない量
         notice = {"home": 0, "unaffordable": 0, "short": 0}
         layer_got: dict[str, int] = {}
         volume = value = 0
@@ -972,28 +972,31 @@ class Production(IslandStage):
     ) -> None:
         """送電網の家計に届いた電力を数える（UI-89。計算には使わない）。
 
-        売りに出た発電が売れ残った網では、家計が予算の縛りで買えなかった量（値段の曲線がその値段で
-        買う量 − 予算の中で出した注文のうちその値段で約定する量。値段が高くて控えた分は入れない）を
-        unaffordable に、発電が全部売れた網（発電所のない網を含む）では、届かなかった量を short に
-        足す。発電所の操業目標は家計の要る量で決まる（MK-23）ので、売りに出た量は動ける能力から
-        燃料・人手の足りない分を除いた量になり、人手が足りずに全部売れた網は電力不足に数える。"""
-        spare = result.supply > result.volume
+        short（電力の不足）は、施設と家計の要る量の合計のうち、売りに出た発電では足りない分。
+        不足で料金が上がり、家計が払えずに発電が少しだけ売れ残った網でも、足りない分は不足のまま
+        数える（2026-12-28。前は発電が全部売れたかで分けていて、少しでも売れ残ると不足が 0 に
+        なり、同じ不足が「払えない」に化けた）。
+        unaffordable は、売れ残った発電のうち、お金があれば家計が使えた分: 家計が予算の縛りで買え
+        なかった量（値段の曲線がその値段で買う量 − 予算の中で出した注文のうちその値段で約定する量。
+        値段が高くて控えた分は入れない）で、売れ残りが上限。
+        発電所の操業目標は家計の要る量で決まる（MK-23）ので、売りに出た量は動ける能力から燃料・
+        人手の足りない分を除いた量になり、人手が足りずに全部売れた網は電力不足に数える。"""
         ordered = [0] * len(buyers)
         for o, order in zip(owners, orders, strict=True):
             if auction.buy_limit(order, result.high) >= result.price:
                 ordered[o] += order.quantity
+        unpaid = 0
         for i, b in enumerate(buyers):
-            got = got_of[i]
-            if b.layer:
-                notice["home"] += b.need
-                layer_got[b.layer] = layer_got.get(b.layer, 0) + got
-            if not spare:
-                notice["short"] += max(0, b.need - got)
-            elif b.layer:
-                wanted = b.need
-                if b.curve is not None:
-                    wanted = sum(q for q, lim in b.curve if lim >= result.price)
-                notice["unaffordable"] += max(0, min(b.need, wanted) - ordered[i])
+            if not b.layer:
+                continue
+            notice["home"] += b.need
+            layer_got[b.layer] = layer_got.get(b.layer, 0) + got_of[i]
+            wanted = b.need
+            if b.curve is not None:
+                wanted = sum(q for q, lim in b.curve if lim >= result.price)
+            unpaid += max(0, min(b.need, wanted) - ordered[i])
+        notice["short"] += max(0, sum(b.need for b in buyers) - result.supply)
+        notice["unaffordable"] += min(unpaid, result.supply - result.volume)
 
     @staticmethod
     def _home_stats(
@@ -1005,7 +1008,7 @@ class Production(IslandStage):
     ) -> None:
         """家計が電気を使えたかの統計（UI-89）: power.household_unaffordable（家計の要る量のうち、
         発電が売れ残っているのに電気料金を払えずに使えなかった割合）、power.short_supply（要る量の
-        うち、発電が全部売れて届かなかった割合。本当の電力不足）、power.household.<層>（層に届いた
+        うち、売りに出た発電では足りない割合。本当の電力不足）、power.household.<層>（層に届いた
         割合）。power.shortage（records）は意味を変えない。"""
         stats = island.stats
         if totals["demand"]:
