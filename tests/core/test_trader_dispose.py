@@ -158,32 +158,39 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
 
 def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypatch):
     """公開世界の銅と同じ形: 島の買う量の 6 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
-    入なら、荷のない世界と同じ値段で動く。"""
-    good = "steel"
+    入なら、荷のない世界と同じ値段で動く。島で足りている財で見る（足りない財なら、荷が売れた分だけ
+    値段が上がらずに済む）。"""
 
-    def prices(on, returned):
+    def prices(good, on, returned):
+        """3 ターンの値段と、その間に買い残し（買いたい量の 1% より多く）があったか。"""
         _switch(game, monkeypatch, on)
         world = copy.deepcopy(base)
         island = leftover(world, game, "", 0)
         f = traders.traders_of(island, game.config)[0]
         traders.goods_of(f).clear()
         f.stock.clear()
-        record = next(m for m in island.markets if m.good == good)
         if returned:
-            qty, price = record.demand * 6, island.economy.prices[good]
+            demand = next(m.demand for m in island.markets if m.good == good)
+            qty, price = demand * 6, island.economy.prices[good]
             stock.add(f.stock, good, qty, world.turn, game.defs.goods)
             held = [qty, qty * price // QUANTITY_SCALE]
             traders.entry(f, good).update(dir=traders.EXPORT, x=0, m=0, age=6, held=held)
-        found = []
+        found, short = [], False
         for _ in range(3):
             run(game, world, 1)
             found.append(island.economy.prices[good])
-        return found
+            m = next(m for m in island.markets if m.good == good)
+            short = short or m.volume < m.demand * 99 // 100
+        return found, short
 
-    alone = prices(True, False)
+    for good in ("steel", "iron_ore", "wood"):  # どの財が足りているかは、世界の道すじで変わる
+        alone, short = prices(good, True, False)
+        if not short:
+            break
+    assert not short
     # 荷の売り上げが島に回る分だけ、後の月の値段はごくわずかに動きうる
-    assert prices(True, True) == pytest.approx(alone, rel=0.001)
-    assert min(prices(False, True)[:2]) < min(alone)
+    assert prices(good, True, True)[0] == pytest.approx(alone, rel=0.001)
+    assert min(prices(good, False, True)[0][:2]) < min(alone)
 
 
 @pytest.mark.parametrize(("keeps", "sold"), [(False, [0, 100]), (True, [60, 40])])
