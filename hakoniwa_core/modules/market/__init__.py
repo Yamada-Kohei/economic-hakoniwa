@@ -1797,7 +1797,7 @@ class SiteFunds:
         """工事 f が workers 人で進んだ後、市場で資材に払う額の見込み（運賃を含む）。"""
         defs, config = self.ctx.defs, self.ctx.config
         total = fac.total_progress(defs, f)
-        labor = fac.progress_labor(defs, f)
+        labor = fac.construction_labor(defs, f)
         rate = min(fac.ratio(workers, labor), fac.material_ratio(defs, f))
         after = min(f.progress + rate, total)
         width = to_basis(config.get("market.band"))
