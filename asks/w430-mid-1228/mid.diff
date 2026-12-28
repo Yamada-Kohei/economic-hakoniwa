@@ -1,0 +1,131 @@
+diff --git a/game.yaml b/game.yaml
+index 9814cd6f3..c0867b273 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -622,6 +622,12 @@ trade:
+   steady_goods: []
+   steady_keep_cut: true
+   steady_home_cover: 1.0
++  # 続けている財の仕入れのうち、取り分の残らない月の分を、島の作り手が作れない分（買いたい量 − 作り手の力）までに
++  # 抑える（W-430）。作り手のいない財はそのまま続ける。既定は切（steady_import が切なら何もしない）
++  steady_gap_only: false
++  # ぜいたく品と耐久財（goods.yaml の need が luxury・durable。日用品・嗜好品・自動車）に、steady_home_cover の代わりに
++  # 当てる倍率（W-430）。家計が後に回せる買い物なので、島に作り手がいれば続けない形を試す。0 なら steady_home_cover と同じ
++  steady_luxury_cover: 0.0
+   entry_threshold: 0.8  # 島の商社の扱った重さが、12 ターン平均で上限のこの割合を超えたら、民営の商社が開く
+   entry_turns: 12       # 民営の商社の開業を見るターン数。商社がなくなった島は、このターン数の後に開き直す
+   # 商社の建て増し（W-308。会議 #3335・#4633）: 扱える重さで取り逃した引き合う輸入が直近 entry_turns ターンの
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index c80efdb44..faefc9ef4 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -105,6 +105,7 @@ from hakoniwa_core.economy import (
+     entity_of,
+     facility_entity,
+     funds,
++    needs,
+     owner_entity,
+     power_fuel,
+ )
+@@ -953,8 +954,26 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
+     listed = config.get("trade.steady_goods")
+     left_out = {good for good in defs.goods if good not in listed} if listed else set()
+     share = config.get("trade.steady_home_cover")
+-    if not share:
++    luxury = config.get("trade.steady_luxury_cover")
++    if not share and not luxury:
+         return left_out
++    # 家計が後に回せる買い物（ぜいたく品と耐久財）には、別の倍率を当てられる（W-430）
++    put_off = (
++        {*needs.goods_of(defs, needs.LUXURY), *needs.goods_of(defs, needs.DURABLE)}
++        if luxury
++        else set()
++    )
++    demand = _usual_demand(island)
++    dropped = set()
++    for good, qty in _home_power(island, defs).items():
++        cover = luxury if good in put_off else share
++        if cover and qty > 0 and qty >= cover * demand.get(good, 0):
++            dropped.add(good)
++    return left_out | dropped
++
++
++def _home_power(island: IslandState, defs: Defs) -> dict[str, int]:
++    """財ごとの、島の作り手の力（閉鎖中と差し押さえ中を除いた施設の全力の産出の合計）。"""
+     power: dict[str, int] = {}
+     for f in island.facilities:
+         if not f.built or "closing" in f.economy or "foreclosed" in f.economy:
+@@ -965,13 +984,33 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
+             worn = min(worn, f.operating_rate)
+         for good, qty in fac.recipe_of(defs, f).get("outputs", {}).items():
+             power[good] = power.get(good, 0) + fac.scale(qty, worn)
+-    # まだ記録のない財（建国したばかりの島）
++    return power
++
++
++def _usual_demand(island: IslandState) -> dict[str, int]:
++    """財ごとの、島の買いたい量の直近 firms.price_turns ターンの平均。"""
++    # まだ記録のない財（建国したばかりの島）は、このターンの量
+     demand = {m.good: power_fuel.wanted(island, m) for m in island.markets}
+     for good, history in island.economy.finance.get("demand", {}).items():
+         if history:
+             demand[good] = sum(history) // len(history)
+-    return left_out | {
+-        good for good, qty in power.items() if qty > 0 and qty >= share * demand.get(good, 0)
++    return demand
++
++
++def kept_room(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
++    """取り分の残らない月にも仕入れを続けてよい量（trade.steady_gap_only。FX-111、W-430）: 島に
++    作り手のいる財は、島の買いたい量から作り手の力を引いた残りまで。作り手のいない財は入れない
++    （前のとおり、売れている量を続ける）。
++
++    島の作り手が作れる分まで続けると、値段の合わない月にも輸入の荷が売り場に残り、島の作り手の
++    方が売れ残って人を減らした（失業率が 20% を超える島が増えた。w430-jobs2-1228）。"""
++    if not steady_import(island, config) or not config.get("trade.steady_gap_only"):
++        return {}
++    demand = _usual_demand(island)
++    return {
++        good: max(0, demand.get(good, 0) - qty)
++        for good, qty in _home_power(island, defs).items()
++        if qty > 0
+     }
+ 
+ 
+@@ -1799,6 +1838,7 @@ def update_targets(
+     unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
+     steady_on = steady_import(island, config)
+     dropped = not_kept(island, defs, config)
++    rooms = kept_room(island, defs, config)
+     members = views(island)
+     offtake_on = not planned and bool(config.get("trade.offtake.enabled"))
+     delivered = island.scratch.get(OFFTAKE_DELIVERED, {})
+@@ -1935,6 +1975,10 @@ def update_targets(
+                     sold_unsold = max(0, sold_x - item.get(PLAN_X, 0))
+                     plan_x = sold_unsold + left_over // max(1, exporters.get(good, 1))
+                     want_x = min(want_x, plan_x)
++            # 取り分の残らない月の仕入れは、島の作り手が作れない分までを商社で分ける（W-430）
++            room = cap
++            if good in rooms and p is not None and p.import_start <= p.import_price:
++                room = min(cap, rooms[good] // max(1, importers.get(good, 1)))
+             frozen = False
+             if direction == IMPORT and can_import and not planned and surplus(item):
+                 # 荷が持ちすぎの線を超えている間は、狙う量を据え置く（下げも積み増しもしない。
+@@ -1968,7 +2012,7 @@ def update_targets(
+                 )
+                 item[EXPORTED] = sold_bloc.get(good, 0)
+             if not frozen:
+-                item["m"] = _approach(item["m"], min(cap, want_m), speed, cap)
++                item["m"] = _approach(item["m"], min(room, want_m), speed, cap)
+             usual = 0  # 直近に売れた量の平均（FX-111。切なら 0）
+             # 続ける印が切れて、取り分なしでも仕入れ直しの引き合わない財は、前のとおり狙う量を下げる
+             if (
+@@ -1976,7 +2020,7 @@ def update_targets(
+                 and direction == IMPORT
+                 and (viable_import or _pays_back(island, defs, config, p, good))
+             ):
+-                usual = _keep_flow(defs, config, good, item, cap)
++                usual = _keep_flow(defs, config, good, item, room)
+             # 輸入の荷の持つ量（FX-66）: 狙う量 ×（注文してから島で売れるまで ＋ 在庫の目安）。
+             # 引き合わなくなったらすぐ 0。売れている財は、買い手の在庫が満ちて買いが途切れたターンも
+             # 0 にしない（FX-111）
