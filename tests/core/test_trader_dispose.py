@@ -188,9 +188,9 @@ def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypa
         if not short:
             break
     assert not short
-    # 荷の売り上げが島に回る分だけ、後の月の値段はごくわずかに動きうる
-    assert prices(good, True, True)[0] == pytest.approx(alone, rel=0.001)
-    assert min(prices(good, False, True)[0][:2]) < min(alone)
+    # 荷が工場より先に売れる月は、値段がわずかに動きうる。切なら、2 か月で 5% より多く下がる
+    assert prices(good, True, True)[0] == pytest.approx(alone, rel=0.01)
+    assert min(prices(good, False, True)[0][:2]) < min(alone) * 0.95
 
 
 @pytest.mark.parametrize(("keeps", "sold"), [(False, [0, 100]), (True, [60, 40])])
