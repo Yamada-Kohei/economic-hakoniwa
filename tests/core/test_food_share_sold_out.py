@@ -165,14 +165,24 @@ def test_the_mark_does_not_push_new_capacity(game):  # noqa: F811
         assert (camp.economy[MISSED][-1] > 0) is missed
 
 
-def test_the_mark_lasts_one_turn(game, warmed):  # noqa: F811
-    """印は売れた量の記録と同じく、次のターンの生産の段で消える（切に戻した後にも残らない）。"""
+@pytest.mark.parametrize("enabled", [False, True])
+def test_the_mark_lasts_one_turn(game, warmed, monkeypatch, enabled):  # noqa: F811
+    """印は売れた量の記録と同じく、次のターンの生産の段で消える（切に戻した後にも残らない）。
+    入のときに残るのは、そのターンの売れ方で新しく付いた印だけ。"""
+    _switch(game, monkeypatch, enabled)
     world = copy.deepcopy(warmed)
     for island in world.islands.values():
         for f in island.facilities:
-            f.economy[SOLD_OUT] = ["grain"]
+            f.economy[SOLD_OUT] = ["前のターンの印"]
     game.engine.run_turn(world)
-    assert not any(SOLD_OUT in f.economy for i in world.islands.values() for f in i.facilities)
+    marks = [
+        f.economy[SOLD_OUT]
+        for i in world.islands.values()
+        for f in i.facilities
+        if SOLD_OUT in f.economy
+    ]
+    assert not any("前のターンの印" in m for m in marks)
+    assert enabled or not marks
 
 
 def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch):  # noqa: F811
