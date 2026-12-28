@@ -1,0 +1,1045 @@
+{
+ "name": "next-fixes-1229",
+ "commit": "7856dfcc56589b0dcada94cd6b281061f6f22b59",
+ "pool": "any",
+ "files": [
+  "next_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [
+  "next.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "nx-now-small-s1",
+   "args": [
+    "--arm",
+    "now",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-now-small-s1"
+   ],
+   "summary": [
+    "nx-now-small-s1.json",
+    "nx-now-small-s1.dig.json",
+    "nx-now-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-plan-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-plan-s1"
+   ],
+   "summary": [
+    "nx-fuel-plan-s1.json",
+    "nx-fuel-plan-s1.dig.json",
+    "nx-fuel-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-plan-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-plan-s1"
+   ],
+   "summary": [
+    "nx-needs-plan-s1.json",
+    "nx-needs-plan-s1.dig.json",
+    "nx-needs-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-plan-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-plan-s1"
+   ],
+   "summary": [
+    "nx-grade-plan-s1.json",
+    "nx-grade-plan-s1.dig.json",
+    "nx-grade-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-plan-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-plan-s2"
+   ],
+   "summary": [
+    "nx-fuel-plan-s2.json",
+    "nx-fuel-plan-s2.dig.json",
+    "nx-fuel-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-plan-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-plan-s2"
+   ],
+   "summary": [
+    "nx-needs-plan-s2.json",
+    "nx-needs-plan-s2.dig.json",
+    "nx-needs-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-plan-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-plan-s2"
+   ],
+   "summary": [
+    "nx-grade-plan-s2.json",
+    "nx-grade-plan-s2.dig.json",
+    "nx-grade-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-plan-s3",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-plan-s3"
+   ],
+   "summary": [
+    "nx-fuel-plan-s3.json",
+    "nx-fuel-plan-s3.dig.json",
+    "nx-fuel-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-plan-s3",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-plan-s3"
+   ],
+   "summary": [
+    "nx-needs-plan-s3.json",
+    "nx-needs-plan-s3.dig.json",
+    "nx-needs-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-plan-s3",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-plan-s3"
+   ],
+   "summary": [
+    "nx-grade-plan-s3.json",
+    "nx-grade-plan-s3.dig.json",
+    "nx-grade-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-plan-s4",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-plan-s4"
+   ],
+   "summary": [
+    "nx-fuel-plan-s4.json",
+    "nx-fuel-plan-s4.dig.json",
+    "nx-fuel-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-plan-s4",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-plan-s4"
+   ],
+   "summary": [
+    "nx-needs-plan-s4.json",
+    "nx-needs-plan-s4.dig.json",
+    "nx-needs-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-plan-s4",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-plan-s4"
+   ],
+   "summary": [
+    "nx-grade-plan-s4.json",
+    "nx-grade-plan-s4.dig.json",
+    "nx-grade-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-open-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-open-s1"
+   ],
+   "summary": [
+    "nx-fuel-open-s1.json",
+    "nx-fuel-open-s1.dig.json",
+    "nx-fuel-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-open-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-open-s1"
+   ],
+   "summary": [
+    "nx-needs-open-s1.json",
+    "nx-needs-open-s1.dig.json",
+    "nx-needs-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-open-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-open-s1"
+   ],
+   "summary": [
+    "nx-grade-open-s1.json",
+    "nx-grade-open-s1.dig.json",
+    "nx-grade-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-open-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-open-s2"
+   ],
+   "summary": [
+    "nx-fuel-open-s2.json",
+    "nx-fuel-open-s2.dig.json",
+    "nx-fuel-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-open-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-open-s2"
+   ],
+   "summary": [
+    "nx-needs-open-s2.json",
+    "nx-needs-open-s2.dig.json",
+    "nx-needs-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-open-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-open-s2"
+   ],
+   "summary": [
+    "nx-grade-open-s2.json",
+    "nx-grade-open-s2.dig.json",
+    "nx-grade-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-independent-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-independent-s1"
+   ],
+   "summary": [
+    "nx-fuel-independent-s1.json",
+    "nx-fuel-independent-s1.dig.json",
+    "nx-fuel-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-independent-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-independent-s1"
+   ],
+   "summary": [
+    "nx-needs-independent-s1.json",
+    "nx-needs-independent-s1.dig.json",
+    "nx-needs-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-independent-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-independent-s1"
+   ],
+   "summary": [
+    "nx-grade-independent-s1.json",
+    "nx-grade-independent-s1.dig.json",
+    "nx-grade-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-independent-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-independent-s2"
+   ],
+   "summary": [
+    "nx-fuel-independent-s2.json",
+    "nx-fuel-independent-s2.dig.json",
+    "nx-fuel-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-independent-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-independent-s2"
+   ],
+   "summary": [
+    "nx-needs-independent-s2.json",
+    "nx-needs-independent-s2.dig.json",
+    "nx-needs-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-independent-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-independent-s2"
+   ],
+   "summary": [
+    "nx-grade-independent-s2.json",
+    "nx-grade-independent-s2.dig.json",
+    "nx-grade-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-none-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-none-s1"
+   ],
+   "summary": [
+    "nx-fuel-none-s1.json",
+    "nx-fuel-none-s1.dig.json",
+    "nx-fuel-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-none-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-none-s1"
+   ],
+   "summary": [
+    "nx-needs-none-s1.json",
+    "nx-needs-none-s1.dig.json",
+    "nx-needs-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-none-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-none-s1"
+   ],
+   "summary": [
+    "nx-grade-none-s1.json",
+    "nx-grade-none-s1.dig.json",
+    "nx-grade-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-none-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-none-s2"
+   ],
+   "summary": [
+    "nx-fuel-none-s2.json",
+    "nx-fuel-none-s2.dig.json",
+    "nx-fuel-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-none-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-none-s2"
+   ],
+   "summary": [
+    "nx-needs-none-s2.json",
+    "nx-needs-none-s2.dig.json",
+    "nx-needs-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-none-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-none-s2"
+   ],
+   "summary": [
+    "nx-grade-none-s2.json",
+    "nx-grade-none-s2.dig.json",
+    "nx-grade-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-war-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-war-s1"
+   ],
+   "summary": [
+    "nx-fuel-war-s1.json",
+    "nx-fuel-war-s1.dig.json",
+    "nx-fuel-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-war-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-war-s1"
+   ],
+   "summary": [
+    "nx-needs-war-s1.json",
+    "nx-needs-war-s1.dig.json",
+    "nx-needs-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-war-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-war-s1"
+   ],
+   "summary": [
+    "nx-grade-war-s1.json",
+    "nx-grade-war-s1.dig.json",
+    "nx-grade-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-war-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-fuel-war-s2"
+   ],
+   "summary": [
+    "nx-fuel-war-s2.json",
+    "nx-fuel-war-s2.dig.json",
+    "nx-fuel-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-war-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-needs-war-s2"
+   ],
+   "summary": [
+    "nx-needs-war-s2.json",
+    "nx-needs-war-s2.dig.json",
+    "nx-needs-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-war-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx-grade-war-s2"
+   ],
+   "summary": [
+    "nx-grade-war-s2.json",
+    "nx-grade-war-s2.dig.json",
+    "nx-grade-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-small-s1",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-small-s1"
+   ],
+   "summary": [
+    "nx-fuel-small-s1.json",
+    "nx-fuel-small-s1.dig.json",
+    "nx-fuel-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-small-s1",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-small-s1"
+   ],
+   "summary": [
+    "nx-needs-small-s1.json",
+    "nx-needs-small-s1.dig.json",
+    "nx-needs-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-small-s1",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-small-s1"
+   ],
+   "summary": [
+    "nx-grade-small-s1.json",
+    "nx-grade-small-s1.dig.json",
+    "nx-grade-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-small-s2",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-small-s2"
+   ],
+   "summary": [
+    "nx-fuel-small-s2.json",
+    "nx-fuel-small-s2.dig.json",
+    "nx-fuel-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-small-s2",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-small-s2"
+   ],
+   "summary": [
+    "nx-needs-small-s2.json",
+    "nx-needs-small-s2.dig.json",
+    "nx-needs-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-small-s2",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-small-s2"
+   ],
+   "summary": [
+    "nx-grade-small-s2.json",
+    "nx-grade-small-s2.dig.json",
+    "nx-grade-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-small-s3",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-small-s3"
+   ],
+   "summary": [
+    "nx-fuel-small-s3.json",
+    "nx-fuel-small-s3.dig.json",
+    "nx-fuel-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-small-s3",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-small-s3"
+   ],
+   "summary": [
+    "nx-needs-small-s3.json",
+    "nx-needs-small-s3.dig.json",
+    "nx-needs-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-small-s3",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-small-s3"
+   ],
+   "summary": [
+    "nx-grade-small-s3.json",
+    "nx-grade-small-s3.dig.json",
+    "nx-grade-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-fuel-small-s4",
+   "args": [
+    "--arm",
+    "fuel",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-fuel-small-s4"
+   ],
+   "summary": [
+    "nx-fuel-small-s4.json",
+    "nx-fuel-small-s4.dig.json",
+    "nx-fuel-small-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-needs-small-s4",
+   "args": [
+    "--arm",
+    "needs",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-needs-small-s4"
+   ],
+   "summary": [
+    "nx-needs-small-s4.json",
+    "nx-needs-small-s4.dig.json",
+    "nx-needs-small-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx-grade-small-s4",
+   "args": [
+    "--arm",
+    "grade",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx-grade-small-s4"
+   ],
+   "summary": [
+    "nx-grade-small-s4.json",
+    "nx-grade-small-s4.dig.json",
+    "nx-grade-small-s4.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
