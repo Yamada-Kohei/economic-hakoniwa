@@ -35,8 +35,19 @@ export async function sendJson(url, method, body) {
  * が持ち、画面・API・MCP で同じ文を出す。
  */
 export function confirmOrders(asks) {
-  const lines = asks.map((a) => [`・${a.text}`, ...a.notes.map((n) => `　${n}`)].join("\n"));
-  return confirm(`次の命令を確かめてください。\n\n${lines.join("\n\n")}\n\nこのまま命令に追加しますか？`);
+  const lines = asks.map((a) => [
+    interpolate(gettext("・%(order)s"), { order: a.text }, true),
+    ...a.notes.map((note) => interpolate(gettext("　%(note)s"), { note }, true)),
+  ].join("\n"));
+  return confirm(interpolate(
+    ngettext(
+      "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？",
+      "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？",
+      asks.length,
+    ),
+    { orders: lines.join("\n\n") },
+    true,
+  ));
 }
 
 /** 文字を HTML に入れても安全な形にする。 */

@@ -12,6 +12,9 @@ import { mountFleetCommands } from "../../server/static/js/world/military.js";
 import { MissileTarget } from "../../server/static/js/island/missiles.js";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 import { drawIsland, falloutOpacity } from "../../server/static/js/map/renderer.js";
+import { catalogStubs } from "./island-catalog.mjs";
+
+Object.assign(globalThis, catalogStubs());
 
 const labels = new Proxy({}, { get: (_, key) => String(key) });
 globalThis.document = { getElementById: () => ({ dataset: labels }), querySelector: () => null, cookie: "" };

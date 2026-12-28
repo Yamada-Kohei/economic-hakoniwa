@@ -1,21 +1,98 @@
 msgid ""
 msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-27 18:34+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: server/static/js/island/panel.js:698
+#: server/static/js/island/panel.js:780
+msgid " ／ "
+msgstr " / "
+
+#: server/static/js/island/panel.js:383
+msgid "%(amount)s %(unit)s（使用量未観測）"
+msgstr "%(amount)s %(unit)s (usage not yet observed)"
+
+#: server/static/js/island/panel.js:388
+msgid "%(amount)s %(unit)s（約 %(count)s か月分）"
+msgid_plural "%(amount)s %(unit)s（約 %(count)s か月分）"
+msgstr[0] "%(amount)s %(unit)s (about %(count)s month)"
+msgstr[1] "%(amount)s %(unit)s (about %(count)s months)"
+
+#: server/static/js/island/panel.js:220
+msgid "%(area)s ㎡（家賃を国庫に払います）"
+msgstr "%(area)s m² (rent goes to the treasury)"
+
+#: server/static/js/island/panel.js:1047
+msgid "%(balance)s（年利 %(rate)s・返済の遅れ %(count)s 回）"
+msgid_plural "%(balance)s（年利 %(rate)s・返済の遅れ %(count)s 回）"
+msgstr[0] "%(balance)s (%(rate)s annual interest, %(count)s late payment)"
+msgstr[1] "%(balance)s (%(rate)s annual interest, %(count)s late payments)"
+
+#: server/static/js/island/panel.js:1049
+msgid "%(balance)s（年利 %(rate)s）"
+msgstr "%(balance)s (%(rate)s annual interest)"
+
+#: server/static/js/island/panel.js:370
+msgid "%(bank)sが止めたまま売りに出しています。売り値 %(price)s（売り値は下限です）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します"
+msgstr "%(bank)s is keeping the facility idle while it is for sale. Asking price: %(price)s (minimum). If unsold, it will be demolished after prolonged inactivity, losses or equipment wear."
+
+#: server/static/js/island/panel.js:369
+msgid "%(bank)sが止めたまま売りに出しています。売り値 %(price)s（売れなければ%(date)sに下げます）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します"
+msgstr "%(bank)s is keeping the facility idle while it is for sale. Asking price: %(price)s (drops in %(date)s if unsold). If unsold, it will be demolished after prolonged inactivity, losses or equipment wear."
+
+#: server/static/js/island/panel.js:366
+msgid "%(bank)sが管財人として動かしながら売りに出しています。売り値 %(price)s（売り値は下限です）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します"
+msgstr "%(bank)s is running the facility as receiver while it is for sale. Asking price: %(price)s (minimum). If unsold, it will be demolished after prolonged inactivity, losses or equipment wear."
+
+#: server/static/js/island/panel.js:365
+msgid "%(bank)sが管財人として動かしながら売りに出しています。売り値 %(price)s（売れなければ%(date)sに下げます）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します"
+msgstr "%(bank)s is running the facility as receiver while it is for sale. Asking price: %(price)s (drops in %(date)s if unsold). If unsold, it will be demolished after prolonged inactivity, losses or equipment wear."
+
+#: server/static/js/island/panel.js:999
+msgid "%(count)s 人"
+msgid_plural "%(count)s 人"
+msgstr[0] "%(count)s person"
+msgstr[1] "%(count)s people"
+
+#: server/static/js/island/panel.js:315
+msgid "%(count)s 台（このターン動いた %(working)s 台）"
+msgid_plural "%(count)s 台（このターン動いた %(working)s 台）"
+msgstr[0] "%(count)s unit (%(working)s in use this turn)"
+msgstr[1] "%(count)s units (%(working)s in use this turn)"
+
 #: server/static/js/island/orders.js:521
 msgid "%(count)s 銘柄"
 msgstr "%(count)s issues"
+
+#: server/static/js/island/panel.js:358
+msgid "%(date)sから閉鎖中。在庫を売っています"
+msgstr "Closing down since %(date)s. Selling off stock."
+
+#: server/static/js/island/panel.js:356
+msgid "%(date)sから閉鎖中。居抜きで売りに出しています（売り値 %(price)s）。%(until)sまでに売れなければ借入を返してマスを空けます"
+msgstr "Closing down since %(date)s. For sale as is at %(price)s. If unsold by %(until)s, the loans will be repaid and the tile cleared."
 
 #: server/static/js/island/orders.js:534
 msgid "%(date)sに債務不履行になりました。"
 msgstr "Defaulted on %(date)s."
 
+#: server/static/js/island/panel.js:1018
+msgid "%(date)sに債務超過で破綻しました（新しい融資と預金の受け入れを止めています）"
+msgstr "The bank failed in %(date)s because its liabilities exceeded its assets. It no longer makes new loans or accepts deposits."
+
 #: server/static/js/island/orders.js:581
 msgid "%(date)sに出た申請（(%(x)s, %(y)s) の%(name)s）を許す"
 msgstr "Approve the application filed on %(date)s (%(name)s at (%(x)s, %(y)s))"
 
+#: server/static/js/island/panel.js:1017
+msgid "%(date)sに資金繰りに行き詰まり破綻しました（新しい融資と預金の受け入れを止めています）"
+msgstr "The bank failed in %(date)s due to a liquidity crisis. It no longer makes new loans or accepts deposits."
+
 #: server/static/js/chart/line.js:289
 msgid "%(date)sのログを読む"
 msgstr "Read the log for %(date)s"
+
+#: server/static/js/island/panel.js:351
+msgid "%(date)sまで"
+msgstr "Until %(date)s"
 
 #: server/static/js/island/orders.js:504
 msgid "%(date)sまでは切り替えられません。"
@@ -25,13 +102,71 @@ msgstr "Cannot be switched until %(date)s."
 msgid "%(date)sまでは銀行が国債を買わず、入札では売れません。"
 msgstr "Until %(date)s, banks will not buy government bonds and they cannot be sold at auction."
 
+#: server/static/js/island/panel.js:258
+msgid "%(grade)sへの工事"
+msgstr "Upgrade to %(grade)s"
+
+#: server/static/js/island/panel.js:167
+msgid "%(kind)sの見込み"
+msgstr "Estimated output of %(kind)s"
+
+#: server/static/js/island/recent-changes.js:17
+msgid "%(label)s: %(before)s → %(now)s（詳しく調べる）"
+msgstr "%(label)s: %(before)s → %(now)s (View details)"
+
+#: server/static/js/island/panel.js:803
+msgid "%(label)s（%(names)s）"
+msgstr "%(label)s (%(names)s)"
+
 #: server/static/js/island/orders.js:42
 msgid "%(label)s（月 %(rate)s% まで・手当 %(months)s か月分）"
 msgstr "%(label)s (up to %(rate)s% per month, %(months)s months of allowance)"
 
+#: server/static/js/island/panel.js:1045
+msgid "%(lender)s・%(purpose)s"
+msgstr "%(lender)s, %(purpose)s"
+
+#: server/static/js/island/panel.js:171
+msgid "%(level)s%（維持の目標 %(keep)s%）"
+msgstr "%(level)s% (maintenance target: %(keep)s%)"
+
+#: server/static/js/island/panel.js:238
+msgid "%(level)sへの発展に必要な資源"
+msgstr "Resources needed to grow into %(level)s"
+
+#: server/static/js/island/panel.js:175
+msgid "%(level)s・電力を通します"
+msgstr "%(level)s, carries power"
+
+#: server/static/js/island/panel.js:176
+msgid "%(level)s・電力を通すには整備度が足りません"
+msgstr "%(level)s, maintenance level too low to carry power"
+
+#: server/static/js/island/panel.js:184
+msgid "%(list)s ／ 列は全 %(count)s マス"
+msgid_plural "%(list)s ／ 列は全 %(count)s マス"
+msgstr[0] "%(list)s / %(count)s tile in the queue"
+msgstr[1] "%(list)s / %(count)s tiles in the queue"
+
+#: server/static/js/island/panel.js:259
+msgid "%(materials)s・%(time)s・同じマスに同じ施設を建てる命令"
+msgstr "%(materials)s, %(time)s. Order the same facility on the same tile."
+
 #: server/static/js/letter-notice.js:60
 msgid "%(name)sから公電: %(subject)s"
 msgstr "Official message from %(name)s: %(subject)s"
+
+#: server/static/js/island/panel.js:398
+msgid "%(name)sの備え"
+msgstr "%(name)s reserves"
+
+#: server/static/js/island/panel.js:177
+msgid "%(name)sの整備度"
+msgstr "%(name)s maintenance level"
+
+#: server/static/js/island/panel.js:181
+msgid "%(name)s（%(position)s 番目）"
+msgstr "%(name)s (queue position: %(position)s)"
 
 #: server/static/js/island/orders.js:518
 msgid "%(name)s（%(turns)sターン）"
@@ -49,9 +184,63 @@ msgstr "%(name)s (per unit, counted in %(unit)s; 0 means no cap)"
 msgid "%(other)s 1 あたりの%(pegger)s"
 msgstr "%(pegger)s per 1 %(other)s"
 
+#: server/static/js/island/panel.js:243
+msgid "%(owner)s・%(accounting)s"
+msgstr "%(owner)s, %(accounting)s"
+
+#: server/static/js/island/panel.js:289
+msgid "%(pct)s%（傷んだ分は作れません）"
+msgstr "%(pct)s% (the worn part cannot produce)"
+
+#: server/static/js/island/panel.js:255
+msgid "%(pct)s%（傷んだ分は手作業に戻ります）"
+msgstr "%(pct)s% (manual labor replaces worn machinery)"
+
 #: server/static/js/island/panel.js:229
 msgid "%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"
 msgstr "%(pct)s (takes %(turns)s turns in all when materials and workers are available)"
+
+#: server/static/js/island/panel.js:310
+msgid "%(price)s（予定価格 %(ceiling)s。直営の作業員1人・1ターン分あたり）"
+msgstr "%(price)s (price ceiling: %(ceiling)s, per directly employed worker per turn)"
+
+#: server/static/js/island/panel.js:344
+msgid "%(priority)s（変更済み）"
+msgstr "%(priority)s (changed)"
+
+#: server/static/js/island/panel.js:1033
+msgid "%(ratio)s（規制 %(min)s 以上）"
+msgstr "%(ratio)s (regulatory minimum: %(min)s)"
+
+#: server/static/js/island/panel.js:232
+msgid "%(shops)s / %(count)s 軒"
+msgid_plural "%(shops)s / %(count)s 軒"
+msgstr[0] "%(shops)s / %(count)s shop"
+msgstr[1] "%(shops)s / %(count)s shops"
+
+#: server/static/js/island/panel.js:214
+msgid "%(space)s ㎡（住む人の望みは %(wanted)s ㎡）"
+msgstr "%(space)s m² (residents want %(wanted)s m²)"
+
+#: server/static/js/island/panel.js:401
+msgid "%(stock)s。%(target)s"
+msgstr "%(stock)s. %(target)s"
+
+#: server/static/js/island/panel.js:1064
+msgid "%(time)s ／ %(workers)s ／ %(goods)s"
+msgstr "%(time)s / %(workers)s / %(goods)s"
+
+#: server/static/js/island/panel.js:1003
+msgid "%(workers)s / %(count)s 人"
+msgid_plural "%(workers)s / %(count)s 人"
+msgstr[0] "%(workers)s / %(count)s person"
+msgstr[1] "%(workers)s / %(count)s people"
+
+#: server/static/js/island/panel.js:323
+msgid "%(workers)s / %(count)s 人（技術者の席 %(seats)s）"
+msgid_plural "%(workers)s / %(count)s 人（技術者の席 %(seats)s）"
+msgstr[0] "%(workers)s / %(count)s person (engineering positions: %(seats)s)"
+msgstr[1] "%(workers)s / %(count)s people (engineering positions: %(seats)s)"
 
 #: server/static/js/island/orders.js:582
 msgid "(%(x)s, %(y)s) の%(name)sの申請を許しました。企業の建設待ちです。"
@@ -69,6 +258,26 @@ msgstr "Amount to buy per turn"
 #: server/static/js/island/orders.js:455
 msgid "1ターンの売り買いの量／備蓄の目標量"
 msgstr "Amount to trade per turn / reserve target amount"
+
+#: server/static/js/island/panel.js:831
+msgid "1マスを 0% から 100% にするのに 資材 %(materials)s、作業員 %(labor)s 人・ターン（工期 %(turns)s ターン以上）。工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。"
+msgid_plural "1マスを 0% から 100% にするのに 資材 %(materials)s、作業員 %(labor)s 人・ターン（工期 %(turns)s ターン以上）。工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。"
+msgstr[0] "Bringing one tile from 0% to 100% takes at least %(turns)s turn. Materials: %(materials)s. Labor in worker-turns: %(labor)s. The public works budget pays unemployed workers to complete projects in queue order. Sea tiles and tiles already at 100% are excluded."
+msgstr[1] "Bringing one tile from 0% to 100% takes at least %(turns)s turns. Materials: %(materials)s. Labor in worker-turns: %(labor)s. The public works budget pays unemployed workers to complete projects in queue order. Sea tiles and tiles already at 100% are excluded."
+
+#: server/static/js/island/panel.js:213
+msgid "1人あたりの広さ"
+msgstr "Space per person"
+
+#: server/static/js/island/panel.js:696
+msgid "1国 %(count)s か所まで"
+msgid_plural "1国 %(count)s か所まで"
+msgstr[0] "Up to %(count)s facility per country"
+msgstr[1] "Up to %(count)s facilities per country"
+
+#: server/static/js/island/api.js:40
+msgid "　%(note)s"
+msgstr "  %(note)s"
 
 #: server/static/js/island/orders.js:59
 msgid "、"
@@ -102,9 +311,17 @@ msgstr "\"Could Not Buy\" and \"Not Ordered\" added up over all the rows, %(miss
 msgid "「買えなかった量」と「注文に出さなかった量」を全部の別で合わせると %(missing)sです。このうち %(apart)sは市場の一覧に数えない買い（国の倉庫の備蓄の買い足し・発電所の燃料の備え・指値が届かなかった海外の商人）で、残りの %(unmet)sが市場の一覧の「買えなかった量」です。"
 msgstr "\"Could Not Buy\" and \"Not Ordered\" added up over all the rows is %(missing)s. Of this, %(apart)s is buying that the market list does not count (restocking the state warehouse, fuel reserves of power plants, and overseas merchants whose limit price was too low), and the remaining %(unmet)s is the \"Quantity That Could Not Be Bought\" in the market list."
 
+#: server/static/js/island/panel.js:179
+msgid "あり"
+msgstr "Present"
+
 #: server/static/js/reports/good.js:86
 msgid "うち品物が足りなかった"
 msgstr "Of Which: Goods Ran Short"
+
+#: server/static/js/island/panel.js:321
+msgid "うち技術者"
+msgstr "of which engineers"
 
 #: server/static/js/reports/good.js:87
 msgid "うち指値が届かなかった"
@@ -134,9 +351,27 @@ msgstr "Additional amount to issue at auction this turn"
 msgid "このターンの市場に、指値で売り・買いの注文を出します。売れるのは、国の工事・インフラの維持・設備の直しが倉庫の物を先に使った残りまでです。買いは年の予算の「国の倉庫の買い入れ費」の範囲で注文します。"
 msgstr "Places sell and buy orders at a limit price on this turn's market. Sales are limited to what remains after state works, infrastructure upkeep, and equipment repairs have used the warehouse stock first. Buys are ordered within the yearly budget's \"state warehouse purchases\" allowance."
 
+#: server/static/js/island/panel.js:708
+msgid "このマスに探鉱隊を置き、まだ島にない鉱業資源を探します（国営・1 度に 1 つ）。賃金と機械・燃料は公共事業費から払い、全力で動いて %(turns)s ターンで終わります（人手や物が足りない月は遅れます）。島の地質に鉱床があれば資源に加わり、なければその資源はもう探せません。払ったお金は戻りません。"
+msgid_plural "このマスに探鉱隊を置き、まだ島にない鉱業資源を探します（国営・1 度に 1 つ）。賃金と機械・燃料は公共事業費から払い、全力で動いて %(turns)s ターンで終わります（人手や物が足りない月は遅れます）。島の地質に鉱床があれば資源に加わり、なければその資源はもう探せません。払ったお金は戻りません。"
+msgstr[0] "Send a state prospecting team to this tile to look for a mineral resource the island lacks. Only one team can work at a time. The public works budget covers wages, machinery and fuel. At full capacity, prospecting takes %(turns)s turn. Shortages of workers or supplies cause delays. A deposit adds the resource to the island. If none is found, you cannot search for that resource again. Costs are nonrefundable."
+msgstr[1] "Send a state prospecting team to this tile to look for a mineral resource the island lacks. Only one team can work at a time. The public works budget covers wages, machinery and fuel. At full capacity, prospecting takes %(turns)s turns. Shortages of workers or supplies cause delays. A deposit adds the resource to the island. If none is found, you cannot search for that resource again. Costs are nonrefundable."
+
 #: server/static/js/island/panel.js:616
 msgid "このマスの木を伐り、根を起こして平地にします（国の工事）。賃金と燃料・機械は公共事業費から払い、人手や物が足りない月は遅れます。伐り出した木材は国の倉庫に入ります。平地になった後は森に戻りません（林業場は建てられなくなり、近くの水力発電所に集まる水も減ります）。"
 msgstr "Fell the trees on this tile and pull the stumps to make plain land (state works). Wages, fuel and machinery are paid from public works, and months short of hands or goods are slower. The timber cut goes into the state warehouse. Once plain, the tile does not return to forest (lumber camps can no longer be built there, and nearby hydro plants collect less water)."
+
+#: server/static/js/island/panel.js:488
+msgid "この地形に建設できる施設はありません。"
+msgstr "No facilities can be built on this terrain."
+
+#: server/static/js/island/panel.js:35
+msgid "この気候では使えない"
+msgstr "Unavailable in this climate"
+
+#: server/static/js/island/panel.js:524
+msgid "この町には、もう商店が入りません（町が育つと増えます）。"
+msgstr "This town has no room for more shops. More space opens up as the town grows."
 
 #: server/static/js/chart/pie.js:58
 msgid "そのほか（%(count)s 項目）"
@@ -146,6 +381,10 @@ msgstr "Other (%(count)s items)"
 #: server/static/js/island/orders.js:529
 msgid "その期間"
 msgstr "Its term"
+
+#: server/static/js/island/panel.js:350
+msgid "できること"
+msgstr "What can be done"
 
 #: server/static/js/island/orders.js:292
 msgid "なし"
@@ -163,6 +402,18 @@ msgstr "Stop"
 msgid "やめる（命令に追加）"
 msgstr "Stop (add to orders)"
 
+#: server/static/js/island/panel.js:183
+msgid "インフラの工事"
+msgstr "Infrastructure work"
+
+#: server/static/js/island/panel.js:29
+msgid "オフィス街の指定"
+msgstr "Designate an office district"
+
+#: server/static/js/island/panel.js:197
+msgid "オフィス街（銀行・商社・証券取引所が建ちます）"
+msgstr "Office district (banks, trading companies and stock exchanges can be built here)"
+
 #: server/static/js/island/panel.js:184
 msgid "オフィス街（銀行・商社・証券取引所・%(office)sが建ちます）"
 msgstr "Office district (banks, trading companies, stock exchanges and %(office)s can be built here)"
@@ -170,6 +421,14 @@ msgstr "Office district (banks, trading companies, stock exchanges and %(office)
 #: server/static/js/island/panel.js:253
 msgid "サービスの売れ行き"
 msgstr "Service Sales"
+
+#: server/static/js/island/panel.js:133
+msgid "マスの情報を取得できませんでした。"
+msgstr "Could not load tile details."
+
+#: server/static/js/island/panel.js:129
+msgid "マスを選択すると、ここに詳細が表示されます。"
+msgstr "Select a tile to see its details here."
 
 #: server/static/js/island/panel.js:606
 #: server/static/js/island/panel.js:629
@@ -180,6 +439,10 @@ msgstr ", "
 #: server/static/js/island/orders.js:75
 msgid "・%(late)s 件は次のターン以降に回ります"
 msgstr " - %(late)s of them carry over to the next turn or later"
+
+#: server/static/js/island/api.js:39
+msgid "・%(order)s"
+msgstr "• %(order)s"
 
 #: server/static/js/island/orders.js:405
 msgid "・休止（%(why)s）"
@@ -211,9 +474,17 @@ msgstr "Move to top"
 msgid "一番上へ動かしました。"
 msgstr "Moved to the top."
 
+#: server/static/js/island/panel.js:330
+msgid "一般の仕事に就いた技術者"
+msgstr "Engineers in General Jobs"
+
 #: server/static/js/island/orders.js:268
 msgid "上へ"
 msgstr "Up"
+
+#: server/static/js/island/panel.js:634
+msgid "上限に達しています"
+msgstr "Limit reached"
 
 #: server/static/js/island/orders.js:269
 msgid "下へ"
@@ -247,6 +518,18 @@ msgstr "Central bank independence (now: %(state)s)"
 msgid "人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"
 msgstr "An inhabited town can be demolished only by eviction, with the treasury paying compensation for homes, shops and moving (countries with a parliament need a majority vote)."
 
+#: server/static/js/island/panel.js:155
+msgid "人口"
+msgstr "Population"
+
+#: server/static/js/island/panel.js:598
+msgid "人数"
+msgstr "Number of People"
+
+#: server/static/js/island/panel.js:275
+msgid "今の値段での残りの費用（資材費）"
+msgstr "Remaining material cost at current prices"
+
 #: server/static/js/island/panel.js:636
 msgid "今の値段と賃金で %(cost)s"
 msgstr "%(cost)s at current prices and wages"
@@ -259,6 +542,24 @@ msgstr "%(cost)s at current prices and wages (%(share)s times the island's yearl
 msgid "以下は行政力が不足するため、次のターン以降に実行されます"
 msgstr "The following run in the next turn or later, for lack of administrative power"
 
+#: server/static/js/island/panel.js:244
+msgid "企業"
+msgstr "Firm"
+
+#: server/static/js/island/panel.js:338
+msgid "作り替えの途中: "
+msgstr "In the middle of conversion: "
+
+#: server/static/js/island/panel.js:340
+msgid "作付けの切り替え"
+msgstr "Switching Planting"
+
+#: server/static/js/island/panel.js:1063
+msgid "作業員 %(count)s 人"
+msgid_plural "作業員 %(count)s 人"
+msgstr[0] "%(count)s worker"
+msgstr[1] "%(count)s workers"
+
 #: server/static/js/island/orders.js:60
 msgid "保存に失敗しました。"
 msgstr "Failed to save."
@@ -266,6 +567,15 @@ msgstr "Failed to save."
 #: server/static/js/island/orders.js:236
 msgid "保存に失敗しました。通信を確かめてください。"
 msgstr "Failed to save. Please check your connection."
+
+#: server/static/js/island/panel.js:470
+#: server/static/js/island/panel.js:1051
+msgid "借入"
+msgstr "Borrowing"
+
+#: server/static/js/island/panel.js:351
+msgid "停止期間"
+msgstr "Suspension Period"
 
 #: server/static/js/island/orders.js:454
 msgid "備蓄"
@@ -278,6 +588,14 @@ msgstr "Reserve release rule (now: %(state)s)"
 #: server/static/js/island/orders.js:296
 msgid "備蓄の目標量"
 msgstr "Reserve target amount"
+
+#: server/static/js/island/panel.js:343
+msgid "優先度"
+msgstr "Priority"
+
+#: server/static/js/island/panel.js:436
+msgid "優先度・生産方式・会計方式・国有化と民営化・補助金・施設名・撤去など、この施設への命令は施設のページで出します。"
+msgstr "Use the facility page to change priority, production method, accounting method, subsidies or name, or to nationalize, privatize or demolish this facility."
 
 #: server/static/js/island/orders.js:552
 msgid "免許を出して、開業を待っています。"
@@ -294,6 +612,14 @@ msgstr "Issue a license (add to orders)"
 #: server/static/js/island/orders.js:523
 msgid "入札の売れ残り（今: %(name)s）"
 msgstr "Unsold bonds at auction (now: %(name)s)"
+
+#: server/static/js/island/panel.js:165
+msgid "全力の %(percent)s%"
+msgstr "%(percent)s% of full capacity"
+
+#: server/static/js/island/panel.js:166
+msgid "全力の %(percent)s%（%(min)s% に届かないので建てられません）"
+msgstr "%(percent)s% of full capacity (below the %(min)s% required for construction)"
 
 #: server/static/js/island/orders.js:470
 msgid "公共料金の上限"
@@ -317,6 +643,10 @@ msgstr "Group"
 msgid "前のターン: 出した量 %(offered)s・約定 %(filled)s・使ったお金 %(spent)s"
 msgstr "Previous turn: offered %(offered)s, filled %(filled)s, spent %(spent)s"
 
+#: server/static/js/island/recent-changes.js:32
+msgid "前のターンとの比較を読み込めませんでした。各画面で確認してください。"
+msgstr "Could not load the comparison with the previous turn. Check each page for details."
+
 #: server/static/js/island/orders.js:291
 msgid "前のターンまでの命令の結果"
 msgstr "Results of orders up to the previous turn"
@@ -330,17 +660,57 @@ msgstr "Rate (%; 0 to stop)"
 msgid "動いている"
 msgstr "running"
 
+#: server/static/js/island/panel.js:191
+#: server/static/js/island/panel.js:195
+#: server/static/js/island/panel.js:199
+msgid "区域"
+msgstr "Zone"
+
+#: server/static/js/island/panel.js:31
+msgid "区域の指定の解除"
+msgstr "Remove zoning"
+
+#: server/static/js/island/panel.js:672
+msgid "原料の%(names)sは国内では作れず、輸入が必要です。貿易での入手先・外貨・船と港を確かめてください。国内で作れないことだけでは、操業できないとは限りません。"
+msgstr "These inputs cannot be produced locally and must be imported: %(names)s. Check trading partners, foreign currency, ships and ports. A lack of domestic production alone does not rule out operation."
+
+#: server/static/js/island/panel.js:621
+#: server/static/js/island/panel.js:637
+msgid "原料は輸入が必要"
+msgstr "Raw materials must be imported"
+
 #: server/static/js/island/orders.js:54
 msgid "去年 %(last)s・最大の月の年換算 %(peak)s"
 msgstr "Last year %(last)s - biggest month, annualized %(peak)s"
+
+#: server/static/js/island/panel.js:471
+msgid "収支"
+msgstr "Balance"
+
+#: server/static/js/island/panel.js:471
+msgid "収支（赤字）"
+msgstr "Balance (deficit)"
+
+#: server/static/js/island/panel.js:817
+msgid "取り消し"
+msgstr "Cancel"
 
 #: server/static/js/island/orders.js:563
 msgid "取引所を開く（命令に追加）"
 msgstr "Open the exchange (add to orders)"
 
+#: server/static/js/island/panel.js:300
+msgid "受けた工事"
+msgstr "Work contracted"
+
 #: server/static/js/island/orders.js:405
 msgid "同じ品目の命令"
 msgstr "an order for the same good"
+
+#: server/static/js/island/panel.js:500
+#: server/static/js/island/panel.js:523
+msgid "名称（空欄なら自動）"
+msgstr "Name (leave blank for an automatic name)"
 
 #: server/static/js/island/orders.js:114
 msgid "命令"
@@ -382,9 +752,43 @@ msgstr "Could not fetch the order list."
 msgid "品目ごとに1つ。置き直すと入れ替わります。置いた次のターンから動き、結果は市場の画面に出ます。買いは穀物の備蓄の後に予算の残りを使い、足りなければ比例で減らします。備蓄は安いときに目安まで買い、高いときに放出します。"
 msgstr "One per good; setting it again replaces it. It takes effect from the next turn after it is set, and results appear on the Market screen. Buys use the remaining budget after grain reserves, reduced proportionally if short. Reserves buy up to the guideline when cheap and release when expensive."
 
+#: server/static/js/island/panel.js:231
+msgid "商店"
+msgstr "Shops"
+
+#: server/static/js/island/panel.js:519
+msgid "商店の建設（この町に %(shops)s / %(count)s 軒）"
+msgid_plural "商店の建設（この町に %(shops)s / %(count)s 軒）"
+msgstr[0] "Build a shop (%(shops)s / %(count)s shop in this town)"
+msgstr[1] "Build a shop (%(shops)s / %(count)s shops in this town)"
+
+#: server/static/js/island/panel.js:30
+msgid "商業地の指定"
+msgstr "Designate a commercial district"
+
+#: server/static/js/island/panel.js:199
+msgid "商業地（企業が採算を見て百貨店を建てます）"
+msgstr "Commercial district (firms build department stores here when profitable)"
+
 #: server/static/js/reports/amount-note.js:77
 msgid "国 %(id)s 番の通貨"
 msgstr "currency of country no. %(id)s"
+
+#: server/static/js/island/panel.js:576
+msgid "国が住宅費の予算で資材を市場で買い、毎月少しずつ床を足します。住む人は国の床の家賃を国庫に払います。通勤圏に空いた平地があっても、高層の段階まで育てられます。"
+msgstr "The state buys materials on the market from the housing budget and adds floor space each month. Residents pay rent to the treasury for state-owned space. The town can grow to the high-rise stage even if vacant plains are within commuting range."
+
+#: server/static/js/island/panel.js:596
+msgid "国が運ぶ費用を国庫から運送業に払い、指した町へ移します。移る月は働かず、1 年のあいだ政情の目標が下がります。着いた町が住める数を超えれば、そこが過密になります。空きのある町へは、命じなくても人が自分で移ります。"
+msgstr "The treasury pays transport firms to move residents to the selected town. They do not work in the month they move, and the political stability target falls for a year. The destination becomes overcrowded if it exceeds capacity. Residents also move to towns with vacancies on their own."
+
+#: server/static/js/island/panel.js:224
+msgid "国の住宅の工事"
+msgstr "State housing construction"
+
+#: server/static/js/island/panel.js:572
+msgid "国の住宅を建てる（床を足す）"
+msgstr "Build state housing (add floor space)"
 
 #: server/static/js/island/orders.js:440
 msgid "国の倉庫のこのターンの売り買い"
@@ -394,9 +798,17 @@ msgstr "State warehouse trading this turn"
 msgid "国の倉庫の決まった売り買い"
 msgstr "State Warehouse Standing Orders"
 
+#: server/static/js/island/panel.js:219
+msgid "国の床"
+msgstr "State-owned floor area"
+
 #: server/static/js/island/orders.js:342
 msgid "国の政策の命令"
 msgstr "National policy orders"
+
+#: server/static/js/island/panel.js:1023
+msgid "国債の債務不履行で損をしたため、%(date)sまで新しい融資を止めています（返す元金の借り換えだけ）"
+msgstr "Losses from a government bond default have halted new lending until %(date)s. Only principal due for repayment can be refinanced."
 
 #: server/static/js/island/orders.js:533
 msgid "国債の利払いと償還"
@@ -417,6 +829,37 @@ msgstr "Open State Stock Exchange"
 #: server/static/js/island/orders.js:522
 msgid "国庫が足りなくなる分は、毎ターン入札で発行して銀行に買ってもらいます。"
 msgstr "Shortfalls in the treasury are issued by auction each turn and bought by banks."
+
+#: server/static/js/island/panel.js:308
+msgid "国庫直轄（代金のやり取りはなく、賃金を公共事業費から払います）"
+msgstr "Direct Treasury Control (no payments between parties, wages paid from the public works budget)"
+
+#: server/static/js/island/panel.js:619
+#: server/static/js/island/panel.js:638
+msgid "地下資源なし"
+msgstr "No underground resources"
+
+#: server/static/js/island/panel.js:153
+msgid "地名"
+msgstr "Place Name"
+
+#: server/static/js/island/panel.js:479
+msgid "地名の変更（この区画: %(place)s）"
+msgstr "Rename place (current: %(place)s)"
+
+#: server/static/js/island/panel.js:795
+msgid "地図でマスを選択して出す命令:"
+msgstr "Orders that require selecting tiles:"
+
+#: server/static/js/island/panel.js:810
+msgid "地図のマスを押して選択してください（再度押すと解除。%(count)s マスまで）。"
+msgid_plural "地図のマスを押して選択してください（再度押すと解除。%(count)s マスまで）。"
+msgstr[0] "Select up to %(count)s tile on the map. Select a tile again to deselect it."
+msgstr[1] "Select up to %(count)s tiles on the map. Select a tile again to deselect it."
+
+#: server/static/js/island/panel.js:152
+msgid "地形"
+msgstr "Terrain"
 
 #: server/static/js/reports/good.js:89
 msgid "売り注文"
@@ -466,6 +909,12 @@ msgstr "Start"
 msgid "安いときは、作る量の %(share)s までを混ぜて作る"
 msgstr "Mixes this in for up to %(share)s of its output when that is cheaper"
 
+#: server/static/js/island/panel.js:685
+msgid "完成後の従業者 %(count)s 人"
+msgid_plural "完成後の従業者 %(count)s 人"
+msgstr[0] "%(count)s employee after completion"
+msgstr[1] "%(count)s employees after completion"
+
 #: server/static/js/island/orders.js:279
 msgid "実行"
 msgstr "Done"
@@ -474,34 +923,128 @@ msgstr "Done"
 msgid "小売り（大きな店の出店）"
 msgstr "Retail (large store openings)"
 
+#: server/static/js/island/panel.js:156
+msgid "就業者"
+msgstr "Employed"
+
+#: server/static/js/island/panel.js:210
+msgid "居住上限"
+msgstr "Residence Cap"
+
 #: server/static/js/island/orders.js:464
 msgid "島のどの施設も作っていない物（石炭の出ない島の石炭など）を、施設が市場で買えなかったら、国の倉庫の余りを施設が要る量まで通常の市場価格で売りに出します。工事の資材・軍の備蓄・穀物の備蓄は出しません。止めると、倉庫の物は「国の倉庫のこのターンの売り買い」か「国の倉庫の決まった売り買い」で売るときだけ市場に出ます。"
 msgstr "Goods that no facility on the island makes (such as coal on an island without coal), if a facility could not buy them on the market, are offered from the state warehouse surplus at the usual price, up to the amount facilities need. Works materials, military reserves, and grain reserves are not released. If stopped, warehouse goods reach the market only when sold via \"State warehouse trading this turn\" or \"Standing state warehouse trading\"."
 
-#: server/static/js/island/panel.js:608
-#: server/static/js/island/panel.js:631
-msgid "工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"
-msgstr "%(turns)s turns / %(labor)s workers / %(goods)s"
+#: server/static/js/island/panel.js:229
+msgid "工事が待つ理由"
+msgstr "Reason for delay"
+
+#: server/static/js/island/panel.js:308
+msgid "工事の単価"
+msgstr "Unit price of work"
+
+#: server/static/js/island/panel.js:188
+msgid "工事の状況"
+msgstr "Work status"
+
+#: server/static/js/island/panel.js:1062
+msgid "工期 %(turns)s ターン"
+msgid_plural "工期 %(turns)s ターン"
+msgstr[0] "%(turns)s turn"
+msgstr[1] "%(turns)s turns"
 
 #: server/static/js/island/panel.js:905
 msgid "工期 %(turns)s ターン（資材と人手がそろった場合）"
 msgstr "Construction period: %(turns)s turns (when materials and workers are available)"
 
+#: server/static/js/island/panel.js:267
+msgid "工業団地の外の空き地を造成して建てています（工期・人手・資材が多くかかります）"
+msgstr "Preparing vacant land outside an industrial park for construction. This takes more time, workers and materials."
+
+#: server/static/js/island/panel.js:28
+msgid "工業団地の指定"
+msgstr "Designate an industrial park"
+
+#: server/static/js/island/panel.js:191
+msgid "工業団地（民営の工場が採算を見て建ちます）"
+msgstr "Industrial park (private factories are built here when profitable)"
+
 #: server/static/js/island/orders.js:419
 msgid "年の予算"
 msgstr "Yearly budget"
+
+#: server/static/js/island/panel.js:157
+msgid "幸福度"
+msgstr "Happiness"
+
+#: server/static/js/island/panel.js:212
+msgid "延べ床"
+msgstr "Total floor area"
 
 #: server/static/js/map/overlays/bars.js:56
 msgid "建物のあるマスは、土地でなく建物そのものをこの色に染めています。"
 msgstr "On tiles with a building, the building itself is tinted in this color instead of the land."
 
+#: server/static/js/island/panel.js:266
+#: server/static/js/island/panel.js:497
+msgid "建設"
+msgstr "Construction"
+
+#: server/static/js/island/panel.js:271
+msgid "建設労働者"
+msgstr "Construction Worker"
+
+#: server/static/js/island/panel.js:682
+msgid "建設労働者 %(count)s 人"
+msgid_plural "建設労働者 %(count)s 人"
+msgstr[0] "%(count)s construction worker"
+msgstr[1] "%(count)s construction workers"
+
+#: server/static/js/island/panel.js:272
+msgid "建設資材"
+msgstr "Building Materials"
+
+#: server/static/js/island/panel.js:690
+msgid "建設資材 %(goods)s"
+msgstr "Building materials: %(goods)s"
+
+#: server/static/js/island/panel.js:268
+msgid "建設進捗"
+msgstr "Construction Progress"
+
+#: server/static/js/island/panel.js:592
+msgid "強制移住（住める数を超えた %(count)s 人まで）"
+msgid_plural "強制移住（住める数を超えた %(count)s 人まで）"
+msgstr[0] "Forced relocation (up to %(count)s person over capacity)"
+msgstr[1] "Forced relocation (up to %(count)s people over capacity)"
+
 #: server/static/js/island/orders.js:424
 msgid "役所の決まった事業（今: %(state)s）"
 msgstr "Standing office works (now: %(state)s)"
 
+#: server/static/js/island/panel.js:278
+msgid "従業者"
+msgstr "Employees"
+
 #: server/static/js/island/orders.js:412
 msgid "所得税"
 msgstr "Income tax"
+
+#: server/static/js/island/panel.js:242
+msgid "所有"
+msgstr "Ownership"
+
+#: server/static/js/island/slowdown.js:12
+msgid "打てる手:"
+msgstr "Available Moves:"
+
+#: server/static/js/island/panel.js:329
+msgid "技術者の賃金（1人1ターン）"
+msgstr "Engineer wage (per person per turn)"
+
+#: server/static/js/island/panel.js:332
+msgid "投入（1ターン）"
+msgstr "Input (1 Turn)"
 
 #: server/static/js/island/orders.js:445
 msgid "指値（1単位、買いは必須）"
@@ -510,6 +1053,28 @@ msgstr "Limit price (per unit; required for buys)"
 #: server/static/js/island/orders.js:456
 msgid "指値（買い・備蓄は必須）"
 msgstr "Limit price (required for buys and reserves)"
+
+#: server/static/js/island/panel.js:719
+msgid "探す資源"
+msgstr "Resource to search for"
+
+#: server/static/js/island/panel.js:718
+msgid "探鉱"
+msgstr "Prospecting"
+
+#: server/static/js/island/panel.js:467
+msgid "損益（直近 %(turns)s ターンの合計）"
+msgid_plural "損益（直近 %(turns)s ターンの合計）"
+msgstr[0] "Profit and loss (total over the last %(turns)s turn)"
+msgstr[1] "Profit and loss (total over the last %(turns)s turns)"
+
+#: server/static/js/island/panel.js:563
+msgid "撤去（命令に追加）"
+msgstr "Demolish (Add to Orders)"
+
+#: server/static/js/island/slowdown.js:13
+msgid "操業目標 %(target)s%"
+msgstr "Operating target %(target)s%"
 
 #: server/static/js/island/orders.js:457
 msgid "放出の値段（備蓄は指値より高く）"
@@ -530,6 +1095,31 @@ msgstr "If returned to government control, the policy rate and bond purchases an
 #: server/static/js/island/orders.js:499
 msgid "政策金利（%）"
 msgstr "Policy rate (%)"
+
+#: server/static/js/island/panel.js:331
+msgid "教育"
+msgstr "Education"
+
+#: server/static/js/island/panel.js:480
+msgid "新しい地名"
+msgstr "New place name"
+
+#: server/static/js/island/panel.js:498
+msgid "施設"
+msgstr "Facilities"
+
+#: server/static/js/island/panel.js:428
+#: server/static/js/island/panel.js:437
+msgid "施設のページで命令を出す"
+msgstr "Issue orders on the facility page"
+
+#: server/static/js/island/panel.js:428
+msgid "施設のページを開く"
+msgstr "Open the facility page"
+
+#: server/static/js/island/panel.js:376
+msgid "施設在庫"
+msgstr "Facility Stock"
 
 #: server/static/js/turn-schedule.js:10
 msgid "更新の予定の時刻（%(time)s）を過ぎました。画面を読み直すと、今の様子が出ます。"
@@ -559,9 +1149,19 @@ msgstr "Bar height is proportional to the freight, with the most expensive tile 
 msgid "森の伐採（平地にする）"
 msgstr "Forest clearing (make plain)"
 
+#: server/static/js/island/panel.js:254
+msgid "機械"
+msgstr "Machinery"
+
 #: server/static/js/island/orders.js:76
 msgid "次のターンの命令 %(count)s 件（行政力 %(total)s／%(admin_power)s）%(rest)s"
 msgstr "Orders for the next turn: %(count)s (administrative power %(total)s/%(admin_power)s)%(rest)s"
+
+#: server/static/js/island/api.js:43
+msgid "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？"
+msgid_plural "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？"
+msgstr[0] "Please check the following order.\n\n%(orders)s\n\nAdd this order?"
+msgstr[1] "Please check the following orders.\n\n%(orders)s\n\nAdd these orders?"
 
 #: server/static/js/island/orders.js:424
 #: server/static/js/island/orders.js:463
@@ -589,6 +1189,11 @@ msgstr "Cancel the stop order"
 msgid "止める（債務不履行）"
 msgstr "Stop (default)"
 
+#: server/static/js/island/panel.js:210
+#: server/static/js/island/panel.js:251
+msgid "段階"
+msgstr "Stage"
+
 #: server/static/js/island/orders.js:573
 msgid "民間の証券取引所の許可"
 msgstr "License Private Stock Exchange"
@@ -601,6 +1206,10 @@ msgstr "Revoke Private Stock Exchange License"
 msgid "民間の証券取引所を許しています。取り消すと、まだ開業していない民間の取引所は開きません。"
 msgstr "You have permitted a private stock exchange. If you revoke the permit, a private exchange that has not opened yet will not open."
 
+#: server/static/js/island/panel.js:266
+msgid "民間の資本が自分の資金で建設中"
+msgstr "Private capital building with its own funds"
+
 #: server/static/js/island/orders.js:551
 msgid "民間銀行の免許"
 msgstr "Private bank license"
@@ -608,6 +1217,10 @@ msgstr "Private bank license"
 #: server/static/js/island/orders.js:545
 msgid "民間銀行の参入（今: %(name)s）"
 msgstr "Private bank entry (now: %(name)s)"
+
+#: server/static/js/island/panel.js:159
+msgid "汚染度"
+msgstr "Pollution level"
 
 #: server/static/js/island/orders.js:413
 msgid "法人税"
@@ -625,6 +1238,10 @@ msgstr "Not Ordered"
 msgid "浅瀬の埋め立て（平地にする）"
 msgstr "Land reclamation (make plain)"
 
+#: server/static/js/island/panel.js:692
+msgid "海に面したマスのみ"
+msgstr "Only tiles facing the sea"
+
 #: server/static/js/island/orders.js:270
 msgid "消す"
 msgstr "Delete"
@@ -632,6 +1249,10 @@ msgstr "Delete"
 #: server/static/js/island/orders.js:414
 msgid "消費税"
 msgstr "Consumption tax"
+
+#: server/static/js/island/panel.js:348
+msgid "状態"
+msgstr "Status"
 
 #: server/static/js/island/orders.js:510
 msgid "独立"
@@ -649,9 +1270,34 @@ msgstr "If made independent, the central bank sets the policy rate by watching p
 msgid "現状では実行できません: %(warning)s"
 msgstr "Cannot be executed as things stand: %(warning)s"
 
+#: server/static/js/island/panel.js:537
+#: server/static/js/island/panel.js:984
+msgid "現状では建設できません: %(reason)s"
+msgstr "Cannot build now: %(reason)s"
+
+#: server/static/js/island/slowdown.js:9
+msgid "生産を止めた理由"
+msgstr "Why production was stopped"
+
 #: server/static/js/island/orders.js:597
 msgid "生産補助はその資源を作る施設に売上の割合を、設備投資補助はその資源を作る民営工場が新しく建つときに建設費の割合を、補助金の予算から出します。施設ごとの補助金は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。"
 msgstr "Production subsidies pay facilities making the good a share of sales; capital subsidies pay private plants making the good a share of construction cost when newly built, both from the subsidy budget. Per-facility subsidies are granted on the facility page (opened from the facility tile popup on the map or the facility list)."
+
+#: server/static/js/island/slowdown.js:9
+msgid "生産調整中の理由"
+msgstr "Reason for production adjustment"
+
+#: server/static/js/island/panel.js:335
+msgid "産出（1ターン）"
+msgstr "Output (per turn)"
+
+#: server/static/js/island/panel.js:586
+msgid "町"
+msgstr "Town"
+
+#: server/static/js/island/panel.js:572
+msgid "町を置く（国の住宅）"
+msgstr "Found a town (state housing)"
 
 #: server/static/js/feedback.js:219
 msgid "画面の写真を読めませんでした。「外す」を押すか、別の写真を選んでください。"
@@ -665,6 +1311,38 @@ msgstr "Department store openings (now: %(name)s)"
 msgid "百貨店は商業地のマスに企業が採算を見て建てます。許可制にすると企業が申請を出し、許すまで建ちません。禁止すると建ちません（町の商店はどれでも建ちます）。"
 msgstr "Department stores are built by companies on commercial tiles when profitable. Under a permit system, companies apply and cannot build until approved. If banned, they are not built (town shops can always be built)."
 
+#: server/static/js/island/recent-changes.js:26
+msgid "目安を超えた変化はありません"
+msgstr "No changes exceeded the threshold"
+
+#: server/static/js/island/panel.js:393
+msgid "目標 %(amount)s %(unit)s（使う見込みの %(count)s か月分）"
+msgid_plural "目標 %(amount)s %(unit)s（使う見込みの %(count)s か月分）"
+msgstr[0] "Target: %(amount)s %(unit)s (%(count)s month of expected use)"
+msgstr[1] "Target: %(amount)s %(unit)s (%(count)s months of expected use)"
+
+#: server/static/js/island/panel.js:225
+msgid "目標の床 %(count)s 人分まで、資材が買えた分だけ少しずつ足します"
+msgid_plural "目標の床 %(count)s 人分まで、資材が買えた分だけ少しずつ足します"
+msgstr[0] "Floor space is added as materials become available, up to the target for %(count)s person"
+msgstr[1] "Floor space is added as materials become available, up to the target for %(count)s people"
+
+#: server/static/js/island/panel.js:1019
+msgid "破綻"
+msgstr "Bank failure"
+
+#: server/static/js/island/panel.js:456
+msgid "碑文に足す文（2 行まで・1 行 40 字まで。空欄なら自動の碑文だけ）"
+msgstr "Additional inscription (up to 2 lines, 40 characters per line). Leave blank for the automatic inscription only."
+
+#: server/static/js/island/panel.js:190
+msgid "禁止区域（町が形成されません）"
+msgstr "Prohibited (towns cannot form here)"
+
+#: server/static/js/island/panel.js:597
+msgid "移す先"
+msgstr "Destination"
+
 #: server/static/js/island/orders.js:411
 msgid "税率（%）"
 msgstr "Tax rates (%)"
@@ -673,6 +1351,10 @@ msgstr "Tax rates (%)"
 #: server/static/js/island/orders.js:599
 msgid "種類"
 msgstr "Type"
+
+#: server/static/js/island/panel.js:279
+msgid "稼働率"
+msgstr "Operating rate"
 
 #: server/static/js/island/orders.js:370
 #: server/static/js/island/orders.js:380
@@ -683,21 +1365,69 @@ msgstr "Blank items are left unchanged. The pale numbers in the fields are the c
 msgid "立ち退き（補償つき・命令に追加）"
 msgstr "Evict with compensation (Add to Orders)"
 
+#: server/static/js/island/panel.js:372
+msgid "管財人"
+msgstr "Receiver"
+
 #: server/static/js/island/orders.js:458
 msgid "続けるターン数（空欄なら止めるまで）"
 msgstr "Turns to continue (blank for until stopped)"
+
+#: server/static/js/island/panel.js:301
+msgid "維持 %(upkeep)s・新しい工事 %(build)s（届けた %(delivered)s / 全力 %(full)s。直営の作業員の人数に直して）"
+msgstr "Maintenance: %(upkeep)s, new work: %(build)s (delivered: %(delivered)s / capacity: %(full)s, in equivalent numbers of directly employed workers)"
+
+#: server/static/js/island/panel.js:1037
+msgid "緊急の貸し出しの上限"
+msgstr "Emergency lending limit"
+
+#: server/static/js/island/panel.js:160
+msgid "肥沃度"
+msgstr "Fertility"
 
 #: server/static/js/island/orders.js:524
 msgid "自動で発行する期間の割合（%）です。何も決めていなければ、自動の発行は1年国債だけです。5年・10年も自動で出したいときは、ここに期間ごとの割合を入れてください（入れた期間だけで割合を決め直します）。"
 msgstr "Shares by term (%) for automatic issuance. If nothing is set, only 1-year bonds are issued automatically. To also issue 5-year and 10-year bonds automatically, enter shares per term here (shares are re-decided using only the terms entered)."
 
+#: server/static/js/island/panel.js:1030
+msgid "自己資本"
+msgstr "Equity"
+
+#: server/static/js/island/panel.js:1032
+msgid "自己資本比率"
+msgstr "Capital Ratio"
+
 #: server/static/js/map/overlays/freight.js:30
 msgid "荷 1 トンを拠点（首都・大きな町・動いている港）まで運ぶ運賃（売り手と買い手の合計）です。この島でいちばん高いマスは %(top)s です。低いマスほど運賃が安く、重い荷を扱う施設ほど差が出ます。"
 msgstr "The freight for carrying one ton of goods to a base (the capital, a large town, or a working port), counting both the seller's and the buyer's share. The most expensive tile on this island is %(top)s. Lower tiles are cheaper, and the difference matters most for facilities that handle heavy goods."
 
+#: server/static/js/island/panel.js:1029
+msgid "融資"
+msgstr "Loan"
+
+#: server/static/js/island/panel.js:1034
+msgid "融資なし（規制 %(min)s 以上）"
+msgstr "No loans (regulatory minimum: %(min)s)"
+
+#: server/static/js/island/panel.js:1022
+msgid "融資の停止"
+msgstr "Lending suspension"
+
 #: server/static/js/chart/line.js:173
 msgid "表示する線がありません"
 msgstr "No lines to display"
+
+#: server/static/js/island/panel.js:347
+msgid "補助金"
+msgstr "Subsidy"
+
+#: server/static/js/island/panel.js:274
+msgid "見積り（着工時の資材費）"
+msgstr "Estimated material cost at the start of construction"
+
+#: server/static/js/island/panel.js:246
+msgid "規模"
+msgstr "Scale"
 
 #: server/static/js/island/orders.js:45
 msgid "解雇の決まり（今: %(name)s）"
@@ -715,6 +1445,10 @@ msgstr "No records"
 #: server/static/js/reports/good.js:71
 msgid "記録はありません。"
 msgstr "There are no records."
+
+#: server/static/js/island/panel.js:288
+msgid "設備"
+msgstr "Equipment"
 
 #: server/static/js/island/panel.js:252
 msgid "設備の保守"
@@ -775,6 +1509,14 @@ msgstr "Could Not Buy"
 msgid "賃金と失業手当"
 msgstr "Wages and unemployment benefits"
 
+#: server/static/js/island/panel.js:296
+msgid "賃金（1人1ターン）"
+msgstr "Wage (Per Person Per Turn)"
+
+#: server/static/js/island/panel.js:531
+msgid "資材 %(materials)s・%(time)s"
+msgstr "Materials: %(materials)s, %(time)s"
+
 #: server/static/js/island/orders.js:442
 #: server/static/js/island/orders.js:453
 #: server/static/js/island/orders.js:600
@@ -789,13 +1531,43 @@ msgstr "Subsidies by resource"
 msgid "赤が濃いマスほど高く、色のないマスは拠点まで陸でつながっていません。"
 msgstr "Darker red means a higher freight, and tiles without color have no land route to a base."
 
+#: server/static/js/island/panel.js:577
+msgid "足す床（最低の広さで住める人数）"
+msgstr "Floor space to add (people housed at minimum space per person)"
+
 #: server/static/js/feedback.js:202
 msgid "送っています…"
 msgstr "Sending…"
 
+#: server/static/js/island/panel.js:179
+msgid "送電線"
+msgstr "Power line"
+
 #: server/static/js/island/orders.js:405
 msgid "逆の向きの注文"
 msgstr "an order in the opposite direction"
+
+#: server/static/js/island/panel.js:985
+msgid "通勤圏に住民がいないため、労働者を雇えず工事も操業も進みません。"
+msgstr "No one lives within commuting range. Without workers, construction and operations cannot proceed."
+
+#: server/static/js/island/panel.js:977
+msgid "通勤圏（%(radius)s マス以内）の労働者 %(labor)s 人（うち就業者 %(employed)s 人）"
+msgid_plural "通勤圏（%(radius)s マス以内）の労働者 %(labor)s 人（うち就業者 %(employed)s 人）"
+msgstr[0] "Workers within commuting range (%(radius)s tile): %(labor)s (%(employed)s employed)"
+msgstr[1] "Workers within commuting range (%(radius)s tiles): %(labor)s (%(employed)s employed)"
+
+#: server/static/js/island/panel.js:267
+msgid "造成"
+msgstr "Site preparation"
+
+#: server/static/js/island/panel.js:815
+msgid "選択したマス: %(count)s"
+msgstr "Selected tiles: %(count)s"
+
+#: server/static/js/island/panel.js:314
+msgid "重機"
+msgstr "Heavy machinery"
 
 #: server/static/js/island/orders.js:444
 msgid "量"
@@ -813,21 +1585,72 @@ msgstr "Monetary policy"
 msgid "銀行"
 msgstr "Bank"
 
+#: server/static/js/island/panel.js:1039
+msgid "銀行の帳簿"
+msgstr "Bank Ledger"
+
+#: server/static/js/island/panel.js:355
+msgid "閉鎖"
+msgstr "Closure"
+
+#: server/static/js/island/panel.js:190
+msgid "開発"
+msgstr "Development"
+
+#: server/static/js/island/panel.js:26
+msgid "開発禁止区域の指定"
+msgstr "Designate a no-development zone"
+
+#: server/static/js/island/panel.js:27
+msgid "開発禁止区域の解除"
+msgstr "Remove a no-development zone"
+
 #: server/static/js/island/panel.js:650
 msgid "陸に上下左右で接した浅瀬を、土砂を運んで平地にします（国の大工事）。賃金と燃料・機械・建材は公共事業費から払い、人手や物が足りない月は遅れます。払ったお金は戻らず、平地になった浅瀬は海に戻りません。埋め立てた土地は塩気があり、畑には向きません。"
 msgstr "Fill shallows that touch land on a side with sand and rock to make plain land (major state works). Wages, fuel, machinery and building materials are paid from public works, and months short of hands or goods are slower. The money paid is not returned, and reclaimed shallows do not return to the sea. The reclaimed land is salty and poor for farming."
+
+#: server/static/js/island/panel.js:158
+msgid "電力充足率"
+msgstr "Power sufficiency rate"
 
 #: server/static/js/island/orders.js:205
 msgid "順番を変えました。"
 msgstr "Order changed."
 
+#: server/static/js/island/panel.js:469
+#: server/static/js/island/panel.js:1028
+msgid "預金"
+msgstr "Deposit"
+
 #: server/static/js/island/orders.js:546
 msgid "預金保護の上限（1人あたり、-1 で無制限。今: %(text)s）"
 msgstr "Deposit protection cap (per person; -1 for unlimited; now: %(text)s)"
 
+#: server/static/js/island/panel.js:1036
+msgid "預金金利（年）"
+msgstr "Deposit interest rate (annual)"
+
+#: server/static/js/island/panel.js:154
+msgid "首都"
+msgstr "Capital"
+
+#: server/static/js/island/panel.js:202
+msgid "首都 %(name)s（%(x)s, %(y)s）"
+msgstr "Capital %(name)s (%(x)s, %(y)s)"
+
+#: server/static/js/island/panel.js:693
+msgid "首都から %(count)s マス以内"
+msgid_plural "首都から %(count)s マス以内"
+msgstr[0] "Within %(count)s tile of the capital"
+msgstr[1] "Within %(count)s tiles of the capital"
+
 #: server/static/js/island/orders.js:562
 msgid "首都に近い空いたオフィス街（なければ区画のない平地）に、国営の証券取引所を開きます。運転資金は国庫から出資します。条件を満たす民営の企業が上場し、月に 1 回、株が売り買いされます。"
 msgstr "Opens a state stock exchange on a vacant office-district tile near the capital (or, failing that, on unzoned plain). The treasury invests the working capital. Private firms that meet the requirements list, and shares trade once a month."
+
+#: server/static/js/island/panel.js:200
+msgid "首都の建物"
+msgstr "Capital building"
 
 #: server/static/js/island/orders.js:59
 msgid "（%(details)s）"
@@ -836,6 +1659,10 @@ msgstr "(%(details)s)"
 #: server/static/js/help-chain.js:175
 msgid "（%(note)s）"
 msgstr " (%(note)s)"
+
+#: server/static/js/island/panel.js:154
+msgid "（名称なし）"
+msgstr "(unnamed)"
 
 #: server/static/js/island/orders.js:513
 msgid "（命令に追加）"
@@ -852,6 +1679,15 @@ msgstr " (cannot be executed as things stand: %(warning)s)"
 #: server/static/js/island/orders.js:274
 msgid "（行政力 %(cost)s）"
 msgstr "(administrative power %(cost)s)"
+
+#: server/static/js/island/panel.js:248
+msgid "／"
+msgstr "/"
+
+#: server/static/js/island/panel.js:25
+msgctxt "地図の命令"
+msgid "インフラの工事"
+msgstr "Build infrastructure"
 
 #: server/static/js/island/orders.js:31
 msgctxt "証券取引所の許可"
