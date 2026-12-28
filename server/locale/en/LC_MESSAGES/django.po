@@ -15526,8 +15526,8 @@ msgid "料金は 1 {unit} {price}。売りに出した {offered}のうち {sold}
 msgstr "The fee is {price} per unit ({unit}). Of the {offered} offered, {sold} sold."
 
 #: server/templates/web/help.html:1829
-msgid "料金は競りではなく定価で、1 人月の費用（ほとんどが賃金。島の事業所の平均）に %(markup)s%% を足した値段です。どの事業所も同じ料金で、賃金が上がると料金も上がります。"
-msgstr "The fee is a list price, not an auction price: the cost of 1 person-month (mostly wages, averaged over the island's offices) plus %(markup)s%%. Every office charges the same fee, and when wages rise, the fee rises too."
+msgid "料金は競りではなく定価で、1 人月の費用（ほとんどが賃金。島の事業所の平均で、技術者の賃金は島のほかの施設の平均までを数えます）に %(markup)s%% を足した値段です。どの事業所も同じ料金で、島の賃金が上がると料金も上がります。"
+msgstr "The fee is a list price, not an auction price: the cost of 1 person-month (mostly wages, averaged over the island's offices; engineers' pay counts only up to the average paid by the island's other facilities) plus %(markup)s%%. Every office charges the same fee, and when wages on the island rise, the fee rises too."
 
 #: server/country/flag_maker.py:35
 msgid "斜めの二色"
