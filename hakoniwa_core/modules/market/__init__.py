@@ -274,6 +274,7 @@ class Party:
     pool: Party | None = None
     clearance: bool = False  # 施設の売れ残りの値引きの売り（MK-41。売れ行きの見込みに数えない）
     fuel_reserve: bool = False  # 火力発電所の燃料の買い足し（需要・品不足・買い上がりから除く）
+    fuel_use: int = 0  # 買い足しを出した発電所が、次のターンに使う見込みの燃料の量（FM-97）
     # 国の穀物の備蓄の買い足し（W-328。food_reserve.refill_not_demand。需要・品不足・買い上がりの
     # 判断から除く。家計と施設が買いたい量ではなく、国の倉庫の積み増し）
     stockpile: bool = False
@@ -3617,15 +3618,43 @@ class Market(IslandStage):
             funds.release(island, hold_payer, amount)
 
     @staticmethod
-    def _fuel_money(island: IslandState, ctx: StageContext, f: Facility) -> int:
-        """燃料の備えに使える余り。通常の運転資金と返済の見込みを先に残す（FM-63）。"""
+    def _fuel_money(
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        rate: int = 0,
+        now: Mapping[str, int] | None = None,
+    ) -> int:
+        """燃料の備えに使える余り。通常の運転資金と返済の見込みを先に残す（FM-63）。
+
+        power.fuel_reserve_prepay が入なら、運転資金のうち 2 か月目からの燃料の代金（rate は運賃の
+        率）は残さない（FM-97。備えを買うのは、先の月に払う燃料の代金を先に払うのと同じ）。次の
+        1 か月の支払いの全部と、firms.operating_turns ターン分の燃料のほかの支払い（賃金）は残す。
+        燃料の値段は、now（買い足しの指値。前のターンの値段と約定価格の高いほう）で見積もる: 銀行が
+        運転資金を貸すかを見るのは値段が替わった後なので、前の値段のままでは、値上がりの月に備えを
+        買った分だけ借りる事になる。"""
         payer = payer_of(ctx.defs, ctx.config, f)
         available = funds.available(island, payer)
         if not is_self_supporting(f):
             # 使う分の注文と倉庫の受け取りを済ませた後の、月割り予算の残りだけを使う。
             return available
-        keep = next_payments(island, ctx.defs, ctx.config, f)
-        keep *= ctx.config.get("firms.operating_turns")
+        turns = ctx.config.get("firms.operating_turns")
+        payments = next_payments(island, ctx.defs, ctx.config, f)
+        keep = payments * turns
+        if ctx.config.get("power").get("fuel_reserve_prepay", False):
+            staff = f.economy.get("wanted", 0) + f.economy.get("held", 0)
+            inputs = fac.recipe_of(ctx.defs, f)["inputs"]
+            target = f.economy.get("target", fac.FULL)
+            before = island.economy.prices
+            fuel = rise = 0  # 次の 1 か月の燃料の代金と、そのうち値上がりの分
+            for good in sorted(power_fuel.fuel_goods(ctx.defs, f)):
+                need, freight = fac.scale(inputs[good], target), freight_on(rate, good)
+                old = gross_cost(before.get(good, 0), need, freight, 0)
+                cost = gross_cost((now or before).get(good, before.get(good, 0)), need, freight, 0)
+                fuel += cost
+                rise += cost - old
+            others = max(staff * f.economy.get("wage", 0), payments + rise - fuel)
+            keep = min((payments + rise) * turns, max(payments + rise, others * turns))
         keep += banks.debt_service(island, payer.entity, ctx.turn)
         return max(0, available - keep)
 
@@ -3669,7 +3698,7 @@ class Market(IslandStage):
             inputs = fac.recipe_of(defs, f)["inputs"]
             rate = rates.get(f.id, 0)
             payer = payer_of(defs, config, f)
-            money = self._fuel_money(island, ctx, f)
+            money = self._fuel_money(island, ctx, f, rate, now)
             for good in sorted(power_fuel.fuel_goods(defs, f)):
                 use = fac.scale(inputs[good], expected)
                 goal = round_money(use * settings["fuel_stock_turns"])
@@ -3709,6 +3738,7 @@ class Market(IslandStage):
                     continue
                 name = facility_entity(f.id)
                 party = Party(FACILITY, name, payer, freight, 0, f, fuel_reserve=True)
+                party.fuel_use = use
                 party.reserved = cost
                 funds.commit(island, payer, cost)
                 money -= cost
@@ -6886,6 +6916,45 @@ class Market(IslandStage):
         return replace(result, demand=result.demand - ordered, volume=result.volume - filled)
 
     @staticmethod
+    def _keep_reserves(
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+        results: dict[str, auction.Result],
+    ) -> None:
+        """発電所の燃料の備えの買いを、財ごとにこのターンの控えに書く（FM-97。power_fuel の
+        Reserves。wanted・burned・reserve_short が読む）。
+
+        2 巡目の備えの買いは、同じ発電所が 1 巡目に使う分として注文して、市場でも国の倉庫からも
+        手に入らなかった量も含むので、その分は引く（もう市場の記録の買いたい量と買えなかった量に
+        入っている）。"""
+        seen = {}
+        for good, book in sorted(books_by_good.items()):
+            result = results.get(good)
+            if result is None:
+                continue
+            asked: dict[int, int] = defaultdict(int)  # 施設 → 1 巡目に使う分として注文した量
+            for order, party in book.buys:
+                if party.kind == FACILITY and party.facility is not None and not party.fuel_reserve:
+                    asked[party.facility.id] += order.quantity
+            ordered = short = burned = 0
+            for i, (order, party) in enumerate(book.buys):
+                f = party.facility
+                # 海運業が売れ残りから買う船の燃料（SH-08）は、発電所の備えではない
+                if not party.fuel_reserve or f is None or not power_fuel.is_thermal(ctx.defs, f):
+                    continue
+                # 2 巡目の前に手に入れた量（市場と国の倉庫から）
+                got = power_fuel.acquired(f, good, ctx.turn) - result.bought[i]
+                missed = max(0, asked[f.id] - got)
+                extra = max(0, order.quantity - missed)
+                ordered += extra
+                short += max(0, order.quantity - result.bought[i] - missed)
+                burned += min(extra, max(0, party.fuel_use - asked[f.id]))
+            if ordered:
+                seen[good] = power_fuel.Reserves(ordered, short, burned)
+        island.scratch[power_fuel.RESERVES] = seen
+
+    @staticmethod
     def _imports_sold(
         books_by_good: dict[str, Book], results: dict[str, auction.Result]
     ) -> dict[str, int]:
@@ -7126,6 +7195,8 @@ class Market(IslandStage):
         quote_one_side = (
             bool(ctx.config.get("market").get("one_sided_quote", False)) and not planned
         )
+        if power_fuel.reserve_in_demand(ctx.config) and not planned:
+            Market._keep_reserves(island, ctx, books_by_good, results)
         quoted = set()
         # W-333（MK-50）: 国営の独立採算の施設の買いが上げた気配は、売り手の候補がいて、前の値段が
         # 一番高い候補の値段の market.state_quote_candidate_ratio 倍より安いときだけ残す。

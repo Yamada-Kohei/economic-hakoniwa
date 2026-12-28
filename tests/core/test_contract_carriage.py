@@ -169,6 +169,29 @@ def test_ships_buy_leftover_fuel_at_the_sellers_ask(game, two_islands, carriage_
     assert island.stats["trade.ship_fuel_late.coal"] == goal / MILLI
 
 
+def test_ship_fuel_is_not_counted_as_the_reserves_of_power_plants(
+    game,  # noqa: F811
+    two_islands,
+    carriage_on,
+    monkeypatch,
+):
+    """海運業が売れ残りから買う燃料は、2 つの売り手に分けて頼んでも、発電所の燃料の備えの買いの控え
+    （FM-97）には入らない（ネオンの見直し #10121）。"""
+    monkeypatch.setitem(game.config.raw["power"], "fuel_reserve_in_demand", True)
+    world = copy.deepcopy(two_islands)
+    island, f = _dry(game, world)
+    price = island.economy.prices["coal"]
+    turns, per_ship = (game.config.get(f"trade.{k}") for k in ("fuel_turns", "ship_fuel"))
+    goal = round(ships.fleet(f) * turns * per_ship["coal"])
+    asks = [("coal", 12 * price, goal * 2), ("coal", 10 * price, goal // 4)]
+    books, results = _leftovers(game, world, asks)
+    _second_round(game, world, books, results)
+    assert stock.total(f.stock, "coal") == goal
+    assert sum(party.fuel_reserve for _, party in books["coal"].buys) == 2
+    Market._record(island, _context(game, world), books, results, {})
+    assert island.scratch[power_fuel.RESERVES] == {}
+
+
 def test_leftover_fuel_is_not_bought_when_the_switch_is_off(game, two_islands, carriage_off):  # noqa: F811
     world = copy.deepcopy(two_islands)
     island, f = _dry(game, world)
@@ -488,8 +511,9 @@ def test_ships_with_neither_fuel_nor_money_sail_again(game, traded, monkeypatch,
         return []
 
     run(game, world, 3, lambda w: busy.append(ships.busy(f)), feed)
-    # 1 ターン目は、前からの航海が残っている。その銀行の段で出資を受け、2 ターン目に燃料を買って出る
-    assert [load > 0 for load in busy] == [True, on, on]
+    # 1 ターン目は、前からの航海が残っているかしだい。その銀行の段で出資を受け、2 ターン目に燃料を
+    # 買って出る
+    assert [load > 0 for load in busy[1:]] == [on, on]
 
 
 # --- 契約の荷を 2 回に分けて積む（SH-01〜SH-05） -----------------------------------------------

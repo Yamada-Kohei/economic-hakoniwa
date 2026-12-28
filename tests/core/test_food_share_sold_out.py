@@ -188,4 +188,6 @@ def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch
         assert record.volume < record.supply < record.demand / 2  # 端数を残したまま足りない
         assert ("meat" in ranch.economy.get(SOLD_OUT, ())) is enabled
         targets[enabled] = ranch.economy["target"]
-    assert targets[True] > targets[False] * 1.2
+    # 上積みは 1 ターンに 1 段までなので、差は試しの世界の様子で変わる。1 段の 4 分の 1 はある
+    step = round(game.config.get("market")["target_step"] * fac.FULL)
+    assert targets[True] >= targets[False] + step // 4

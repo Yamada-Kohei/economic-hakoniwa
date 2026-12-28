@@ -1,5 +1,5 @@
 """MK-65（W-403、market.works_price_slide）: 積算し直した後の国の工事の資材の買い値が、1 か月に
-決めた割合までの値上がりに付いていく。"""
+決めた割合までの値上がりに付いていく（2026-12-28 から既定で月 1%）。"""
 
 from types import SimpleNamespace
 
@@ -107,8 +107,8 @@ def test_works_buys_when_the_seller_is_a_hair_above_the_estimate(game, monkeypat
 
 
 def test_off_keeps_the_estimate_price_and_waits(game, monkeypatch):
-    """0（既定）なら前と同じ: 積算の値段より 1 でも高い売りは買わず、待つターンを数える。"""
-    assert game.config.get("market")["works_price_slide"] == 0
+    """0 なら前と同じ: 積算の値段より 1 でも高い売りは買わず、待つターンを数える。"""
+    assert game.config.get("market")["works_price_slide"] == 0.01  # 既定は月 1%
     island, f = _island(game, monkeypatch, 0)
     book = Book(buys=[_state(island, f, 1000, 2000)], sells=[_sell(5000, 2001)])
     result = _turn(game, island, book)

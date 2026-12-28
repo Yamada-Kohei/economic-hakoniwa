@@ -34,10 +34,12 @@ def test_input_limit_reads_the_product_at_todays_price(game):
         assert at >= 0 > above
 
 
-def test_sites_re_estimate_to_the_cheapest_seller_after_waiting(game):
+def test_sites_re_estimate_to_the_cheapest_seller_after_waiting(game, monkeypatch):
     island = make_island(game)
     with_economy(game, island)
     config = game.config
+    # 積算し直した後に相場へ付いていく分（MK-65）は test_works_slide.py で見る
+    monkeypatch.setitem(config.get("market"), "works_price_slide", 0)
     width = to_basis(config.get("market.band"))
     good = "machinery"
     turns = config.get("household.reprice_turns")

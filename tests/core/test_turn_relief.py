@@ -567,6 +567,7 @@ def test_a_country_left_out_neither_lends_nor_borrows(game, linked):
         world.islands[i].economy.gdp_history = [10**9] * 12  # 融通の枠に当たらない
     for lender in (one, two):
         hold(world, lender, ledger.CB, currency, 10**8)
+        swap.owed(world.islands[lender]).pop(str(currency), None)  # 借りている国は貸せない
     ask = (world, config, borrower, currency)
 
     def limits(*out):

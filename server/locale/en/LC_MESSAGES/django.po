@@ -6020,6 +6020,10 @@ msgstr "Transport and Facility Productivity"
 msgid "人"
 msgstr " people"
 
+#: server/templates/web/help.html:293
+msgid "人が足りない発電所は、次のターンの賃金を、近くの働き口から人が移ってくるところまで上げます（1ターンに%(raise)s%%まで、費用を払える範囲で）。"
+msgstr "A power plant that is short of workers raises next turn's wage to the level that draws people from nearby jobs (up to %(raise)s%% per turn, as far as it can afford)."
+
 #: server/templates/web/help_hakoniwa.html:99
 msgid "人に加えてAIも同じ決まりで遊べます。AI 用の鍵でJSON APIやMCPを使い、その国には「AI」の印が付きます。"
 msgstr "In addition to people, AI can also play under the same rules. It uses the JSON API or MCP with an AI key, and that country is marked with an \"AI\" mark."
@@ -9917,6 +9921,10 @@ msgstr "Trading company imports"
 msgid "商社の輸入には、中央銀行の外貨を直接回しません。"
 msgstr "Central bank foreign currency is not routed directly to trading company imports."
 
+#: server/templates/web/help.html:1515
+msgid "商社は、返す運転資金の元金の分までなら、荷や外貨を担保に借り直して返せます。荷がまだ船の上にある間に、返すお金が尽きるのを防ぎます。利子の分は借り直せません（計画経済の島を除く）。"
+msgstr "A trader can borrow again against its cargo and foreign currency, up to the working capital principal it is repaying. This keeps it from running out of cash while its cargo is still at sea. Interest cannot be paid this way (except in planned economies)."
+
 #: server/templates/web/trade_fleet.html:38
 msgid "商社はありません。"
 msgstr "There are no trading companies."
@@ -10251,6 +10259,10 @@ msgstr "Choose a name and a regime, and found your country. A capital, a town, a
 #: hakoniwa_core/npc/replies.py:331
 msgid "国の守りの物は売りません"
 msgstr "We do not sell goods for our defence"
+
+#: server/templates/web/help.html:193
+msgid "国の工事が資材に払う値段には、ふだんの相場から決めた上限があります。売りがあるのに上限が届かず、%(turns)sターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。"
+msgstr "The price state works pay for materials has a cap set from the usual market price. If goods are on sale but the cap does not reach them and not a single unit can be bought for %(turns)s turns in a row, the estimate is redone at the cheapest asking price seen in that time."
 
 #: server/web/display.py:3034
 msgid "国の床の家賃の収入（1ターン）"
@@ -13269,9 +13281,17 @@ msgstr "Market Economy"
 msgid "市場経済と混合経済では、見込みが合えば民間の会社が事業所を開きます。売り切れが続くと、手元の資金が足りる事業所はまず同じマスで建て増し、足りなければ新しい会社が開きます。計画経済では、オフィス街に指定したマスに「施設の建設」で国が建てます。"
 msgstr "In Market and Mixed Economies, private companies open offices when the outlook pays. If offices keep selling out, those with enough money of their own first expand on their own tile; if none can, a new company opens one. In a Planned Economy, the state builds them with \"Build Facility\" on a tile designated as an office district."
 
+#: server/templates/web/help.html:203
+msgid "市場経済と混合経済の国で食べ物が足りない月は、商社が輸入した分も、そのターンの終わりに捨てられる分も、欲しい量と売りに出た量から決めた値段で売ります。足りないのに値段が下がり続けて、輸入が引き合わなくなるのを防ぎます。"
+msgstr "In months when food runs short in a market or mixed economy, both food imported by traders and food that would be thrown away at the end of the turn are sold at a price set from how much is wanted and how much is on sale. This keeps the price from falling month after month during a shortage until imports no longer pay."
+
 #: server/templates/web/help.html:1666
 msgid "市場経済と混合経済の島では、品不足か値段が原価より高い財について採算が合えば、民間の資本が工業団地のマスに工場を建てます（混合経済では基幹産業を除きます）。計画経済の島では建ちません。"
 msgstr "On islands with a market economy or mixed economy, if it is profitable for a good in shortage or priced above cost, private capital builds a factory on an industrial park tile (excluding key industries in a mixed economy). They are not built on planned-economy islands."
+
+#: server/templates/web/help.html:292
+msgid "市場経済と混合経済の島では、送電網の需要に%(reserve)s%%の余裕を足した量を、どの発電所も同じ割合で受け持ち、その分の人と燃料を用意します。"
+msgstr "On market and mixed economy islands, every power plant on a grid takes an equal share of the grid's demand plus a %(reserve)s%% margin, and lines up the workers and fuel for it."
 
 #: server/templates/web/help.html:1286
 msgid "市場経済と混合経済の島の店は、小売り1単位にかかる仕入れと人件費などの費用に %(markup)s%% の粗利を乗せた値札で売ります（屋台の値段の %(cap)s%% までで、費用は下回りません）。"
@@ -14372,6 +14392,10 @@ msgstr "the facility was short of money ({hours})"
 msgid "手元のお金は、未払い賃金、未払いの税、貸した額の割合で貸し手、の順に分けます。返しきれない融資は銀行の貸し倒れで、出資は 0 になります。"
 msgstr "Cash on hand is divided in the order of wage arrears, tax arrears, and lenders by the share of the amount lent. Loans that cannot be fully repaid become bank write-offs, and capital contributions become 0."
 
+#: server/templates/web/help.html:2034
+msgid "手元の荷が多すぎないうちは、その下限に取り分（%(cut)s%%）を乗せた値段から売ります。%(turns)sターン続けて1つも売れなければ取り分なしの下限で売り、さらに%(turns)sターン続けて1つも売れなければ、全部を少しずつ値下げします（計画経済の島を除く）。"
+msgstr "As long as the trader is not holding too much, goods are first offered at that floor plus the trader's margin (%(cut)s%%). If nothing at all sells for %(turns)s turns in a row, they are offered at the floor without the margin, and if nothing at all sells for another %(turns)s turns in a row, the whole stock is marked down little by little (except in planned economies)."
+
 #: server/web/mcp.py:1226
 #: server/templates/base.html:49
 #: server/templates/base.html:81
@@ -14538,6 +14562,10 @@ msgstr "Volume Handled and New Trading Companies"
 #: server/templates/web/help.html:2014
 msgid "扱う量（狙う量）は、売れた量と足りない量を見て、1ターンに2割ずつ近づけます。値段の差があって手元の荷を売り切ったときは、全力の1割多めに狙います。"
 msgstr "The volume handled (target volume) approaches by 20% per turn, looking at the volume sold and the volume lacking. When there is a price difference and the cargo on hand is sold out, it targets 10% more than full capacity."
+
+#: server/templates/web/help.html:2026
+msgid "扱える量が足りずに引き合う輸入を取り逃す月が続くと、今ある商社が支店と倉庫を足して、扱える量を2倍にします（1社に1回まで）。民営の商社は、工場の建て増しと同じく、持ち主の出資と銀行の融資で費用を払います（計画経済の島を除く）。"
+msgstr "If a trader keeps missing imports that would pay because it cannot handle enough weight, it adds a branch and a warehouse and doubles the weight it can handle (once per trader). Private traders pay for this with the owner's investment and bank loans, as with factory expansions (except in planned economies)."
 
 #: server/templates/web/trade_fleet.html:35
 msgid "扱っている資源はありません（値段の差のある財がないか、まだ圏に入っていません）。"
@@ -17498,6 +17526,10 @@ msgstr "Private facilities belong to a firm and circulate funds within the same 
 msgid "民営の発電所は、12ターンごとの見直しで、変動費の利益が大きい作り方へ自分で替えます。"
 msgstr "Private power plants change on their own at a review every 12 turns to the production method with the larger variable-cost profit."
 
+#: server/templates/web/help.html:1676
+msgid "民営の発電所は、石炭などの燃料が島で作られていなくても、余っていなくても、商社が続けて輸入していれば、採算が合うときに建ちます。"
+msgstr "A private power plant can open when it would pay even if coal or other fuel is not produced on the island, or the island has none to spare, as long as a trader keeps importing it."
+
 #: server/templates/web/help.html:4339
 msgid "民営の鉱山を銅鉱石の生産方式へ替えることはできません。"
 msgstr "A private Mine cannot be changed to a Copper Ore production method."
@@ -19937,6 +19969,10 @@ msgstr "Loadable amount is not a cap on the number of routes. Ship capacity is d
 #: server/templates/web/trade_fleet.html:88
 msgid "積んだ"
 msgstr "Loaded"
+
+#: server/templates/web/help.html:194
+msgid "積算し直した後は、1ターンに%(slide)s%%までの値上がりなら、待たずに付いていって買います。それより急に上がったときは、また%(turns)sターン待ちます。"
+msgstr "After the estimate has been redone, state works follow price rises of up to %(slide)s%% per turn and buy without waiting. If the price jumps by more than that, they wait another %(turns)s turns."
 
 #: server/web/display.py:1423
 msgid "積算し直しまであと {left} ターン"
@@ -23664,6 +23700,10 @@ msgstr "When imports are large, foreign currency flows out and the foreign curre
 #: server/templates/web/help_fx.html:73
 msgid "輸入が安くなり、島で作る物が輸入品に押されることがあります。"
 msgstr "Imports become cheaper, and goods made on the island may be pushed by imported goods."
+
+#: server/templates/web/help.html:2022
+msgid "輸入した物が島で売れている間は、圏の値段が上がって引き合わない月があっても、狙う量を減らさずに仕入れを続けます（その月は圏で約定しないだけです）。%(turns)sターン売れなかったときと、島の作り手だけで足りる物は、続けません（計画経済の島を除く）。"
+msgstr "While imported goods keep selling on the island, the trader keeps buying without cutting its target, even in months when the bloc price is too high to pay (the bids simply go unfilled that month). It stops when nothing has sold for %(turns)s turns, or when island producers can cover demand on their own (except in planned economies)."
 
 #: server/templates/web/help_fx.html:73
 msgid "輸入した物の値段が自国通貨で高くなり、商社は島の値段で引き合う分しか輸入しません。輸入に頼る物は品薄になり、値段が上がりやすくなります。"

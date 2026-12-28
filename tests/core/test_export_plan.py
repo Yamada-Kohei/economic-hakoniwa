@@ -58,6 +58,12 @@ def planned_islands(world):
     return [i for i in world.islands.values() if i.regime["economy"] == "planned"]
 
 
+def importing(item):
+    """輸入した荷（手元か運ぶ途中）が残っている。"""
+    loaded = item.get("held", [0, 0])[0] > 0 or item.get("transit", 0) > 0
+    return item.get("dir") == trade_traders.IMPORT and loaded
+
+
 def room_of(island, game, good):
     """国内の分を除いた余り（export_plan._choose と同じ: 全力の産出、前のターンに目標に届かなかった
     財は作れた量まで）。"""
@@ -426,13 +432,11 @@ def test_planned_islands_get_an_export_plan_in_a_short_run(game, base):
             # 生産目標に入るのは、計画の量から商社がもう持っている輸出の荷を引いた「これから作る量」
             # （plan.export_planned）。荷が計画の量に届いていれば、その財は目標に入らない
             assert goals.get(good, 0) >= planning.export_planned(island, good)
-            assert (
-                sum(
-                    trade_traders.goods_of(f).get(good, {}).get(trade_traders.PLAN_X, 0)
-                    for f in traders_of(island, game.config)
-                )
-                == qty
-            )
+            sellers = traders_of(island, game.config)
+            items = [trade_traders.goods_of(f).get(good, {}) for f in sellers]
+            taken = sum(item.get(trade_traders.PLAN_X, 0) for item in items)
+            # その財の輸入の荷が残っている商社は、輸出の向きに替えられない（はけるまで受け持たない）
+            assert taken == qty or (taken == 0 and all(map(importing, items)))
 
 
 def test_leaving_the_plan_drops_the_export_plan(game, base):

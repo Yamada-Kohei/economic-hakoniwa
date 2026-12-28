@@ -17,6 +17,7 @@ firms.operating_turns ターン分。国が出すときは、1つにつき国庫
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -50,6 +51,7 @@ from hakoniwa_core.state import (
     LogEntry,
 )
 from hakoniwa_core.trade import (
+    is_trader,
     island_state,
     lighters,
     port_of,
@@ -58,12 +60,14 @@ from hakoniwa_core.trade import (
     started,
     traders_of,
 )
-from hakoniwa_core.units import money_of, round_money, to_milli
+from hakoniwa_core.units import money_of, part, round_money, to_basis, to_milli
 
 GOV_SHARE = 0.1  # 国が貿易の施設1つに出す運転資金は、国庫の使えるお金のこの割合まで
 # 海運業の位置。マスを持たない施設は負の位置に置く。運送業が (-1, -1) を使い、サーバーは島の中で
 # 位置が重ならないように保存するので、別の位置にする
 SHIPPING_POS = (-2, -2)
+# 建て増しの融資の元金を返し始めるターンの印（工事が済んだときに決める。_merge_expansion）
+AFTER_WORKS = 10**9
 
 
 def prepare(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
@@ -296,17 +300,34 @@ def entry(
     return f
 
 
-def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
+def expand(
+    island: IslandState,
+    ctx: Any,
+    planned: bool,
+    borrow: Callable[..., list | None],
+    supplied: Callable[[Facility], bool],
+) -> Facility | None:
     """商社の建て増し（W-308。参入と撤退の段）。島で 1 ターンに 1 社まで。
 
     扱える重さで取り逃した引き合う輸入（trade/__init__.py の _keep_missed の missed_cap。
-    お金で買えなかった分は入れない。建て増しても解けないため）が、直近 trade.entry_turns
+    お金で買えなかった分は入れない。建て増しても解けないため。建て増し 1 つで扱える分までで、
+    増える人手の賃金を引いた物。traders.one_more_size）が、直近 trade.entry_turns
     ターンの半分以上のターンにあり、その儲けを年に直して、建て増しの費用（工事の資材と人手の
     1.1 倍）と取り逃した仕入れの自己資金の和で割った利回りが、民営工場の参入と同じ線（借りる
     金利 + firms.entry_margin）を超え、規模が trade.trader_max_size に届いていなければ、
-    建て増しの工事を始める。民営の商社は持ち主（資産を持つ層）が暮らしの分を残した預金で工事の
-    代金を出資できなければ、国営の商社は国の建設の予算が足りなければ見送る。計画経済の島では
-    建て増さない（第 1 版）。"""
+    建て増しの工事を始める。始めたら、取り逃した分は数え直す。計画経済の島では建て増さない
+    （第 1 版）。工事の資材が島で手に入らない間（supplied が偽）は始めない（工場の建て増しと同じ）。
+
+    空いたオフィス街があれば、参入（entry）が先に 2 社目を開く。開いて trade.entry_turns ターンに
+    ならない商社がある島では、その商社が荷を分けて運ぶのを見てから建て増す。
+
+    民営の商社は、工場の建て増しと同じく、持ち主（資産を持つ層）の出資と建設資金の融資で工事の
+    代金を賄う（2 版、2026-12-23。1 版は持ち主が全額を出す形で、工事費が持ち主の余りの何倍もあって
+    建て増しが起きなかった）。borrow(施設, 要る額, 1 ターンの利益) は融資の組み立て
+    [(銀行, 額, 金利)] で、審査に通らなければ None（firms の段の _trader_loans）。利益は、取り逃した
+    儲けと、商社の直近 trade.entry_turns ターンの営業利益の平均（traders.margin_average）の和。
+    持ち主が暮らしの分を残した預金で出資の分を出せなければ見送る。国営の商社は、国の建設の予算が
+    足りなければ見送る。"""
     from hakoniwa_core.economy.households import owners_spare
     from hakoniwa_core.economy.prices import construction_cost
     from hakoniwa_core.modules.construction import start_expansion
@@ -323,8 +344,11 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
     amount = cost + cost // 10  # 資材の値上がりに備えて 1 割多め（民営工場の工事と同じ）
     own_share = 1 - config.get("loans.trade_ratio")
     line = banks.entry_rate(island, defs, config)
-    for f in sorted(traders_of(island, config), key=lambda x: x.id):
-        if f.kind != kind or not f.built or "closing" in f.economy or "foreclosed" in f.economy:
+    current = [f for f in traders_of(island, config) if not traders.awaiting_cargo(f)]
+    if any(len(traders.state_of(f).get("volume", [])) < turns for f in current):
+        return None
+    for f in current:
+        if "closing" in f.economy or "foreclosed" in f.economy:
             continue
         if fac.size_of(f) + fac.pending_expansions(island, f) >= limit:
             continue
@@ -334,24 +358,118 @@ def expand(island: IslandState, ctx: Any, planned: bool) -> Facility | None:
         profit = sum(p for p, _ in history) // len(history)
         missed_cost = sum(c for _, c in history) // len(history)
         capital = amount + round_money(missed_cost * own_share)
-        if profit * TURNS_PER_YEAR / max(1, capital) <= line:
+        if profit * TURNS_PER_YEAR / max(1, capital) <= line or not supplied(f):
             continue
+        if f.owner != OWNER_PRIVATE:
+            if funds.available(island, Payer(ledger.GOV, CONSTRUCTION)) < amount:
+                continue
+            traders.state_of(f)["missed_cap"] = []
+            return start_expansion(island, ctx, f)
+        margin = traders.margin_average(config, f)
+        loans = borrow(f, amount, profit + margin) if margin is not None else None
+        if loans is None:
+            continue
+        equity = amount - sum(piece for _, piece, _ in loans)
         owner = owner_entity(f)
-        if f.owner == OWNER_PRIVATE:
-            have = owners_spare(island, defs, config) if owner == household(OWNERS) else 0
-            if owner != household(OWNERS):
-                have = funds.available(island, Payer(owner))
+        if owner == household(OWNERS):
+            have = owners_spare(island, defs, config)
         else:
-            have = funds.available(island, Payer(ledger.GOV, CONSTRUCTION))
-        if have < amount:
+            have = funds.available(island, Payer(owner))
+        if have < equity:
             continue
+        # 民営の工事は、持ち主の出資と融資のお金で払う（民営工場の建て増しと同じ）
+        traders.state_of(f)["missed_cap"] = []
         site = start_expansion(island, ctx, f)
-        if f.owner == OWNER_PRIVATE:
-            # 民営の工事は持ち主が出資したお金で払う（民営工場の建て増しと同じ）
-            site.ext["private_entry"] = True
-            invest(island, owner, facility_entity(site.id), amount)
+        site.ext["private_entry"] = True
+        entity = facility_entity(site.id)
+        invest(island, owner, entity, equity)
+        term = config.get("loans.construction_turns")
+        for bank, piece, rate in loans:
+            banks.lend(
+                island, bank, entity, piece, banks.CONSTRUCTION, term, ctx.turn, rate, AFTER_WORKS
+            )
         return site
     return None
+
+
+def recount_missed(island: IslandState, config: GameConfig, site: Facility) -> None:
+    """進まない建て増しの工事 site をやめるとき、元の商社の、扱える重さで取り逃した分を数え直す
+    （W-308。工事の間にたまった記録で、やめたターンに同じ工事をまた始めないように）。"""
+    from hakoniwa_core.trade import traders  # traders.py がこのモジュールを読まないように
+
+    f = island.facility(fac.expansion_of(site) or -1)
+    if f is not None and is_trader(config, f):
+        traders.state_of(f)["missed_cap"] = []
+
+
+def cover_sites(island: IslandState, ctx: Any) -> int:
+    """民営の商社の建て増しの工事（W-308）が次のターンに払う分に足りないお金を、元の商社の余りから
+    移す（4 版）。移した額の合計を返す。
+
+    工事のお金は、着工のときの見積もりの 1.1 倍を別の口座に持つだけなので、資材を待つ間の利子と、
+    その間の賃金と資材の値上がりで先に尽きることがあった。利子の払いが loans.arrears_limit ターン
+    遅れると、元の商社がお金を持っていても、工事だけが倒産して差し押さえられた。現実の会社は、
+    建て増しの払いを自分の口座から続ける。
+
+    次のターンの払いは、融資の返済と、手元の資材で進める分の作業員の賃金と、その次に進める分の
+    資材の代金（_next_month）。商社が残すのは、企業の施設どうしの融通（companies._pool）と同じく、
+    次の支払いの firms.pool_floor_turns ターン分と返済の見込み。賃金・税・返済が遅れている商社と、
+    閉鎖中・差し押さえ中の商社は出さない。工事が済めば、残りのお金は商社へ戻る（_merge_expansion）。
+    """
+    from hakoniwa_core.economy import arrears
+    from hakoniwa_core.economy.start import next_payments
+
+    config, defs = ctx.config, ctx.defs
+    if not config.get("trade.trader_expand"):
+        return 0
+    kind = config.get("trade.trader_facility")
+    moved = 0
+    for site in island.facilities:
+        if site.kind != kind or site.built or site.owner != OWNER_PRIVATE:
+            continue
+        f = island.facility(fac.expansion_of(site) or -1)
+        if f is None or not f.built or f.owner != site.owner or "foreclosed" in site.economy:
+            continue
+        if "closing" in f.economy or "foreclosed" in f.economy:
+            continue
+        entity, name = facility_entity(site.id), facility_entity(f.id)
+        short = _next_month(island, ctx, site) - funds.available(island, Payer(entity))
+        if short <= 0:
+            continue
+        if arrears.total(island, name) or arrears.total(island, name, arrears.TAX_ARREARS):
+            continue
+        if any(x.arrears > 0 for x in banks.loans_by_borrower(island, name)):
+            continue
+        keep = next_payments(island, defs, config, f) * config.get("firms.pool_floor_turns")
+        keep += banks.debt_service(island, name, ctx.turn)
+        give = min(short, funds.available(island, Payer(name)) - keep)
+        if give > 0:
+            ledger.pay(island, name, entity, give, "firm_support")
+            moved += give
+    return moved
+
+
+def _next_month(island: IslandState, ctx: Any, site: Facility) -> int:
+    """工事 site が次のターンに払う見込み: 融資の返済 ＋ 手元の資材で進める分の作業員の賃金（工事は
+    島の平均賃金で雇う）＋ その次に進める分に足りない資材の代金（市場の指値と運賃で）。"""
+    from hakoniwa_core.economy import freight
+    from hakoniwa_core.economy.prices import material_limit
+
+    config, defs = ctx.config, ctx.defs
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    total = banks.debt_service(island, facility_entity(site.id), ctx.turn)
+    total += fac.labor_demand(defs, site, ctx.turn + 1) * wage
+    ready = fac.material_ratio(defs, site)
+    after = min(site.progress + ready, fac.total_progress(defs, site))
+    now, later = fac.step_materials(defs, site), fac.step_materials(defs, site, after)
+    width = to_basis(config.get("market.band"))
+    rate = freight.facility_rates(island, defs, config).get(site.id, 0)
+    for good, qty in later.items():
+        left = stock.total(site.stock, good) - fac.scale(now.get(good, 0), ready)
+        if qty > left:
+            amount = money_of(material_limit(island, config, good, width), qty - max(0, left))
+            total += amount + part(amount, freight.on(rate, good))
+    return total
 
 
 def _missed_pays(island: IslandState, defs: Defs, config: GameConfig) -> bool:
