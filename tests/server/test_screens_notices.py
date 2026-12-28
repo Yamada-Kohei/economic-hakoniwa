@@ -73,7 +73,7 @@ def test_notable_changes_pick_by_size_and_skip_unobserved(world):
         "population": (1000, 10),
         "unemployment": (0.1, 0.01),
         "food.ratio": (0.8, 0.05),
-        "power.shortage": (0.1, 0.05),
+        "power.short_supply": (0.1, 0.05),
         "happiness": (50, 3),
         "gdp": (1000, 50),
         "inflation": (0.1, 0.02),
