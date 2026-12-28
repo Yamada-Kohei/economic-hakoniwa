@@ -1102,21 +1102,6 @@ def materials_of(defs: Defs, f: Facility) -> dict[str, int]:
     return out
 
 
-def progress_labor(defs: Defs, f: Facility) -> int:
-    """工事 f が 1 ターンに 1000 進む人手: 定義の工事の人手（小さく建てた施設とその建て増しの工事は
-    その大きさの分。FM-85。クレーンを入れる工事はクレーンの人手。W-310）と、造成・その場で作る
-    資材の分（site_labor）。"""
-    fdef = defs.facilities[f.kind]
-    if f.ext.get(CRANE) and EXPANDS in f.ext:
-        labor = fdef["crane"]["labor"]
-    else:
-        labor = fdef["construction"].get("labor", 0)
-    part = f.ext.get(PART)
-    if part is not None:
-        labor = by_part(labor, int(part))
-    return labor + site_labor(f)
-
-
 def site_labor(f: Facility) -> int:
     """工事の人手に足す作業員: 空き地の工場の造成（FM-61）、資材をその場で作る分（W-289）と、
     引き込みの送電線（FM-84）。どれもない工事は 0。"""
@@ -1152,8 +1137,10 @@ def own_material_labor(
 
 
 def construction_labor(defs: Defs, f: Facility) -> int:
-    """工事 f の1ターンの人手（規模の分。空き地の工場は造成の作業員を足す。FM-61。高くつく建て増し
-    は labor_factor 倍。W-310）。"""
+    """工事 f の 1 ターンの人手: 雇いたい人数で、そろえば 1 ターンに 1000 進む（足りなければ、
+    集まった割合だけ進む）。定義の工事の人手の、施設の大きさの分（小さく建てた施設 FM-85、建て
+    増した施設の修理）に、造成・その場で作る資材・引き込みの送電線の分（site_labor）を足す。
+    クレーンを入れる工事はクレーンの人手、高くつく建て増しは labor_factor 倍（W-310）。"""
     labor = scaled(f, defs.facilities[f.kind]["construction"].get("labor", 0))
     if f.ext.get(CRANE) and EXPANDS in f.ext:
         labor = defs.facilities[f.kind]["crane"]["labor"]
