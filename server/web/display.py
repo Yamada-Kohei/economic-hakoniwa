@@ -3060,7 +3060,7 @@ SUMMARY_STATS = [
     ("education.level", gettext_lazy("教育水準"), "percent"),
     ("engineers", gettext_lazy("技術者"), gettext_lazy("人")),
     ("engineers.unemployment", gettext_lazy("技術者の失業率"), "%"),
-    # 本当の電力不足（発電が全部売れて届かなかった割合。UI-89）。控えた分は入らない
+    # 本当の電力不足（売りに出た発電では、要る量に足りない割合。UI-89）。控えた分は入らない
     ("power.short_supply", gettext_lazy("電力の不足率"), "%"),
     # 商業・サービス業の店と人口の増減のわけ（Codex の試し遊び、ターン 250〜300）
     ("services.workers", gettext_lazy("商業・サービス業就業者数"), gettext_lazy("人")),
