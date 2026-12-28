@@ -145,8 +145,9 @@ def _exchange(game, world, island, currency, monkeypatch):  # noqa: F811
     return stage, orders, given
 
 
-def test_the_switch_is_off_by_default_and_leaves_no_trace(game, traded):  # noqa: F811
-    assert game.config.get("fx.split_treasury_trade") is False
+def test_the_switch_is_on_by_default_and_leaves_no_trace_when_off(game, traded, monkeypatch):  # noqa: F811
+    assert game.config.get("fx.split_treasury_trade") is True
+    monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", False)
     world, island, f, currency = _setup(game, traded, foreign=1_000)
     assert traders.fx_entity(game.config, f) == GOV
     _round(game, world)._fx()
