@@ -7,7 +7,7 @@
   for (const summary of table.querySelectorAll(".badge-summary")) {
     const names = [...summary.querySelectorAll(".title-badge")].map((badge) => badge.textContent.trim());
     if (names.length) {
-      summary.title = names.join("・");
+      summary.title = names.join(gettext("・"));
       summary.setAttribute("aria-label", summary.title);
     }
   }

@@ -332,12 +332,12 @@ async function showOverlay(id) {
   if (overlaySelect) overlaySelect.value = overlay ? overlay.id : "";
   showLegend(overlayLegend(overlay, state.overlayMode, map));
   if (overlay?.query && overlay.fields.some((f) => map[f] === undefined)) {
-    showLegend("読み込み中…");
+    showLegend(gettext("読み込み中…"));
     try {
       const extra = await fetch(`${canvas.dataset.api}?${overlay.query}`).then((r) => r.json());
       for (const f of overlay.fields) map[f] = extra[f];
     } catch {
-      showLegend("読み込めませんでした。");
+      showLegend(gettext("読み込めませんでした。"));
       return;
     }
     if (overlaySelect && overlaySelect.value !== overlay.id) return; // 待つ間に別のものが選ばれた

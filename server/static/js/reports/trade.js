@@ -59,21 +59,21 @@ function payloadOf(kind, form) {
     delete payload.lift; // 省くと始める
   }
   if (kind === "bloc_settings" && ("fixed_good" in payload) !== ("fixed_price" in payload)) {
-    return [null, "固定価格は、資源と値段の両方を入れてください。"];
+    return [null, gettext("固定価格は、資源と値段の両方を入れてください。")];
   }
   if (["propose_contract", "propose_contract_change"].includes(kind) && payload.indefinite) {
     delete payload.turns; // 無期限の契約・変更は期間を書かない（FX-68・FX-70）
   } else if (kind === "propose_contract" && !payload.turns) {
-    return [null, "期間を入れるか、無期限を選んでください。"];
+    return [null, gettext("期間を入れるか、無期限を選んでください。")];
   }
   if (kind === "propose_contract" && payload.side !== "buy") {
     delete payload.delivery; // 届いた物の行き先は、買う側が決める
   }
   if (kind === "bloc_settings" && Object.keys(payload).length < 2) {
-    return [null, "変える項目を選んでください。"];
+    return [null, gettext("変える項目を選んでください。")];
   }
   if (kind === "create_bloc" && !payload.name) {
-    return [null, "名前を入れてください。"];
+    return [null, gettext("名前を入れてください。")];
   }
   return [payload, ""];
 }

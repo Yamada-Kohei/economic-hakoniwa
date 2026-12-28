@@ -15,7 +15,15 @@ if (stateFilter) {
   for (const state of new Set(rows.map((row) => row.dataset.facilityState))) stateFilter.add(new Option(state, state));
   const filter = () => {
     for (const row of rows) row.hidden = !!stateFilter.value && row.dataset.facilityState !== stateFilter.value;
-    document.getElementById("facility-count").textContent = `${rows.filter((row) => !row.hidden).length} / ${rows.length} 件（損益の合計は全施設）`;
+    document.getElementById("facility-count").textContent = interpolate(
+      ngettext(
+        "%(shown)s / %(total)s 件（損益の合計は全施設）",
+        "%(shown)s / %(total)s 件（損益の合計は全施設）",
+        rows.length,
+      ),
+      { shown: rows.filter((row) => !row.hidden).length, total: rows.length },
+      true,
+    );
   };
   stateFilter.addEventListener("change", filter);
   filter();
@@ -81,12 +89,13 @@ if (detail) {
     try {
       data = await getJson(url);
     } catch {
-      if (request === state.request) slot("title").textContent = "帳簿を読み込めませんでした";
+      if (request === state.request) slot("title").textContent = gettext("帳簿を読み込めませんでした");
       return;
     }
     if (request !== state.request) return;
-    const kind = data.kind_name && data.kind_name !== data.name ? `（${data.kind_name}）` : "";
-    slot("title").textContent = `${data.name}${kind}の帳簿`;
+    slot("title").textContent = data.kind_name && data.kind_name !== data.name
+      ? interpolate(gettext("%(name)s（%(kind)s）の帳簿"), { name: data.name, kind: data.kind_name }, true)
+      : interpolate(gettext("%(name)sの帳簿"), { name: data.name }, true);
     // 今の生産調整中・生産停止中のわけと打てる手（W-250）。施設のページは見る所に出すので欄がない
     const why = slot("slowdown");
     if (why) {
@@ -99,27 +108,27 @@ if (detail) {
       label: data.labels[k],
       values: data.items[k].map((v) => data.signs[k] * v),
     }));
-    freshChart("flows", "収支").setData(data.turns, flows);
+    freshChart("flows", gettext("収支")).setData(data.turns, flows);
     // ずっと 0 の線は描かない（国庫直轄の施設は預金を持たないなど）。どれもなければグラフごと隠す
     const balance = [
-      { key: "deposit", label: "預金", values: data.deposit },
-      { key: "debt", label: "借入", values: data.debt },
-      { key: "inventory", label: "在庫の値打ち", values: data.inventory },
+      { key: "deposit", label: gettext("預金"), values: data.deposit },
+      { key: "debt", label: gettext("借入"), values: data.debt },
+      { key: "inventory", label: gettext("在庫の値打ち"), values: data.inventory },
     ].filter((s) => s.values.some((v) => v));
     detail.querySelector("[data-chart=balance]").hidden = data.turns.length > 0 && !balance.length;
-    freshChart("balance", "預金と借入").setData(data.turns, balance);
+    freshChart("balance", gettext("預金と借入")).setData(data.turns, balance);
     slot("table").innerHTML = tableHtml(data);
   }
 
   /** 直近のターンの帳簿の表（新しいターンから）。支出は負の数で出す。 */
   function tableHtml(data) {
-    if (!data.turns.length) return `<p class="muted">この期間の帳簿はありません。</p>`;
+    if (!data.turns.length) return `<p class="muted">${escapeHtml(gettext("この期間の帳簿はありません。"))}</p>`;
     const keys = Object.keys(data.labels);
     const head = keys.map((k) => `<th>${escapeHtml(data.labels[k])}</th>`).join("");
     // 預金と借入は、期間の中で 0 でないときだけ列を出す（国庫直轄の施設は預金を持たない）
     const extra = [
-      ["預金", data.deposit],
-      ["借入", data.debt],
+      [gettext("預金"), data.deposit],
+      [gettext("借入"), data.debt],
     ].filter(([, values]) => values.some((v) => v));
     const rows = [];
     for (let i = data.turns.length - 1; i >= 0 && rows.length < TABLE_TURNS; i--) {
@@ -127,9 +136,9 @@ if (detail) {
       const more = extra.map(([, values]) => `<td>${money(values[i])}</td>`).join("");
       rows.push(`<tr><td>${escapeHtml(turnDate(data.turns[i]))}</td>${cells}${more}</tr>`);
     }
-    const moreHead = extra.map(([label]) => `<th>${label}</th>`).join("");
+    const moreHead = extra.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("");
     return `<table class="goods book-table">
-      <thead><tr><th>時期</th>${head}${moreHead}</tr></thead>
+      <thead><tr><th>${escapeHtml(gettext("時期"))}</th>${head}${moreHead}</tr></thead>
       <tbody>${rows.join("")}</tbody></table>`;
   }
 

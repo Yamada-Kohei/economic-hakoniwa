@@ -20,11 +20,15 @@ export async function sendJson(url, method, body) {
     headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
     body: JSON.stringify(body),
   });
-  let data = {};
+  const text = await res.text();
+  let data;
   try {
-    data = await res.json();
+    data = JSON.parse(text);
   } catch {
-    data = { error: await res.text().catch(() => "") };
+    // 命令の欄には短い説明だけを出す。中継サーバーのエラーページは本文を見せない。
+    const message = text.trim();
+    const html = /\bhtml\b/i.test(res.headers?.get("Content-Type") || "") || message.startsWith("<");
+    data = { error: message && message.length <= 200 && !html ? message : `HTTP ${res.status}` };
   }
   return { ok: res.ok, status: res.status, data };
 }

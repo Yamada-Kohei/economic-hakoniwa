@@ -3,6 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { marketWarning } from "../../server/static/js/reports/fx-check.js";
+import { catalogStubs } from "./island-catalog.mjs";
+
+Object.assign(globalThis, catalogStubs());
 
 function form({ offered, wanted, side = "buy", amount = "100", check = true }) {
   const dataset = {};
