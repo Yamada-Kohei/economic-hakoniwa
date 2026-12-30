@@ -1509,12 +1509,13 @@ def _trade_help(game) -> dict:
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
         # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）・
-        # 向きの替わる荷の売り切り（FX-121）
+        # 元手を残す形（FX-124）・向きの替わる荷の売り切り（FX-121）
         "steady_turns": config.get("trade.clearance_turns") * config.get("trade.steady_import"),
         "steady_not": gettext("・").join(
             defs.name("goods", g, display.defs_lang(defs)) for g in can_wait
         ),
         "trader_expand": config.get("trade.trader_expand"),
+        "trader_keeps_capital": config.get("trade.trader_keeps_capital"),
         "clear_leftover": config.get("trade.clear_leftover_cargo"),
         "leftover_share": f"{config.get('trade.leftover_share') * 100:g}",
         "trade_rollover": config.get("loans.trade_rollover"),
