@@ -2676,6 +2676,31 @@ def plan_spend(island: IslandState, f: Facility) -> int:
     return total
 
 
+BUYING = "buying"  # state_of の印: 次のターンに島の市場で輸出に買いたい物の代金（FX-127）
+
+
+def keeps_export_cash(island: IslandState, config: GameConfig) -> bool:
+    """計画経済の島の国営の商社が、輸出する物を買う自国のお金を切らさない形か（FX-127、W-459）。"""
+    return is_planned(island) and bool(config.get("trade").get("planned_export_cash", False))
+
+
+def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
+    """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
+    まで）の代金を、商社ごとに今の値段（公定価格）で書き残す（FX-127）。貿易の段の終わり、輸出の計画
+    を商社に分けた後に呼ぶ。
+
+    前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
+    に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
+    prices = island.economy.prices
+    want: dict[int, int] = {}
+    for order in home_orders(island, defs, config, turn):
+        if order.side == "buy":
+            cost = money_of(prices.get(order.good, 0), order.qty)
+            want[order.facility.id] = want.get(order.facility.id, 0) + cost
+    for f in traders_of(island, config):
+        state_of(f)[BUYING] = want.get(f.id, 0)
+
+
 def spend_estimate(f: Facility) -> int:
     """次のターンに島の市場で輸出する物に使う見込み（直近の平均）。"""
     history = state_of(f).get("spent", [])

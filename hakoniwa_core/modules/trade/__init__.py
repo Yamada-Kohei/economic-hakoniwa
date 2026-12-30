@@ -4106,6 +4106,8 @@ class _Round:
                 bloc_sellers,
                 planned_by_bloc,
             )
+            if traders.keeps_export_cash(island, self.config):  # FX-127
+                traders.note_buying(island, self.defs, self.config, self.turn + 1)
             export_plan.deposit_surplus(self.world, island, self.config, self.turn)
             self._site(island)
             # 計画経済の見込みは、輸出の計画で稼ぐ決済通貨が替わるので、計画の後に出し直す
