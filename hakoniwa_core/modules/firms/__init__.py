@@ -2792,11 +2792,13 @@ class EntryExit(IslandStage):
     ) -> tuple[int, int]:
         """建てられるマス（rates: マス → 運賃の率）のうち、そこに建てたときの見込みの年の利益率
         （entry_return）が一番高いマス（FM-100）。場所で変わるのは、生産性（道路・肥沃度・汚染・水・
-        近くの同じ産業）と運賃と、造成（FM-61）と引き込みの送電線（FM-84）の費用。同じ見込みなら
-        運賃の安い順、上と左のマスから。線をつなげないマスと、線の資材が goods にそろわないマスは
-        選ばない。そういうマスだけなら運賃の一番安いマスを返す（わけは呼ぶ側の grid_hookup が
-        残す）。設備投資補助は場所で変わらないので入れない（値段の探り entry_price と同じ場所を
-        選ぶ）。"""
+        近くの同じ産業）と運賃と、造成（FM-61）と引き込みの送電線（FM-84）の費用。どのマスでも赤字
+        なら（値段の探り entry_price や、組の原料の工場）、要る利益率 × 建設費に足りない額が一番
+        小さいマス。同じ見込みなら運賃の安い順、上と左のマスから。
+
+        線をつなげないマスと、線の資材が goods にそろわないマスは選ばない。そういうマスだけなら
+        運賃の一番安いマスを返す（わけは呼ぶ側の grid_hookup が残す）。設備投資補助は場所で
+        変わらないので入れない（値段の探り entry_price と同じ場所を選ぶ）。"""
         defs, config = ctx.defs, ctx.config
         prices = average_prices(island, config.get("firms.price_turns"))
         wage = island.economy.average_wage
@@ -2828,10 +2830,19 @@ class EntryExit(IslandStage):
                 cost = round_money(hookup_cost(line, prices, wage))
                 capital += round_money(full_equivalent(cost, portion))
             r = ctx.formula("entry_return")(island, ctx, kind, rname, prices, rate, capital, (x, y))
-            best.append((-r, rate, y, x))
+            best.append((r, capital, rate, y, x))
         if not best:
             return min(rates, key=lambda p: (rates[p], p[1], p[0]))
-        _, _, y, x = min(best)
+        if max(best)[0] > 0:
+            *_, y, x = min((-r, rate, y, x) for r, _, rate, y, x in best)
+            return x, y
+        # どのマスでも赤字: 率（利益 ÷ 建設費）で比べると、送電線や造成で建設費のかさむマスほど率が
+        # 0 に近く見えて選ばれる。要る利益（要る利益率 × 建設費）に足りない額の小さい順に見る
+        need = EntryExit._threshold(island, ctx)
+        if need == float("inf"):  # 銀行がなく参入できない島: 赤字の小さい順、建設費の安い順
+            *_, y, x = min((-r * cost, cost, rate, y, x) for r, cost, rate, y, x in best)
+        else:
+            *_, y, x = min(((need - r) * cost, rate, y, x) for r, cost, rate, y, x in best)
         return x, y
 
     @staticmethod

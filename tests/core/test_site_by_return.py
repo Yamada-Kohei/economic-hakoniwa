@@ -66,7 +66,7 @@ def _spots(game, island, kind, open_land=False):  # noqa: F811
 
 
 def _returns(game, ctx, island, kind, rates):  # noqa: F811
-    """マスごとの見込みの利益率を、造成と引き込みの費用も足して、1 マスずつ素直に出す。"""
+    """マスごとの (見込みの利益率, 建設費) を、造成と引き込みの費用も足して、1 マスずつ出す。"""
     defs, config = game.defs, game.config
     prices = average_prices(island, config.get("firms.price_turns"))
     wage = island.economy.average_wage
@@ -80,8 +80,15 @@ def _returns(game, ctx, island, kind, rates):  # noqa: F811
             continue
         if hookup is not None:
             capital += round_money(hookup_cost(hookup, prices, wage))
-        out[pos] = entry_return(island, ctx, kind, "default", prices, rate, capital, pos)
+        out[pos] = entry_return(island, ctx, kind, "default", prices, rate, capital, pos), capital
     return out
+
+
+def _sell_at(island, game, kind, price):  # noqa: F811
+    """施設 kind の作る財の値段を、直近の平均も今も price にする。"""
+    for good in game.defs.facilities[kind]["recipes"]["default"]["outputs"]:
+        island.economy.prices[good] = price
+        island.economy.price_history[good] = [price] * 12
 
 
 def test_off_takes_the_cheapest_freight(game, warmed):  # noqa: F811
@@ -124,8 +131,8 @@ def test_on_picks_the_highest_return(by_return, warmed, kind):  # noqa: F811
     assert spots
     rates = freight.candidate_rates(island, game.defs, game.config, kind, "default", spots)
     pos = EntryExit._best_spot(island, ctx, kind, "default", rates, fac.FULL)
-    every = _returns(game, ctx, island, kind, rates)
-    assert every[pos] == max(every.values())
+    every = {p: r for p, (r, _) in _returns(game, ctx, island, kind, rates).items()}
+    assert every[pos] == max(every.values()) > 0
     # 同じ見込みのマスが並んだら、運賃の安い順、上と左のマスから
     same = [p for p, r in every.items() if r == every[pos]]
     assert pos == min(same, key=lambda p: (rates[p], p[1], p[0]))
@@ -144,7 +151,31 @@ def test_off_grid_tile_pays_for_the_line(by_return, warmed):  # noqa: F811
     rates = dict.fromkeys(spots, 0)  # 運賃の差をなくす
     pos = EntryExit._best_spot(island, ctx, "food_factory", "default", rates, fac.FULL)
     every = _returns(game, ctx, island, "food_factory", rates)
-    assert every[pos] == max(every.values())
+    assert every[pos][0] == max(r for r, _ in every.values()) > 0
+
+
+def test_in_the_red_a_long_line_is_not_a_virtue(by_return, warmed):  # noqa: F811
+    """どのマスでも赤字のとき、利益率（利益 ÷ 建設費）は、線が長くて建設費の高いマスほど 0 に近い。
+    それを良い見込みと取り違えず、要る利益（要る利益率 × 建設費）に足りない額の一番小さいマスを
+    選ぶ。売りに出ない財の値段の探り（entry_price）と、組の原料の工場（FM-72）が、この場面で場所を
+    選ぶ。"""
+    game = by_return
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    kind = "food_factory"
+    lengths = hookup_lengths(island, game.defs, game.config)
+    spots = [p for p in _spots(game, island, kind, open_land=True) if p in lengths]
+    rates = freight.candidate_rates(island, game.defs, game.config, kind, "default", spots)
+    _sell_at(island, game, kind, 1)
+    every = _returns(game, ctx, island, kind, rates)
+    assert max(r for r, _ in every.values()) < 0
+    need = EntryExit._threshold(island, ctx)
+    lack = {p: (need - r) * capital for p, (r, capital) in every.items()}
+    pos = EntryExit._best_spot(island, ctx, kind, "default", rates, fac.FULL)
+    assert lack[pos] == pytest.approx(min(lack.values()))
+    highest = max(every, key=lambda p: every[p][0])  # 率だけで選ぶと、線のずっと長いマス
+    assert lengths[pos] == 0 < lengths[highest]
+    assert every[pos][1] < every[highest][1]
 
 
 def test_a_tile_whose_line_cannot_be_laid_is_left_out(by_return, warmed):  # noqa: F811
@@ -193,7 +224,6 @@ def farm_gate(game, warmed, monkeypatch):  # noqa: F811
         tile.ext[nature.FERTILITY] = 1300
     island.tile(*near).ext[nature.FERTILITY] = 700
     farm = game.defs.facilities["farm"]["recipes"]["default"]
-    [good] = farm["outputs"]
     for name, func in {
         "_supplied": lambda _i, _c: set(game.defs.goods),
         "_pipeline": lambda _i, _c, yards=False: set(),
@@ -206,8 +236,7 @@ def farm_gate(game, warmed, monkeypatch):  # noqa: F811
 
     def reason(price: int, by_return: bool, at_site: bool = False) -> str:
         firms["site_by_return"], firms["entry_at_site"] = by_return, at_site
-        island.economy.prices[good] = price
-        island.economy.price_history[good] = [price] * 12
+        _sell_at(island, game, "farm", price)
         blocks: list = []
         EntryExit()._try_enter(island, ctx, blocks, shops=False)
         return next(why for _, kind, why, _ in blocks if kind == "farm")
