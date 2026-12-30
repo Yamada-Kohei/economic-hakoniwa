@@ -1,7 +1,8 @@
 """企業向けサービス（W-341。設計書 17 PS-11）の画面・JSON API・AI の道具。
 
-切り替え producer_services.enabled が入の世界では、施設のページ・地図のマスの窓・JSON API・MCP の
-道具が、設備の保守と事業所の売れ行きを同じ文で持ち主だけに出し、買えなかった月も品不足に数えない。
+切り替え producer_services.enabled が入の世界（2026-12-30 から既定）では、施設のページ・地図の
+マスの窓・JSON API・MCP の道具が、設備の保守と事業所の売れ行きを同じ文で持ち主だけに出し、
+買えなかった月も品不足に数えない。
 切の世界では、財も節も統計もどこにも出ない。施設の数は、市場の段と決算の段が残す形で直に置く
 （ターンは回さない）。その形が計算の側とずれていないことは、本物のターンを回した島で 1 本だけ見る。
 """
@@ -61,10 +62,10 @@ NOTE = {
 
 
 @pytest.fixture
-def switched_on(tmp_path, settings):
-    """切り替えが入の世界（財と施設は、定義を読む時に入る）。"""
+def switched_off(tmp_path, settings):
+    """切り替えが切の世界（既定を入にする前の形。財と施設は、定義を読む時に外れる）。"""
     raw = yaml.safe_load((REPO / "game.yaml").read_text(encoding="utf-8"))
-    raw["producer_services"]["enabled"] = True
+    raw["producer_services"]["enabled"] = False
     raw["packs_dirs"], raw["schemas_dir"] = [str(REPO / "packs")], str(REPO / "schemas")
     path = tmp_path / "game.yaml"
     path.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
@@ -134,10 +135,10 @@ def _page(client: Client, url: str) -> str:
     return html.unescape(res.content.decode())
 
 
-def test_the_screens_read_what_a_real_turn_leaves(switched_on):
+def test_the_screens_read_what_a_real_turn_leaves():
     """市場の段と決算の段が残した数の名前と単位が、画面の側と合う。事業所の建つまで本物のターンを
     回した島を、データベースを通して読む。"""
-    game = switched_on
+    game = get_game()
     state_world = generate_world(1, 1, game.config, game.defs)
     run(game, state_world, 13)
     (state,) = state_world.islands.values()
@@ -165,7 +166,7 @@ def test_the_screens_read_what_a_real_turn_leaves(switched_on):
     assert total["unused"] == display.amount(offered - sold, GOOD)
 
 
-def test_owners_read_the_same_text_everywhere_and_others_do_not(switched_on):
+def test_owners_read_the_same_text_everywhere_and_others_do_not():
     island, public, private, office = _island("market", "upkeep-owner")
     _island("mixed", "upkeep-other")
     owner, other = _browser("upkeep-owner"), _browser("upkeep-other")
@@ -201,7 +202,7 @@ def test_owners_read_the_same_text_everywhere_and_others_do_not(switched_on):
             assert text not in _page(viewer, f"/{url}/")
 
 
-def test_reasons_when_nothing_was_bought(switched_on):
+def test_reasons_when_nothing_was_bought():
     """事業所のない島の施設。見せる桁で 0 になる端数は書かない。"""
     island, public, _, office = _island("planned", "no-office")
     f = facility_from_row(public)
@@ -216,7 +217,7 @@ def test_reasons_when_nothing_was_bought(switched_on):
     assert producer_services.facility_info(state, f, "¤") == {}
 
 
-def test_an_office_that_offered_nothing_says_so(switched_on):
+def test_an_office_that_offered_nothing_says_so():
     island, _, _, office = _island("market", "nothing-offered")
     state, f = _state(island), facility_from_row(office)
     f.economy["sales"] = {}
@@ -224,7 +225,7 @@ def test_an_office_that_offered_nothing_says_so(switched_on):
     assert text == "このターンは売りに出した手間がありません。"
 
 
-def test_going_without_is_never_shown_as_a_shortage(switched_on):
+def test_going_without_is_never_shown_as_a_shortage():
     island, public, private, office = _island("market", "no-alarm")
     owner = _browser("no-alarm")
     stats = {**STATS, f"production.{GOOD}": 200}
@@ -254,7 +255,7 @@ def test_going_without_is_never_shown_as_a_shortage(switched_on):
     assert todo._unmet_goods(island, [steel])
 
 
-def test_hints_name_only_what_can_be_done(switched_on):
+def test_hints_name_only_what_can_be_done():
     """ためておけず運べない財の売れ残りに、国の倉庫での買い取りや輸出を勧めない。"""
     island, _, _, office = _island("market", "hints")
     facts, f = slowdown.Facts(island), facility_from_row(office)
@@ -285,7 +286,7 @@ def _report_spec() -> str:
     return next(s for s in mcp._tool_specs() if s["name"] == "report")["description"]
 
 
-def test_statistics_guide_and_chain_picture(switched_on):
+def test_statistics_guide_and_chain_picture():
     island, *_ = _island("market", "stats")
     owner = _browser("stats")
     _, token = keys.issue(island.owner, "stats-test")
@@ -320,8 +321,8 @@ def test_statistics_guide_and_chain_picture(switched_on):
     assert used <= {g for col in data["cols"] for g in col}
 
 
-def test_nothing_is_shown_while_it_is_off(client, world):
-    """切（既定）の世界では、財・節・統計・図のどこにも出ない。
+def test_nothing_is_shown_while_it_is_off(client, switched_off, world):
+    """切の世界では、財・節・統計・図のどこにも出ない。
 
     /api/defs のテーマ（地図の絵のファイルと色の一覧）だけは見ない。画面に出ない描く側の一覧で、
     切り替えによらず、使わない絵の名前も並ぶ（docs/map-art.md）。

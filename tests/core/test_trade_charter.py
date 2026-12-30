@@ -91,13 +91,15 @@ def test_chartered_freight_is_paid_in_the_settlement_currency(game, traded):  # 
     paid = []
 
     def each(w):
-        carriers = [
-            s["carrier"]
+        loaded = [
+            s
             for s in world_state(w)["shipments"]
             if s["loaded"] == w.turn and s["to"] == buyer and s.get("carrier", buyer) != buyer
         ]
-        chartered.extend(carriers)
-        if carriers:  # 借りた船に載せたターンは、運賃を払い、船の国が受け取っている
+        chartered.extend(s["carrier"] for s in loaded)
+        # 借りた船に載せたターンは、運賃を払い、船の国が受け取っている。0.1 トンに満たない荷だけの
+        # ターンは見ない（0.001 トンの荷なら、運賃が 1 に満たず、0 に丸まることがある）
+        if sum(s["load"] for s in loaded) >= 100:
             paid.append(
                 (
                     w.islands[buyer].stats["trade.charter_paid"],
@@ -114,9 +116,8 @@ def test_chartered_freight_is_paid_in_the_settlement_currency(game, traded):  # 
     # 載せなかった）ので、半年回して、借りた船に載せたターンで見る
     run_world(game, world, 6, each)
     assert chartered and buyer not in chartered
-    # 運賃が 1 ほどの小さな荷は、買い手の通貨に直すと 0 に丸まる（2026-11-12 に工事の列の維持を
-    # 直した後の道筋で、(0, 1) のターンがあった）。外貨と帳簿の突き合わせは毎ターン上で見ている
-    assert paid and all(income > 0 and (p > 0 or income <= 1) for p, income in paid)
+    # 外貨と帳簿の突き合わせは、毎ターン上で見ている
+    assert paid and all(income > 0 and p > 0 for p, income in paid)
     assert sum(p for p, _ in paid) > 0
     assert world.islands[buyer].stats["trade.charter_income"] == 0
 

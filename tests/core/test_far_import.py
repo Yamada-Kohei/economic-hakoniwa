@@ -271,7 +271,8 @@ def test_no_foreign_money_no_far_import(game, traded):  # noqa: F811
 
 
 def test_embargo_stops_far_imports(game, traded):  # noqa: F811
-    """入っていない圏の加盟国を禁輸すれば、圏の外からは買えない。"""
+    """入っていない圏の加盟国を禁輸すれば、圏の外からは買えない。荷を積まないターンもあるので、
+    数ターンの間に積んだ荷を数える。"""
     base = _warmed_split(game, traded)
     control = copy.deepcopy(base)
     blocked = copy.deepcopy(base)
@@ -282,8 +283,9 @@ def test_embargo_stops_far_imports(game, traded):  # noqa: F811
                     isl.policy.embargoes[str(m)] = []
     counts = {}
     for name, w in (("control", control), ("blocked", blocked)):
-        _run(game, w, 1, True)
-        counts[name] = len(_far_shipments(w))
+        shipped = []
+        _run(game, w, 4, True, lambda w, to=shipped: to.append(len(_far_shipments(w))))
+        counts[name] = sum(shipped)
     assert counts["control"] > 0
     assert counts["blocked"] == 0
 

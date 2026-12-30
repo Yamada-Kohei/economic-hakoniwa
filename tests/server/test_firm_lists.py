@@ -49,3 +49,19 @@ def test_world_firms_on_the_rankings_page(client, world):
     assert 'id="firms"' in res.content.decode()
     api = client.get("/api/rankings").json()
     assert [r["name"] for r in api["firms"]] == [r["name"] for r in firms]
+
+
+def test_firm_lists_say_what_is_left_out(client, world):
+    """企業の表 3 か所（自国・他国の施設の画面と、世界の企業）に、商社などは出ないと書く
+    （掲示板 t/25 #202。W-437）。書いてある種類は、どれも実際に企業に入らない。"""
+    from hakoniwa_core.economy import companies
+    from server.game import get_game
+
+    mine, other = _two_islands(client, world)
+    note = "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず"
+    pages = [f"/islands/{i.id}/facilities/" for i in (mine, other)] + ["/rankings/"]
+    for url in pages:
+        assert client.get(url).content.decode().count(note) == 1, url
+    game = get_game()
+    for kind in ("bank", "trading", "transport", "shipping", "government_office", "school"):
+        assert not companies.eligible_kind(game.defs, game.config, kind), kind

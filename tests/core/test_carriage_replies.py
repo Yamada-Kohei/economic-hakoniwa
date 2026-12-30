@@ -88,6 +88,7 @@ def test_the_same_deal_is_judged_the_same_whoever_carries(game, warmed, carriage
     分だけ動く。"""
     world = _fresh(warmed)
     island, ctx = world.islands[NPC], _ctx(game, world)
+    island.economy.prices["wood"] = 10_000  # 高いと、値段の線より先に国の予算の線に当たる
     if side == "buy":
         _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
         carry = _per_unit(game, world, PLAYER, NPC, NPC)

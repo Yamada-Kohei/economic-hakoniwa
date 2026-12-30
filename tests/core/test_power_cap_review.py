@@ -1,6 +1,6 @@
 """標準の計画の電気料金の上限の見直し（GT-51、台帳 9b の W-254。切り替え
-autoplan.power_cap_review、既定は切）: 標準の計画が付けた上限を、民営の発電所が建てられる島で
-1 年に 1 度まで、新しい火力の原価に合わせて上げ下げする。"""
+autoplan.power_cap_review、2026-12-30 から既定で入）: 標準の計画が付けた上限を、民営の発電所が
+建てられる島で 1 年に 1 度まで、新しい火力の原価に合わせて上げ下げする。"""
 
 from __future__ import annotations
 
@@ -62,8 +62,8 @@ def _capped(game, island, cap=None):
     return cap
 
 
-def test_the_switch_is_off_by_default(game):
-    assert game.config.get("autoplan.power_cap_review") is False
+def test_the_switch_is_on_by_default(game):
+    assert game.config.get("autoplan.power_cap_review") is True
 
 
 def test_off_keeps_the_first_cap(game, world, monkeypatch):

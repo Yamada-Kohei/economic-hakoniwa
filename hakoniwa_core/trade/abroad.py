@@ -21,6 +21,8 @@
 - 発行した島: 「禁止」なら外国の誰にも売らない。「政府と中央銀行だけ」なら外国の政府と中央銀行
   だけに売る。
 - どちらかの国が相手の国をすべての財で禁輸していれば、売り買いしない。
+- 市中銀行は、持ち手の国が「新しく買わない」と決めた国（policy.bank_bond_bans。FX-120）の国債を
+  買わない。
 売ることと、持っている国債の利払いと償還は、制限を変えても続きます。
 
 求める利回り（市中銀行）: 発行した島の bond_yield に、その通貨の前の 12 ターンの値下がりの率
@@ -32,7 +34,8 @@
   貿易の段で要る外貨を買う。中央銀行は外貨準備だけを使い、計画経済の国営の商社の預かり FX-83 は
   使わない。export_plan.own_reserves）。
 - 市中銀行（資本取引が自由な島）: 利回りの曲線の平均から値下がりの率を引いた値が、自国の平均より
-  banking.foreign_margin 以上高い通貨のうち一番高い通貨を選ぶ。外国の資産（外貨と外国の国債）が
+  banking.foreign_margin 以上高い通貨のうち一番高い通貨を選ぶ（国が新しく買わないと決めた国の
+  通貨は選ばない。FX-120）。外国の資産（外貨と外国の国債）が
   預金の banking.foreign_share になるまで、1ターンに預金の banking.foreign_step（準備預金の余りの
   半分まで）ずつ外貨を買い（貿易の段。bank_needs）、その外貨で求める利回りで買う。当てのない外貨
   は売る。
@@ -184,13 +187,15 @@ def accepts(issuer: IslandState, defs: Defs, entity: str) -> bool:
 def may_buy(
     world: WorldState, defs: Defs, holder: IslandState, entity: str, issuer: IslandState
 ) -> bool:
-    """島 holder の主体 entity が、島 issuer の国債を新しく買えるか。"""
+    """島 holder の主体 entity が、島 issuer の国債を新しく買えるか。市中銀行は、国が「新しく
+    買わない」と決めた国（FX-120）の国債も買えない。"""
     return (
         issuer.id != holder.id
         and issuer.has_economy
         and policy.may_hold_foreign(holder, defs, entity)
         and accepts(issuer, defs, entity)
         and not policy.blocked(world, holder.id, issuer.id, "")
+        and (entity in policy.HOLDERS or not policy.bank_bonds_banned(holder, issuer.id))
     )
 
 

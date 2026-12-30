@@ -68,6 +68,7 @@ set_embargo: Set Embargo
 set_ship_lending: Ship Lending
 send_aid: Send Aid
 set_capital_controls: Capital Controls
+set_bank_bond_ban: Bank Bond Purchase Ban
 set_fx_intervention: FX Intervention
 set_fx_peg: Fixed Exchange Rate
 set_foreign_bonds: Trade Foreign Government Bonds
