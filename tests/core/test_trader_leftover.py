@@ -420,10 +420,26 @@ def test_a_leftover_below_the_demand_does_not_pull_the_price_down():
         assert (large.price, large.sold[0]) == (90, 0)
 
 
-def stranded(world, game):
+def in_glut(game, base, turns=3):
+    """荷の残りを持たせずに turns ターン回し、どのターンも売りが買いの 2 倍以上ある (島, 財)。買いに
+    波のある財（工事の始まった月の建材など）では、高い残りも切のまま売り切れる。"""
+    world, kept = copy.deepcopy(base), None
+    for _ in range(turns):
+        run(game, world, 1)
+        now = {
+            (island.id, m.good)
+            for island in world.islands.values()
+            for m in island.markets
+            if m.supply >= 2 * m.demand
+        }
+        kept = now if kept is None else kept & now
+    return kept
+
+
+def stranded(world, game, glut):
     """回した世界で、商社が島の売れ残りを輸出している財を 1 つ選び（引き合いの一番大きい物）、荷を
     わずかな輸入の残りに替える。傷む財（魚・肉など）は選ばない。切でも、残りが数ターンで傷んで
-    捨てられ、輸出に戻るため。"""
+    捨てられ、輸出に戻るため。glut（in_glut）は、この後も売りが余り続ける財。"""
     best = None
     for island in world.islands.values():
         if traders.is_planned(island):
@@ -441,6 +457,7 @@ def stranded(world, game):
                     or not traders.exportable(p, home)
                     or traders.importable(p)
                     or record.supply < 2 * record.demand
+                    or (island.id, good) not in glut
                 ):
                     continue
                 margin = p.export_limit / home
@@ -462,10 +479,15 @@ def stranded(world, game):
 @pytest.mark.parametrize("on", [True, False])
 def test_in_a_running_world_exports_start_again(game, base, monkeypatch, on):
     """回している世界で: 入なら、残りを 1 ターンで売り切って輸出に戻る。切なら、輸入の向きのまま
-    残りが塞ぎ続ける。"""
+    残りが塞ぎ続ける。
+
+    売れない荷を全部すぐ値下げに回す決まり（FX-111。test_steady_import.py で見る）は切にする。
+    入だと、選ばれる財によっては、切でも値下げで売り切れて輸出に戻る。"""
     monkeypatch.setitem(game.config.raw["trade"], "clear_leftover_cargo", on)
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", False)
+    glut = in_glut(game, base)
     world = copy.deepcopy(base)
-    f, good = stranded(world, game)
+    f, good = stranded(world, game, glut)
     run(game, world, 3)
     item = traders.goods_of(f).get(good, {})
     if on:

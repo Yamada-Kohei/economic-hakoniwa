@@ -2042,7 +2042,7 @@
     <dd>
       <ul>
         <li>{% blocktranslate with capacity=trade.trader_capacity %}商社 1 社が1ターンに扱える量は、輸出と輸入を合わせて重さ {{ capacity }} トンまでです。{% endblocktranslate %}</li>
-        {% if trade.min_shipment %}<li>{% blocktranslate with least=trade.min_shipment %}貿易圏の市場で売り買いする荷は、どの財も {{ least }} 単位（トン・台など、画面に出る単位）からです。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。{% endblocktranslate %}</li>{% endif %}
+        {% if trade.min_shipment %}<li>{% blocktranslate with least=trade.min_shipment %}貿易圏の市場で売り買いする荷は、{{ least }} 単位（トン・台など、画面に出る単位）からです（自分で航海して届く船を除く）。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。{% endblocktranslate %}</li>{% endif %}
         <li>{% translate "扱う量（狙う量）は、売れた量と足りない量を見て、1ターンに2割ずつ近づけます。値段の差があって手元の荷を売り切ったときは、全力の1割多めに狙います。" %}</li>
         {% if trade.steady_turns %}<li>{% blocktranslate with turns=trade.steady_turns %}輸入した物が島で売れている間は、圏の値段が上がって引き合わない月があっても、狙う量を減らさずに仕入れを続けます（その月は圏で約定しないだけです）。{{ turns }}ターン売れなかったときと、島の作り手だけで足りる物は、続けません（計画経済の島を除く）。{% endblocktranslate %}</li>{% endif %}
         {% if trade.steady_not %}<li>{% blocktranslate with goods=trade.steady_not %}{{ goods }}のように、買うのを後に回せる物は、島に作り手がいれば続けません。値段が引き合う月だけ仕入れます（計画経済の島を除く）。{% endblocktranslate %}</li>{% endif %}

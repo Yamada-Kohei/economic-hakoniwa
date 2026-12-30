@@ -687,7 +687,7 @@ def test_help_tells_of_whole_cargoes_only_with_the_switch(client, world, monkeyp
         page = client.get("/help/").content.decode()
         assert ("貿易圏の市場で売り買いする荷は" in page) is (shown is not None)
         if shown:
-            assert f"どの財も {shown}（" in page
+            assert f"荷は、{shown}（" in page and "（自分で航海して届く船を除く）" in page
 
 
 def test_every_import_shortfall_reason_has_a_name():

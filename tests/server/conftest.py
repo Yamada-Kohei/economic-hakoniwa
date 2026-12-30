@@ -4,8 +4,19 @@ import pytest
 from django.core.management import call_command
 from django.utils import translation
 
+import server.game
 from hakoniwa_core.i18n import set_language
 from server.world.models import World
+
+
+@pytest.fixture(scope="session", autouse=True)
+def game_is_loaded():
+    """ゲームの定義（server.game.get_game。プロセスで 1 回だけ読む）を、画面の試験の前に読んでおく。
+    読み込みは保存した世界の倍をデータベースで見るので、そのプロセスで初めて呼ぶのがデータベースを
+    使わない試験だと落ちる。どの試験が初めになるかは、試験の分け方で変わる。"""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(server.game, "world_scale", lambda: None)  # 世界がまだないとき
+        server.game.get_game()
 
 
 @pytest.fixture
