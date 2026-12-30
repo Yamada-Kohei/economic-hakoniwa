@@ -14,6 +14,8 @@ import pytest
 
 from hakoniwa_core import lots, stock
 from hakoniwa_core.allocation import by_priority
+from hakoniwa_core.market import auction
+from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import FOREIGN
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
@@ -103,6 +105,25 @@ def test_the_target_stays_while_a_flow_adds_up(game, traded, monkeypatch, whole)
     world, island, _, item = _exporter(game, traded, monkeypatch, left=LOT - 10, x=15, sold=0)
     _update(game, world, island)
     assert item["x"] == 15
+
+
+def test_a_tail_nobody_buys_is_waited_for_only_a_while(game, traded, monkeypatch, whole):  # noqa: F811
+    """圏に買いの注文が 1 つもないターンの端は、売れ残ったターンに数える。小さな買い手も 1 単位
+    たまるまで注文を出さないので、数ターンは狙う量を保ち、続くなら売れ残りとみて下げる。"""
+    clearance = game.config.get("trade.clearance_turns")
+
+    def aims(why, age):
+        world, island, _, item = _exporter(game, traded, monkeypatch, left=LOT - 10, x=15, sold=0)
+        item.update(why=why, age=age)
+        _update(game, world, island)
+        return item["x"], item["age"]
+
+    for age in range(clearance):
+        assert aims(trade_stage.WHY_BUYERS, age) == (15, age + 1)
+    lowered, age = aims(trade_stage.WHY_BUYERS, clearance)
+    assert lowered < 15 and age == clearance + 1
+    # 買いのある圏で 1 単位たまるのを待っている端は、売れ残りに数えない
+    assert aims(trade_stage.WHY_LOT, clearance) == (15, 0)
 
 
 def test_the_tail_is_added_to_the_next_cargo(game, traded, monkeypatch, whole):  # noqa: F811
@@ -472,6 +493,82 @@ def test_a_reexport_under_an_export_cap_is_never_a_tail(game, traded, monkeypatc
         monkeypatch.setattr(trade_stage.policy, "export_cap", lambda island, good, cap=cap: cap)
         _, sells, _, _ = _round(game, world)._bloc_orders(bloc, bloc["members"], good, {}, {})
         assert sum(o.quantity for o in sells) == qty
+
+
+@pytest.mark.parametrize(
+    ("sells", "tails", "price"),
+    [
+        ([Order(400, 1_000)], [], 1_000),  # 圏の今の値段で売る計画経済の国だけなら、動かない
+        ([Order(400, 1_000)], [Order(LOT - 1, 950)], 950),  # 初めは自分の費用まで
+        ([Order(400, 1_000)], [Order(LOT - 1, None)], 900),  # 売れ残りが続けば値幅の下端まで
+        ([Order(400, None)], [Order(LOT - 1, 950)], 900),
+        ([], [Order(LOT - 1, None)], 1_050),  # 端だけの圏は、加盟国の値段の平均へ寄せる
+    ],
+)
+def test_a_tail_lowers_the_price_when_nobody_buys(sells, tails, price):
+    """買いが 1 つもない圏では、売りに出さなかった端の指値も値下がりに数える（数えないと、圏の今の
+    値段で売る計画経済の国の荷だけが残って値段が下がらず、買い手が戻らない）。"""
+    result = auction.clear([], sells, 1_000, 1_000)
+    found = trade_stage.bloc_price(result, [], sells, 1_000, None, lambda: 1_050, True, tails)
+    assert found == price
+
+
+def test_the_price_ignores_a_tail_when_somebody_buys():
+    """買いがあれば、値段は売りに出た荷と買いだけで決まる。"""
+    buys, sells = [Order(100, 1_100)], [Order(400, 1_000)]
+    result = auction.clear(buys, sells, 1_000, 1_000)
+    prices = {
+        trade_stage.bloc_price(result, buys, sells, 1_000, None, lambda: 1_050, True, tails)
+        for tails in ([], [Order(LOT - 1, None)])
+    }
+    assert prices == {result.price}
+
+
+def _traders_in(world, game, good, direction):  # noqa: F811
+    """財 good の向きが direction の (島, 商社) の並び。"""
+    return [
+        (island, f)
+        for island in world.islands.values()
+        for f in traders.traders_of(island, game.config)
+        if traders.goods_of(f).get(good, {}).get("dir") == direction
+    ]
+
+
+def test_a_tail_nobody_buys_is_unsold(game, traded, monkeypatch, whole):  # noqa: F811
+    """計画経済の国の荷だけが売りに出て、買いが 1 つもない圏: 端を持つ商社の売れ残りが値段を下げ、
+    わけは「1 単位たまるのを待っている」でなく「圏の買いが足りない」になる。"""
+
+    def after(tail):
+        world, good, bloc, item = _stage(game, traded, tail)
+        [(planned, f)] = _traders_in(world, game, good, traders.IMPORT)
+        monkeypatch.setattr(traders, "is_planned", lambda island: island is planned)
+        traders.goods_of(f)[good].update(dir=traders.EXPORT, bx=bloc["id"], x=1_000, m=0, hold=0)
+        stock.add(f.stock, good, 10 * LOT, world.turn, game.defs.goods)
+        item["age"] = game.config.get("trade.clearance_turns")
+        before = blocs.reference(world, bloc, good)
+        _round(game, world)._blocs()
+        assert not bloc["demand"].get(good) and bloc["supply"][good] == 10 * LOT
+        return before, bloc["prices"][good], item.get("why"), item.get(trade_stage.MARKET_WHY)
+
+    before, price, why, _ = after(0)
+    assert price == before and why is None
+    before, price, why, market = after(LOT - 1)
+    width = round(game.config.get("trade.bloc_band") * 10_000)
+    assert price == auction.band(before, width)[0]
+    assert why == market == trade_stage.WHY_BUYERS
+
+
+def test_a_buyer_under_an_embargo_sees_the_tail(game, traded, whole):  # noqa: F811
+    """禁輸をしている国の買いも、端を持って待つ売り手と組める（組める売り手がいないとみて注文を
+    外すと、買いのない圏に見えて値段が上がらない）。"""
+    world, good, bloc, _ = _stage(game, traded, LOT - 1)
+    [(buyer, _)] = _traders_in(world, game, good, traders.IMPORT)
+    [(seller, _)] = _traders_in(world, game, good, traders.EXPORT)
+    other = next(m for m in bloc["members"] if m not in (buyer.id, seller.id))
+    before = blocs.reference(world, bloc, good)
+    buyer.policy.embargoes = {str(other): []}
+    _round(game, world)._blocs()
+    assert bloc["demand"][good] > 0 and bloc["prices"][good] > before
 
 
 # --- 板寄せの割り当て -----------------------------------------------------------------------

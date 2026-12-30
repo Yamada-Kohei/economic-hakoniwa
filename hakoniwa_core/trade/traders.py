@@ -181,6 +181,7 @@ IMPORT_TRY = "mt"
 # （MK-53。modules/trade の _import_order が書く。trade.min_shipment が入のときだけ）
 CARRY = "mc"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
+WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
 # 財の状態: 次のターンの輸入の注文を分けて出す圏（FX-108）。よい順の [圏, 買えそうな量]。貿易の段の
 # 終わりに modules/trade の _keep_sources が書く。引き合う圏が 1 つなら書かない（item["bm"] に全部）
 SOURCES = "src"
@@ -1990,6 +1991,10 @@ def update_targets(
                     # 段の終わりに捨てる）なら、待っても 1 口にならない。島に売り手がいるのに端しか
                     # 買えなかったターンは、海外に売れなかったのではないので、狙う量を下げない
                     waits = stock.expiring(f.stock, good, now + 1, defs.goods) <= 0
+                if waits and item.get("why") == WHY_BUYERS and sold_x <= 0:
+                    # 圏に買いの注文が 1 つもなくて残った端: 少し待ち（小さな買い手も、1 口たまる
+                    # まで注文を出さない）、続くなら売れ残りとみて狙う量を下げる
+                    waits = item["age"] < config.get("trade.clearance_turns")
                 if waits:
                     # 圏に出せない端（MK-53）だけが残った: 売り切ったとみて、端も売れた量に入れる。
                     # 1 口たまるのを待っているターンは、狙う量を下げない
@@ -2071,8 +2076,8 @@ def update_targets(
             # （荷が続けて入っても、売れている間は値を選ばずに売り急がない）
             sold_now = (sold_bloc if direction == EXPORT else sold_home_).get(good, 0)
             total = stock.total(f.stock, good)
-            if direction == EXPORT and item["x"]:  # 1 口たまるのを待つ端（MK-53）は数えない
-                total = parcel.fit(total)
+            if direction == EXPORT and item["x"] and item.get("why") != WHY_BUYERS:
+                total = parcel.fit(total)  # 1 口たまるのを待つ端（MK-53）は数えない
             if total > 0 and sold_now <= 0:
                 item["age"] += 1
             else:
