@@ -6,7 +6,7 @@ from hakoniwa_core import autoplan
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import ENGINEERS, engineer_pay, equipment, prices, stocks
 from hakoniwa_core.economy import producer_services as ps
-from hakoniwa_core.modules import firms, labor, market, migration
+from hakoniwa_core.modules import firms, labor, market, migration, records
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_STATE, Facility
 from tests.core.test_power_staffing import _paid, _set, _short_of_engineers
 from tests.core.test_recession_round1 import context
@@ -491,3 +491,17 @@ def test_planned_recipe_keeps_old_cost(game, monkeypatch):
     island.regime["economy"] = "planned"
     profits = firms.EntryExit._recipe_profits(island, ctx, f, {}, set(), 0)
     assert profits["default"] == -payroll_cost(ctx.defs, KIND, 2000)
+
+
+@pytest.mark.parametrize("reason", ["closing", "foreclosed", "occupied"])
+def test_statistics_leave_out_halted_plants(game, reason):
+    """止まった施設に残った前の技術者の数は、統計の人数と平均賃金に入れない。"""
+    island, f, _ = workplace(game, 5, 10, 2000)
+    f.workers = 50
+    halted = extra(island, KIND, 8, 6)
+    halted.economy.update(wage=1000, engineer_wage=90000, engineers=40, engineers_wanted=40)
+    (halted.ext if reason == "occupied" else halted.economy)[reason] = 1
+    halted.workers = 0
+    stats = records._engineers(island, game.defs, game.config)
+    assert stats["engineers.seated"] == 5
+    assert stats["engineers.wage"] == 2000
