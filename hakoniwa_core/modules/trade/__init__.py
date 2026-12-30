@@ -2176,7 +2176,8 @@ class _Round:
         """S1: 圏の市場で約定した荷を運ぶ船を、買い手の島の船、売り手の島の船（積む港にいる）、圏の
         ほかの加盟国の船（売り手に近い順）の順に、空いている分から割り当てる（ほかの国の船は借りて、
         運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。どの船も
-        1 口（lots.parcel。MK-53）から載せ、残りがあれば 1 口は残す。"""
+        1 口（lots.parcel。MK-53）から載せ、1 口に満たない端が残るときは、後の船に載せられれば
+        1 口を残す。"""
         parcel = lots.parcel(self.config, self.defs.goods, good)
         if unit_weight(self.defs, good) <= 0:
             return [(buyer, qty)]  # 船は自分で航海して届く
@@ -2205,11 +2206,17 @@ class _Round:
             carriers = [buyer]
         parts: list[tuple[IslandState, int]] = []
         left = qty
-        for carrier in [*carriers, *others]:
+        queue = [*carriers, *others]
+        for k, carrier in enumerate(queue):
             if left <= 0:
                 break
             take = parcel.fit(min(left, self._room_on(carrier, buyer, seller, good)))
-            if 0 < left - take < parcel.least:
+            if 0 < left - take < parcel.least and (
+                self._foreign_on()
+                or any(
+                    self._room_on(c, buyer, seller, good) >= parcel.least for c in queue[k + 1 :]
+                )
+            ):
                 take = parcel.fit(left - parcel.least) or take
             if take > 0:
                 parts.append((carrier, take))
@@ -3030,6 +3037,7 @@ class _Round:
                     order = self._reexport_order(island, f, item, good, bloc, left)
                     if order is not None:  # 輸出の上限（W-348）は輸出し直す分にも
                         capped, _ = self._under_export_cap(m, good, order.quantity)
+                        capped = parcel.fit(capped)
                         order = Order(capped, order.limit) if capped > 0 else None
                     if order is not None:  # 輸出の荷に替えた持ちすぎの分（FX-64）
                         sells.append(order)

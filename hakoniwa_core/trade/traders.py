@@ -1956,8 +1956,9 @@ def update_targets(
                 share = bloc_unmet.get(key, 0) // max(1, bloc_sellers.get(key, 0))
                 sold_x, left = sold_bloc.get(good, 0), stock.total(f.stock, good)
                 waits = left > 0 and parcel.fit(left) <= 0
-                if waits and now is not None:  # 1 口たまる前に傷む物は待たない
-                    waits = stock.expiring(f.stock, good, now, defs.goods) <= 0
+                if waits and now is not None:
+                    # 次の貿易の段の前に傷む端は待たない（次のターンの市場の段の終わりに捨てる分）
+                    waits = stock.expiring(f.stock, good, now + 1, defs.goods) <= 0
                 if waits:
                     # 圏に出せない端（MK-53）だけが残った: 売り切ったとみて、端も売れた量に入れる。
                     # 1 口たまるのを待っているターンは、狙う量を下げない

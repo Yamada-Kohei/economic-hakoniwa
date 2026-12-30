@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, NamedTuple
 
+from hakoniwa_core.allocation import proportional
 from hakoniwa_core.units import QUANTITY_SCALE
 
 WIP = "wip"  # 施設の作りかけ（Facility.economy["wip"][財] = 1000 分の 1 単位）
@@ -85,29 +86,41 @@ Share = Callable[[int, Sequence[tuple[int, int, int]]], dict[int, int]]
 
 def in_turns(rule: Share, least: int, turn: int) -> Share:
     """割当ルール rule（market/auction.py の Allocate）の取り分が 1 口 least に満たない相手に、毎
-    ターン端を配る代わりに、順番に 1 口ずつ配る（MK-53）。残りは、ほかの相手で分け直す。
+    ターン端を配る代わりに、順番に 1 口ずつ配る（MK-53）。配る量は 0 か、least から注文の量まで。
 
-    相手ごとの 1 口は「1 口 ÷ 取り分」ターンに 1 回なので、長い目で見た取り分は変わらない。端を
-    ただ捨てると、品不足が続く間、小さな買い手（売りが余る間は小さな売り手）は 1 つも買えない。
-    順番はターンから決まる（黄金比の刻みで、受け取るターンが固まらないように散らす）。"""
+    小さな相手の取り分と、いちばん多い相手の取り分を合わせ、1 口（least か、それより少し多い量）
+    ずつに切り分け直して、取り分に比例した順番で渡す。ほかの相手の取り分は変えない。長い目で見た
+    取り分は rule と同じになる。端をただ捨てると、品不足が続く間、小さな買い手（売りが余る間は
+    小さな売り手）は 1 つも買えない。順番はターンから決まる（黄金比の刻みで、受け取るターンが
+    固まらないように散らす）。"""
     if least <= 1:
         return rule
 
     def run(amount: int, side: Sequence[tuple[int, int, int]]) -> dict[int, int]:
-        got = rule(amount, side)
-        small = {i: got[i] for i, _, _ in side if 0 < got.get(i, 0) < least}
-        if not small:
+        orders = [row for row in side if row[1] >= least]
+        got = {**dict.fromkeys((i for i, _, _ in side), 0), **rule(amount, orders)}
+        if all(got[i] >= least for i, _, _ in orders):
             return got
-        line = turn * 618_034 % 1_000_000 * least // 1_000_000
-        chosen = []
-        for i, qty in small.items():
-            line += qty
-            if line >= least:
-                line -= least
-                chosen.append(i)
-        del chosen[amount // least :]
-        rest = rule(amount - least * len(chosen), [row for row in side if row[0] not in small])
-        return {**dict.fromkeys(small, 0), **dict.fromkeys(chosen, least), **rest}
+        rich = max(got, key=got.__getitem__)
+        pool = [i for i, _, _ in orders if got[i] < least or i == rich]
+        total = sum(got[i] for i in pool)
+        if total < least:  # みんなを合わせても 1 口に足りない
+            return dict.fromkeys(got, 0)
+        parts = total // least  # 切り分ける口の数
+        # 順番の重みは、rule の丸めで取り分が 0 になった相手にも回るよう、細かい刻みで取り直す
+        fine = rule(amount * least, [(i, qty * least, rank) for i, qty, rank in orders])
+        whole = max(1, sum(fine[i] for i in pool))
+        line = turn * 618_034 % 1_000_000 * whole // 1_000_000
+        done = 0
+        for i in pool:
+            hits, line = divmod(line + fine[i] * parts, whole)
+            got[i] = total * (done + hits) // parts - total * done // parts
+            done += hits
+        # 切り分けた量が注文を超えた分は、荷の渡る相手の、注文の残りに回す
+        room = {i: qty - got[i] for i, qty, _ in orders if got[i] > 0}
+        over = -sum(min(0, left) for left in room.values())
+        more = proportional(over, [(i, left) for i, left in room.items() if left > 0])
+        return {i: qty + min(0, room.get(i, 0)) + more.get(i, 0) for i, qty in got.items()}
 
     return run
 

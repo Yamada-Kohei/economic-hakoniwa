@@ -126,9 +126,11 @@ def test_cargo_above_a_unit_counts_in_full(game, traded, monkeypatch, whole):  #
 
 
 def test_a_tail_that_spoils_first_is_not_waited_for(game, traded, monkeypatch, whole):  # noqa: F811
-    """1 単位たまる前に傷む物は待たない: 今夜傷む端が残ったら、売れ残りとみて狙う量を下げる（待つと
-    見続けると、毎ターン買っては傷ませる）。"""
-
+    """1 単位たまる前に傷む物は待たない: 次の貿易の段の前に捨てられる端が残ったら、売れ残りとみて
+    狙う量を下げる（待つと見続けると、毎ターン買っては傷ませる）。傷んだ物は市場の段の終わりに
+    捨てるので、貿易の段に残っている端は、次のターンの市場の段の終わりに捨てられるかで見る。"""
+    stages = game.config.raw["stages"]
+    assert stages.index("market") < stages.index("trade")
     life = game.defs.goods["fish"]["shelf_life"]
 
     def aims(age):
@@ -137,10 +139,12 @@ def test_a_tail_that_spoils_first_is_not_waited_for(game, traded, monkeypatch, w
         )
         f.stock["fish"] = [[world.turn - age, LOT - 10]]
         _update(game, world, island)
-        return item["x"]
+        stock.spoil(f.stock, world.turn + 1, game.defs.goods)  # 次のターンの市場の段の終わり
+        return item["x"], stock.total(f.stock, "fish")
 
-    assert aims(life - 1) == 15
-    assert aims(life) < 15
+    assert aims(life - 2) == (15, LOT - 10)
+    lower, left = aims(life - 1)
+    assert lower < 15 and left == 0
 
 
 def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  # noqa: F811
@@ -452,41 +456,88 @@ def test_a_seller_under_an_export_ban_is_not_waiting(
     assert sellers == waits and (good in blocs.on_sale(bloc)) is bool(waits)
 
 
+def test_a_reexport_under_an_export_cap_is_never_a_tail(game, traded, monkeypatch, whole):  # noqa: F811
+    """輸出し直す荷も、輸出の上限（W-348）の残りが 1 単位に足りなければ売りに出さない（出すと、注文
+    より多い 1 単位が割り当たる）。1 単位からは、上限まで端の付いた量のまま出す。"""
+    world, good, bloc, item = _stage(game, traded, 10 * LOT)
+    item.update(dir=traders.IMPORT, bm=bloc["id"], x=0)
+    item[traders.REEXPORT], item[traders.REEXPORT_BLOC] = 10 * LOT, bloc["id"]
+    for cap, qty in ((None, 10 * LOT), (LOT + 7, LOT + 7), (LOT - 1, 0)):
+        monkeypatch.setattr(trade_stage.policy, "export_cap", lambda island, good, cap=cap: cap)
+        _, sells, _, _ = _round(game, world)._bloc_orders(bloc, bloc["members"], good, {}, {})
+        assert sum(o.quantity for o in sells) == qty
+
+
 # --- 板寄せの割り当て -----------------------------------------------------------------------
 
 
-def test_small_shares_come_as_whole_units_in_turns():
-    """取り分が 1 単位に満たない買い手には、端を配る代わりに、取り分に見合う回数だけ 1 単位を配る。
-    長い目で見た取り分は、どの買い手も比例配分のまま。"""
-    side = [(0, 30_000, 0), (1, 150, 0), (2, LOT, 0)]  # 量に比例して分ける 3 人
-    supply, turns = 3_000, 4_000
-    fair = by_priority(supply, side)
-    assert 0 < fair[2] < fair[1] < LOT < fair[0]
-    total = {0: 0, 1: 0, 2: 0}
+def _dealt(amount, side, turns=4_000):
+    """turns ターン配った、相手ごとの平均。毎ターン、配る量は 0 か 1 単位から注文の量まで。"""
+    total = dict.fromkeys((i for i, _, _ in side), 0)
     for turn in range(turns):
-        got = lots.in_turns(by_priority, LOT, turn)(supply, side)
-        assert sum(got.values()) == supply
-        assert got[1] in (0, LOT) and got[2] in (0, LOT)
+        got = lots.in_turns(by_priority, LOT, turn)(amount, side)
+        assert all(got[i] == 0 or LOT <= got[i] <= qty for i, qty, _ in side)
+        assert sum(got.values()) == amount
         for i, qty in got.items():
             total[i] += qty
-    for i, qty in total.items():
-        assert qty == pytest.approx(fair[i] * turns, rel=0.03)
+    return {i: qty / turns for i, qty in total.items()}
+
+
+@pytest.mark.parametrize(
+    ("amount", "orders"),
+    [
+        (3_000, [30_000, 150, LOT]),  # 大きな買い手と、ごく小さな買い手
+        (105, [100, 100, 70]),  # 1 単位をやっと超える買い手と、小さな買い手
+        (300, [100, 100, 100, 100, 90, 80, 70, 60, 50]),  # 小さな買い手だけ
+        (900, [1_000, 45, 45]),  # 注文が 1 単位をやっと超える、小さな買い手
+    ],
+)
+def test_small_shares_come_as_whole_units_in_turns(amount, orders):
+    """取り分が 1 単位に満たない買い手には、端を配る代わりに、取り分に見合う回数だけ 1 単位を配る。
+    長い目で見た取り分は、どの買い手も比例配分のまま。"""
+    side = [(i, qty, 0) for i, qty in enumerate(orders)]
+    assert min(by_priority(amount, side).values()) < LOT
+    mean = _dealt(amount, side)
+    for i, qty, _ in side:
+        assert mean[i] == pytest.approx(amount * qty / sum(orders), rel=0.03)
+
+
+@pytest.mark.parametrize("amount", [LOT, 3 * LOT + 5, 3 * LOT + 39])
+def test_no_small_buyer_is_left_out_for_good(amount):
+    """みんなの取り分が 1 単位に満たず、量が 1 単位で割り切れなくても、並びの終わりの買い手まで
+    同じだけ順番が回る（端数は、順番の来た買い手に足す）。"""
+    side = [(i, 100, 0) for i in range(50)]
+    mean = _dealt(amount, side)
+    assert min(mean.values()) > 0.9 * amount / 50 and max(mean.values()) < 1.1 * amount / 50
 
 
 def test_shares_of_a_unit_or_more_are_left_alone():
-    """どの取り分も 1 単位からなら、比例配分のまま。最低の量がない（切の）ときは、元の決まり。"""
+    """どの取り分も 1 単位からなら、比例配分のまま。小さな買い手がいるときも、替わるのはいちばん
+    多い買い手の取り分だけ（1 口の分だけ動く）。最低の量がない（切の）ときは、元の決まり。"""
     side = [(0, 500, 0), (1, 300, 0)]
     assert lots.in_turns(by_priority, LOT, 7)(400, side) == by_priority(400, side)
+    side += [(i, 50, 0) for i in range(2, 6)]
+    fair = by_priority(700, side)
+    assert fair[2] < LOT
+    for turn in range(60):
+        got = lots.in_turns(by_priority, LOT, turn)(700, side)
+        assert got[1] == fair[1] and abs(got[0] - fair[0]) < 2 * LOT
     assert lots.in_turns(by_priority, 1, 7) is by_priority
 
 
-def test_tiny_shares_never_add_up_to_more_than_there_is():
-    """みんなの取り分が 1 単位に満たなくても、配る合計は売り物の量を超えない。"""
-    side = [(i, 100, 0) for i in range(30)]
+def test_nobody_gets_more_than_they_ordered():
+    """切り分けた 1 口が注文の量を超えたら、超えた分は、荷の渡る相手の注文の残りに回す（残りが
+    なければ配らない）。1 単位に満たない注文と、1 単位に満たない量は、だれにも配らない。"""
     for turn in range(60):
-        got = lots.in_turns(by_priority, LOT, turn)(3 * LOT + 5, side)
-        assert set(got.values()) <= {0, LOT}
-        assert 2 * LOT <= sum(got.values()) <= 3 * LOT + 5
+        deal = lots.in_turns(by_priority, LOT, turn)
+        got = deal(159, [(i, LOT, 0) for i in range(30)])
+        assert set(got.values()) == {0, LOT} and sum(got.values()) == 3 * LOT
+        got = deal(500, [(0, 480, 0), (1, 300, 0), *((i, LOT, 0) for i in range(2, 6))])
+        assert (
+            sum(got.values()) == 500 and got[0] <= 480 and {got[i] for i in range(2, 6)} <= {0, LOT}
+        )
+        assert deal(LOT - 1, [(0, 100, 0), (1, 100, 0)]) == {0: 0, 1: 0}
+        assert deal(100, [(0, 200, 0), (1, LOT - 1, 0)]) == {0: 100, 1: 0}
 
 
 # --- 船への割り当て -------------------------------------------------------------------------
@@ -509,6 +560,10 @@ def test_no_ship_carries_less_than_a_unit(game, traded, monkeypatch, whole):  # 
     assert loads(400, 135, 119) == [(buyer, 135), (seller, 119), (FOREIGN, 146)]
     assert loads(400, LOT - 1, 119) == [(seller, 119), (FOREIGN, 281)]
     assert loads(150, 135, 0) == [(buyer, 110), (FOREIGN, LOT)]  # 15 だけ残さない
+    # 外国の船が切なら、1 単位を残すのは、後の船に載せられるときだけ
+    monkeypatch.setattr(r, "_foreign_on", lambda: False)
+    assert loads(150, 135, 119) == [(buyer, 110), (seller, LOT)]
+    assert loads(150, 135, LOT - 1) == [(buyer, 135)]
 
 
 # --- 世界で ---------------------------------------------------------------------------------
