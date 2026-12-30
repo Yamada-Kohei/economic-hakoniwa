@@ -1110,6 +1110,16 @@ def _upkeep_help(config) -> dict | None:
     }
 
 
+def _household_power_share(config) -> str | None:
+    """手引きの「電力」に出す、家庭が必需品の予算のうち電気に使える割合（%。設計書 4 の LB-47）。
+
+    買える分だけ買う形（power.household_curve）が切の世界は None で、前の文を出す。
+    """
+    if not config.get("power.household_curve"):
+        return None
+    return f"{config.get('power.household_necessity_share') * 100:g}"
+
+
 def _receiver_help(config) -> dict | None:
     """手引きの「差し押さえと管財人」に出す、管財人の期限の数（設計書 5 の FM-78・FM-79）。
 
@@ -1180,9 +1190,9 @@ def _help_context() -> dict:
         "track_record_turns": game.config.get("firms.track_record_turns"),
         # 管財人の歯止めと期限（FM-78・FM-79。入の世界だけ行を出す）
         "receiver_help": _receiver_help(game.config),
-        # 家庭が電気を買える分だけ買う（LB-47）と、製油所の化学品寄りの作り方（FM-76）。
-        # どちらも入の世界だけ行を出す
-        "household_curve": bool(game.config.get("power.household_curve")),
+        # 家庭が電気を買える分だけ買う（LB-47。電気に使える必需品の予算の割合）と、製油所の
+        # 化学品寄りの作り方（FM-76）。どちらも入の世界だけ行を出す
+        "household_power_share": _household_power_share(game.config),
         "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
         if "petrochemical" in defs.facilities["refinery"]["recipes"]
         else "",
