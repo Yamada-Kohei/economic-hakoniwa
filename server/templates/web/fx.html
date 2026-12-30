@@ -81,6 +81,7 @@
   {% with p=fx.policy %}
   <table class="info">
     <tr><th>{% translate "資本取引" %}</th><td>{{ p.capital_name }}{% if p.capital_default %} <small class="muted">{% blocktranslate with r=p.regime_name %}（{{ r }}の既定）{% endblocktranslate %}</small>{% endif %}</td></tr>
+    <tr><th>{% translate "市中銀行が国債を新しく買わない国" %}</th><td>{% for r in p.bank_bond_bans %}{{ r.name }}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "なし" %}</span>{% endfor %}</td></tr>
     <tr><th>{% translate "中央銀行" %}</th><td>{% if p.cb_independent %}{% translate "独立（介入と固定相場は決められません。外国の国債は政府だけが売り買いできます）" %}{% else %}{% translate "政府の下（介入・固定相場・中央銀行の外国の国債を決められます）" %}{% endif %}</td></tr>
     <tr><th>{% translate "介入" %}</th><td>{% for r in p.interventions %}{% blocktranslate with c=r.name a=r.amount|floatformat:"0g" side=r.side %}{{ c }}を毎ターン {{ a }} {{ side }}{% endblocktranslate %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "していない" %}</span>{% endfor %}</td></tr>
     <tr><th>{% translate "固定相場" %}</th><td>{% for r in p.pegs %}{% blocktranslate with c=r.name v=r.rate|floatformat:4 lo=r.low|floatformat:4 hi=r.high|floatformat:4 %}{{ c }} 1 = 自国通貨 {{ v }}（{{ lo }}〜{{ hi }} の間に保つ）{% endblocktranslate %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">{% translate "していない（変動相場）" %}</span>{% endfor %}</td></tr>
@@ -129,6 +130,15 @@
     </select></label>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
+  {% if p.issuers %}
+  <form class="actions" data-order="set_bank_bond_ban">
+    <strong>{% translate "市中銀行の国債の買い止め" %}</strong>
+    <label>{% translate "国債を出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></label>
+    <label>{% translate "買い止めを" %} <select name="lift"><option value="false">{% translate "始める" %}</option><option value="true">{% translate "やめる" %}</option></select></label>
+    <p class="hint">{% translate "選んだ国の国債だけ、市中銀行が新しく買わなくなり、残りの国から選びます。持っている国債は満期まで持ちます。その国との貿易も、政府と中央銀行の国債の売り買いも止まりません。資本取引が「自由」のときに効きます。" %}</p>
+    <button type="submit">{% translate "命令に追加" %}</button>
+  </form>
+  {% endif %}
   {% endwith %}
   <p class="fx-notice" aria-live="polite"></p>
 </section>

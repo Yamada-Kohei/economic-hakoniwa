@@ -242,6 +242,8 @@ class Policy:
     # タブ 15 MI-34。2026-11-02）
     sink_neutral_ships: bool = False
     capital_controls: str = ""  # 資本取引: free・official・closed（"" は経済体制の既定）
+    # 市中銀行が国債を新しく買わない国（島の番号の小さい順。空が既定。W-439・FX-120）
+    bank_bond_bans: list[int] = field(default_factory=list)
     fx_intervention: dict[str, int] = field(default_factory=dict)  # 通貨 → 中央銀行が毎ターン買う額
     fx_peg: dict[str, int] = field(default_factory=dict)  # 通貨 → 固定したレート（× 1万分の1）
     # 外国の国債の売り買い: 持ち手（gov・cb）→ 発行した島 → 毎ターン買う額面（マイナスは売る）

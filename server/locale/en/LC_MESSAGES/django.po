@@ -2101,6 +2101,10 @@ msgstr "{name} cannot be made"
 msgid "{name}を{verb}"
 msgstr "{verb} {name}"
 
+#: server/web/display.py:2382
+msgid "{name}を{verb}: {island_name}"
+msgstr "{verb} {name}: {island_name}"
+
 #: server/web/display.py:2356
 msgid "{name}を{verb}: {island_name}（{what}）"
 msgstr "{verb} {name}: {island_name} ({what})"
@@ -2667,6 +2671,10 @@ msgstr "Being told \"There is no island\""
 #: server/web/display.py:1582
 msgid "「工業団地・オフィス街の指定」で地形・資源・通勤圏の合う空き地を工業団地にできます。"
 msgstr "With \"Designate Industrial Park / Office District\" you can make vacant land matching terrain, resources and commuting range into an industrial park."
+
+#: server/templates/web/help.html:2459
+msgid "「市中銀行の国債の買い止め」の命令で国を選ぶと、市中銀行はその国の国債を新しく買わず、残りの国から選びます。持っている国債は満期まで持つので、減り方はゆっくりです。その国との貿易も、政府と中央銀行の売り買いも止まりません。議会の採決は要りません。"
+msgstr "If you choose a country with the \"Bank Bond Purchase Ban\" order, commercial banks stop buying that country's government bonds and choose from the remaining countries. They keep the bonds they hold until maturity, so the amount falls slowly. Trade with that country, and purchases and sales by the government and the central bank, do not stop. No parliamentary vote is needed."
 
 #: server/templates/web/help_start.html:110
 msgid "「市場」で、売りが足りないのか、家計のお金が足りないのかを見ます。売りが足りなければ農場・漁港を建てるか輸入、お金が足りなければ失業手当や働き口を見直します。"
@@ -10461,6 +10469,10 @@ msgstr "Government bonds are only in the issuing country's currency; there are n
 msgid "国債は発行国の通貨建てで、利子もその通貨で受け取ります。"
 msgstr "Government bonds are denominated in the issuing country's currency, and interest is also received in that currency."
 
+#: server/templates/web/fx.html:136
+msgid "国債を出した国"
+msgstr "Issuing Country"
+
 #: server/templates/web/help.html:3703
 msgid "国全体の兵の数と国防費も、誰にでも見えます。兵の数の内訳（志願と徴兵が何人ずつか）は見えません。"
 msgstr "The total number of soldiers and defense spending of the whole country are also visible to everyone. The breakdown of soldier numbers (how many volunteers and how many conscripts) is not visible."
@@ -13203,9 +13215,18 @@ msgstr "Facilities under seizure or closed are not repaired."
 msgid "市中銀行"
 msgstr "Commercial Bank"
 
+#: server/templates/web/fx.html:84
+msgid "市中銀行が国債を新しく買わない国"
+msgstr "Countries Whose Bonds Commercial Banks May Not Buy"
+
 #: server/web/reports.py:362
 msgid "市中銀行が持つ外国の国債（時価）"
 msgstr "Foreign Government Bonds Held by Commercial Banks (Market Value)"
+
+#: server/templates/web/fx.html:135
+#: server/templates/web/help_fx.html:137
+msgid "市中銀行の国債の買い止め"
+msgstr "Bank Bond Purchase Ban"
 
 #: server/templates/web/help.html:2440
 msgid "市中銀行の外国の国債"
@@ -14712,6 +14733,10 @@ msgstr "carried over from {date}, when it was last traded; there were no trades 
 #: server/templates/web/rankings.html:52
 msgid "持っている国"
 msgstr "Countries Holding It"
+
+#: server/templates/web/help_fx.html:137
+msgid "持っている国債は満期まで持つので、減り方はゆっくりです。銀行は、残りの国の国債が割に合えばそちらを買います。"
+msgstr "Banks keep the bonds they hold until maturity, so the amount falls slowly. If the bonds of a remaining country pay well enough, the banks buy those instead."
 
 #: server/templates/web/plan.html:139
 msgid "持っている外貨"
@@ -18294,8 +18319,8 @@ msgid "為替と国際収支"
 msgstr "Foreign exchange and balance of payments"
 
 #: server/web/mcp.py:385
-msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない。holder が gov:trade の行は、政府の外貨のうち国庫直轄の商社が貿易に使う分で、契約と外国の国債の分は gov の行）と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
-msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds; the row whose holder is gov:trade is the part of the government's foreign currency that trading companies under direct treasury control use for trade, and the part for contracts and foreign bonds is the gov row), and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
+msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない。holder が gov:trade の行は、政府の外貨のうち国庫直轄の商社が貿易に使う分で、契約と外国の国債の分は gov の行）と為替と資本取引の政策 policy（bank_bond_bans は、市中銀行が国債を新しく買わない国。命令 set_bank_bond_ban）と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
+msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds; the row whose holder is gov:trade is the part of the government's foreign currency that trading companies under direct treasury control use for trade, and the part for contracts and foreign bonds is the gov row), and the exchange and capital transaction policy, policy (bank_bond_bans lists the countries whose government bonds your commercial banks make no new purchases of; order set_bank_bond_ban), and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
 
 #: server/templates/web/fx.html:80
 msgid "為替と資本取引の政策"
@@ -22779,6 +22804,10 @@ msgstr "The amount of passive orders is decided in line with the depth of tradin
 msgid "買い支えと売り支えをするのは、その島の中央銀行だけです。"
 msgstr "The only one that trades passively is that island's central bank."
 
+#: server/templates/web/fx.html:137
+msgid "買い止めを"
+msgstr "Purchase ban"
+
 #: server/templates/web/bloc_goods.html:8
 #: server/templates/web/households.html:31
 #: server/templates/web/market.html:15
@@ -23243,6 +23272,10 @@ msgstr "Wages (Civil Servants, Workers, Teachers, etc.)"
 #: server/templates/web/fx.html:83
 msgid "資本取引"
 msgstr "Capital Transactions"
+
+#: server/web/order_notes.py:208
+msgid "資本取引が「自由」でないので、市中銀行は今、外国の国債を新しく買いません。この命令は、資本取引を「自由」にした後で効きます。"
+msgstr "Because capital transactions are not \"Free\", commercial banks currently make no new purchases of foreign government bonds. This order takes effect after you set capital transactions to \"Free\"."
 
 #: server/templates/web/help.html:2443
 msgid "資本取引が「自由」な国の市中銀行は、自分で判断して外国の国債を買うことがあります。"
@@ -24748,6 +24781,14 @@ msgstr "If none is chosen, it becomes a takeover (if there is no bank that, even
 #: server/templates/web/help_chain.html:20
 msgid "選ぶのをやめる"
 msgstr "Cancel Selection"
+
+#: server/templates/web/fx.html:138
+msgid "選んだ国の国債だけ、市中銀行が新しく買わなくなり、残りの国から選びます。持っている国債は満期まで持ちます。その国との貿易も、政府と中央銀行の国債の売り買いも止まりません。資本取引が「自由」のときに効きます。"
+msgstr "Commercial banks stop buying the government bonds of the country you choose, and pick from the remaining countries. They keep the bonds they hold until maturity. Trade with that country, and purchases and sales of its bonds by the government and the central bank, do not stop. This works when capital transactions are \"Free\"."
+
+#: server/templates/web/help_fx.html:137
+msgid "選んだ国の国債だけ、市中銀行が新しく買わなくなります。1つの国に貸しすぎるのを、貿易を止めずに抑えられます。"
+msgstr "Commercial banks stop buying the government bonds of the country you choose. This keeps them from lending too much to one country without stopping trade."
 
 #: server/web/order_confirm.py:661
 msgid "選んだ財（選ばなければ、命令で決めた値段のない財すべて）の公定価格を今の原価に改めます。選んだ据え置く財は小売の値段も改めます。値上げは支持率と政情に響きます。"

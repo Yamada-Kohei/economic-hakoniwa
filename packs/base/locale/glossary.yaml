@@ -2857,6 +2857,13 @@ orders:
     ko: 자본 거래 제한
     ru: Ограничения на движение капитала
     de: Kapitalverkehrskontrollen
+  set_bank_bond_ban:
+    ja: 市中銀行の国債の買い止め
+    en: Bank Bond Purchase Ban
+    zh: 禁止银行购买国债
+    ko: 은행의 국채 매입 중지
+    ru: Запрет банкам покупать гособлигации
+    de: Kaufverbot für Staatsanleihen (Banken)
   set_fx_intervention:
     ja: 為替の介入
     en: FX Intervention

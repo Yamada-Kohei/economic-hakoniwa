@@ -517,6 +517,7 @@
 | 船の貸し出し | Ship Lending |
 | 援助 | Send Aid |
 | 資本取引の制限 | Capital Controls |
+| 市中銀行の国債の買い止め | Bank Bond Purchase Ban |
 | 為替の介入 | FX Intervention |
 | 固定相場 | Fixed Exchange Rate |
 | 外国の国債の売り買い | Trade Foreign Government Bonds |

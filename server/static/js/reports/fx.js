@@ -1,6 +1,7 @@
 // 為替と国際収支の画面: レート・貿易収支・外貨の持ち高・為替の売買量・国際収支のグラフと、持ち主には
-// 為替と資本取引の命令（介入・固定相場・資本取引の制限・外国の国債の売り買い。フェーズ3-3）。表の下の
-// 小さな入力欄（form[data-order]）から、命令の列（右の欄。島の画面と同じ列）の後ろに足す。
+// 為替と資本取引の命令（介入・固定相場・資本取引の制限・市中銀行の国債の買い止め・外国の国債の
+// 売り買い。フェーズ3-3）。表の下の小さな入力欄（form[data-order]）から、命令の列（右の欄。島の画面と
+// 同じ列）の後ろに足す。
 
 import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
 import { mountCurrencyCharts } from "./currency-charts.js";
@@ -30,7 +31,8 @@ function payloadOf(form) {
     if (value === "" || key === "side") continue;
     if (INT_FIELDS.has(key)) payload[key] = Math.round(Number(value));
     else if (NUMBER_FIELDS.has(key)) payload[key] = Number(value);
-    else payload[key] = String(value).trim();
+    else if (key !== "lift") payload[key] = String(value).trim();
+    else if (value === "true") payload.lift = true; // 買い止めをやめる（省くと始める。FX-120）
   }
   if ("amount" in payload && form.elements.side?.value === "sell") {
     payload.amount = -payload.amount || 0;
