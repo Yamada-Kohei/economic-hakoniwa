@@ -513,7 +513,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 118 個、うち仮の決まりの表にあるもの 6 個。
+決まり 120 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -635,6 +635,8 @@
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
 | FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定は切（2026-12-30 | tests/core/test_trader_leftover.py |
+| FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_capital`） | tests/core/test_trader_capital.py |
+| FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_payments`） | tests/core/test_trader_payments.py |
 
 ## [10 政治と体制](10-politics.md)
 

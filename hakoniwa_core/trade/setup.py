@@ -17,7 +17,7 @@ firms.operating_turns ターン分。国が出すときは、1つにつき国庫
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -254,6 +254,9 @@ def entry(
 
     - 島に商社が1つもなくなったら（倒産など）、trade.entry_turns ターン後に、経済体制の既定の
       持ち主で1つ開く（民営で資産を持つ層が出資できなければ待つ）。
+    - trade.trader_keeps_capital が入なら、お金も荷も尽きて人を雇えない商社
+      （traders.out_of_money）も動いていない商社に数え、同じだけ待ってから、新しく開く代わりに
+      持ち主が元手を出し直す（FX-124）。
     - 民営の商社: 島の商社の扱った重さが、直近 trade.entry_turns ターンの平均で上限の
       trade.entry_threshold を超えるか、取り逃した輸入の儲けが参入の線を超え（FX-62。
       _missed_pays）、商社の数が上限に届いておらず、空いたオフィス街のマスがあり、資産を持つ層が出資できれば、
@@ -271,16 +274,22 @@ def entry(
     working = [
         f for f in current if f.built and not is_stopped(f) and not traders.awaiting_cargo(f)
     ]
-    if not working and all(f.built for f in current):
-        return _reopen(island, defs, config, turn)
+    broke: list[Facility] = []
+    if config.get("trade.trader_keeps_capital"):  # お金も荷も尽きた商社（FX-124）
+        broke = [f for f in working if traders.out_of_money(island, f)]
+    idle = {f.id for f in broke}
+    if len(broke) == len(working) and all(f.built for f in current):
+        return _reopen(island, defs, config, turn, broke)
     island_state(island).pop("trader_gone", None)
     limit = fac.island_limit(defs, island, kind)
     if planned or (limit is not None and len(current) >= limit):
         return None
     if any(not f.built for f in current):
         return None
-    # 畳むのを待つ商社（FM-83）は、扱った重さの平均に入れない
-    active = [f for f in traders_of(island, config) if not traders.awaiting_cargo(f)]
+    # 畳むのを待つ商社（FM-83）と、お金の尽きた商社（FX-124）は、扱った重さの平均に入れない
+    active = [
+        f for f in traders_of(island, config) if not traders.awaiting_cargo(f) and f.id not in idle
+    ]
     busy = [traders.volume_share(config, f) for f in active]
     full = [len(traders.state_of(f).get("volume", [])) for f in active]
     if not busy or min(full) < config.get("trade.entry_turns"):
@@ -492,11 +501,35 @@ def _missed_pays(island: IslandState, defs: Defs, config: GameConfig) -> bool:
     return profit * TURNS_PER_YEAR / max(1, capital) > banks.entry_rate(island, defs, config)
 
 
-def _reopen(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> Facility | None:
-    """商社がなくなった島に、trade.entry_turns ターン後に既定の持ち主で商社を開く。"""
+def _refund(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> bool:
+    """お金の尽きた商社 f に、持ち主が、開業のときと同じ元手を出し直す（FX-124。出し直せたか）。"""
+    from hakoniwa_core.trade import traders  # traders.py がこのモジュールを読まないように
+
+    if f.owner == OWNER_PRIVATE and not owners_can_fund(island, defs, config):
+        return False
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    _fund(island, defs, config, f, wage * config.get("trade.trader_capital"))
+    if traders.out_of_money(island, f):  # 国庫が空で、国が出せなかった
+        return False
+    island.log.append(LogEntry("trader_refunded", {"x": f.x, "y": f.y}))
+    return True
+
+
+def _reopen(
+    island: IslandState,
+    defs: Defs,
+    config: GameConfig,
+    turn: int,
+    broke: Sequence[Facility] = (),
+) -> Facility | None:
+    """商社がなくなった島に、trade.entry_turns ターン後に既定の持ち主で商社を開く。お金の尽きた商社
+    broke があれば、新しく開かずに、持ち主が元手を出し直す（FX-124）。"""
     state = island_state(island)
     gone = state.setdefault("trader_gone", turn)
     if turn - gone < config.get("trade.entry_turns"):
+        return None
+    if any(_refund(island, defs, config, f) for f in sorted(broke, key=lambda f: f.id)):
+        state.pop("trader_gone", None)
         return None
     kind = config.get("trade.trader_facility")
     owner = _owner(defs, island, kind)

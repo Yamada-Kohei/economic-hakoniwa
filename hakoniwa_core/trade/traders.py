@@ -504,6 +504,29 @@ def cargo_in_transit(f: Facility) -> int:
     return sum(max(0, item.get("transit", 0)) for item in goods_of(f).values())
 
 
+def capital_floor(island: IslandState, config: GameConfig, f: Facility) -> int:
+    """商社が配当・納付で割り込まない元手（FX-124）: 持ち主が出した額と、開業のときに出す額の目安
+    （今の平均賃金 × trade.trader_capital）の小さい方。出した額には建て増しの工事に使った分
+    （W-308）も入っていて、それは設備に替わっているので、目安で頭を打つ。"""
+    paid = -ledger.balance(island, ledger.issued(facility_entity(f.id), ledger.EQUITY))
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    return max(0, min(paid, wage * config.get("trade.trader_capital")))
+
+
+def out_of_money(island: IslandState, f: Facility) -> bool:
+    """お金が尽きて動けない商社か（FX-124）: 働く人がいなくて、手元のお金に、荷（運ぶ途中を含む）と
+    外貨を売った分を足しても、1 人分の賃金に届かず、借入もない（借入があれば、返せずに倒産する道に
+    任せる）。"""
+    from hakoniwa_core.economy import banks
+
+    entity = facility_entity(f.id)
+    if not f.built or f.workers > 0 or banks.loans_by_borrower(island, entity):
+        return False
+    _, transit, abroad = trade_collateral(island, f)
+    worth = ledger.money(island, entity) + banks.inventory_value(island, f) + transit + abroad
+    return worth < max(1, f.economy.get("wage", 0))
+
+
 def awaiting_cargo(f: Facility) -> bool:
     """管財人が畳むと決め、運ぶ途中の荷が着くのを待っている商社か（FM-83。W-351）。新しい仕入れをせず、
     狙う量を見直さず、商社の開き直し（FX-47）の数えでは動いている商社に入れない。"""
