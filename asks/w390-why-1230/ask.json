@@ -1,0 +1,279 @@
+{
+ "name": "w390-why-1230",
+ "commit": "63f3e04be0244b3c553b5788ef279348b78a844d",
+ "pool": "any",
+ "files": [
+  "fish_run.py",
+  "w364_dig.py",
+  "grade_watch.py",
+  "fish_watch.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "why-off-plan-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-plan-s5"
+   ],
+   "summary": [
+    "why-off-plan-s5.json",
+    "why-off-plan-s5.dig.json",
+    "why-off-plan-s5.grade.json",
+    "why-off-plan-s5.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-plan-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-plan-s5"
+   ],
+   "summary": [
+    "why-on-plan-s5.json",
+    "why-on-plan-s5.dig.json",
+    "why-on-plan-s5.grade.json",
+    "why-on-plan-s5.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-off-plan-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-plan-s6"
+   ],
+   "summary": [
+    "why-off-plan-s6.json",
+    "why-off-plan-s6.dig.json",
+    "why-off-plan-s6.grade.json",
+    "why-off-plan-s6.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-plan-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-plan-s6"
+   ],
+   "summary": [
+    "why-on-plan-s6.json",
+    "why-on-plan-s6.dig.json",
+    "why-on-plan-s6.grade.json",
+    "why-on-plan-s6.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-off-plan-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-plan-s7"
+   ],
+   "summary": [
+    "why-off-plan-s7.json",
+    "why-off-plan-s7.dig.json",
+    "why-off-plan-s7.grade.json",
+    "why-off-plan-s7.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-plan-s7",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-plan-s7"
+   ],
+   "summary": [
+    "why-on-plan-s7.json",
+    "why-on-plan-s7.dig.json",
+    "why-on-plan-s7.grade.json",
+    "why-on-plan-s7.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-off-plan-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-plan-s8"
+   ],
+   "summary": [
+    "why-off-plan-s8.json",
+    "why-off-plan-s8.dig.json",
+    "why-off-plan-s8.grade.json",
+    "why-off-plan-s8.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-plan-s8",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-plan-s8"
+   ],
+   "summary": [
+    "why-on-plan-s8.json",
+    "why-on-plan-s8.dig.json",
+    "why-on-plan-s8.grade.json",
+    "why-on-plan-s8.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-off-open-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-open-s3"
+   ],
+   "summary": [
+    "why-off-open-s3.json",
+    "why-off-open-s3.dig.json",
+    "why-off-open-s3.grade.json",
+    "why-off-open-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-open-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-open-s3"
+   ],
+   "summary": [
+    "why-on-open-s3.json",
+    "why-on-open-s3.dig.json",
+    "why-on-open-s3.grade.json",
+    "why-on-open-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-off-open-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "360",
+    "--name",
+    "why-off-open-s4"
+   ],
+   "summary": [
+    "why-off-open-s4.json",
+    "why-off-open-s4.dig.json",
+    "why-off-open-s4.grade.json",
+    "why-off-open-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "why-on-open-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "360",
+    "--name",
+    "why-on-open-s4"
+   ],
+   "summary": [
+    "why-on-open-s4.json",
+    "why-on-open-s4.dig.json",
+    "why-on-open-s4.grade.json",
+    "why-on-open-s4.fish.json"
+   ],
+   "large": []
+  }
+ ]
+}
