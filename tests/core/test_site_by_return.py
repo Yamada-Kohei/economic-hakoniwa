@@ -1,0 +1,202 @@
+"""民営の新しい施設を建てる場所を、見込みの利益率で選ぶ（FM-100。firms.site_by_return。2026-12-30）。
+
+前は、建てられるマスのうち運賃の率が一番低いマスだけを見ていた。農場と牧場は土の肥沃度で収穫が変わるのに、
+やせた土のマスが選ばれて「採算が合わない」となり、同じ島に採算の合うマスがあっても、何年も建たなかった。
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from hakoniwa_core import facilities as fac
+from hakoniwa_core import nature
+from hakoniwa_core.economy import freight
+from hakoniwa_core.economy.prices import construction_cost, site_cost
+from hakoniwa_core.modules.firms import (
+    EntryExit,
+    average_prices,
+    entry_return,
+    grid_hookup,
+    hookup_cost,
+    needs_site_work,
+)
+from hakoniwa_core.modules.production import hookup_lengths, hookup_line
+from hakoniwa_core.state import ZONE_INDUSTRIAL, ZONE_NONE
+from hakoniwa_core.units import round_money
+from tests.core.test_finance import context, island_of
+from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
+from tests.core.test_finance import warmed as warmed  # noqa: F401
+
+KINDS = ("farm", "ranch", "fishing_port", "food_factory", "consumer_goods_factory")
+
+
+@pytest.fixture
+def by_return(game):  # noqa: F811
+    """場所を見込みの利益率で選ぶ設定にして、試験の後で元に戻す。"""
+    firms = game.config.raw["firms"]
+    before = firms["site_by_return"]
+    firms["site_by_return"] = True
+    yield game
+    firms["site_by_return"] = before
+
+
+def _free(warmed):  # noqa: F811
+    """市場経済の島。働き手はみな雇われていないことにする（場所の選び方だけを見る）。"""
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    for tile in island.tiles:
+        tile.ext.pop("employed", None)
+    return world, island
+
+
+def _spots(game, island, kind):  # noqa: F811
+    """施設 kind を新しく建てられるマス（工業団地と、土地で営む施設なら空き地。人手は見ない）。"""
+    taken = island.facilities_by_tile()
+    land = kind in game.config.get("firms.open_land")
+    return [
+        (t.x, t.y)
+        for t in island.tiles
+        if (t.x, t.y) not in taken
+        and (t.zone == ZONE_INDUSTRIAL or (land and t.zone == ZONE_NONE and t.population == 0))
+        and fac.placement_problem(game.defs, island, kind, t.x, t.y, "default") is None
+    ]
+
+
+def _returns(game, ctx, island, kind, rates):  # noqa: F811
+    """マスごとの見込みの利益率を、造成と引き込みの費用も足して、1 マスずつ素直に出す。"""
+    defs, config = game.defs, game.config
+    prices = average_prices(island, config.get("firms.price_turns"))
+    wage = island.economy.average_wage
+    out = {}
+    for pos, rate in rates.items():
+        capital = round_money(construction_cost(defs, kind, prices, wage))
+        if needs_site_work(island, defs, config, kind, pos):
+            capital += round_money(site_cost(defs, config, kind, prices, wage))
+        hookup = grid_hookup(island, ctx, kind, "default", pos)
+        if isinstance(hookup, tuple):
+            continue
+        if hookup is not None:
+            capital += round_money(hookup_cost(hookup, prices, wage))
+        out[pos] = entry_return(island, ctx, kind, "default", prices, rate, capital, pos)
+    return out
+
+
+def test_off_takes_the_cheapest_freight(game, warmed):  # noqa: F811
+    """切なら前のまま: 運賃の率が一番低いマス。土の良しあしは見ない。"""
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    before = EntryExit()._site(island, ctx, "farm", "default")
+    assert not isinstance(before, str)
+    for tile in island.tiles:
+        tile.ext[nature.FERTILITY] = 1300
+    island.tile(*before[0]).ext[nature.FERTILITY] = 700
+    assert EntryExit()._site(island, ctx, "farm", "default") == before
+
+
+def test_on_leaves_poor_soil_for_a_better_tile(by_return, warmed):  # noqa: F811
+    """入なら、運賃が一番安くても、やせた土のマスより、少し遠くても土の良いマスを選ぶ。"""
+    game = by_return
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    game.config.raw["firms"]["site_by_return"] = False
+    near, _ = EntryExit()._site(island, ctx, "farm", "default")
+    game.config.raw["firms"]["site_by_return"] = True
+    for tile in island.tiles:
+        tile.ext[nature.FERTILITY] = 1300
+    island.tile(*near).ext[nature.FERTILITY] = 700
+    pos, rate = EntryExit()._site(island, ctx, "farm", "default")
+    assert pos != near
+    assert nature.fertility(island.tile(*pos)) == 1300
+    rates = freight.candidate_rates(island, game.defs, game.config, "farm", "default", [near, pos])
+    assert rate == rates[pos] >= rates[near]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_on_picks_the_highest_return(by_return, warmed, kind):  # noqa: F811
+    """選んだマスの見込みは、建てられるマスを 1 つずつ全部見た時の一番良い見込みと同じ。"""
+    game = by_return
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    spots = _spots(game, island, kind)
+    assert spots
+    rates = freight.candidate_rates(island, game.defs, game.config, kind, "default", spots)
+    pos = EntryExit._best_spot(island, ctx, kind, "default", rates, fac.FULL)
+    every = _returns(game, ctx, island, kind, rates)
+    assert every[pos] == max(every.values())
+    # 同じ見込みのマスが並んだら、運賃の安い順、上と左のマスから
+    same = [p for p, r in every.items() if r == every[pos]]
+    assert pos == min(same, key=lambda p: (rates[p], p[1], p[0]))
+
+
+def test_off_grid_tile_pays_for_the_line(by_return, warmed):  # noqa: F811
+    """電力を使う工場は、引き込みの送電線の費用も足して比べる。線の長いマスは、同じ条件なら選ばれない。"""
+    game = by_return
+    if not game.config.get("firms.grid_hookup"):
+        pytest.skip("引き込みの送電線が切")
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    spots = _spots(game, island, "food_factory")
+    rates = dict.fromkeys(spots, 0)  # 運賃の差をなくす
+    pos = EntryExit._best_spot(island, ctx, "food_factory", "default", rates, fac.FULL)
+    every = _returns(game, ctx, island, "food_factory", rates)
+    assert every[pos] == max(every.values())
+
+
+def test_line_lengths_match_the_line_search(game, warmed):  # noqa: F811
+    """1 回の広げで出す引く線の長さは、1 マスずつ道を探したときと、どのマスでも同じ。"""
+    _, island = _free(warmed)
+    lengths = hookup_lengths(island, game.defs, game.config)
+    assert any(lengths.values())  # 線の要るマスのある島で試している
+    for tile in island.tiles:
+        line = hookup_line(island, game.defs, game.config, tile.x, tile.y)
+        assert lengths.get((tile.x, tile.y)) == (None if line is None else len(line))
+
+
+def test_the_farm_opens_where_it_pays(by_return, warmed, monkeypatch):  # noqa: F811
+    """運賃の一番安いマスがやせた土でも、採算の合うマスがほかにあれば、入なら建つ。切なら、そのマスでは
+    採算が合わないとして止まる（次のターンも同じマスを見るので、いつまでも建たない）。"""
+    game = by_return
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    firms = game.config.raw["firms"]
+    firms["site_by_return"] = False
+    near, _ = EntryExit()._site(island, ctx, "farm", "default")
+    for tile in island.tiles:
+        tile.ext[nature.FERTILITY] = 1300
+    island.tile(*near).ext[nature.FERTILITY] = 700
+    # 農場だけに参入の合図があり、原料と資材がそろっている。工事を始める所まで来たら reached を残す
+    farm = game.defs.facilities["farm"]["recipes"]["default"]
+    [good] = farm["outputs"]
+    for name, func in {
+        "_supplied": lambda _i, _c: set(game.defs.goods),
+        "_pipeline": lambda _i, _c, yards=False: set(),
+        "_inputs_short": lambda *_: None,
+        "_inputs_capped": lambda *_: None,
+        "_plant_fill": lambda _i, _c, _k, recipe, *_: float(recipe is farm),
+    }.items():
+        monkeypatch.setattr(EntryExit, name, staticmethod(func))
+    monkeypatch.setattr(EntryExit, "_build", lambda *_, **__: ("reached", {}))
+
+    def reason(price: int, on: bool) -> str:
+        firms["site_by_return"] = on
+        island.economy.prices[good] = price
+        island.economy.price_history[good] = [price] * 12
+        blocks: list = []
+        EntryExit()._try_enter(island, ctx, blocks, shops=False)
+        return next(why for _, kind, why, _ in blocks if kind == "farm")
+
+    def lowest(on: bool) -> int:
+        """工事まで進む一番安い値段。"""
+        low, high = 1, 10**7
+        assert reason(high, on) == "reached"
+        while high - low > 1:
+            mid = (low + high) // 2
+            low, high = (low, mid) if reason(mid, on) == "reached" else (mid, high)
+        return high
+
+    off, on = lowest(False), lowest(True)
+    assert on < off
+    assert reason((on + off) // 2, False) == "unprofitable_site"
+    assert reason((on + off) // 2, True) == "reached"

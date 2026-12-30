@@ -145,7 +145,12 @@ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledg
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
 from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
-from hakoniwa_core.modules.production import hookup_line, powered_tiles, unplugged_users
+from hakoniwa_core.modules.production import (
+    hookup_lengths,
+    hookup_line,
+    powered_tiles,
+    unplugged_users,
+)
 from hakoniwa_core.naming import assign_serial
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
@@ -2699,8 +2704,71 @@ class EntryExit(IslandStage):
             best = max(spots, key=lambda p: (island.tile(*p).population, -p[1], -p[0]))
             return best, 0
         rates = freight_rates.candidate_rates(island, defs, config, kind, rname, spots)
-        best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
+        if config.get("firms.site_by_return"):
+            best = self._best_spot(island, ctx, kind, rname, rates, portion)
+        else:
+            best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
         return best, rates[best]
+
+    @staticmethod
+    def _best_spot(
+        island: IslandState,
+        ctx: StageContext,
+        kind: str,
+        rname: str,
+        rates: dict[tuple[int, int], int],
+        portion: int,
+    ) -> tuple[int, int]:
+        """建てられるマス（rates: マス → 運賃の率）のうち、そこに建てたときの見込みの年の利益率
+        （entry_return）が一番高いマス（FM-100）。場所で変わるのは、生産性（道路・肥沃度・汚染・水・
+        近くの同じ産業）と運賃と、造成（FM-61）と引き込みの送電線（FM-84）の費用。同じ見込みなら
+        運賃の安い順、上と左のマスから。"""
+        defs, config = ctx.defs, ctx.config
+        prices = average_prices(island, config.get("firms.price_turns"))
+        wage = island.economy.average_wage
+        plain = round_money(construction_cost(defs, kind, prices, wage))
+        works = round_money(site_cost(defs, config, kind, prices, wage))
+        recipe = defs.facilities[kind]["recipes"][rname]
+        lines = EntryExit._line_lengths(island, ctx, kind, rname)
+        # 生産性と、造成のいる・いらないと、引く線の長さが同じマスどうしは、運賃の一番安いマスだけを
+        # 見ればよい
+        groups: dict[tuple[int, bool, int], tuple[int, int, int]] = {}
+        for (x, y), rate in rates.items():
+            n = 0
+            if lines is not None and fac.expansion_target(island, kind, x, y) is None:
+                n = lines.get((x, y), -1)
+                if n < 0:
+                    continue  # 発電所のある送電網へつなげないマス
+            value = productivity.productivity(island, defs, config, recipe, x, y)
+            key = (value, needs_site_work(island, defs, config, kind, (x, y)), n)
+            spot = (rate, y, x)
+            if key not in groups or spot < groups[key]:
+                groups[key] = spot
+        if not groups:  # どのマスもつなげない: わけは引き込みの判定（呼ぶ側）が残す
+            return min(rates, key=lambda p: (rates[p], p[1], p[0]))
+        best = []
+        for (_, clearing, n), (rate, y, x) in groups.items():
+            capital = plain + (works if clearing else 0)
+            if n:
+                line = grid_hookup(island, ctx, kind, rname, (x, y))
+                cost = round_money(hookup_cost(line, prices, wage))
+                capital += round_money(full_equivalent(cost, portion))
+            r = ctx.formula("entry_return")(island, ctx, kind, rname, prices, rate, capital, (x, y))
+            best.append((-r, rate, y, x))
+        _, _, y, x = min(best)
+        return x, y
+
+    @staticmethod
+    def _line_lengths(
+        island: IslandState, ctx: StageContext, kind: str, rname: str
+    ) -> dict[tuple[int, int], int] | None:
+        """引き込みの送電線（FM-84）が要る作り方なら、マスごとの新しく引くマスの数。要らなければ
+        None。"""
+        config = ctx.config
+        inputs = ctx.defs.facilities[kind]["recipes"][rname].get("inputs", {})
+        if not config.get("firms.grid_hookup") or not inputs.get(config.get("power.good")):
+            return None
+        return hookup_lengths(island, ctx.defs, config)
 
     def _office_site(
         self, island: IslandState, ctx: StageContext, kind: str, rname: str, need: int

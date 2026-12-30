@@ -33,6 +33,7 @@ power.staffing が入なら、余裕を足した量を同じ割合で受け持�
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 from typing import Any
 
@@ -66,7 +67,7 @@ from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
 from hakoniwa_core.economy.stats import inflation
-from hakoniwa_core.geo import components, distance, shortest_path, within
+from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, within
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
@@ -202,14 +203,11 @@ def _kept_on_grid(done: int, avail: int, wanted: int, keep: int) -> int:
     return max(0, could - paid)
 
 
-def hookup_line(
-    island: IslandState, defs: Defs, config: Any, x: int, y: int
-) -> list[tuple[int, int]] | None:
-    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
-    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
-    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
-    数え方は Production._grids と同じ。"""
-    power = config.get("power.good")
+def _wired(
+    island: IslandState, defs: Defs, power: str
+) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+    """送電網のマス（施設のマスと、電力を通すマス）と、そのうちの発電所のマス（建っているもの。
+    止まっていても数える）。"""
     nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
     nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
     plants = {
@@ -217,6 +215,17 @@ def hookup_line(
         for f in island.facilities
         if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
     }
+    return nodes, plants
+
+
+def hookup_line(
+    island: IslandState, defs: Defs, config: Any, x: int, y: int
+) -> list[tuple[int, int]] | None:
+    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
+    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
+    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
+    数え方は Production._grids と同じ。"""
+    nodes, plants = _wired(island, defs, config.get("power.good"))
     powered: set[tuple[int, int]] = set()
     for group in components(island, nodes | {(x, y)}):
         if plants.intersection(group):
@@ -231,6 +240,28 @@ def hookup_line(
     if path is None:
         return None
     return [p for p in path if p != (x, y) and p not in nodes]
+
+
+def hookup_lengths(island: IslandState, defs: Defs, config: Any) -> dict[tuple[int, int], int]:
+    """マスごとの、hookup_line で新しく引くマスの数（もうつながっていれば 0）。どのマスへの道も
+    同じ広がり方で決まるので、1 回の広げで全部のマスの分が出る（FM-100。建てる場所を比べるとき）。
+    つなげないマスと、島に発電所のある送電網がないときのマスは入らない。"""
+    nodes, plants = _wired(island, defs, config.get("power.good"))
+    powered = [p for g in components(island, nodes) if plants.intersection(g) for p in g]
+    lengths = dict.fromkeys(powered, 0)
+    # laid: そのマスまでの道で新しく引くマスの数（そのマスも含む）
+    laid = dict.fromkeys(powered, 0)
+    queue = deque(sorted(powered, key=lambda p: (p[1], p[0])))
+    while queue:
+        cur = queue.popleft()
+        for n in neighbors4(island, cur):
+            if n in lengths:
+                continue
+            lengths[n] = laid[cur]
+            if fac.is_land(defs, island.tile(*n).terrain):  # 海の上のマスは、着く先にだけなる
+                laid[n] = laid[cur] + (n not in nodes)
+                queue.append(n)
+    return lengths
 
 
 def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
