@@ -181,6 +181,8 @@ IMPORT_TRY = "mt"
 # （MK-53。modules/trade の _import_order が書く。trade.min_shipment が入のときだけ）
 CARRY = "mc"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
+WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
+WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
 # 財の状態: 次のターンの輸入の注文を分けて出す圏（FX-108）。よい順の [圏, 買えそうな量]。貿易の段の
 # 終わりに modules/trade の _keep_sources が書く。引き合う圏が 1 つなら書かない（item["bm"] に全部）
 SOURCES = "src"
@@ -890,7 +892,7 @@ def _listed_exports(island: IslandState, defs: Defs, config: GameConfig) -> dict
     out: dict[str, int] = {}
     for f in traders_of(island, config):
         for good, item in goods_of(f).items():
-            held = lots.floor(item.get("held", [0, 0])[0], lots.parcel(config, defs.goods, good))
+            held = lots.parcel(config, defs.goods, good).fit(item.get("held", [0, 0])[0])
             if item.get("dir") == EXPORT and held > 0 and item.get("bx") is not None:
                 out.setdefault(good, item["bx"])
     return out
@@ -1287,7 +1289,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                             item,
                             item["m"],
                             lots.shipment(config, defs.goods, good),
-                            lots.parcel(config, defs.goods, good) > 1,
+                            lots.parcel(config, defs.goods, good) != lots.ANY,
                         )
                     floor = sell_floor(f, good, item, found.get(good), parts)
                     if (
@@ -1349,7 +1351,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             planned_x = item.get(PLAN_X, 0) if planned else 0
             room = capacity_units(defs, config, good, f)
             # 圏に出せない端（MK-53）は、狙う量から引かずに次の荷に足す
-            held_x = lots.floor(item["held"][0], lots.parcel(config, defs.goods, good))
+            held_x = lots.parcel(config, defs.goods, good).fit(item["held"][0])
             want = min(item["x"] + planned_x, room) - held_x
             if want <= 0:
                 continue
@@ -1648,13 +1650,13 @@ def keep_reexport(
     sold: int,
     held: int,
     members: Mapping[str, Any],
-    lot: int = 1,
+    parcel: lots.Parcel = lots.ANY,
 ) -> None:
     """輸出し直す荷の見直し（貿易の段の終わり）: 荷がなくなれば外す。輸出し直している圏を島が抜けて
     いれば、入っている圏（members）に替えて、圏で売れなかったターン数を数え直す（W-388）。替える圏が
     ないか、圏で trade.clearance_turns の 2 倍のターン 1 つも売れなければ、島の市場に戻す（輸出の
-    荷が島に戻る決まりと同じ。荷が島でも圏でも売れないまま残らないように）。圏に出せない端（lot に
-    満たない量。lots.parcel、MK-53）だけになったときも外して、島の市場に戻す。"""
+    荷が島に戻る決まりと同じ。荷が島でも圏でも売れないまま残らないように）。圏に出せない端（1 口
+    parcel に満たない量。MK-53）だけになったときも外して、島の市場に戻す。"""
     if not item.get(REEXPORT):
         return
     bloc = member_resale_bloc(item, members)
@@ -1663,7 +1665,7 @@ def keep_reexport(
     item[REEXPORT_BLOC] = bloc
     item[REEXPORT_AGE] = 0 if sold > 0 or moved else item.get(REEXPORT_AGE, 0) + 1
     unsold = item[REEXPORT_AGE] >= 2 * config.get("trade.clearance_turns")
-    if lots.floor(item[REEXPORT], lot) <= 0 or bloc is None or unsold:
+    if parcel.fit(item[REEXPORT]) <= 0 or bloc is None or unsold:
         for key in REEXPORT_KEYS:
             item.pop(key, None)
 
@@ -1918,7 +1920,7 @@ def update_targets(
             cap = capacity_units(defs, config, good, f)
             probe = round_money(cap * PROBE)
             held = item["held"][0]
-            lot = lots.parcel(config, defs.goods, good)
+            parcel = lots.parcel(config, defs.goods, good)
             # 島で買い手のいない物は輸入せず、島の売り手が売りに出していない物は輸出しない（海外の
             # 商人の売れ残りや、商社が輸入した物を輸出し直さない）
             can_export = exportable(p, home) and supply > 0
@@ -1935,7 +1937,7 @@ def update_targets(
             direction = item.get("dir")
             # 荷が残っている間は向きを変えない（売り切ってから）。輸出の荷の、圏に出せない端
             # （MK-53）だけなら、引き合う向きがあれば変える
-            tail = direction == EXPORT and lots.floor(held, lot) <= 0
+            tail = direction == EXPORT and parcel.fit(held) <= 0
             if held <= 0 or (tail and (can_import or can_export)):
                 if can_import and can_export:
                     assert p is not None
@@ -1985,13 +1987,28 @@ def update_targets(
                 key = (p.export_bloc, good)
                 share = bloc_unmet.get(key, 0) // max(1, bloc_sellers.get(key, 0))
                 sold_x, left = sold_bloc.get(good, 0), stock.total(f.stock, good)
-                if left > 0 and lots.floor(left, lot) <= 0:
+                waits = left > 0 and parcel.fit(left) <= 0
+                if waits and now is not None and supply < parcel.least:
+                    # 島の売り手の量が 1 口に満たず、端が次の貿易の段の前に傷む（次のターンの市場の
+                    # 段の終わりに捨てる）なら、待っても 1 口にならない。島に売り手がいるのに端しか
+                    # 買えなかったターンは、海外に売れなかったのではないので、狙う量を下げない
+                    waits = stock.expiring(f.stock, good, now + 1, defs.goods) <= 0
+                if waits and item.get("why") == WHY_BUYERS and sold_x <= 0:
+                    # 売りに出していても売れなかった端（圏の買いが足りないか、指値が高い）: 少し
+                    # 待ち（小さな買い手も、1 口たまるまで注文を出さない）、続くなら売れ残りとみて
+                    # 狙う量を下げる
+                    waits = item["age"] < config.get("trade.clearance_turns")
+                sold = sold_x  # 次は多めに狙うかを見る、売れた量
+                if waits:
                     # 圏に出せない端（MK-53）だけが残った: 売り切ったとみて、端も売れた量に入れる。
-                    # 1 口たまるのを待っているターンは、狙う量を下げない
+                    # 1 口たまるのを待っているターンは、狙う量を下げない（売りに出していれば全部
+                    # 売れた端なので、次は多めに狙うのも切と同じ）
+                    if sold_x <= 0 and item.get("why") == WHY_LOT:
+                        sold = left
                     sold_x = sold_x + left if sold_x > 0 else item["x"]
                     left = 0
                 want_x = sold_x + share
-                if _probing(item["x"], sold_bloc.get(good, 0), left):
+                if _probing(item["x"], sold, left):
                     want_x = max(want_x, item["x"] + probe)
                 uncapped = want_x
                 want_x = min(want_x, supply)
@@ -2060,14 +2077,14 @@ def update_targets(
                 for key in REEXPORT_KEYS:
                     item.pop(key, None)
             keep_reexport(
-                config, item, sold_bloc.get(good, 0), stock.total(f.stock, good), members, lot
+                config, item, sold_bloc.get(good, 0), stock.total(f.stock, good), members, parcel
             )
             # 売れ残ったターン数: 荷があるのにこのターンに1つも売れなかったら数え、売れたら 0 に戻す
             # （荷が続けて入っても、売れている間は値を選ばずに売り急がない）
             sold_now = (sold_bloc if direction == EXPORT else sold_home_).get(good, 0)
             total = stock.total(f.stock, good)
-            if direction == EXPORT and item["x"]:  # 1 口たまるのを待つ端（MK-53）は数えない
-                total = lots.floor(total, lot)
+            if direction == EXPORT and item["x"] and item.get("why") != WHY_BUYERS:
+                total = parcel.fit(total)  # 1 口たまるのを待つ端（MK-53）は数えない
             if total > 0 and sold_now <= 0:
                 item["age"] += 1
             else:
@@ -2080,7 +2097,7 @@ def update_targets(
                 changing.setdefault(good, []).append((f, item))
             if unsold_on:
                 total = stock.total(f.stock, good)
-                reexport_unsold(config, item, wanted, total, supply, members, lot, turning)
+                reexport_unsold(config, item, wanted, total, supply, members, parcel, turning)
             if direction != IMPORT or not item["m"]:
                 item.pop(CARRY, None)
             if not planned and _write_off(island, config, f, good, item):
@@ -2200,7 +2217,7 @@ def reexport_unsold(
     total: int,
     supply: int,
     members: Mapping[str, Any],
-    lot: int = 1,
+    parcel: lots.Parcel = lots.ANY,
     turning: bool = False,
 ) -> None:
     """島に買い手のいない輸入の荷を、全部輸出し直す荷に替える（FX-105。台帳 C4。
@@ -2242,7 +2259,7 @@ def reexport_unsold(
             item.pop(key, None)
     if (
         item.get("dir") != IMPORT
-        or lots.floor(total, lot) <= 0  # 圏に出せない端（MK-53）だけなら替えない
+        or parcel.fit(total) <= 0  # 圏に出せない端（MK-53）だけなら替えない
         or supply <= 0
         or (wanted > 0 and not turning)
     ):
@@ -2407,27 +2424,27 @@ def likely_import(fill: Fill | None, left: int, alone: bool) -> int:
 
 
 def split_import(
-    item: dict[str, Any], want: int, lot: int = 1, small: bool = False
+    item: dict[str, Any], want: int, parcel: lots.Parcel = lots.ANY, small: bool = False
 ) -> dict[int, int]:
     """輸入の注文 want を、買う圏に分ける（FX-108）: 圏 → 量。分ける圏（SOURCES）がなければ全部を
     item["bm"] に出す。
 
     よい圏から順に「買えそうな量 ＋ want × PROBE」まで出し、残りを次の圏へ出す。どの圏にも収まらない
     分は 1 つ目の圏に足す（品不足が売り手に伝わるように。圏が 1 つのときと同じ）。圏ごとの量は、圏の
-    市場の荷の刻み lot（lots.shipment。1 つずつ数える財）の倍にそろえ、端は 1 つ目の圏に足す。
-    様子見の分が lot に届かない小さな注文は分けない（様子見を出せないターンに詰まりを忘れて、2 つの
-    圏の間を行ったり来たりするため）。small が真（荷を最低 1 単位にそろえる MK-53 が入）なら、
-    様子見を必ず 1 口出して、2 口からの注文を分ける。"""
+    市場の荷の 1 口 parcel（lots.shipment）に出せる量にし、端は 1 つ目の圏に足す。様子見の分が
+    1 口に届かない小さな注文は分けない（様子見を出せないターンに詰まりを忘れて、2 つの圏の間を
+    行ったり来たりするため）。small が真（荷の最低の量を決める MK-53 が入）なら、様子見を必ず
+    1 口出して、2 口からの注文を分ける。"""
     rows = item.get(SOURCES)
     step = round_money(want * PROBE)
-    if small and want >= 2 * lot:
-        step = max(step, lot)
-    if not rows or step < lot:
+    if small and want >= 2 * parcel.least:
+        step = max(step, parcel.least)
+    if not rows or step < parcel.least:
         return {item["bm"]: want}
     out: dict[int, int] = {}
     left = want
     for bloc, likely in rows:
-        take = lots.floor(min(left, likely + step), lot)
+        take = parcel.fit(min(left, likely + step))
         if take > 0:
             out[bloc] = take
             left -= take

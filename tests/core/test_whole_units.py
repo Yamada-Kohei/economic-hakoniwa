@@ -147,13 +147,27 @@ def test_topped_up_reserve_covers_one_whole_unit(game, base, qty):  # noqa: F811
     assert party.reserved >= gross_cost(limit, MILLI, freight, tax)
 
 
-def test_bloc_shipments_come_in_whole_shown_units(game):  # noqa: F811
-    """圏の市場の荷の刻み（MK-53）: 見せる単位の 1 単位（display_scale 25 の木材は計算の 40）、1 つ
-    ずつ数える財は lot。trade.min_shipment が 0 なら lot だけ。"""
+def test_bloc_shipments_are_at_least_one_shown_unit(game):  # noqa: F811
+    """圏の市場の荷の 1 口（MK-53）: 最低でも見せる単位の 1 単位（display_scale 25 の木材は計算の
+    40）で、そこから上は刻まない。1 つずつ数える財は lot の倍。船に積まない財（自分で航海して届く
+    輸送船）には最低の量を置かない。trade.min_shipment が 0 なら lot だけ。"""
     config, goods = copy.deepcopy(game.config), game.defs.goods
     assert config.get("trade.min_shipment") == 0  # 既定は切（mk5253-1208）
-    assert lots.shipment(config, goods, "wood") == 1
-    assert lots.shipment(config, goods, "automobile") == MILLI
+    assert lots.shipment(config, goods, "wood") == lots.ANY
+    assert lots.shipment(config, goods, "automobile") == lots.Parcel(MILLI, MILLI)
     config.raw["trade"]["min_shipment"] = 1
-    assert lots.shipment(config, goods, "wood") == MILLI // goods["wood"]["display_scale"]
-    assert lots.shipment(config, goods, "automobile") == MILLI
+    unit = MILLI // goods["wood"]["display_scale"]
+    assert lots.shipment(config, goods, "wood") == lots.Parcel(unit, 1)
+    assert lots.shipment(config, goods, "automobile") == lots.Parcel(MILLI, MILLI)
+    assert lots.shipment(config, goods, "transport_ship") == lots.ANY
+    config.raw["trade"]["min_shipment"] = 1.5
+    assert lots.shipment(config, goods, "wood") == lots.Parcel(unit * 3 // 2, 1)
+    assert lots.shipment(config, goods, "automobile") == lots.Parcel(2 * MILLI, MILLI)
+
+
+def test_what_fits_in_a_shipment():
+    """1 口に出せる量: 最低の量に満たなければ 0、それ以上はそのまま（刻みがあれば刻みの倍）。"""
+    assert [lots.Parcel(40).fit(q) for q in (-5, 0, 39, 40, 41, 105)] == [0, 0, 0, 40, 41, 105]
+    whole = lots.Parcel(MILLI, MILLI)
+    assert [whole.fit(q) for q in (999, 1_000, 2_999)] == [0, 1_000, 2_000]
+    assert [lots.ANY.fit(q) for q in (0, 1, 7)] == [0, 1, 7]

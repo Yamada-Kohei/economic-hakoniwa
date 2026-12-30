@@ -34,6 +34,7 @@ from server.game import get_game
         ),
         ("power.staffing.engineers", ("技術者が足りない発電所も、同じように",)),
         ("power.fuel_reserve_in_demand", ("商社は、発電所が備えに買い足す分も見て",)),
+        ("power.fuel_pays_ask", ("売れ残った燃料を売り手の言い値で買い足します",)),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
         ("firms.site_by_return", ("見込みの利益率が一番高いマスです",)),
         ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),

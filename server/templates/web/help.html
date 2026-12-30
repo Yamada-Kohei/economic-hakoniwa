@@ -1135,6 +1135,7 @@
         <li>{% translate "燃やすのは今の作り方の燃料だけです。もう一方の値段が下がっても、作り方を替えるまでは替わりません。" %}</li>
         <li>{% translate "発電所は今の作り方の燃料を買い、3ターン分を目安に持っておきます。作り方を替えたとき、前の燃料の残りは持ち続けます。" %}</li>
         {% if fuel_reserve_in_demand %}<li>{% translate "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます（計画経済の島を除く）。" %}</li>{% endif %}
+        {% if fuel_pays_ask %}<li>{% translate "次のターンに使う分に足りない発電所は、市場の取引が終わった後に、売れ残った燃料を売り手の言い値で買い足します（採算が合う値段まで。公定価格の財を除く）。" %}</li>{% endif %}
       </ul>
     </dd>
     <dt>{% translate "発電所の燃料の替え方" %}</dt>
@@ -2042,7 +2043,7 @@
     <dd>
       <ul>
         <li>{% blocktranslate with capacity=trade.trader_capacity %}商社 1 社が1ターンに扱える量は、輸出と輸入を合わせて重さ {{ capacity }} トンまでです。{% endblocktranslate %}</li>
-        {% if trade.min_shipment %}<li>{% blocktranslate with least=trade.min_shipment %}貿易圏の市場で売り買いする荷は、どの財も {{ least }} 単位（トン・台など、画面に出る単位）からです。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。{% endblocktranslate %}</li>{% endif %}
+        {% if trade.min_shipment %}<li>{% blocktranslate with least=trade.min_shipment %}貿易圏の市場で売り買いする荷は、{{ least }} 単位（トン・台など、画面に出る単位）からです（自分で航海して届く船を除く）。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。{% endblocktranslate %}</li>{% endif %}
         <li>{% translate "扱う量（狙う量）は、売れた量と足りない量を見て、1ターンに2割ずつ近づけます。値段の差があって手元の荷を売り切ったときは、全力の1割多めに狙います。" %}</li>
         {% if trade.steady_turns %}<li>{% blocktranslate with turns=trade.steady_turns %}輸入した物が島で売れている間は、圏の値段が上がって引き合わない月があっても、狙う量を減らさずに仕入れを続けます（その月は圏で約定しないだけです）。{{ turns }}ターン売れなかったときと、島の作り手だけで足りる物は、続けません（計画経済の島を除く）。{% endblocktranslate %}</li>{% endif %}
         {% if trade.steady_not %}<li>{% blocktranslate with goods=trade.steady_not %}{{ goods }}のように、買うのを後に回せる物は、島に作り手がいれば続けません。値段が引き合う月だけ仕入れます（計画経済の島を除く）。{% endblocktranslate %}</li>{% endif %}

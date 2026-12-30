@@ -78,13 +78,15 @@ def test_whole_units_are_not_split():
     """1 つずつ数える財（MK-52）は、圏ごとの量を 1 単位の倍にそろえ、端は 1 つ目の圏に足す（板寄せの
     前に切り捨てる。圏が 1 つのときと同じ）。"""
     item = {"bm": 2, traders.SOURCES: [[2, 3_000], [1, 99_000]]}
-    assert traders.split_import(item, 12_500, 1_000) == {2: 4_500, 1: 8_000}
+    whole = lots.Parcel(1_000, 1_000)
+    assert traders.split_import(item, 12_500, whole) == {2: 4_500, 1: 8_000}
 
 
 def test_a_small_order_of_whole_units_stays_in_one_bloc():
     """様子見の 1 割が 1 単位に届かない小さな注文は分けない。分けると、詰まった 1 つ目の圏に様子見を
     出せないターンに詰まりを忘れて、全部を戻しては次の圏へ移すのを 1 ターンおきに繰り返す。"""
     item, want, lot = {"bm": 1}, 3_000, 1_000
+    whole = lots.Parcel(lot, lot)
     fills: dict[int, traders.Fill] = {}
     orders = []
     # 圏 1 は売れ残りがあるのに買えない（決済通貨・船など）。圏 2 はいくらでも買える
@@ -92,12 +94,12 @@ def test_a_small_order_of_whole_units_stays_in_one_bloc():
         item[traders.SOURCES] = [
             [b, traders.likely_import(fills.get(b), 9_000, len(fills) == 1)] for b in (1, 2)
         ]
-        parts = traders.split_import(item, want, lot)
+        parts = traders.split_import(item, want, whole)
         orders.append(parts)
         fills = {b: traders.Fill(q, q, q, got=0 if b == 1 else q) for b, q in parts.items()}
     assert orders == [{1: want}] * 6
     item[traders.SOURCES] = [[1, 0], [2, 99_000]]
-    assert traders.split_import(item, 10 * lot, lot) == {1: lot, 2: 9 * lot}  # 10 単位からは分ける
+    assert traders.split_import(item, 10 * lot, whole) == {1: lot, 2: 9 * lot}  # 10 単位から分ける
 
 
 @pytest.mark.parametrize(
@@ -284,7 +286,7 @@ def _two_blocs(game, traded):  # noqa: F811
         for good, item in sorted(traders.goods_of(f).items())
         if item.get("dir") == traders.IMPORT
         and item["m"] > 0
-        and lots.shipment(game.config, game.defs.goods, good) == 1
+        and lots.shipment(game.config, game.defs.goods, good) == lots.ANY
     )
     return world, island, f, good, first["id"]
 
