@@ -1,0 +1,688 @@
+{
+ "name": "w390-forms-1230",
+ "commit": "c6e3bac059d5911834f53da22de07957b8e2aaae",
+ "pool": "any",
+ "files": [
+  "forms_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [
+  "by_use.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "forms-off-plan-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-plan-s301"
+   ],
+   "summary": [
+    "forms-off-plan-s301.json",
+    "forms-off-plan-s301.dig.json",
+    "forms-off-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-plan-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-plan-s301"
+   ],
+   "summary": [
+    "forms-on-plan-s301.json",
+    "forms-on-plan-s301.dig.json",
+    "forms-on-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-plan-s301",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-plan-s301"
+   ],
+   "summary": [
+    "forms-use-plan-s301.json",
+    "forms-use-plan-s301.dig.json",
+    "forms-use-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-plan-s301",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-plan-s301"
+   ],
+   "summary": [
+    "forms-lite-plan-s301.json",
+    "forms-lite-plan-s301.dig.json",
+    "forms-lite-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-plan-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-plan-s302"
+   ],
+   "summary": [
+    "forms-off-plan-s302.json",
+    "forms-off-plan-s302.dig.json",
+    "forms-off-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-plan-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-plan-s302"
+   ],
+   "summary": [
+    "forms-on-plan-s302.json",
+    "forms-on-plan-s302.dig.json",
+    "forms-on-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-plan-s302",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-plan-s302"
+   ],
+   "summary": [
+    "forms-use-plan-s302.json",
+    "forms-use-plan-s302.dig.json",
+    "forms-use-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-plan-s302",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-plan-s302"
+   ],
+   "summary": [
+    "forms-lite-plan-s302.json",
+    "forms-lite-plan-s302.dig.json",
+    "forms-lite-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-plan-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-plan-s303"
+   ],
+   "summary": [
+    "forms-off-plan-s303.json",
+    "forms-off-plan-s303.dig.json",
+    "forms-off-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-plan-s303",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-plan-s303"
+   ],
+   "summary": [
+    "forms-on-plan-s303.json",
+    "forms-on-plan-s303.dig.json",
+    "forms-on-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-plan-s303",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-plan-s303"
+   ],
+   "summary": [
+    "forms-use-plan-s303.json",
+    "forms-use-plan-s303.dig.json",
+    "forms-use-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-plan-s303",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-plan-s303"
+   ],
+   "summary": [
+    "forms-lite-plan-s303.json",
+    "forms-lite-plan-s303.dig.json",
+    "forms-lite-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-plan-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-plan-s304"
+   ],
+   "summary": [
+    "forms-off-plan-s304.json",
+    "forms-off-plan-s304.dig.json",
+    "forms-off-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-plan-s304",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-plan-s304"
+   ],
+   "summary": [
+    "forms-on-plan-s304.json",
+    "forms-on-plan-s304.dig.json",
+    "forms-on-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-plan-s304",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-plan-s304"
+   ],
+   "summary": [
+    "forms-use-plan-s304.json",
+    "forms-use-plan-s304.dig.json",
+    "forms-use-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-plan-s304",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-plan-s304"
+   ],
+   "summary": [
+    "forms-lite-plan-s304.json",
+    "forms-lite-plan-s304.dig.json",
+    "forms-lite-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-open-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-open-s301"
+   ],
+   "summary": [
+    "forms-off-open-s301.json",
+    "forms-off-open-s301.dig.json",
+    "forms-off-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-open-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-open-s301"
+   ],
+   "summary": [
+    "forms-on-open-s301.json",
+    "forms-on-open-s301.dig.json",
+    "forms-on-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-open-s301",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-open-s301"
+   ],
+   "summary": [
+    "forms-use-open-s301.json",
+    "forms-use-open-s301.dig.json",
+    "forms-use-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-open-s301",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-open-s301"
+   ],
+   "summary": [
+    "forms-lite-open-s301.json",
+    "forms-lite-open-s301.dig.json",
+    "forms-lite-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-open-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-open-s302"
+   ],
+   "summary": [
+    "forms-off-open-s302.json",
+    "forms-off-open-s302.dig.json",
+    "forms-off-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-open-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-open-s302"
+   ],
+   "summary": [
+    "forms-on-open-s302.json",
+    "forms-on-open-s302.dig.json",
+    "forms-on-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-open-s302",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-open-s302"
+   ],
+   "summary": [
+    "forms-use-open-s302.json",
+    "forms-use-open-s302.dig.json",
+    "forms-use-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-open-s302",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-open-s302"
+   ],
+   "summary": [
+    "forms-lite-open-s302.json",
+    "forms-lite-open-s302.dig.json",
+    "forms-lite-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-small-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-small-s301"
+   ],
+   "summary": [
+    "forms-off-small-s301.json",
+    "forms-off-small-s301.dig.json",
+    "forms-off-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-small-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-small-s301"
+   ],
+   "summary": [
+    "forms-on-small-s301.json",
+    "forms-on-small-s301.dig.json",
+    "forms-on-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-small-s301",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-small-s301"
+   ],
+   "summary": [
+    "forms-use-small-s301.json",
+    "forms-use-small-s301.dig.json",
+    "forms-use-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-small-s301",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-small-s301"
+   ],
+   "summary": [
+    "forms-lite-small-s301.json",
+    "forms-lite-small-s301.dig.json",
+    "forms-lite-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-off-small-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-off-small-s302"
+   ],
+   "summary": [
+    "forms-off-small-s302.json",
+    "forms-off-small-s302.dig.json",
+    "forms-off-small-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-on-small-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-on-small-s302"
+   ],
+   "summary": [
+    "forms-on-small-s302.json",
+    "forms-on-small-s302.dig.json",
+    "forms-on-small-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-use-small-s302",
+   "args": [
+    "--arm",
+    "use",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-use-small-s302"
+   ],
+   "summary": [
+    "forms-use-small-s302.json",
+    "forms-use-small-s302.dig.json",
+    "forms-use-small-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "forms-lite-small-s302",
+   "args": [
+    "--arm",
+    "lite",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "forms-lite-small-s302"
+   ],
+   "summary": [
+    "forms-lite-small-s302.json",
+    "forms-lite-small-s302.dig.json",
+    "forms-lite-small-s302.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
