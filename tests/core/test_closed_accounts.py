@@ -37,6 +37,7 @@ from hakoniwa_core.state import (
     ACCOUNTING_TREASURY,
     OWNER_PRIVATE,
     OWNER_STATE,
+    Facility,
 )
 from hakoniwa_core.trade import KEY, closed, traders_of
 from hakoniwa_core.trade import money as fxmoney
@@ -377,14 +378,20 @@ def test_facilities_with_their_own_account_are_left_alone(game, warmed):  # noqa
     world, island = _setup(game, warmed)
     f = _working(game, world, island)
     f.built = False  # 戦場や暴動で壊れて、直している
+    # 民営の工事（参入の途中。建設費を自分の名前の口座に持つ）
+    site = Facility(
+        island.next_facility_id(), f.kind, f.x, f.y, f.recipe, ext={"private_entry": True}
+    )
+    site.owner, site.accounting = OWNER_PRIVATE, ACCOUNTING_SELF
+    island.facilities.append(site)
+    ledger.pay(island, ledger.CB, facility_entity(site.id), OLD, "trade")
     kept = {
         name: money
         for g in island.facilities
         if (money := ledger.money(island, name := facility_entity(g.id))) > 0
     }
-    sites = [g for g in island.facilities if g.ext.get("private_entry") and not g.built]
-    assert facility_entity(f.id) in kept
-    assert any(facility_entity(g.id) in kept for g in sites)
+    assert not f.built and is_private_site(site)
+    assert {facility_entity(f.id), facility_entity(site.id)} <= kept.keys()
     assert closed.without_account(island, kept) == []
     currency = _give_fx(world, island, facility_entity(f.id))
     closed.settle(world, island, game.config)

@@ -74,6 +74,13 @@ def necessity_share(config: GameConfig, income: float) -> float:
     return max(settings["floor"], min(settings["share"], value))
 
 
+def necessity_budget(config: GameConfig, planned: int, income: float) -> int:
+    """層が必需品（食べ物・電気・衣料）に使う額の上限。planned は使う額から小売りの取り分を除いた
+    額、income はその額で見た実質の使う額の倍率（real_income）。このうち衣料は
+    household.clothing.share、電気は power.household_necessity_share まで（LB-44・LB-47）。"""
+    return round_money(planned * necessity_share(config, income))
+
+
 def target_of(config: GameConfig, good: str) -> float:
     """1人1ターンあたりの目安（household.targets。書いていなければ 0）。"""
     return config.get("household.targets").get(good, 0.0)

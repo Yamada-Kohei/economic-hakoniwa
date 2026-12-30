@@ -61,6 +61,7 @@ from hakoniwa_core.economy import (
     power_fuel,
     productivity,
     recycling,
+    retail,
     stocks,
 )
 from hakoniwa_core.economy import plan as planning
@@ -71,8 +72,7 @@ from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, w
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import SOLD_OUT, curve_cost, elastic_orders
-from hakoniwa_core.modules.population import layer_food_needs
+from hakoniwa_core.modules.market import SOLD_OUT, curve_cost, elastic_orders, retail_keep
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
     OWNER_STATE,
@@ -882,8 +882,8 @@ class Production(IslandStage):
 
         生産の段（電気代）は市場の段（食べ物）より前で、資本家階級の所得（配当・利子・層の間の
         移り）は市場の段より後に入るので、電気代はターンの初めの預金から払う。電気の予算は使う額の
-        見込みで決まり（LB-47 の段の注文は見込みから食べ物の額を除くが、手元のお金からは除かない。
-        切の時の1本の注文は除かない）、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
+        見込みで決まり（LB-47 の段の注文も、切の時の1本の注文も）、手元のお金に食べ物の額が残るかは
+        見ていないので、預金が見込みより少ないと、電気代が食べ物の額まで使ってしまった
         （記録だけの回し w238-owners-why-1220 の入・種 2 の島 26、T210〜213: 初めの 3 ターン分の
         うち電気代が 2.1 ターン分）。働く層は賃金が生産の段の後・市場の段の前に入るので今のまま。
         現実の家計も、お金が足りなければ食べ物を先に取り、電気を削る。"""
@@ -915,31 +915,28 @@ class Production(IslandStage):
 
     @staticmethod
     def _household_budgets(island: IslandState, ctx: StageContext) -> dict[str, int]:
-        """家計の層ごとの電気の予算（消費税込み。LB-47）: 使う額 × power.household_share と、使う額
-        から食べ物の見込み額（要る栄養を前のターンの一番安い食料の値段で買う額、税込み）を除いた残りの
-        少ないほう。電気代は食べ物より先に払うので、食べ物を先に取っておく（貧しい家も食べ物を先に
-        買い、電気を削る）。"""
-        config, defs = ctx.config, ctx.defs
-        prices = island.economy.prices
-        tax = island.policy.consumption_tax
+        """家計の層ごとの電気の予算（消費税込み。LB-47）: 必需品の予算（needs.necessity_budget）×
+        power.household_necessity_share。必需品の予算は、市場の段と同じく、使う額から小売りの取り分を
+        除いた額で数える（衣料の household.clothing.share と同じ考え方）。
+
+        電気代は食べ物より先に払うので、割合を小さく決めて、食べ物の質を上げるお金と衣料のお金を押し
+        のけないようにする。発電の足りない島の電気料金は、家計が予算を使い切る所まで上がる（前は使う
+        額の 3 割まで払い、肉や加工食品が買えなくなった。2026-12-30 に直した）。
+
+        使う額が食べ物の額に届かない層（失業手当のない島の失業者など）も同じ割合で買い、電気の予算は
+        使う額の 1 割の内に収まる。1 ターンの食べ物の額を先に全部除く形は、その層の電気が 0 になるの
+        に、飢える人は減らなかった（設計書 04「電気の買い方」）。"""
+        config = ctx.config
+        households = island.economy.households
+        tax = planning.rate_of(island, config, retail.good_of(config))
         pi = inflation(island.economy)
-        food_needs = layer_food_needs(island, ctx)
-        foods = {
-            g: to_milli(d["food"]["nutrition"])
-            for g, d in defs.goods.items()
-            if "food" in d and g in prices and d["food"]["nutrition"] > 0
-        }
+        share = config.get("power.household_necessity_share")
         out = {}
-        for layer in sorted(island.economy.households):
+        for layer in sorted(households):
             spend = ctx.formula("consumption")(island, layer, config, pi)
-            need = food_needs.get(layer, 0)
-            food = min(
-                (money_of(prices[g], -(-need * QUANTITY_SCALE // n)) for g, n in foods.items()),
-                default=0,
-            )
-            food += part(food, tax)
-            share = round_money(spend * config.get("power.household_share"))
-            out[layer] = max(0, min(share, spend - food))
+            planned = spend - retail_keep(island, ctx, layer, spend, tax)
+            income = needs.real_income(island, config, planned, households[layer]["persons"])
+            out[layer] = round_money(needs.necessity_budget(config, planned, income) * share)
         return out
 
     @staticmethod

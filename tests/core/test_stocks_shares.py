@@ -104,9 +104,10 @@ def test_problems_reports_a_broken_register(game, base):  # noqa: F811
 
 def test_every_private_firm_has_a_register_held_by_the_capitalists(game, base):  # noqa: F811
     """回した世界の民営の企業はみな名簿を持ち、株主は資本家階級だけ。出資の勘定のある企業の株数は
-    「払い込んだ額 ÷ 額面」より多く（増資のたびに 1 株以上足す）、国営企業は名簿を持たない。"""
+    「払い込んだ額 ÷ 額面」より多い（増資のたびに 1 株以上足す）か、増資のたびに切り捨てる端数の
+    分だけ少ない。国営企業は名簿を持たない。"""
     par = game.config.get("stocks.par")
-    seen = 0
+    seen = all_issued = all_paid = 0
     for i in base.island_ids():
         island = base.islands[i]
         if not island.has_economy:
@@ -122,9 +123,14 @@ def test_every_private_firm_has_a_register_held_by_the_capitalists(game, base): 
             assert shares.sole_holder(island, int(key)) == OWNERS_NAME
             assert shares.controlling(island, int(key)) == OWNERS_NAME
             paid = sum(shares.paid_in(island, int(key)).values())
-            assert shares.issued(rec) >= max(1, paid // par)
+            # 1 回に切り捨てる端数は 1 株より小さい。回数は、多くても回した月の数とみる
+            assert shares.issued(rec) >= max(1, paid // par - base.turn)
             seen += 1
+            all_issued += shares.issued(rec)
+            all_paid += paid
     assert seen > 0
+    # 切り捨てた端数は、全部の企業を合わせても 1% に届かない
+    assert all_issued >= all_paid * 99 // (par * 100)
 
 
 def test_migration_gives_old_firms_their_shares(game, base):  # noqa: F811

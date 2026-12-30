@@ -180,6 +180,33 @@ def test_fx_page_shows_policy_and_foreign_bonds_to_the_owner(client, world):
     assert 'data-order="set_fx_peg"' not in html and 'data-order="set_foreign_bonds"' in html
 
 
+def test_bank_bond_ban_on_the_fx_page(client, world):
+    """市中銀行が国債を新しく買わない国（FX-120）: 為替の画面の政策の表と、始める・やめる欄。"""
+    own, second, third = _trading_world(client)
+    heading = "市中銀行が国債を新しく買わない国"
+
+    def row():
+        html = client.get(f"/islands/{own.id}/fx/").content.decode()
+        [cell] = re.findall(rf"<th>{heading}</th><td>(.*?)</td>", html, re.S)
+        return cell, html
+
+    data = client.get(f"/api/islands/{own.id}/fx").json()
+    assert data["policy"]["bank_bond_bans"] == []
+    cell, html = row()
+    assert "なし" in cell
+    [form] = re.findall(r'<form[^>]*data-order="set_bank_bond_ban">(.*?)</form>', html, re.S)
+    options = re.findall(r'<option value="(\w+)">', form)
+    assert options == [str(second.id), str(third.id), "false", "true"]
+    _set_policy(own, bank_bond_bans=[second.id, third.id])
+    data = client.get(f"/api/islands/{own.id}/fx").json()
+    assert data["policy"]["bank_bond_bans"] == [
+        {"id": second.id, "name": second.name},
+        {"id": third.id, "name": third.name},
+    ]
+    cell, _ = row()
+    assert second.name in cell and third.name in cell and "なし" not in cell
+
+
 def test_fx_page_shows_swaps_to_the_owner(client, world):
     """中央銀行どうしの融通: 借りた国と、決済通貨を作って貸した国（圏の代表）の画面。"""
     own, second, _ = _trading_world(client)
@@ -431,6 +458,16 @@ def test_describe_policy_orders_with_countries(world):
             f"援助: {second.name}に石炭を毎ターン 50 トン（6 ターン）",
         ),
         (
+            "set_bank_bond_ban",
+            {"issuer": second.id},
+            f"市中銀行の国債の購入停止を始める: {second.name}",
+        ),
+        (
+            "set_bank_bond_ban",
+            {"issuer": second.id, "lift": True},
+            f"市中銀行の国債の購入停止をやめる: {second.name}",
+        ),
+        (
             "set_fx_intervention",
             {"currency": second.id, "amount": -100},
             f"為替の介入: {currency}を毎ターン 100 売る",
@@ -470,6 +507,7 @@ def test_policy_orders_are_accepted(client, world):
         ("set_embargo", {"partner": other.id, "good": "coal"}),
         ("send_aid", {"partner": other.id, "amount": 10}),
         ("set_capital_controls", {"mode": "closed"}),
+        ("set_bank_bond_ban", {"issuer": other.id}),
         ("set_fx_intervention", {"currency": other.id, "amount": 0}),
         ("set_foreign_bonds", {"issuer": other.id, "holder": "gov", "amount": 0}),
         ("bloc_settings", {"bloc": 1, "no_tariff": True}),
