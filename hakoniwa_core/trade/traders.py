@@ -1388,7 +1388,7 @@ def first_import_weight(island: IslandState, defs: Defs, config: GameConfig, f: 
     for good, item in sorted(goods_of(f).items()):
         if item.get("dir") != IMPORT or fx_priority(defs, good) != 1:
             continue
-        want = item["m"] - item["held"][0]
+        want = plan_flow(config, item)
         if want <= 0:
             continue
         view = view_for(island, item.get("bm")) or {}
@@ -2214,14 +2214,23 @@ def holding_turns(
     return lead_turns(island, config, item, weightless) + shelf
 
 
+def plan_hold_on(config: GameConfig) -> bool:
+    """計画経済の島の国営の商社も、輸入の荷を、着くまでの分と在庫の目安の分（持つ量。FX-66）まで
+    続けて頼む切り替え（FX-123・W-445、trade.plan_import_hold）。古い設定では切。"""
+    return bool(config.get("trade").get("plan_import_hold", False))
+
+
 def import_want(config: GameConfig, item: dict[str, Any], planned: bool = False) -> int:
     """輸入の注文の量（FX-66）: 狙う量 ＋（持つ量 − 手元と運ぶ途中の荷）× market.inventory_adjust
     （施設の操業目標と同じ形。足りない分を一度に埋めない）。0 より少なくはしない。手元の荷が持ちすぎ
     の線を超えている間（surplus）は注文しない（売れない物を追加で仕入れない。FX-64・FX-65）。
-    計画経済の島（planned）の商社は前のまま「狙う量 − 手元と運ぶ途中の荷」。圏の荷の 1 口に満たずに
-    出せなかった前のターンまでの注文（CARRY。MK-53）は、このターンの量に足す。"""
+    計画経済の島（planned）の商社は、trade.plan_import_hold（FX-123）が切なら「狙う量 − 手元と運ぶ
+    途中の荷」（着くまで数か月かかる荷も 1 か月分しか持たないので、毎月着くのは狙う量の数分の 1）。
+    入なら同じ式の、狙う量まで（持つ量に届くまで、毎ターン狙う量を頼む。足りない分をまとめて埋めは
+    しない）。圏の荷の 1 口に満たずに出せなかった前のターンまでの注文（CARRY。MK-53）は、この
+    ターンの量に足す。"""
     m = item.get("m", 0)
-    if planned:
+    if planned and not plan_hold_on(config):
         want = m - item["held"][0]
     elif m <= 0 or surplus(item):
         return 0
@@ -2229,7 +2238,17 @@ def import_want(config: GameConfig, item: dict[str, Any], planned: bool = False)
         hold = item.get("hold", m)
         gap = hold - item["held"][0]
         want = m + round_money(gap * config.get("market.inventory_adjust"))
+        if planned:
+            want = min(want, m)
     return want + item.get(CARRY, 0) if want > 0 else 0
+
+
+def plan_flow(config: GameConfig, item: dict[str, Any]) -> int:
+    """計画経済の島の商社の輸入のために、先に取り置く量（扱える重さ FX-77・外貨 FX-76）。
+    trade.plan_import_hold（FX-123）が切なら「狙う量 − 手元と運ぶ途中の荷」、入なら頼む量。"""
+    if not plan_hold_on(config):
+        return item["m"] - item["held"][0]
+    return import_want(config, item, True)
 
 
 @dataclass
