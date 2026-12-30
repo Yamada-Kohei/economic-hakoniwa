@@ -1,0 +1,624 @@
+{
+ "name": "w461-plan-copies-1231",
+ "commit": "6d8f18c282fa1f5f440276df96f015bdb0b7cdba",
+ "pool": "any",
+ "files": [
+  "w466_copy_probe.py",
+  "age-s23.b64.txt",
+  "age-s24.b64.txt"
+ ],
+ "patches": [
+  "w466.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w466c-base-c23-d10000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d10000"
+   ],
+   "summary": [
+    "w466c-base-c23-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d10000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d10000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d10000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d10000"
+   ],
+   "summary": [
+    "w466c-base-c24-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d10000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d10000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d11000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d11000"
+   ],
+   "summary": [
+    "w466c-base-c23-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d11000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d11000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d11000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d11000"
+   ],
+   "summary": [
+    "w466c-base-c24-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d11000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d11000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d12000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d12000"
+   ],
+   "summary": [
+    "w466c-base-c23-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d12000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d12000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d12000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d12000"
+   ],
+   "summary": [
+    "w466c-base-c24-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d12000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d12000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d13000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d13000"
+   ],
+   "summary": [
+    "w466c-base-c23-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d13000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d13000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d13000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d13000"
+   ],
+   "summary": [
+    "w466c-base-c24-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d13000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d13000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d14000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d14000"
+   ],
+   "summary": [
+    "w466c-base-c23-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d14000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d14000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d14000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d14000"
+   ],
+   "summary": [
+    "w466c-base-c24-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d14000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d14000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d15000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d15000"
+   ],
+   "summary": [
+    "w466c-base-c23-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d15000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d15000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d15000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d15000"
+   ],
+   "summary": [
+    "w466c-base-c24-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d15000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d15000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d16000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d16000"
+   ],
+   "summary": [
+    "w466c-base-c23-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d16000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d16000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d16000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d16000"
+   ],
+   "summary": [
+    "w466c-base-c24-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d16000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d16000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c23-d17000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c23-d17000"
+   ],
+   "summary": [
+    "w466c-base-c23-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c23-d17000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c23-d17000"
+   ],
+   "summary": [
+    "w466c-fuel-c23-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-base-c24-d17000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-base-c24-d17000"
+   ],
+   "summary": [
+    "w466c-base-c24-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w466c-fuel-c24-d17000",
+   "args": [
+    "--arm",
+    "fuel",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w466c-fuel-c24-d17000"
+   ],
+   "summary": [
+    "w466c-fuel-c24-d17000.json"
+   ],
+   "large": []
+  }
+ ]
+}
