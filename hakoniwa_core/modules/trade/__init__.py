@@ -51,6 +51,7 @@ from hakoniwa_core.diplomacy import war
 from hakoniwa_core.economy import (
     SUBSIDIES,
     Payer,
+    banks,
     books,
     count_subsidy,
     entity_of,
@@ -335,6 +336,8 @@ class _Round:
         # (島, 主体) → 輸入に使わずに残すお金（賃金と輸出の仕入れの見込み。FX-61。島の通貨の圏の
         # 輸入にも残す）
         self.reserve: dict[tuple[int, str], int] = {}
+        # (島, 商社, 額): このターンの銀行の段で払う利子など。貿易の段の終わりに戻す（FX-125）
+        self.bills: list[tuple[int, Payer, int]] = []
         # 島 → 外貨を自分の使えるお金の分しか買えなかった商社（FX-62 で取り逃しに数える）
         self.fx_limited: dict[int, set[str]] = {}
         # (島, 商社) → 財 → (取り逃した量, 1 単位の儲け, 1 単位の原価)（FX-62）
@@ -429,6 +432,8 @@ class _Round:
         for i in self.ids:  # 輸出の稼ぎの直近 1 年（借りの再編の線。FX-92）
             island = self.world.islands[i]
             swap.keep_earned(island, books.sector(island, books.TRADE).get("exports", 0))
+        for i, payer, kept in self.bills:
+            funds.release(self.world.islands[i], payer, kept)
         for i in self.ids:  # 口座を閉じた施設の外貨の売り代金を、請求と持ち主に渡す（FX-116）
             closed.settle(self.world, self.world.islands[i], self.config)
         self._merchant_blockade()
@@ -1055,6 +1060,7 @@ class _Round:
         width = fxrates.band_width(self.config)
         keep = self.config.get("fx.keep_turns")
         due_bid = bool(self.config.get("fx.import_due_bid"))
+        pays_first = bool(self.config.get("trade.trader_keeps_payments"))
         active = contracts.active(self.world, self.turn)
         # 計算し直しで外した国（GT-54）との契約は、このターンは動かないので、払いの用意をしない。
         # 次のターンからの分は数える（数えないと、前もって買った外貨を余りとして売ってしまう）
@@ -1101,6 +1107,8 @@ class _Round:
             self.found[i] = found
             limited = self.fx_limited.setdefault(i, set())
             quota_used: dict[str, int] = {}
+            # 主体 → (両替の間だけ取り置くお金, そのうち貿易の段の終わりまで取り置く分)（FX-125）
+            set_aside: dict[str, tuple[int, int]] = {}
             pooled: list[Facility] = []  # 国庫の貿易の分を一緒に使う国庫直轄の商社（FX-115）
             for f in traders_of(island, self.config, self.turn):  # 止まった商社は両替しない
                 entity = entity_of(self.config, f)
@@ -1129,6 +1137,13 @@ class _Round:
                 later = (wages // keep + traders.spend_estimate(f)) * (keep - 1)
                 self.reserve[(i, entity)] = max(wages, later)
                 spendable = max(0, cash - self.reserve[(i, entity)])
+                if pays_first and entity != ledger.GOV:  # FX-125: 銀行の段で払う分も残す
+                    bill = self._bank_bill(island, f, spendable)
+                    # 足りない分は外貨を売って作る（売り値が下がる分も見て、値幅の下端で数える）
+                    short[entity] = -(-max(0, wages + bill - cash) * BASIS // (BASIS - width))
+                    spendable = max(0, spendable - bill)
+                    set_aside[entity] = (cash - spendable, bill)
+                    funds.commit(island, payers[entity], cash - spendable)
                 caps[entity], short_of_money = self._fx_caps(island, entity, full, step, spendable)
                 if short_of_money:
                     limited.add(entity)
@@ -1217,6 +1232,7 @@ class _Round:
                         caps.get(entity, {}).get(currency),
                         dues_now.get(entity, {}).get(currency),
                         hold=put_off.get(currency, 0) if entity == ledger.GOV else 0,
+                        at_once=entity in set_aside,
                     )
                     if short.get(entity, 0) > 0:  # 売る分は、次の通貨の分から引く
                         have = fxmoney.holding(island, entity, currency)
@@ -1231,6 +1247,11 @@ class _Round:
                 if record is not None:  # このターンの契約の払いのために、政府が板で買えた分
                     bought = fxmoney.holding(island, ledger.GOV, currency) - before
                     record.market = max(0, min(bought, record.need - record.had - record.reserve))
+            for entity, (held, bill) in set_aside.items():
+                funds.release(island, payers[entity], held)
+                kept = min(bill, funds.available(island, payers[entity]))
+                funds.commit(island, payers[entity], kept)
+                self.bills.append((i, payers[entity], kept))
         self._plan_debt_service()  # 計画経済の借り手の債務の支払い（FX-86 の案 2）
         swap.service(self.world, self.config, self.out)  # 融通の利払いと返済
 
@@ -1361,6 +1382,38 @@ class _Round:
             step[currency] = step.get(currency, 0) + money_of(limit, first)
             now.setdefault(currency, []).append(money_of(limit, first))
         return full, step, now
+
+    def _bank_bill(self, island: IslandState, f: Facility, spendable: int) -> int:
+        """商社がこのターンの銀行の段で、借り換えずに払う額（FX-125）: 利子、運転資金のほかの借入の
+        返す時期に入った元金と、運転資金の元金のうち借り換えの枠（担保の値打ち × loans.trade_ratio。
+        BK-59）に入らない分。spendable は外貨の買いに使えるお金で、外貨に替われば担保になる。
+
+        金利は銀行の段と同じ式で出し直す（借入の割合が上がると金利も上がり、前の金利で数えると少し
+        足りない）。払うお金の分だけ担保も減る（外貨を売るか、買わずに残す）ので、枠に入らない分は
+        1 − loans.trade_ratio で割って見積もる。"""
+        entity = facility_entity(f.id)
+        rate_of = self.ctx.formula("loan_rate")
+        bill = working = rolled = 0
+        for loan in banks.loans_by_borrower(island, entity):
+            if loan.purpose == banks.RECEIVER:
+                continue
+            balance = banks.outstanding(island, loan)
+            rate = max(loan.rate, rate_of(island, self.ctx, loan.lender, entity))
+            bill += ledger.interest(balance, rate)
+            principal = min(balance, loan.installment) if self.turn >= loan.repay_from else 0
+            if loan.purpose == banks.WORKING:
+                working += balance
+                rolled += principal
+            else:
+                bill += principal
+        if not self.config.get("loans.trade_rollover"):  # 借り換えはない（BK-59 が切）
+            return bill + rolled
+        ratio = to_basis(self.config.get("loans.trade_ratio"))
+        cover = sum(traders.trade_collateral(island, f)) + spendable
+        over = working - part(max(0, cover - bill), ratio)
+        if over > 0:  # 1 でも足りなければ遅れに数えるので、端数は切り上げる
+            bill += min(rolled, -(-over * BASIS // max(1, BASIS - ratio)))
+        return bill
 
     @staticmethod
     def _fx_caps(
@@ -1749,6 +1802,7 @@ class _Round:
         now: list[int] | None = None,
         *,
         hold: int = 0,
+        at_once: bool = False,
     ) -> None:
         """1つの主体の、1つの通貨の注文。持ち高をこのターンに払う代金 due（政府の契約）と引き合う
         輸入から順に当て、足りない分を買い、余った分を売る。due の足りない分は、値幅の上端の1つの
@@ -1760,11 +1814,14 @@ class _Round:
         now（FX-102。fx.import_due_bid が入のときの商社）は needs と同じ並びの、そのうちこのターンに
         払う輸入の代金: 持ち高を全部の財のこのターンの分へ先に当て、足りない分は段に分けず 1 つの
         指値で買う（次のターンからの分は今までどおり段に分ける）。賃金の自国通貨が足りないときに売る
-        のも足りない分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。"""
+        のも足りない分だけにし、残りは輸入の見込みまで持つ（買い足しはしない）。
+
+        at_once（FX-125。trade.trader_keeps_payments が入のとき）は、その足りない分を段に分けず、
+        値幅の下端の 1 つの指値で売る。"""
         have = fxmoney.holding(island, entity, currency)
         if short > 0 and have > 0:  # 賃金を払う自国通貨が足りない: 足りない分は値を選ばず売る
             urgent = min(have, -(-short * BASIS // max(1, reference)))
-            fxrates.add_sell(book, entity, payer, urgent, reference, width)
+            fxrates.add_sell(book, entity, payer, urgent, reference, width, single=at_once)
             have -= urgent
             if now is None:
                 needs = []

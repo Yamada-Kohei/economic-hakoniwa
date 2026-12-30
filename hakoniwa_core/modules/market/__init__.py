@@ -830,13 +830,7 @@ def food_orders(
     best = food_split(need, menu.values, menu.nutritions, caps, menu.prefs, menu.elasticity)
     if within_budget:
         food_budget = min(food_budget, upgrade_cap(cheap, best, menu, budget))
-    amounts = upgrade_food(cheap, best, menu.unit, food_budget)
-    # 混ぜたときの量の丸めと栄養の切り捨てで要る量に届かなければ、量の一番多い財に足す（人数の
-    # 少ない層は量が 1000 分の 1 の単位で数個しかなく、財が増えると丸めで毎ターン少し飢えた）
-    got = sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in amounts.items())
-    if amounts and got < need:
-        good = max(amounts, key=lambda g: (amounts[g], g))
-        amounts[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
+    amounts = fill_rounding(upgrade_food(cheap, best, menu.unit, food_budget), need, menu)
     plan = {g: (q, menu.limits[g]) for g, q in sorted(amounts.items())}
     cost = sum(
         gross_cost(lim, q, freight_on(menu.rate, g), menu.tax[g]) for g, (q, lim) in plan.items()
@@ -844,6 +838,32 @@ def food_orders(
     if cost > budget and cost > 0:
         plan = {g: (q * budget // cost, lim) for g, (q, lim) in plan.items()}
     return plan
+
+
+def fill_rounding(amounts: dict[str, int], need: int, menu: FoodMenu) -> dict[str, int]:
+    """量の丸めと栄養の切り捨てで要る量 need（栄養）に届かなければ、量の一番多い財に足す（人数の
+    少ない層は量が 1000 分の 1 の単位で数個しかなく、財が増えると丸めで毎ターン少し飢えた）。"""
+    got = sum(q * menu.nutritions[g] // QUANTITY_SCALE for g, q in amounts.items())
+    if amounts and got < need:
+        good = max(amounts, key=lambda g: (amounts[g], g))
+        amounts[good] += -(-(need - got) * QUANTITY_SCALE // menu.nutritions[good])
+    return amounts
+
+
+def food_floor(
+    need: int, caps: dict[str, int], offered: dict[str, int], menu: FoodMenu, hungry: bool
+) -> int:
+    """食料の要る量 need（栄養）を、一番安く満たす献立で、全部を指値（menu.limits）で買う額（運賃と
+    税を含む。LB-53）。飢えている家計（hungry）は、ほかの層の分にも手を伸ばす献立で数える（食料が
+    1 つも売りに出ていなければ、飢えていない家計と同じ数え方。買いたい量の記録に使う）。"""
+    basket = hungry_cheapest(need, caps, offered, menu) if hungry else {}
+    if not basket:
+        cheap = food_cheapest(need, menu.values, menu.costs(), menu.nutritions, caps)
+        basket = fill_rounding(cheap, need, menu)
+    return sum(
+        gross_cost(menu.limits[g], q, freight_on(menu.rate, g), menu.tax[g])
+        for g, q in basket.items()
+    )
 
 
 def food_unmet(
@@ -4720,6 +4740,7 @@ class Market(IslandStage):
         # 安い物はほかの人が買う）。どの層も自分の人数の割合の取り分は今までどおり持つので、
         # 品不足のときに減る層はない。切は今までどおり層の名前の順で、取り分は人数の割合だけ
         share_pass = settings.get("food_share_pass", False)
+        from_savings = settings["food_from_savings"]
         layers = sorted(island.economy.households)
         if share_pass:
             layers.sort(
@@ -4772,12 +4793,23 @@ class Market(IslandStage):
                     ledger.money(island, household(layer)), to_basis(hungry_settings["savings"])
                 )
                 budget = max(0, min(available, budget + extra))
+            share = persons[layer] / total_persons
+            need = needs_by_layer.get(layer, 0)
+            caps = {g: int(left_for_households[g] * share) + passed.get(g, 0) for g in foods}
+            if from_savings:  # 使う額で食べきれない月は、足りない分だけ預金を足す（LB-53）
+                floor = food_floor(need, caps, offered, hungry_menu if hungry else menu, hungry)
+                budget = max(budget, min(available, floor))
+                # 小売りの割合（retail.SHARE）は、仕送りと預金で足した分も使う額に入れて数える。
+                # 入れないと、足した食べ物の小売りの代金で割合が上限まで上がり、所得が戻った後も、
+                # 品物・サービス・電気の予算がしばらく小さくなる（ネオン #10256）
+                whole = island.scratch.get(retail.PLANNED, {})
+                if layer in whole:
+                    whole[layer] += budget - usual_budget
             island.scratch.setdefault("household_budget", {})[layer] = budget
             # 家計の画面の記録だけ（W-346）: 使う額の予定と、品物とサービスの予算
             stats = island.stats
             stats[HOUSEHOLDS_PLANNED] = stats.get(HOUSEHOLDS_PLANNED, 0) + planned_of[layer]
             stats[HOUSEHOLDS_BUDGET] = stats.get(HOUSEHOLDS_BUDGET, 0) + budget
-            share = persons[layer] / total_persons
             income = needs.real_income(island, config, planned, persons[layer])
             cap = needs.necessity_budget(config, planned, income)
             # 1. 衣料（必需品。持ち物、LB-44）: 傷んだ分と目安との差の一部を、真ん中の値段
@@ -4814,8 +4846,6 @@ class Market(IslandStage):
             wear_cost = curves_cost(wear, rate, taxes)
             # 2. 食料: 売りに出ている量を上限に、一番安く満たす献立から、必需品の上限に収まる分だけ
             #    好みの献立へ寄せる（好みは層の所得で変わる。LB-20）。値幅の上端を指値にする
-            need = needs_by_layer.get(layer, 0)
-            caps = {g: int(left_for_households[g] * share) + passed.get(g, 0) for g in foods}
             if keep_caps and layer == OWNERS:
                 island.economy.ext[OWNERS_FOOD_CAPS] = {g: q for g, q in caps.items() if q > 0}
             food_budget = max(0, cap - paid - wear_cost) + received
