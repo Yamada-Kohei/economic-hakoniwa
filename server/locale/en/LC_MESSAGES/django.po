@@ -5912,8 +5912,8 @@ msgid "予告は当事国のどちらからでも出せます。出した予告�
 msgstr "Notice can be given by either party country. Notice given cannot be withdrawn, nor can it be given again."
 
 #: server/web/households.py:165
-msgid "予定から、電気に払った額と、小売りの代金の見込みの取り分け（前のターンまでに小売りに払った割合で見込んだ額で、上の小売りに払った額とは違う）を除き、支え合いで受け取った額と飢えて崩した預金を足して、手元のお金までに抑えた額。品目ごとの注文はこの額から決める"
-msgstr "Planned spending minus the electricity paid and the expected retail set-aside (estimated from the share paid for retail up to the previous turn, which differs from the retail paid above), plus money received through Household Mutual Support and savings drawn when hungry, capped at the money on hand. Orders for each item are set from this amount"
+msgid "予定から、電気に払った額と、小売りの代金の見込みの取り分け（前のターンまでに小売りに払った割合で見込んだ額で、上の小売りに払った額とは違う）を除き、支え合いで受け取った額と食べ物のために崩した預金を足して、手元のお金までに抑えた額。品目ごとの注文はこの額から決める"
+msgstr "Planned spending minus the electricity paid and the expected retail set-aside (estimated from the share paid for retail up to the previous turn, which differs from the retail paid above), plus money received through Household Mutual Support and savings drawn for food, capped at the money on hand. Orders for each item are set from this amount"
 
 #: server/web/households.py:197
 msgid "予定より使わずに預金に残した額"

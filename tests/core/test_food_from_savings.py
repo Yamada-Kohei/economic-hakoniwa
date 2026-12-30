@@ -15,7 +15,7 @@ from hakoniwa_core import ledger
 from hakoniwa_core.economy import ENGINEERS, GENERAL, household, retail
 from hakoniwa_core.economy.households import SUPPORT, food_cost
 from hakoniwa_core.modules.labor import Payroll
-from hakoniwa_core.modules.market import HOUSEHOLD, Market
+from hakoniwa_core.modules.market import HOUSEHOLD, FoodMenu, Market, food_floor
 from hakoniwa_core.modules.population import FED, FOOD_ORDERS, HUNGER
 from tests.core.test_finance import context, island_of
 from tests.core.test_finance import game as game  # noqa: F401
@@ -73,6 +73,22 @@ def _market(game, warmed, months: float, *, planned=PLANNED, fed=1000, hunger=0)
     return island.scratch[FOOD_ORDERS][POOR], orders, island, foods
 
 
+def _menu(game, island) -> FoodMenu:  # noqa: F811
+    """売りに出ていなくても値段のある食料の、注文を組むための数（値段は今の島の値段）。"""
+    foods = {g: d["food"] for g, d in game.defs.goods.items() if "food" in d}
+    prices = {g: island.economy.prices[g] for g in foods}
+    return FoodMenu(
+        values={g: prices[g] / foods[g]["nutrition"] for g in foods},
+        nutritions={g: foods[g]["nutrition"] for g in foods},
+        qualities={},
+        unit=prices,
+        limits={g: p * 11 // 10 for g, p in prices.items()},
+        rate=0,
+        tax=dict.fromkeys(foods, 0),
+        elasticity=1.0,
+    )
+
+
 def test_off_is_the_default(game):  # noqa: F811
     assert game.config.get("household.food_from_savings") is False
 
@@ -123,12 +139,39 @@ def test_a_household_that_can_pay_is_unchanged(game, warmed, monkeypatch):  # no
     assert out[0] == out[1]
 
 
+@pytest.mark.parametrize("fed", [1000, 500])
+def test_the_retail_share_counts_the_savings_too(game, warmed, monkeypatch, fed):  # noqa: F811
+    """小売りに取り分ける割合の分母には、貯金から足した分も入れる（足した食べ物にも小売りの代金が付く
+    ので、入れないと割合が上限の 50% まで上がり、所得が戻った後の品物の予算が小さくなる）。"""
+    whole = {}
+    for on in (False, True):
+        _switch(monkeypatch, game, on)
+        record, _, island, _ = _market(game, warmed, 5, fed=fed)
+        whole[on] = island.scratch[retail.PLANNED][POOR]
+        persons = island.economy.households[POOR]["persons"]
+        if on:
+            assert whole[on] >= record["cost"] > persons * PLANNED
+        else:
+            assert whole[on] == persons * PLANNED
+    assert set(island.scratch[retail.PLANNED]) == set(island.economy.households)
+
+
+def test_savings_still_count_when_no_food_is_on_sale(game, warmed, monkeypatch):  # noqa: F811
+    """食料が 1 つも売りに出ていない月も、飢えた層が買いたい額は食べ物の 1 か月分で数える。"""
+    menu = _menu(game, island_of(warmed, "market"))
+    need, caps = 10**6, dict.fromkeys(menu.values, 0)
+    usual = food_floor(need, caps, {}, menu, False)
+    assert usual > 0
+    assert food_floor(need, caps, {}, menu, True) == usual
+
+
 def test_relatives_only_send_what_savings_cannot_cover(game, warmed, monkeypatch):  # noqa: F811
-    """家族の支え合いは、入なら預金でも足りない分だけになる。切は、預金があっても使う額との差を送る。"""
+    """家族の支え合いは、入なら預金でも足りない分だけになる。切は、預金があっても使う額との差を送る。
+    市場の指値は前の値段より値幅の分だけ高いので、預金はその値段で買える分だけ数える。"""
     sent = {}
     for on in (False, True):
         _switch(monkeypatch, game, on)
-        for months in (0.25, 3):
+        for months in (0.25, 1, 3):
             world = copy.deepcopy(warmed)
             island = island_of(world, "market")
             ctx = context(game, world, "market")
@@ -139,6 +182,8 @@ def test_relatives_only_send_what_savings_cannot_cover(game, warmed, monkeypatch
             island.scratch["income"] = {GENERAL: 10**12, ENGINEERS: 0}
             Payroll._support(island, ctx)
             sent[on, months] = island.scratch.get(SUPPORT, {}).get(POOR, 0) / month
+    band = 1 + game.config.get("market.band")
     assert sent[False, 3] > 0.9 and sent[True, 3] == 0
-    assert sent[True, 0.25] == pytest.approx(0.75, abs=0.02)
+    assert sent[True, 0.25] == pytest.approx(1 - 0.25 / band, abs=0.02)
+    assert sent[True, 1] == pytest.approx(1 - 1 / band, abs=0.02)
     assert sent[False, 0.25] >= sent[True, 0.25]

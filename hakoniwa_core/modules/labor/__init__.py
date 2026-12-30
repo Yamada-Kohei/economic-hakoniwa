@@ -556,10 +556,13 @@ class Payroll(IslandStage):
             cost = food_cost(island, ctx, state["persons"])
             if cost <= 0:
                 continue
-            planned = consumption(island, layer, config, inflation(island.economy))
+            savings = ledger.money(island, household(layer))
+            planned = min(consumption(island, layer, config, inflation(island.economy)), savings)
             if config.get("household.food_from_savings"):  # 自分の預金を先に使う（LB-53）
-                planned = max(planned, cost)
-            planned = min(planned, ledger.money(island, household(layer)))
+                # 市場の段は、前の値段より値幅の分だけ高い指値で食べ物を頼むので、預金はその値段で
+                # 買える分だけ数える（ちょうど 1 か月分の月に、買いきれずに飢えない）
+                width = to_basis(config.get("market.band"))
+                planned = max(planned, min(cost, savings * BASIS // (BASIS + width)))
             if cost - planned > 0:
                 shorts[layer] = cost - planned
         if not shorts:
