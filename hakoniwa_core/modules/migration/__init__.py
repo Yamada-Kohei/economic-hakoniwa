@@ -51,7 +51,7 @@ from hakoniwa_core import ledger, politics
 from hakoniwa_core.allocation import proportional
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import ENGINEERS, GENERAL, JOBLESS, Payer, funds, household
+from hakoniwa_core.economy import ENGINEERS, GENERAL, JOBLESS, Payer, engineer_pay, funds, household
 from hakoniwa_core.economy.households import (
     add_income,
     blend_hunger,
@@ -60,7 +60,7 @@ from hakoniwa_core.economy.households import (
     split_persons,
 )
 from hakoniwa_core.modules.education import STOCK as EDUCATION_STOCK
-from hakoniwa_core.modules.labor import engineer_unemployment
+from hakoniwa_core.modules.labor import engineer_unemployment, planned_wages
 from hakoniwa_core.modules.politics import police_coverage, unemployment_of
 from hakoniwa_core.modules.population import (
     ENDURED,
@@ -144,10 +144,13 @@ class View:
     hungry: dict[str, bool]  # 層 → 飢えているか
     persons: dict[str, int]  # 層 → 人数
 
+    engineer_offer: float | None = None
+
     def offer(self, layer: str) -> float:
         """移ってくる人から見た、この島の見込み（仕事の見つかる割合を掛ける）。"""
         if layer == ENGINEERS:
-            return self.engineer_wage * self.engineer_jobs
+            wage = self.engineer_wage if self.engineer_offer is None else self.engineer_offer
+            return wage * self.engineer_jobs
         return self.wage * self.jobs
 
     def here(self, layer: str) -> float:
@@ -155,6 +158,8 @@ class View:
         fed = self.fed.get(layer, 1.0)
         if layer == GENERAL:
             return self.wage * fed
+        if layer == ENGINEERS:
+            return self.engineer_wage * self.engineer_jobs * fed
         return self.offer(layer) * fed
 
 
@@ -175,8 +180,19 @@ def view_of(island: IslandState, ctx: StageContext) -> View:
     engineer = island.scratch.get("engineer_wage") or (
         economy.average_wage * ctx.config.get("labor.engineer_wage_ratio")
     )
+    offer = None
+    if ctx.config.get("labor.engineer_pay_cap") and not planned_wages(island, ctx):
+        total = empty = 0
+        for f, _, missing in engineer_pay.vacancies(island):
+            if missing:
+                wage = f.economy.get("wage", economy.average_wage)
+                total += missing * fac.engineer_wage_of(ctx.config, f, wage)
+                empty += missing
+        if empty:
+            offer = total / empty / level
     households = economy.households
     return View(
+        engineer_offer=offer,
         population=sum(t.population for t in island.tiles),
         wage=economy.average_wage / level,
         jobs=max(0.0, 1 - unemployment_of(island, ctx.defs)),

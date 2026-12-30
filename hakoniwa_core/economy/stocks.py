@@ -34,6 +34,7 @@ from hakoniwa_core.economy import (
     funds,
     household,
     is_stopped,
+    producer_services,
     shares,
 )
 from hakoniwa_core.economy import companies as co
@@ -855,9 +856,10 @@ def state_of(island: IslandState) -> dict[str, Any]:
 
 def exchange_capital(island: IslandState, defs: Defs, config: GameConfig) -> int:
     """取引所を開く持ち主が出資する運転資金（定義の人数の賃金の
-    stocks.exchange_capital_turns 月分）。"""
+    stocks.exchange_capital_turns 月分）。技術者の賃金は、FM-101 が入なら島の目安で数える。"""
     kind = config.get("stocks.facility")
-    wages = fac.labor_cost(defs, config, kind, wage_of(island, config))
+    pay = producer_services.entry_pay(island, defs, config, kind)
+    wages = fac.labor_cost(defs, config, kind, wage_of(island, config), engineer_wage=pay)
     return wages * config.get("stocks.exchange_capital_turns")
 
 

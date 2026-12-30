@@ -93,6 +93,7 @@ from hakoniwa_core.economy import (
     companies,
     default_accounting,
     dismissal,
+    engineer_pay,
     equipment,
     facility_entity,
     funds,
@@ -303,7 +304,7 @@ def entry_return(
     if capital <= 0:
         return 0.0
     probe = productivity.probe(island, ctx.defs, ctx.config, kind, recipe, pos)
-    probe = producer_services.at_going_pay(island, ctx.config, probe)
+    probe = producer_services.at_going_pay(island, ctx.config, probe, ctx.defs)
     prices = producer_services.entry_prices(island, ctx.defs, ctx.config, probe, prices, ctx.turn)
     wage = island.economy.average_wage
     profit = variable_profit(ctx.defs, ctx.config, probe, prices, wage, freight)
@@ -371,6 +372,8 @@ def inner_cost(
     傷みは入れない）。組の中で使う原料はこの値段で数える（FM-72）。"""
     defs, config = ctx.defs, ctx.config
     probe = productivity.probe(island, defs, config, kind, rname, None)
+    if engineer_pay.entry_enabled(island, defs, config, kind):
+        probe = producer_services.at_going_pay(island, config, probe, defs)
     qty = fac.outputs_of(defs, probe).get(good, 0)
     if qty <= 0:
         return 0
@@ -594,6 +597,8 @@ def group_earnings(
     建つまで売れず、審査に通らない）。使う工場を小さく建てる組（FM-85）は、その大きさの分。"""
     inner, extra, _ = group_inner(island, ctx, kind, rname, makers, prices, portion)
     probe = productivity.probe(island, ctx.defs, ctx.config, kind, rname, None)
+    if engineer_pay.entry_enabled(island, ctx.defs, ctx.config, kind):
+        probe = producer_services.at_going_pay(island, ctx.config, probe, ctx.defs)
     profit = variable_profit(
         ctx.defs, ctx.config, probe, inner, island.economy.average_wage, freight
     )
@@ -660,7 +665,8 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
             portion = fac.FULL
             if small_on:
                 # 小さく建てる（FM-85）: _try_enter と同じ大きさと、その大きさの売れる見込みの割合
-                cost = unit_cost(defs, config, kind, recipe, prices, wage)
+                pay = producer_services.entry_pay(island, defs, config, kind)
+                cost = unit_cost(defs, config, kind, recipe, prices, wage, engineer_wage=pay)
                 fill = EntryExit._plant_fill(
                     island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
                 )
@@ -698,7 +704,8 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
                 built += round_money(full_equivalent(line_cost, portion))
             if not small_on:
                 # 新しい施設が売れると見込む割合（_fill。品切れの量 ÷ 全力の産出）だけ見込みが減る
-                cost = unit_cost(defs, config, kind, recipe, prices, wage)
+                pay = producer_services.entry_pay(island, defs, config, kind)
+                cost = unit_cost(defs, config, kind, recipe, prices, wage, engineer_wage=pay)
                 fill = EntryExit._plant_fill(
                     island, ctx, kind, recipe, shortages, demand, capacity, prices, cost
                 )
@@ -1067,6 +1074,7 @@ class EntryExit(IslandStage):
             if name != f.recipe and reach <= room:
                 continue  # 続けて集められるくずが足りない作り方へは替えない（回収業者。FM-88）
             probe = productivity.probe(island, defs, config, f.kind, name, (f.x, f.y), size)
+            engineer_pay.copy_pay(island, defs, config, f, probe)
             grow = fac.grow_turns(defs, f.kind, name)
             priced = prices
             if grow > 0:
@@ -1490,7 +1498,8 @@ class EntryExit(IslandStage):
                     continue  # 電子機器を使う作り方は、建ててから見直しで選ぶ
                 if shops is not None and (shelf in recipe["outputs"]) != shops:
                     continue  # 店と工場は別の回で見る（FM-69）
-                cost = unit_cost(defs, config, kind, recipe, prices, wage)
+                pay = producer_services.entry_pay(island, defs, config, kind)
+                cost = unit_cost(defs, config, kind, recipe, prices, wage, engineer_wage=pay)
                 portion = fac.FULL  # 小さく建てる大きさ（FM-85。全力の 1 つ分に対する 1000 分の 1）
                 if shelf in recipe["outputs"]:  # 店は小売りの合図だけで見る（FM-69）
                     fill = self._shop_fill(
@@ -3417,7 +3426,7 @@ class EntryExit(IslandStage):
         wage = island.economy.average_wage
         if grade is None:
             probe = productivity.probe(island, defs, config, kind, rname, pos, part=portion)
-            probe = producer_services.at_going_pay(island, config, probe)
+            probe = producer_services.at_going_pay(island, config, probe, defs)
             prices = producer_services.entry_prices(island, defs, config, probe, prices, ctx.turn)
             if earnings is None:
                 earnings = variable_profit(defs, config, probe, prices, wage, rate)
@@ -3661,7 +3670,9 @@ class EntryExit(IslandStage):
                 continue
             recipe = fac.recipe_of(defs, f)
             rate = rates.get(f.id, 0)
-            profit = variable_profit(defs, config, f, prices, wage, rate)
+            profit = variable_profit(
+                defs, config, _as_restarted(island, ctx, f), prices, wage, rate
+            )
             scrap = round(config.get("equipment.scrap") * fac.FULL)
             if equipment.condition(f) < scrap and not equipment.worthwhile(
                 defs, config, f, profit, prices
@@ -3694,7 +3705,8 @@ class EntryExit(IslandStage):
                     recipe, shortages, settings
                 ):
                     continue  # 原料が島で手に入らない
-                cost = unit_cost(defs, config, f.kind, recipe, prices, wage)
+                pay = producer_services.entry_pay(island, defs, config, f.kind)
+                cost = unit_cost(defs, config, f.kind, recipe, prices, wage, engineer_wage=pay)
                 if retail.sells_retail(defs, config, f):  # 店は小売りの合図だけで見る（FM-69）
                     fill = self._shop_fill(
                         island, ctx, recipe, shortages, demand, capacity, prices, cost
@@ -3748,7 +3760,8 @@ class EntryExit(IslandStage):
         price = receivership.asking_price(config, f, ctx.turn) or 1
         paid = price + banks.inventory_value(island, f)
         rate = rates.get(f.id, 0)
-        earnings = variable_profit(ctx.defs, config, f, prices, wage, rate)
+        restarted = _as_restarted(island, ctx, f)
+        earnings = variable_profit(ctx.defs, config, restarted, prices, wage, rate)
         reentry_ship = trade_reentry.in_path(config, f)
         if reentry_ship:
             # 海運業は作り方を持たず変動費の利益では測れないので、買い手の融資の審査は管財人の
@@ -3756,7 +3769,7 @@ class EntryExit(IslandStage):
             history = banks.ebitda(f)
             if history:
                 earnings = sum(history) // len(history)
-        start = operating_cost(ctx.defs, config, f, prices, wage, rate)
+        start = operating_cost(ctx.defs, config, restarted, prices, wage, rate)
         amount = paid + start * config.get("firms.operating_turns")
         seized = f.economy.get(SEIZED)
         before = seized.get("owner") if isinstance(seized, dict) else owner_entity(f)
@@ -4032,6 +4045,15 @@ def settle_closing(
     left -= paid
     if left > 0:
         ledger.pay(island, entity, owner, left, "equity_return")
+
+
+def _as_restarted(island: IslandState, ctx: StageContext, f: Facility) -> Facility:
+    """売りに出ている施設 f を、買った後の技術者の賃金で見積もる形（FM-101）。止まっている施設は、
+    買われると前の賃金を捨てて動き出す（restart）ので、新しく建てる施設と同じ目安で雇うとする。管財人が
+    動かしている施設は、今の賃金のまま引き継がれる。"""
+    if in_receivership(f) or not engineer_pay.entry_enabled(island, ctx.defs, ctx.config, f.kind):
+        return f
+    return producer_services.at_going_pay(island, ctx.config, f, ctx.defs)
 
 
 def restart(

@@ -396,14 +396,15 @@ def _finances(island: IslandState) -> dict[str, float]:
 
 def _engineers(island: IslandState, defs: Defs, config) -> dict[str, float]:
     """技術者の数・働いている数（一般の仕事に就いた分を含む）・技術者の席に就いた数・失業率・
-    技術者の賃金の平均（席に就いた人数で重み付け）。フェーズ2-3。"""
+    技術者の賃金の平均（席に就いた人数で重み付け）。フェーズ2-3。働き手のいない施設（閉鎖の途中・
+    差し押さえ・占領）は、止まる前の技術者の数が残っているだけなので数えない。"""
     if fac.ENGINEER not in defs.workers:
         return {}
     pool = island.economy.workers.get(fac.ENGINEER, 0)
     seated = paid = 0
     for f in island.facilities:
         hired = f.economy.get("engineers", 0)
-        if hired and has_own_wage(defs, f):
+        if hired and f.workers > 0 and has_own_wage(defs, f):
             seated += hired
             paid += hired * fac.engineer_wage_of(config, f, f.economy["wage"])
     stats: dict[str, float] = {
