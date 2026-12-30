@@ -1059,7 +1059,10 @@ class _Round:
         resting = self.ctx.relief.resting
         ids = sorted(self.ids)
         for i in ids:
-            self._split_treasury(self.world.islands[i], dues.get(i, {}), monthly.get(i, {}))
+            island = self.world.islands[i]
+            # 国庫直轄への付け替え（FX-115）や為替の売りより先に、閉じた商社の融通を返す。
+            closed.repay_loans(self.world, island)
+            self._split_treasury(island, dues.get(i, {}), monthly.get(i, {}))
         # 全島で契約の支払いに使う外貨を先に確保し、残りから板寄せ中の融通の枠を決める。
         for i in ids:
             for currency, amount in sorted(dues.get(i, {}).items()):
@@ -3176,6 +3179,9 @@ class _Round:
         view = traders.view_for(island, bloc["id"])
         if view is None:
             return None, None
+        # 買う圏を選び直さなかった商社も、圏の外から買えるのは様子に値段のある財だけ（FX-89）。
+        if good not in view.get("prices", {}) and traders.is_far(island, bloc["id"]):
+            return None, WHY_NO_PRICE
         currency = bloc["currency"]
         price = bloc["prices"].get(good) or view.get("prices", {}).get(good)
         if not price:

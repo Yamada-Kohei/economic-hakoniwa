@@ -885,7 +885,7 @@ def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
     for entity, held in fxmoney.holdings(island).items():
         if entity in names:
             out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
-    seen = {**far_views(island), **views(island)}
+    seen = views(island)  # 輸出で稼げるのは入っている圏だけ（FX-89）
     for f in traders_of(island, config):
         for item in goods_of(f).values():
             if (
