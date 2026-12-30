@@ -126,25 +126,29 @@ def test_cargo_above_a_unit_counts_in_full(game, traded, monkeypatch, whole):  #
 
 
 def test_a_tail_that_spoils_first_is_not_waited_for(game, traded, monkeypatch, whole):  # noqa: F811
-    """1 単位たまる前に傷む物は待たない: 次の貿易の段の前に捨てられる端が残ったら、売れ残りとみて
-    狙う量を下げる（待つと見続けると、毎ターン買っては傷ませる）。傷んだ物は市場の段の終わりに
-    捨てるので、貿易の段に残っている端は、次のターンの市場の段の終わりに捨てられるかで見る。"""
+    """島の売り手の量が 1 単位に満たず、次の貿易の段の前に端が傷むなら、待っても 1 単位にならない:
+    売れ残りとみて狙う量を下げる（待つと見続けると、毎ターン買っては傷ませる）。傷んだ物は市場の段の
+    終わりに捨てるので、貿易の段に残っている端は、次のターンの市場の段の終わりに捨てられるかで見る。
+    島に売り手がいるのに端しか買えなかったターン（島の品不足）は、狙う量を下げない（下げると、傷む
+    物〔魚など〕の輸出だけが細っていく）。"""
     stages = game.config.raw["stages"]
     assert stages.index("market") < stages.index("trade")
     life = game.defs.goods["fish"]["shelf_life"]
 
-    def aims(age):
+    def aims(age, supply):
         world, island, f, item = _exporter(
             game, traded, monkeypatch, left=LOT - 10, x=15, sold=0, good="fish"
         )
+        island.markets[-1] = MarketRecord("fish", HOME, 0, 0, supply, PRICE_QUOTE)
         f.stock["fish"] = [[world.turn - age, LOT - 10]]
         _update(game, world, island)
         stock.spoil(f.stock, world.turn + 1, game.defs.goods)  # 次のターンの市場の段の終わり
         return item["x"], stock.total(f.stock, "fish")
 
-    assert aims(life - 2) == (15, LOT - 10)
-    lower, left = aims(life - 1)
+    assert aims(life - 2, LOT - 1) == (15, LOT - 10)
+    lower, left = aims(life - 1, LOT - 1)
     assert lower < 15 and left == 0
+    assert aims(life - 1, LOT) == (15, 0)
 
 
 def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  # noqa: F811
