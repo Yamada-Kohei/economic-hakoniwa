@@ -1202,6 +1202,7 @@ def _help_context() -> dict:
         # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
         "small_unit": _small_unit(game.config),
         "entry_counts_imports": game.config.get("firms.entry_counts_imports"),  # FM-96
+        "site_by_return": game.config.get("firms.site_by_return"),  # FM-100
         "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
