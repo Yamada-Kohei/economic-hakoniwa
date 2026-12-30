@@ -14,7 +14,7 @@ import pytest
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.trade import blocs, traders, traders_of
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import QUANTITY_SCALE
+from hakoniwa_core.units import QUANTITY_SCALE, money_of
 from tests.core.test_plan_fx_priority import _importing, island_of
 from tests.core.test_plan_fx_priority import base as base  # noqa: F401
 from tests.core.test_plan_fx_priority import game as game  # noqa: F401
@@ -148,23 +148,65 @@ def test_goods_that_cannot_come_are_not_waited_for(game, base, shares):  # noqa:
         assert row.get((bloc["id"], "meat"), 0) == expected * Q, expected
 
 
-def test_only_what_the_currency_can_buy(game, base, shares):  # noqa: F811
-    """見込みは、今持っている決済通貨で買える量まで。板寄せの来る順に、同じお金を使う。"""
+def _with_money(game, world, order, f, buys, rate=1.0):  # noqa: F811
+    """商社の決済通貨を、buys（財 → 量）の代金の rate 倍だけにする。値段は、どの財も同じにする。"""
+    island = island_of(world, "planned")
+    for bloc in order:
+        bloc["prices"].update(dict.fromkeys(buys, 1000))
+        bloc["history"].update({good: [1000] for good in buys})
+    r = trade_stage._Round(world, _context(game, world))
+    cost = 0
+    for good, qty in buys.items():
+        terms, _ = r._import_terms(island, good, order[0])
+        cost += money_of(terms.limit + terms.charter, qty)
+    currency = order[0]["currency"]
+    entity = traders.purse(island, game.config, f, currency)
+    fxmoney.holdings(island)[entity][str(currency)] = [int(cost * rate)] * 2
+
+
+BOTH_ORDERS = pytest.mark.parametrize("later", [(), ("grain",)])
+
+
+@BOTH_ORDERS
+def test_same_currency_is_shared_by_one_ratio(game, base, shares, later):  # noqa: F811
+    """見込みは、今持っている決済通貨で買える量まで。同じ通貨で買う燃料と主食の代金の和が、その額を
+    超えるときは、どれも同じ割合で縮める。どちらの財が先に回って来ても同じ（ネオン #10347）。"""
     shares(True)
     goods = {"grain": 10 * Q, "meat": 20 * Q}
-    world, [bloc, _], f = _planned(game, base, goods)
-    island = island_of(world, "planned")
-    r = trade_stage._Round(world, _context(game, world))
-    cost = {}
-    for good, qty in (("grain", 10 * Q), ("meat", 5 * Q)):
-        terms, _ = r._import_terms(island, good, bloc)
-        cost[good] = -(-(terms.limit + terms.charter) * qty // Q)
-    entity = traders.purse(island, game.config, f, bloc["currency"])
-    for have, meat in ((sum(cost.values()), 5), (cost["grain"], 0)):
-        fxmoney.holdings(island)[entity][str(bloc["currency"])] = [have, have]
-        row = r._plan_weights()[f.id + island.id * 10**6]
-        assert row[bloc["id"], "grain"] == 10 * Q
-        assert row.get((bloc["id"], "meat"), 0) == pytest.approx(meat * Q, abs=2)
+    for rate in (1.0, 0.75):
+        world, order, f = _planned(game, base, goods, later=later)
+        _with_money(game, world, order, f, goods, rate)
+        rows = trade_stage._Round(world, _context(game, world))._plan_weights()
+        seen = {
+            good: v for (_, good), v in rows[f.id + island_of(world, "planned").id * 10**6].items()
+        }
+        assert seen == {good: pytest.approx(qty * rate, abs=2) for good, qty in goods.items()}
+
+
+@BOTH_ORDERS
+def test_money_and_weight_short_together(game, base, shares, later):  # noqa: F811
+    """重さも外貨も半分しか無いターンも、先に回って来た財が使い切らない（ネオン #10347）。"""
+    shares(True)
+    goods = {"grain": 40 * Q, "meat": 40 * Q}
+    world, order, f = _planned(game, base, goods, later=later)
+    _with_money(game, world, order, f, goods, 0.5)
+    seen = _asked(game, world, order, f, goods)
+    assert seen == {good: pytest.approx(20 * Q, abs=20) for good in goods}
+
+
+@BOTH_ORDERS
+def test_money_is_not_kept_for_what_the_trader_cannot_carry(game, base, shares, later):  # noqa: F811
+    """扱える重さ（40 トン）より多く頼む財の見込みは、運べる分まで。運べない分の代金のために、ほかの
+    財の見込みを縮めない（ネオン #10347）。"""
+    shares(True)
+    goods = {"grain": 100 * Q, "meat": 20 * Q}
+    world, order, f = _planned(game, base, goods, later=later)
+    _with_money(game, world, order, f, {"grain": 40 * Q, "meat": 20 * Q})
+    seen = _asked(game, world, order, f, goods)
+    assert seen == {
+        "grain": pytest.approx(40 * Q * 40 // 60, abs=2),
+        "meat": pytest.approx(40 * Q * 20 // 60, abs=2),
+    }
 
 
 def test_weights_are_planned_after_borrowing(game, base, monkeypatch):  # noqa: F811
