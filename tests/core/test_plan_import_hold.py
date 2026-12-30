@@ -28,7 +28,11 @@ NEED = 20 * Q  # 毎月ほしい石炭（商社 1 社の扱える重さの内）
 
 @pytest.fixture
 def hold(game, monkeypatch):  # noqa: F811
-    """trade.plan_import_hold を替える。"""
+    """trade.plan_import_hold を替える。
+
+    圏の値段が上がり過ぎた時の歯止め（W-329）は切る。育った世界の値段しだいで、輸入するはずの
+    燃料の注文が出なくなるため。"""
+    monkeypatch.setitem(game.config.get("trade"), "planned_import_cap", False)
 
     def change(on: bool) -> None:
         monkeypatch.setitem(game.config.get("trade"), "plan_import_hold", on)
