@@ -1,0 +1,1996 @@
+{
+ "name": "cargo-hand-1231",
+ "commit": "a136fd8c4de97acf0e6b0c4c7d4ada26a55319fa",
+ "pool": "any",
+ "files": [
+  "cargo_hand_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "ch-off-full-plan-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-plan-s201"
+   ],
+   "summary": [
+    "ch-off-full-plan-s201.json",
+    "ch-off-full-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-plan-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-plan-s202"
+   ],
+   "summary": [
+    "ch-off-full-plan-s202.json",
+    "ch-off-full-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-plan-s203",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-plan-s203"
+   ],
+   "summary": [
+    "ch-off-full-plan-s203.json",
+    "ch-off-full-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-plan-s204",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-plan-s204"
+   ],
+   "summary": [
+    "ch-off-full-plan-s204.json",
+    "ch-off-full-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-small-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-small-s201"
+   ],
+   "summary": [
+    "ch-off-full-small-s201.json",
+    "ch-off-full-small-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-small-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-small-s202"
+   ],
+   "summary": [
+    "ch-off-full-small-s202.json",
+    "ch-off-full-small-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-small-s203",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-small-s203"
+   ],
+   "summary": [
+    "ch-off-full-small-s203.json",
+    "ch-off-full-small-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-small-s204",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-small-s204"
+   ],
+   "summary": [
+    "ch-off-full-small-s204.json",
+    "ch-off-full-small-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-open-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-open-s201"
+   ],
+   "summary": [
+    "ch-off-full-open-s201.json",
+    "ch-off-full-open-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-open-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-off-full-open-s202"
+   ],
+   "summary": [
+    "ch-off-full-open-s202.json",
+    "ch-off-full-open-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-none-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-none-s201"
+   ],
+   "summary": [
+    "ch-off-full-none-s201.json",
+    "ch-off-full-none-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-none-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-none-s202"
+   ],
+   "summary": [
+    "ch-off-full-none-s202.json",
+    "ch-off-full-none-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-independent-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-independent-s201"
+   ],
+   "summary": [
+    "ch-off-full-independent-s201.json",
+    "ch-off-full-independent-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-independent-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-independent-s202"
+   ],
+   "summary": [
+    "ch-off-full-independent-s202.json",
+    "ch-off-full-independent-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-war-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-war-s201"
+   ],
+   "summary": [
+    "ch-off-full-war-s201.json",
+    "ch-off-full-war-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-full-war-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-off-full-war-s202"
+   ],
+   "summary": [
+    "ch-off-full-war-s202.json",
+    "ch-off-full-war-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-plan-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-plan-s201"
+   ],
+   "summary": [
+    "ch-on-full-plan-s201.json",
+    "ch-on-full-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-plan-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-plan-s202"
+   ],
+   "summary": [
+    "ch-on-full-plan-s202.json",
+    "ch-on-full-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-plan-s203",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-plan-s203"
+   ],
+   "summary": [
+    "ch-on-full-plan-s203.json",
+    "ch-on-full-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-plan-s204",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-plan-s204"
+   ],
+   "summary": [
+    "ch-on-full-plan-s204.json",
+    "ch-on-full-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-small-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-small-s201"
+   ],
+   "summary": [
+    "ch-on-full-small-s201.json",
+    "ch-on-full-small-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-small-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-small-s202"
+   ],
+   "summary": [
+    "ch-on-full-small-s202.json",
+    "ch-on-full-small-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-small-s203",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-small-s203"
+   ],
+   "summary": [
+    "ch-on-full-small-s203.json",
+    "ch-on-full-small-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-small-s204",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-small-s204"
+   ],
+   "summary": [
+    "ch-on-full-small-s204.json",
+    "ch-on-full-small-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-open-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-open-s201"
+   ],
+   "summary": [
+    "ch-on-full-open-s201.json",
+    "ch-on-full-open-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-open-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-on-full-open-s202"
+   ],
+   "summary": [
+    "ch-on-full-open-s202.json",
+    "ch-on-full-open-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-none-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-none-s201"
+   ],
+   "summary": [
+    "ch-on-full-none-s201.json",
+    "ch-on-full-none-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-none-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-none-s202"
+   ],
+   "summary": [
+    "ch-on-full-none-s202.json",
+    "ch-on-full-none-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-independent-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-independent-s201"
+   ],
+   "summary": [
+    "ch-on-full-independent-s201.json",
+    "ch-on-full-independent-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-independent-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-independent-s202"
+   ],
+   "summary": [
+    "ch-on-full-independent-s202.json",
+    "ch-on-full-independent-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-war-s201",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-war-s201"
+   ],
+   "summary": [
+    "ch-on-full-war-s201.json",
+    "ch-on-full-war-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-on-full-war-s202",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-on-full-war-s202"
+   ],
+   "summary": [
+    "ch-on-full-war-s202.json",
+    "ch-on-full-war-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-plan-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-plan-s201"
+   ],
+   "summary": [
+    "ch-mid-full-plan-s201.json",
+    "ch-mid-full-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-plan-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-plan-s202"
+   ],
+   "summary": [
+    "ch-mid-full-plan-s202.json",
+    "ch-mid-full-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-plan-s203",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-plan-s203"
+   ],
+   "summary": [
+    "ch-mid-full-plan-s203.json",
+    "ch-mid-full-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-plan-s204",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-plan-s204"
+   ],
+   "summary": [
+    "ch-mid-full-plan-s204.json",
+    "ch-mid-full-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-small-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-small-s201"
+   ],
+   "summary": [
+    "ch-mid-full-small-s201.json",
+    "ch-mid-full-small-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-small-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-small-s202"
+   ],
+   "summary": [
+    "ch-mid-full-small-s202.json",
+    "ch-mid-full-small-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-small-s203",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-small-s203"
+   ],
+   "summary": [
+    "ch-mid-full-small-s203.json",
+    "ch-mid-full-small-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-small-s204",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-small-s204"
+   ],
+   "summary": [
+    "ch-mid-full-small-s204.json",
+    "ch-mid-full-small-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-open-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-open-s201"
+   ],
+   "summary": [
+    "ch-mid-full-open-s201.json",
+    "ch-mid-full-open-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-open-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-mid-full-open-s202"
+   ],
+   "summary": [
+    "ch-mid-full-open-s202.json",
+    "ch-mid-full-open-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-none-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-none-s201"
+   ],
+   "summary": [
+    "ch-mid-full-none-s201.json",
+    "ch-mid-full-none-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-none-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-none-s202"
+   ],
+   "summary": [
+    "ch-mid-full-none-s202.json",
+    "ch-mid-full-none-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-independent-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-independent-s201"
+   ],
+   "summary": [
+    "ch-mid-full-independent-s201.json",
+    "ch-mid-full-independent-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-independent-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-independent-s202"
+   ],
+   "summary": [
+    "ch-mid-full-independent-s202.json",
+    "ch-mid-full-independent-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-war-s201",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-war-s201"
+   ],
+   "summary": [
+    "ch-mid-full-war-s201.json",
+    "ch-mid-full-war-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-mid-full-war-s202",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-mid-full-war-s202"
+   ],
+   "summary": [
+    "ch-mid-full-war-s202.json",
+    "ch-mid-full-war-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-plan-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-plan-s201"
+   ],
+   "summary": [
+    "ch-hand-full-plan-s201.json",
+    "ch-hand-full-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-plan-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-plan-s202"
+   ],
+   "summary": [
+    "ch-hand-full-plan-s202.json",
+    "ch-hand-full-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-plan-s203",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-plan-s203"
+   ],
+   "summary": [
+    "ch-hand-full-plan-s203.json",
+    "ch-hand-full-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-plan-s204",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-plan-s204"
+   ],
+   "summary": [
+    "ch-hand-full-plan-s204.json",
+    "ch-hand-full-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-small-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-small-s201"
+   ],
+   "summary": [
+    "ch-hand-full-small-s201.json",
+    "ch-hand-full-small-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-small-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-small-s202"
+   ],
+   "summary": [
+    "ch-hand-full-small-s202.json",
+    "ch-hand-full-small-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-small-s203",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-small-s203"
+   ],
+   "summary": [
+    "ch-hand-full-small-s203.json",
+    "ch-hand-full-small-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-small-s204",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-small-s204"
+   ],
+   "summary": [
+    "ch-hand-full-small-s204.json",
+    "ch-hand-full-small-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-open-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "open",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-open-s201"
+   ],
+   "summary": [
+    "ch-hand-full-open-s201.json",
+    "ch-hand-full-open-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-open-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "open",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "ch-hand-full-open-s202"
+   ],
+   "summary": [
+    "ch-hand-full-open-s202.json",
+    "ch-hand-full-open-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-none-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "none",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-none-s201"
+   ],
+   "summary": [
+    "ch-hand-full-none-s201.json",
+    "ch-hand-full-none-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-none-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "none",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-none-s202"
+   ],
+   "summary": [
+    "ch-hand-full-none-s202.json",
+    "ch-hand-full-none-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-independent-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "independent",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-independent-s201"
+   ],
+   "summary": [
+    "ch-hand-full-independent-s201.json",
+    "ch-hand-full-independent-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-independent-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "independent",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-independent-s202"
+   ],
+   "summary": [
+    "ch-hand-full-independent-s202.json",
+    "ch-hand-full-independent-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-war-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "war",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-war-s201"
+   ],
+   "summary": [
+    "ch-hand-full-war-s201.json",
+    "ch-hand-full-war-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-full-war-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "war",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--name",
+    "ch-hand-full-war-s202"
+   ],
+   "summary": [
+    "ch-hand-full-war-s202.json",
+    "ch-hand-full-war-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s201",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s201"
+   ],
+   "summary": [
+    "ch-off-one-plan-s201.json",
+    "ch-off-one-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s202",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s202"
+   ],
+   "summary": [
+    "ch-off-one-plan-s202.json",
+    "ch-off-one-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s203",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s203"
+   ],
+   "summary": [
+    "ch-off-one-plan-s203.json",
+    "ch-off-one-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s204",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s204"
+   ],
+   "summary": [
+    "ch-off-one-plan-s204.json",
+    "ch-off-one-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s205",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "205",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s205"
+   ],
+   "summary": [
+    "ch-off-one-plan-s205.json",
+    "ch-off-one-plan-s205.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s206",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "206",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s206"
+   ],
+   "summary": [
+    "ch-off-one-plan-s206.json",
+    "ch-off-one-plan-s206.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s207",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "207",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s207"
+   ],
+   "summary": [
+    "ch-off-one-plan-s207.json",
+    "ch-off-one-plan-s207.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s208",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "208",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s208"
+   ],
+   "summary": [
+    "ch-off-one-plan-s208.json",
+    "ch-off-one-plan-s208.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s209",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "209",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s209"
+   ],
+   "summary": [
+    "ch-off-one-plan-s209.json",
+    "ch-off-one-plan-s209.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s210",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "210",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s210"
+   ],
+   "summary": [
+    "ch-off-one-plan-s210.json",
+    "ch-off-one-plan-s210.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s211",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "211",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s211"
+   ],
+   "summary": [
+    "ch-off-one-plan-s211.json",
+    "ch-off-one-plan-s211.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s212",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "212",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s212"
+   ],
+   "summary": [
+    "ch-off-one-plan-s212.json",
+    "ch-off-one-plan-s212.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s213",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "213",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s213"
+   ],
+   "summary": [
+    "ch-off-one-plan-s213.json",
+    "ch-off-one-plan-s213.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s214",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "214",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s214"
+   ],
+   "summary": [
+    "ch-off-one-plan-s214.json",
+    "ch-off-one-plan-s214.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s215",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "215",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s215"
+   ],
+   "summary": [
+    "ch-off-one-plan-s215.json",
+    "ch-off-one-plan-s215.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-off-one-plan-s216",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "216",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-off-one-plan-s216"
+   ],
+   "summary": [
+    "ch-off-one-plan-s216.json",
+    "ch-off-one-plan-s216.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s201",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "201",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s201"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s201.json",
+    "ch-hand-one-plan-s201.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s202",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "202",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s202"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s202.json",
+    "ch-hand-one-plan-s202.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s203",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "203",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s203"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s203.json",
+    "ch-hand-one-plan-s203.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s204",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "204",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s204"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s204.json",
+    "ch-hand-one-plan-s204.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s205",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "205",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s205"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s205.json",
+    "ch-hand-one-plan-s205.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s206",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "206",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s206"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s206.json",
+    "ch-hand-one-plan-s206.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s207",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "207",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s207"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s207.json",
+    "ch-hand-one-plan-s207.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s208",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "208",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s208"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s208.json",
+    "ch-hand-one-plan-s208.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s209",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "209",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s209"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s209.json",
+    "ch-hand-one-plan-s209.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s210",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "210",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s210"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s210.json",
+    "ch-hand-one-plan-s210.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s211",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "211",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s211"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s211.json",
+    "ch-hand-one-plan-s211.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s212",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "212",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s212"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s212.json",
+    "ch-hand-one-plan-s212.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s213",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "213",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s213"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s213.json",
+    "ch-hand-one-plan-s213.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s214",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "214",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s214"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s214.json",
+    "ch-hand-one-plan-s214.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s215",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "215",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s215"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s215.json",
+    "ch-hand-one-plan-s215.ch.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ch-hand-one-plan-s216",
+   "args": [
+    "--arm",
+    "hand",
+    "--scenario",
+    "plan",
+    "--seed",
+    "216",
+    "--turns",
+    "300",
+    "--islands",
+    "1",
+    "--name",
+    "ch-hand-one-plan-s216"
+   ],
+   "summary": [
+    "ch-hand-one-plan-s216.json",
+    "ch-hand-one-plan-s216.ch.json"
+   ],
+   "large": []
+  }
+ ]
+}
