@@ -77,8 +77,8 @@ def _meat(game, world, f):
     return item[traders.IMPORT_TRY][1], item.get("why")
 
 
-def test_off_by_default(game):  # noqa: F811
-    assert game.config.get("trade.unsold_frees_capacity") is False
+def test_on_by_default(game):  # noqa: F811
+    assert game.config.get("trade.unsold_frees_capacity") is True
 
 
 def test_unsold_cotton_no_longer_blocks_meat(game, base, frees):  # noqa: F811
