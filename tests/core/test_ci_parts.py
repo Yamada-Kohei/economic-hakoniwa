@@ -55,12 +55,14 @@ def test_the_tool_prints_one_part() -> None:
             encoding="utf-8",
         )
 
-    printed = [run(f"{n}/3", "tests/server", "tests/core/test_dates.py") for n in (1, 2, 3)]
+    # 画面の側だけを変えた時の分け方（ci.yml の SCOPE）。どの組も空にならない
+    printed = [run(f"{n}/6", "tests/server", "tests/core/test_dates.py") for n in range(1, 7)]
+    assert all(p.returncode == 0 and p.stdout.split() for p in printed)
     names = [line for p in printed for line in p.stdout.split()]
     server = [f for f in all_files() if f.startswith("tests/server/")]
     assert sorted(names) == sorted([*server, "tests/core/test_dates.py"])
     empty = ["2/2", "tests/core/test_dates.py"]  # 1 つしかないファイルを 2 組に分けた 2 つ目
-    for wrong in (["4/3"], ["0/3"], ["2"], ["1/3", "tests/nothing_here"], empty):
+    for wrong in (["7/6"], ["0/6"], ["2"], ["1/6", "tests/nothing_here"], empty):
         failed = run(*wrong)
         assert failed.returncode != 0 and not failed.stdout
 
