@@ -60,8 +60,7 @@ def _asked(game, world, order, f, goods):  # noqa: F811
     for bloc in order:
         members = [m for m in bloc["members"] if m in r.islands]
         for good in sorted(goods):
-            for row in r.weight_queue.values():  # _blocs と同じく、回って来た財の分は空けない
-                row.pop((bloc["id"], good), None)
+            r._take_weights((bloc["id"], good))  # _blocs と同じく、回って来た財の分は空けない
             buys, _, bids, _ = r._bloc_orders(bloc, members, good, budgets, money)
             qty = sum(o.quantity for o, b in zip(buys, bids, strict=True) if b.facility is f)
             out[good] = out.get(good, 0) + qty
@@ -116,18 +115,30 @@ def test_enough_weight_changes_nothing(game, base, shares):  # noqa: F811
         assert _asked(game, world, order, f, goods) == goods
 
 
+def test_order_of_the_boards_does_not_matter(game, base, shares):  # noqa: F811
+    """圏で売りに出ている分より多く頼む財も、自分の分は売りに出ている分で量る。どちらの財が先に
+    回って来ても、分け方は同じ（ネオンの見直し #10341）。"""
+    shares(True)
+    goods = {"grain": 40 * Q, "meat": 30 * Q}
+    for later in ([], ["grain"]):
+        world, order, f = _planned(game, base, goods, later=later)
+        for bloc in order:
+            bloc["supply"]["grain"] = 20 * Q
+        seen = _asked(game, world, order, f, goods)
+        assert seen == {"grain": 16 * Q, "meat": 24 * Q}  # 40 トンを 20 : 30 で分ける
+
+
 def test_goods_that_cannot_come_are_not_waited_for(game, base, shares):  # noqa: F811
-    """前のターンに売りに出ていない財・封鎖された財には重さを空けない。お金が足りなかった財の分は、
-    前のターンに頼めた量まで。前のターンの約定が 0 でも、売りに出ていれば空ける。"""
+    """前のターンに売りに出ていない財・封鎖された財には重さを空けない。前のターンの約定が 0 でも、
+    重さやお金が足りずに頼めなかった財でも、売りに出ていて今のお金で買えるなら空ける。"""
     shares(True)
     goods = {"grain": 40 * Q, "meat": 20 * Q}
     for change, expected in (
         (lambda bloc, item, turn: bloc["supply"].update(meat=0), 0),
         (lambda bloc, item, turn: item.update(why=trade_stage.WHY_BLOCKADE), 0),
-        (lambda bloc, item, turn: item.update(why=trade_stage.WHY_MONEY, mt=[turn, 5 * Q]), 5),
-        (lambda bloc, item, turn: item.update(why=trade_stage.WHY_MONEY, mt=[turn - 1, 5 * Q]), 0),
         (lambda bloc, item, turn: bloc["volume"].update(meat=0), 20),
         (lambda bloc, item, turn: item.update(why=trade_stage.WHY_CAPACITY, mt=[turn, 0]), 20),
+        (lambda bloc, item, turn: item.update(why=trade_stage.WHY_MONEY, mt=[turn, 0]), 20),
     ):
         world, [bloc, _], f = _planned(game, base, goods)
         ctx = _context(game, world)
@@ -135,6 +146,36 @@ def test_goods_that_cannot_come_are_not_waited_for(game, base, shares):  # noqa:
         slot = f.id + island_of(world, "planned").id * 10**6
         row = trade_stage._Round(world, ctx)._plan_weights()[slot]
         assert row.get((bloc["id"], "meat"), 0) == expected * Q, expected
+
+
+def test_only_what_the_currency_can_buy(game, base, shares):  # noqa: F811
+    """見込みは、今持っている決済通貨で買える量まで。板寄せの来る順に、同じお金を使う。"""
+    shares(True)
+    goods = {"grain": 10 * Q, "meat": 20 * Q}
+    world, [bloc, _], f = _planned(game, base, goods)
+    island = island_of(world, "planned")
+    r = trade_stage._Round(world, _context(game, world))
+    cost = {}
+    for good, qty in (("grain", 10 * Q), ("meat", 5 * Q)):
+        terms, _ = r._import_terms(island, good, bloc)
+        cost[good] = -(-(terms.limit + terms.charter) * qty // Q)
+    entity = traders.purse(island, game.config, f, bloc["currency"])
+    for have, meat in ((sum(cost.values()), 5), (cost["grain"], 0)):
+        fxmoney.holdings(island)[entity][str(bloc["currency"])] = [have, have]
+        row = r._plan_weights()[f.id + island.id * 10**6]
+        assert row[bloc["id"], "grain"] == 10 * Q
+        assert row.get((bloc["id"], "meat"), 0) == pytest.approx(meat * Q, abs=2)
+
+
+def test_weights_are_planned_after_borrowing(game, base, monkeypatch):  # noqa: F811
+    """融通で借りた外貨（FX-86）も、その月の見込みに入る。"""
+    calls = []
+    stage = trade_stage._Round
+    monkeypatch.setattr(stage, "_plan_borrow", lambda self: calls.append("borrow"))
+    monkeypatch.setattr(stage, "_plan_weights", lambda self: calls.append("weights") or {})
+    world, _, _ = _planned(game, base, {"grain": 10 * Q})
+    stage(world, _context(game, world))._blocs()
+    assert calls == ["borrow", "weights"]
 
 
 def test_only_state_traders_of_planned_economies(game, base, shares):  # noqa: F811
