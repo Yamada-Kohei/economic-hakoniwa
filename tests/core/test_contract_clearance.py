@@ -25,6 +25,7 @@ from hakoniwa_core.modules.market import (
     HOUSEHOLD,
     IMPORTED,
     STORE,
+    Book,
     Market,
     Party,
     Payer,
@@ -84,7 +85,7 @@ def _turn(game, island, buys=(USUAL, POOR), others=()):  # noqa: F811
     返すのは（ふだんの売り, 値引きの売り）で、どちらも（出した量, 指値, 売れた量）。なければ
     None。"""
     ctx, books = _open(game, island)
-    book, market, results = books[GOOD], Market(), {}
+    book, market, results = books.setdefault(GOOD, Book()), Market(), {}
     market._settle = lambda *_: {}  # type: ignore[method-assign]
     for n, (qty, limit) in enumerate(buys):
         book.buys.append((Order(qty * Q, limit), Party(HOUSEHOLD, f"hh:{n}", Payer(f"hh:{n}"))))
@@ -92,7 +93,7 @@ def _turn(game, island, buys=(USUAL, POOR), others=()):  # noqa: F811
     market._clear(island, ctx, GOOD, books, {}, {}, results, {})
     result = results[GOOD]
     sold = market._imports_sold(books, results)
-    stock.take(island.warehouse, GOOD, sold[GOOD])
+    stock.take(island.warehouse, GOOD, sold.get(GOOD, 0))
     market._imports_left(island, sold)
     market._contract_sales(island, ctx, books, results)
     island.economy.prices[GOOD] = island.scratch.get(CLEARANCE, {}).get(GOOD, result.price)
@@ -225,6 +226,32 @@ def test_what_the_standing_buy_takes_is_not_sold_off(
     assert sells.get(True) == cut
     assert ("start" in trade.market_book(island)[GOOD]) == (cut is not None)
     assert not books[GOOD].buys
+
+
+@pytest.mark.parametrize("way", ["standing", "used"])
+def test_the_record_goes_when_the_goods_run_out(game, switched, way):  # noqa: F811
+    """契約の荷が、国の決まった買いに全部充てられるか、工事などに使われて倉庫から無くなったら、その
+    ターンのうちに控えも消す。後から入った、引き取った在庫だけには効かない（ネオンの見直し
+    #10254 の確かめ）。"""
+    switched(True)
+    island = _island(game)
+    _glut(game, island)
+    assert trade.market_book(island)[GOOD]["line"] == 400 * Q
+    if way == "standing":
+        payload = {"good": GOOD, "kind": "buy", "quantity": 1000, "limit": PRICE}
+        ctx = context(game, WorldState(seed=1, turn=0, islands={island.id: island}), "market")
+        standing.execute(island, payload, ctx)
+    else:
+        stock.take(island.warehouse, GOOD, stock.total(island.warehouse, GOOD))
+    assert _turn(game, island) == (None, None)
+    assert to_market(island) == {} and trade.market_book(island) == {}
+    assert trade.MARKET_BOOK not in island.ext[trade.KEY]
+    standing.settings(island).clear()
+    _land(game, island, 1000, cost=None)
+    for _ in range(game.config.get("market.clearance_turns") + 2):
+        shop, cut = _turn(game, island)
+        assert shop[1] == PRICE and cut is None
+    assert trade.market_book(island) == {}
 
 
 @pytest.mark.parametrize("case", ["off", "ratio", "planned", "cap", "floor", "unknown"])
