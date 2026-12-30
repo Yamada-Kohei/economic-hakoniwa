@@ -21,6 +21,14 @@ def _port(island, config):
     return ports_of(island, config)[0]
 
 
+def _stop_other_works(island, site):
+    """ほかの工事を止める。建設の段だけをじかに回すので、ほかの工事が仕上がると、雇用の段が取り置いて
+    いない賃金を払おうとする（labor.pay_finishing_crew）。"""
+    for f in island.facilities:
+        if not f.built and f is not site:
+            f.workers = 0
+
+
 def test_port_can_be_expanded_to_size_three(game, traded):  # noqa: F811
     _, island = _island(game, traded)
     port = _port(island, game.config)
@@ -182,6 +190,7 @@ def test_crane_takes_the_turns_of_its_own_definition(game, traded):  # noqa: F81
     site = start_expansion(island, ctx, port, crane=True)
     spec = game.defs.facilities[port.kind]["crane"]
     site.stock = {g: [[0, q]] for g, q in spec["materials"].items()}
+    _stop_other_works(island, site)
     turns = 0
     while site in island.facilities:
         site.workers = fac.construction_labor(game.defs, site)
@@ -202,6 +211,7 @@ def test_second_expansion_slows_down_when_a_part_of_the_crew_is_missing(game, tr
     port.ext[fac.SIZE] = 2
     site = start_expansion(island, ctx, port)
     site.stock = {g: [[0, q]] for g, q in fac.materials_of(game.defs, site).items()}
+    _stop_other_works(island, site)
     crew = fac.construction_labor(game.defs, site)
     site.workers = crew * 2 // 3
     Construction().run_island(island, ctx)

@@ -80,8 +80,8 @@ def lowest(game, island, ctx, on):
     return high
 
 
-def test_switch_is_off_by_default():
-    assert load_game().config.get("firms")["entry_at_site"] is False
+def test_switch_is_on_by_default():
+    assert load_game().config.get("firms")["entry_at_site"] is True
 
 
 def test_a_plant_that_pays_at_its_site_is_not_cut_before_the_site_is_chosen(one):
