@@ -31,17 +31,32 @@ class Defs:
     locales: Mapping[str, Mapping[str, Mapping[str, str]]]
     packs: tuple[PackInfo, ...]
 
-    @property
+    # よく使う表は、読み込み済みの定義ごとに参照を一つずつ持つ。
+    @cached_property
     def goods(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["goods"]
 
-    @property
+    @cached_property
     def terrain(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["terrain"]
 
-    @property
+    @cached_property
     def facilities(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["facilities"]
+
+    @cached_property
+    def _max_outputs(self) -> dict[str, int]:
+        # 定義の作り方を一度だけたどる。表はこのパックの産出品の数まで。
+        best: dict[str, int] = {}
+        for facility in self.facilities.values():
+            for recipe in facility["recipes"].values():
+                for good, qty in recipe["outputs"].items():
+                    best[good] = max(best.get(good, 0), qty)
+        return best
+
+    def max_output(self, good: str) -> int:
+        """財ごとに、全力で一番多く作れる作り方の産出量。"""
+        return self._max_outputs.get(good, 0)
 
     @property
     def orders(self) -> Mapping[str, Mapping[str, Any]]:
@@ -55,7 +70,7 @@ class Defs:
     def workers(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["workers"]
 
-    @property
+    @cached_property
     def infrastructure(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["infrastructure"]
 
@@ -159,6 +174,10 @@ class Defs:
 
     def weight_scale(self) -> float:
         """船の荷の重さ（トン。freight_weight）を見せるときの倍率（トンで数える財と同じ）。"""
+        return self._weight_scale
+
+    @cached_property
+    def _weight_scale(self) -> float:
         return next(
             (g.get("display_scale", 1) for g in self.goods.values() if g.get("unit") == "ton"), 1
         )
