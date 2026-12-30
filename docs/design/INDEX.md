@@ -250,7 +250,7 @@
 | LB-48 | 解雇手当の受け取り手（2026-11-16）: 解雇手当は、受け取るときにまだ仕事のない人（失業… | 決定（2026-11-16） | tests/core/test_dismissal.py |
 | LB-50 | 資本家階級は食べ物の額を残して電気代を払う（2026-12-20、W-238 の残りの 2 回目 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_owners_keep_food_power.py |
 | LB-49 | 食料の取り分の余りを次の層へ回す（2026-12-20、W-279 の 2 回目）: 入にすると… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_share_pass.py |
-| LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
+| LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
 
 ## [5 施設と企業](05-firms.md)
 
@@ -351,7 +351,7 @@
 | FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
 | FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定は切（2026-12-28 | tests/core/test_entry_counts_imports.py |
 | FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定は切（判定の測りの前） | tests/core/test_fuel_reserve_demand.py |
-| FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
+| FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
 
 ## [6 国の財政と政策](06-finance.md)
 

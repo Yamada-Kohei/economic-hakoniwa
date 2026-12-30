@@ -1,5 +1,5 @@
-"""手引きの、既定が切の直し（商社の仕入れ W-364・発電所の雇い方 W-254）の説明は、その切り替えが
-入のときだけ出る。"""
+"""手引きの、切り替えのある直し（商社の仕入れ W-364・発電所の雇い方 W-254・動き出すときの手元の
+資金 W-427）の説明は、その切り替えが入のときだけ出る。"""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from server.game import get_game
             ("送電網の需要に30%の余裕を足した量", "1ターンに10%まで、費用を払える範囲で"),
         ),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
+        ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),
     ],
 )
 def test_the_manual_explains_a_switch_only_while_it_is_on(client, world, monkeypatch, path, texts):

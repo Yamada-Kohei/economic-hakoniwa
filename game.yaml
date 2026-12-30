@@ -276,8 +276,8 @@ labor:
   furlough_pay: 0.6
   # 工事が仕上がるターンの作業員（LB-51。modules/labor の pay_crew）: true なら、残りの工事の分だけを雇い（土木業者に
   # 頼む分も）、仕上げる直前にそのターンの賃金を工事の持ち主が払う。民営の工事が集める、動き出すときの手元の資金も
-  # firms.opening_turns ターン分にする（FM-98）
-  pay_finishing_crew: false
+  # firms.opening_turns ターン分にする（FM-98）。2026-12-30 に既定で入（測り finishing-crew-1228）
+  pay_finishing_crew: true
   # 解雇の決まり（LB-43。2026-11-10、W-251。hakoniwa_core/economy/dismissal.py）: 雇いたい人数が減っても、施設が
   # 1か月に減らせるのは前のターンの人数の rate と自然に辞める分（attrition）まで。余った人は雇ったまま賃金を
   # 払う。解雇した人には月の賃金の months か月分の手当。段は国の政策（命令 set_labor_policy の dismissal。
