@@ -18,6 +18,7 @@ import pytest
 from hakoniwa_core import ledger, stock
 from hakoniwa_core.autoplan import plan_trade, plan_turn, queue_orders
 from hakoniwa_core.economy import Payer, entity_of
+from hakoniwa_core.economy.stats import SPENDING
 from hakoniwa_core.game import load_game
 from hakoniwa_core.log import format_log
 from hakoniwa_core.market import auction
@@ -834,6 +835,7 @@ def test_foreign_merchant_comes_for_a_limited_time(game, traded):
     turns = config.get("foreign_merchant.turns")
     assert merchant.offers(island, game.defs, config, since)
     island.economy.cpi_history = [100.0]
+    island.economy.ext.pop(SPENDING, None)  # 家計が払った代金での上限（FX-118）は、ここでは見ない
     assert merchant.multiplier(island, config, since) == config.get("foreign_merchant.multiplier")
     assert merchant.offers(island, game.defs, config, since + turns) == []
     assert merchant.offers(island, game.defs, config, since - 1) == []
@@ -851,6 +853,7 @@ def test_foreign_merchant_tapers_to_zero_and_follows_island_prices(game, traded)
     turns = config.get("foreign_merchant.turns")
     start = config.get("foreign_merchant.taper_from")
     island.economy.cpi_history = [100.0]
+    island.economy.ext.pop(SPENDING, None)  # 家計が払った代金での上限（FX-118）は、ここでは見ない
 
     def sold(turn):
         return {g: q for g, q, _ in merchant.offers(island, defs, config, turn)}

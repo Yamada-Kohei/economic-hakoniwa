@@ -1,5 +1,6 @@
 """手引きの、切り替えのある決まり（商社の仕入れ W-364・発電所の雇い方 W-254・動き出すときの手元の
-資金 W-427。どれも 2026-12-30 から既定で入）の説明は、その切り替えが入のときだけ出る。"""
+資金 W-427・商人の値段に掛ける物価の上限 W-426。どれも既定で入）の説明は、その切り替えが
+入のときだけ出る。"""
 
 from __future__ import annotations
 
@@ -35,6 +36,10 @@ from server.game import get_game
         ("power.fuel_reserve_in_demand", ("商社は、発電所が備えに買い足す分も見て",)),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
         ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),
+        (
+            "records.paid_level_turns",
+            ("ここで掛ける物価には上限があります。", "何倍かを出し、その 1.1 倍までです。"),
+        ),
     ],
 )
 def test_the_manual_explains_a_switch_only_while_it_is_on(client, world, monkeypatch, path, texts):

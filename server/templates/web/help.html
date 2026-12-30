@@ -2203,6 +2203,7 @@
     <dd>
       <ul>
         <li>{% blocktranslate with x=trade.merchant_multiplier %}値段は初めの値段の {{ x }} 倍に、島の物価（建国のときを 1 とした小売りの物価指数）を掛けた値段です。島の物価が上がれば、商人の売り値と買い値も同じだけ上がります。{% endblocktranslate %}</li>
+        {% if trade.price_cap_turns %}<li>{% blocktranslate with turns=trade.price_cap_turns cap=trade.price_cap %}ただし、ここで掛ける物価には上限があります。家計が直近 {{ turns }} ターンに買った物に払った代金が、同じ物を初めの値段で買う代金の何倍かを出し、その {{ cap }} 倍までです。{% endblocktranslate %}</li>{% endif %}
         <li>{% blocktranslate with b=trade.merchant_buy_multiplier %}商人は同じ品目を、初めの値段の {{ b }} 倍の決まった値段と同じ上限で、施設の売りから買いもします（国の倉庫からは買いません）。{% endblocktranslate %}</li>
         <li>{% translate "島で作りすぎた物は、その値段より安くなる前に商人が買っていくので、値段は商人の買い値と売り値の間に収まりやすくなります。" %}</li>
         <li>{% translate "代金は島の外に出て消え、貿易収支では輸入に数えます。" %}</li>

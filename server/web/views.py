@@ -1520,6 +1520,9 @@ def _trade_help(game) -> dict:
         "merchant_taper_from": settings["taper_from"],
         "merchant_multiplier": f"{settings['multiplier']:g}",
         "merchant_buy_multiplier": f"{settings.get('buy_multiplier', 0):g}",
+        # 初めの値段に掛ける物価の上限（FX-118）。切なら手引きに出さない
+        "price_cap_turns": config.get("records.paid_level_turns"),
+        "price_cap": f"{config.get('records.paid_level_cap'):g}",
         "merchant_goods": gettext("・").join(
             defs.name("goods", g, display.defs_lang(defs)) for g in settings["goods"]
         ),
