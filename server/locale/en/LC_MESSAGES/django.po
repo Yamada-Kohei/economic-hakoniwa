@@ -19942,6 +19942,10 @@ msgstr "Petroleum Fuel is used by Transport Ships, trucks, household Automobiles
 msgid "石油燃料不足"
 msgstr "Petroleum Fuel shortage"
 
+#: server/templates/web/help.html:315
+msgid "石炭を掘る鉱山と製油所は、送電網の電気が足りない間も、作った燃料の一部で発電して、全力の%(share)s%%まで動きます。燃やした分だけ、売る燃料は少なくなります。"
+msgstr "Even while the power grid is short of electricity, coal mines and refineries generate their own from part of the fuel they make, and run at up to %(share)s%% of full capacity. The fuel they burn is that much less to sell."
+
 #: server/templates/web/help.html:2720
 msgid "破棄できない条約"
 msgstr "Treaty that cannot be denounced"
@@ -26113,6 +26117,10 @@ msgstr "A method using Electronics reduces factory manpower and can raise growth
 #: server/templates/web/recipe_text.html:6
 msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
 msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
+
+#: server/web/display.py:1719
+msgid "電気が足りない間も、作った燃料の一部で発電して、全力の{share}%まで動きます。"
+msgstr "Even while power is short, it generates its own from part of the fuel it makes, and runs at up to {share}% of full capacity. "
 
 #: server/web/households.py:155
 msgid "電気に払った額"
