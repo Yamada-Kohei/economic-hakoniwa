@@ -365,7 +365,7 @@ def test_npc_carries_two_memories_only(game, yard, monkeypatch):
         island.ext[npc.MEMORY_KEY] = plan.memory
 
 
-def test_local_steel_has_to_cover_existing_demand_and_one_more_yard(game, yard):
+def test_local_steel_has_to_cover_existing_demand_and_what_the_change_adds(game, yard):
     island = yard.islands[1]
     view = traders.views(island)["1"]
     view["supply"] = ["machinery", "electricity", "iron_ore", "coal"]
@@ -373,13 +373,52 @@ def test_local_steel_has_to_cover_existing_demand_and_one_more_yard(game, yard):
     island.facilities.append(mill)
     for t in range(1, 6):
         assert not _orders(game, yard, t)
-    # 鋼鉄の全力 5 に、既設の 1.05 ともう 1 軒の 1.5 が収まる。
+    # 鋼鉄の全力 5 に、今の 1.05 と、替えると増える 0.45 が収まる。ほかの造船所が 2 軒
+    # （1.5 ずつ）なら4.5 で足り、3 軒なら 6 で足りない
     assert _orders(game, yard, 6) == [CHANGE]
     island.facilities += [_plant("shipyard", 3), _plant("shipyard", 4)]
+    assert _orders(game, yard, 7) == [CHANGE]
+    island.facilities.append(_plant("shipyard", 5))
     assert not _orders(game, yard, 7)
     island.facilities = island.facilities[:2]
     mill.status = "input:iron_ore"
     assert not _orders(game, yard, 8)
+
+
+def test_a_bigger_yard_needs_room_for_its_whole_size(game, yard):
+    """建て増した造船所は、規模の分の鋼鉄が島で余っていなければ替えない（ネオン #10359）。4 倍の
+    造船所は、今の 4.2 に 1.8 が増えて 6 要る（1 軒分の 1.5 を足す見方なら 5.7 で足りてしまう）。"""
+    island = yard.islands[1]
+    traders.views(island)["1"]["supply"] = ["machinery", "electricity", "iron_ore", "coal"]
+    island.facilities[0].ext[fac.SIZE] = 4
+    small = _plant("steel_mill", 3)
+    small.ext[fac.PART] = 160
+    island.facilities += [_plant("steel_mill", 2), small]
+    supply, demand = autoplan._flows(island, game.defs, game.config)
+    assert (supply["steel"], demand["steel"]) == (5800, 4200)
+    for t in range(1, 8):
+        assert not _orders(game, yard, t)
+    small.ext[fac.PART] = 200
+    assert _orders(game, yard, 8) == [CHANGE]
+
+
+def test_inputs_it_already_uses_are_not_counted_twice(game, yard):
+    """今も使っている原料は、増える分だけを見る。島の作る量と使う量が釣り合っていても替えられる。"""
+    island = yard.islands[1]
+    traders.views(island)["1"]["supply"] = ["steel"]
+    recipes = game.defs.facilities["shipyard"]["recipes"]
+    both = recipes["aluminium"]["inputs"]["machinery"]
+    assert recipes["default"]["inputs"]["machinery"] <= both
+    plant = _plant("machinery_plant", 2)
+    plant.ext[fac.PART] = 125
+    island.facilities.append(plant)
+    supply, demand = autoplan._flows(island, game.defs, game.config)
+    assert supply["machinery"] > 0 and demand["machinery"] >= both
+    for t in range(1, 6):
+        assert not _orders(game, yard, t)
+    assert _orders(game, yard, 6) == [CHANGE]
+    plant.status = "input:steel"  # 機械を作る所が止まれば、替えても動けない
+    assert not _orders(game, yard, 7)
 
 
 @pytest.mark.parametrize(("wood_cost", "expected"), [(1, "wood"), (2, "default"), (3, "default")])

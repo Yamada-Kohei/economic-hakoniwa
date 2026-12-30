@@ -115,7 +115,7 @@ review_official_prices で今の原価に、島で作らず商社が輸入して
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -787,9 +787,18 @@ def _recipe_orders(
     traded = _traded(island, config)
     supply, demand = _flows(island, defs, config)
     prices, wage = _prices_wage(island, defs, config)
+
+    def _room(good: str, need: int, now: Mapping[str, int]) -> bool:
+        """島で作る原料が、替えた後に足りるか。使う量は建て増した規模の分で数え、増える分だけを足す
+        （今の分は demand に入っている）。増えない原料は、島で作っていれば足りると見る（民営の
+        見直しと同じ。止まるほど足りない原料は short で外す）。"""
+        more = need - now.get(good, 0)
+        return supply.get(good, 0) >= (demand.get(good, 0) + more if more > 0 else 1)
+
     for f in sorted(ready, key=lambda f: f.id):
         recipes = defs.facilities[f.kind]["recipes"]
         product = next(iter(recipes[f.recipe]["outputs"]), None)
+        now = fac.recipe_of(defs, fac.unmixed(defs, f))["inputs"]  # 今の作り方で使う量（規模の分）
         choices = []
         for name, recipe in recipes.items():
             if (
@@ -799,7 +808,7 @@ def _recipe_orders(
                 or is_recycled(recipe)
                 or fac.switch_problem(defs, island, f, name)
                 or any(
-                    g in short or (g not in traded and supply.get(g, 0) < demand.get(g, 0) + qty)
+                    g in short or (g not in traded and not _room(g, fac.scaled(f, qty), now))
                     for g, qty in recipe["inputs"].items()
                     if g != power
                 )
