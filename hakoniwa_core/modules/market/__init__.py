@@ -290,6 +290,15 @@ class Party:
     estimate: bool = False
 
 
+def stock_keys(party: Party) -> tuple[Any, ...]:
+    """売りが在庫を分け合う組。値引きの売り（MK-41）と 2 巡目が、売れ残りより多く売らないように
+    数える。国の倉庫の売りはみな 1 つの倉庫から出るが、契約で届いて市場に出した荷の値引き（MK-66）
+    は、その荷の売れ残りからだけ出す（備蓄や決まった売りの分を安く売らない）。"""
+    if party.kind == STORE and party.layer == IMPORTED:
+        return party.name, (party.name, IMPORTED)
+    return (party.name,)
+
+
 @dataclass
 class Book:
     """財ごとの注文。"""
@@ -298,14 +307,24 @@ class Book:
     sells: list[tuple[Order, Party]] = field(default_factory=list)
 
 
-def unsold_stock(book: Book, sold: list[int]) -> dict[str, int]:
-    """売り手ごとの、板寄せの後の売れ残り。値引きの売り（MK-41）は、ふだんの売りに出した在庫の
-    出し直しなので、出した量は数えず、売れた量だけ引く。"""
-    left: dict[str, int] = {}
+def unsold_stock(book: Book, sold: list[int]) -> dict[Any, int]:
+    """在庫を分け合う組（stock_keys）ごとの、板寄せの後の売れ残り。値引きの売り（MK-41）は、ふだんの
+    売りに出した在庫の出し直しなので、出した量は数えず、売れた量だけ引く。"""
+    left: dict[Any, int] = {}
     for i, (order, party) in enumerate(book.sells):
         offered = 0 if party.clearance else order.quantity
-        left[party.name] = left.get(party.name, 0) + offered - sold[i]
+        for key in stock_keys(party):
+            left[key] = left.get(key, 0) + offered - sold[i]
     return left
+
+
+def draw_unsold(left: dict[Any, int], party: Party, want: int) -> int:
+    """売れ残り left（unsold_stock）から、party の売り want を取れるだけ取って、取った量を返す。"""
+    keys = stock_keys(party)
+    qty = max(0, min(want, *(left.get(key, 0) for key in keys)))
+    for key in keys:
+        left[key] = left.get(key, 0) - qty
+    return qty
 
 
 # 市場の記録に残す、注文を出した者の別（W-72・W-258。画面の品目のページで、誰が買えなかったかを
@@ -1727,6 +1746,43 @@ def clearance_sale(
     return held - line, -(-max(1, net) * BASIS // max(1, BASIS - freight))
 
 
+def contract_clearance_on(island: IslandState, ctx: StageContext) -> bool:
+    """契約で届いて市場に出した荷の持ちすぎの分を、値引きして売る島か（MK-66）。計画経済の島は公定
+    価格で売るので値引きしない。値引きそのもの（clearance_ratio）を止めているときも出さない。"""
+    return (
+        trade.contract_clearance_on(ctx.config)
+        and bool(ctx.config.get("market.clearance_ratio"))
+        and not planning.is_planned(island, ctx.defs)
+    )
+
+
+def contract_clearance(
+    island: IslandState, ctx: StageContext, good: str, offered: int
+) -> tuple[int, int] | None:
+    """契約で届いて市場に出した傷まない荷の、持ちすぎの分の値引き（MK-66・W-443）: 値引きで売りに
+    出す（量, 指値）。出さなければ None。offered は、ふだんの売り（島の今の値段）に出した量。
+
+    決まりは作り手の売れ残り（clearance_sale。MK-41）と商社の輸入の荷（FX-64）に同じ: 売れ残りが
+    持ちすぎの線を超えたまま market.clearance_turns ターン続いたら（_contract_sales が数える）、線を
+    超えた分だけを、ふだんの板寄せで買えなかった買い手にだけ売る（Market._outlet。島の値段は動かさ
+    ない）。指値は 1 単位の仕入れ値（trade.send_to_market の控え。今の値段の値幅の下端の方が高ければ
+    下端）から始め、売れ残るターンごとに market.band ずつ下げ、仕入れ値の market.clearance_floor
+    倍で止める。島の今の値段より高くは出さない。"""
+    entry = trade.market_book(island).get(good, {})
+    settings = ctx.config.get("market")
+    if not contract_clearance_on(island, ctx) or "line" not in entry:
+        return None
+    if entry["turns"] < settings["clearance_turns"] or offered <= entry["line"]:
+        return None
+    price = island.economy.prices.get(good, 1)
+    if "start" not in entry:
+        low, _ = auction.band(price, to_basis(settings["band"]))
+        entry["start"], entry["steps"] = max(entry["cost"], low), 0
+    least = round_money(entry["cost"] * settings["clearance_floor"])
+    cut = round_money(entry["start"] * (1 - settings["band"]) ** entry["steps"])
+    return offered - entry["line"], min(price, max(1, least, cut))
+
+
 MISSED = "missed"  # 施設の economy: 直近の売り逃した量（全力の産出に対する 1000 分の 1。古い順）
 
 
@@ -1977,6 +2033,7 @@ class Market(IslandStage):
         sold = self._imports_sold(books_by_good, results)
         self._spoil(island, ctx)
         self._imports_left(island, sold)
+        self._contract_sales(island, ctx, books_by_good, results)
         self._record(island, ctx, books_by_good, results, bought)
         self._trader_sales(island, ctx, books_by_good, results)
         self._remember_food(island, ctx, books_by_good, results)
@@ -2186,12 +2243,8 @@ class Market(IslandStage):
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
         # 値引きの売りは、ふだんの売りと在庫を分け合う。両方の残りをそのまま足すと、無い荷まで買う
         remaining = unsold_stock(book, first.sold)
-        rest: dict[int, int] = {}
-        for j, (o, p) in sorted(
-            enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0])
-        ):
-            rest[j] = max(0, min(o.quantity - first.sold[j], remaining[p.name]))
-            remaining[p.name] -= rest[j]
+        cheapest = sorted(enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0]))
+        rest = {j: draw_unsold(remaining, p, o.quantity - first.sold[j]) for j, (o, p) in cheapest}
         left = [
             (j, replace(o, quantity=rest[j]), p)
             for j, (o, p) in enumerate(book.sells)
@@ -2491,15 +2544,15 @@ class Market(IslandStage):
         # 値引きの売りは、同じ売り手がふだんの指値で1回目に出して売れ残った量までに減らす（在庫は
         # みな1回目に出しているので、1回目は値引きのないときと同じ。売れ残った超えた分だけを安く
         # 出し直す）。減らした量は book に書き戻す（値引きの値下げの段の数え: _update_prices）
-        unsold: dict[str, int] = {}
+        unsold: dict[Any, int] = {}
         for j, k in enumerate(shop):
             order, party = book.sells[k]
             if order.limit is not None and not party.expiring:
-                unsold[party.name] = unsold.get(party.name, 0) + order.quantity - first.sold[j]
+                for key in stock_keys(party):
+                    unsold[key] = unsold.get(key, 0) + order.quantity - first.sold[j]
         for k in outlet:
             order, party = book.sells[k]
-            qty = min(order.quantity, max(0, unsold.get(party.name, 0)))
-            unsold[party.name] = unsold.get(party.name, 0) - qty
+            qty = draw_unsold(unsold, party, order.quantity)
             book.sells[k] = (replace(order, quantity=qty), party)
         cuts = [k for k in outlet if book.sells[k][0].quantity > 0]
         left = self._outlet_left(book, first, top)
@@ -3840,18 +3893,18 @@ class Market(IslandStage):
         for i, (order, party) in by_price:
             if at is not None and (low if order.limit is None else order.limit) > at:
                 continue
-            qty = min(order.quantity - sold[i], remaining.get(party.name, 0))
+            want = order.quantity - sold[i]
             if party.kind == MERCHANT and party.gap > 0:
                 # MK-38 の前には通常注文の取り置きを戻す。2巡目の公定価格との差は
                 # 改めて残りから。
-                qty = min(qty, qty_for(funds.available(island, MERCHANT_GAP), party.gap))
+                want = min(want, qty_for(funds.available(island, MERCHANT_GAP), party.gap))
+            qty = draw_unsold(remaining, party, want)
             if qty <= 0:
                 continue
             if party.kind == MERCHANT and party.gap > 0:
                 gap = money_of(party.gap, qty)
                 funds.commit(island, MERCHANT_GAP, gap)
                 party.reserved += gap
-            remaining[party.name] -= qty
             sellers.append(i)
             second.sells.append((replace(order, quantity=qty), party))
         bounds, allocate = self._limits(island, ctx, good, second, official, persons)
@@ -5541,6 +5594,11 @@ class Market(IslandStage):
             if order is not None:
                 # 決まった買いとの差し引き（_standing_orders）が縮められるよう、注文を覚えておく
                 island.scratch.setdefault(MARKET_SELLS, {})[good] = order
+                cut = contract_clearance(island, ctx, good, order.quantity)
+                if cut is not None:  # 持ちすぎの分は、売れ残ったら値引きでも出す（MK-66）
+                    payer = Payer(ledger.GOV, WAREHOUSE)
+                    party = Party(STORE, ledger.GOV, payer, layer=IMPORTED, clearance=True)
+                    self._add(books_by_good, good, "sell", Order(*cut), party)
         for item in orders:
             good, qty, limit = item["good"], item["quantity"], item["limit"]
             if item["side"] == "sell":
@@ -7113,6 +7171,63 @@ class Market(IslandStage):
             island.ext.get(trade.KEY, {}).pop(trade.TO_MARKET, None)
 
     @staticmethod
+    def _contract_sales(
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+        results: dict[str, auction.Result],
+    ) -> None:
+        """契約で届いて市場に出した傷まない荷の売れ行きの見込みと、持ちすぎのターンを数える（MK-66）。
+        次のターンの値引き（contract_clearance）が読む。
+
+        数え方は商社の輸入の荷（FX-64。traders.record_home_sales）に同じ: 売れ残り（ふだんの売りに
+        出して、どちらの板寄せでも売れなかった量）が線（売れ行きの見込み × market.inventory_turns ×
+        market.clearance_ratio。数え始めた後は、始めたときの線。market.clearance_line_rises が入
+        なら、見込みが戻った分だけ上げる）を超えていれば数え、超えていなければ値引きをやめる。
+        値引きで出した分が売れ残れば、値下げの段を 1 つ進める。値引きで売れた分は見込みに入れない。
+        値段の上限か下限のある財は値引きしない（MK-41 に同じ）。売り切った物の控えは消す。"""
+        book = trade.market_book(island)
+        if not book:
+            return
+        left = trade.to_market(island)
+        for good in [g for g in book if g not in left]:
+            del book[good]
+        if not book:
+            island.ext[trade.KEY].pop(trade.MARKET_BOOK)
+            return
+        settings = ctx.config.get("market")
+        on = contract_clearance_on(island, ctx)
+        for good, entry in sorted(book.items()):
+            result = results.get(good)
+            offered = sold = cut_offered = cut_sold = 0
+            for i, (order, party) in enumerate(books_by_good[good].sells if result else ()):
+                if party.kind != STORE or party.layer != IMPORTED:
+                    continue
+                if party.clearance:
+                    cut_offered += order.quantity
+                    cut_sold += result.sold[i]
+                else:
+                    offered += order.quantity
+                    sold += result.sold[i]
+            if offered <= 0:
+                continue
+            before = entry.get("expected", sold)
+            change = round_money((sold - before) * settings["sales_smoothing"])
+            entry["expected"] = expected = before + change
+            line = entry.get("line")
+            if line is None or settings["clearance_line_rises"]:
+                normal = round(expected * inventory_turns(ctx, good))
+                line = max(line or 0, round(normal * settings["clearance_ratio"]))
+            stopped = not on or any(Market._controls(island, ctx, good))
+            if stopped or offered - sold - cut_sold <= line:
+                for key in ("line", "turns", "start", "steps"):
+                    entry.pop(key, None)
+                continue
+            entry["line"], entry["turns"] = line, entry.get("turns", 0) + 1
+            if cut_sold < cut_offered:
+                entry["steps"] += 1
+
+    @staticmethod
     def _spoil(island: IslandState, ctx: StageContext) -> None:
         """持ち越せる期間を過ぎた在庫を、施設・国の倉庫から捨てる。商社の荷は、持っている量と
         仕入れ値からも外す（回4。外さずにいて、傷んで無くなった食べ物を持っているつもりで輸入の
@@ -7162,7 +7277,10 @@ class Market(IslandStage):
 
         買いだけの月は、国庫直轄の買い（払い手が政府）を数えない。返すのは（気配, 国営の独立
         採算の施設の買いを除いた気配）。2 つが違えば、気配を上げたのは国営の施設の買い
-        （W-333。_record が market.quote_without_state_firms で上げ過ぎを止める）。"""
+        （W-333。_record が market.quote_without_state_firms で上げ過ぎを止める）。売りだけの月も
+        国の売りは数えないが、契約で届いて市場に出している荷は、国が値札を決めた売りでなく島の今の
+        値段の売りなので、MK-66 が入なら数える（数えないと、今の値段で売れ残っているのに、ほかの
+        売り手の高い値札へ向けて値段が上がる）。"""
         if result.volume > 0 or any(Market._controls(island, ctx, good)):
             return None, None
         private = None
@@ -7182,6 +7300,7 @@ class Market(IslandStage):
             target = max((lim for lim, _ in limits), default=None)
             private = max((lim for lim, state in limits if not state), default=None)
         elif demand <= 0 and result.supply > 0:
+            landed = contract_clearance_on(island, ctx)
             target = min(
                 (
                     order.limit
@@ -7190,7 +7309,10 @@ class Market(IslandStage):
                     and order.quantity > 0
                     and not party.clearance
                     and not party.expiring
-                    and party.payer.entity != ledger.GOV
+                    and (
+                        party.payer.entity != ledger.GOV
+                        or (landed and party.kind == STORE and party.layer == IMPORTED)
+                    )
                 ),
                 default=None,
             )
