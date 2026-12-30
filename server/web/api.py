@@ -32,6 +32,7 @@ from hakoniwa_core.military import army
 from hakoniwa_core.modules import production, reclamation
 from hakoniwa_core.naming import default_place_style, place_of, place_styles
 from hakoniwa_core.orders import OrderCheck, check_order
+from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import ships as trade_ships
 from hakoniwa_core.units import from_milli, to_basis
 from server import jsonbody
@@ -1173,11 +1174,16 @@ def changes(request, island_id: int):
 # --- 命令 -------------------------------------------------------------------
 
 
-def _check_order(state, kind: Any, payload: Any):
+def _check_order(island: m.Island, state, kind: Any, payload: Any):
     """命令を確かめる。種類が文字でないもの（JSON の型違い）は、知らない命令として断る。"""
     if not isinstance(kind, str):
         return OrderCheck(False, "reason_unknown_order")
-    return check_order(get_game().defs, get_game().registry, state, kind, payload)
+    result = check_order(get_game().defs, get_game().registry, state, kind, payload)
+    if kind == "create_bloc" and result.reason not in _MALFORMED:
+        existing = trade_views.world_state(island.world)["blocs"]
+        if trade_blocs.find_by_name(existing, payload["name"]) is not None:
+            return OrderCheck(False, "reason_bloc_name_taken")
+    return result
 
 
 @require_http_methods(["GET", "PUT"])
@@ -1229,7 +1235,7 @@ def orders(request, island_id: int):
         # 量と値段は見せる単位で受け取り、計算の単位に直して確かめ、並べる（W-30）
         kind = item.get("kind")
         payload = item["payload"] = display.order_payload(kind, item.get("payload"), to_game=True)
-        result = _check_order(state, kind, payload)
+        result = _check_order(island, state, kind, payload)
         # 1 度だけ出せばよい命令が同じ向きで 2 つあれば並べない。形の誤った命令は数えない
         # （形の誤りで断る。取り消しかどうかは、形の正しい payload でだけ決まる）
         once = None if result.reason in _MALFORMED else _once_key(kind, payload)
@@ -1243,7 +1249,7 @@ def orders(request, island_id: int):
                 notes.append({"index": i, "text": note})  # 通るが思った通りに動かない（注意）
             continue
         text = display.message(result.reason or "reason_unknown_order", **result.args)
-        if result.reason in _MALFORMED:
+        if result.reason in _REFUSED:
             errors.append({"index": i, "text": text, "details": list(result.details)})
         else:
             # 今の島では実行できなくても、前の命令が済めば実行できることがあるので受け付ける
@@ -1351,7 +1357,7 @@ def _queue_warnings(island: m.Island, state) -> list[dict[str, Any]]:
     out = []
     pending = island.orders.filter(status="pending").order_by("seq", "id")
     for i, o in enumerate(pending):
-        result = _check_order(state, o.kind, o.payload)
+        result = _check_order(island, state, o.kind, o.payload)
         if not result.ok:
             text = display.message(result.reason or "reason_unknown_order", **result.args)
             out.append({"index": i, "id": o.id, "text": text})
@@ -1369,8 +1375,9 @@ def _changed(island: m.Island, state=None, **extra: Any) -> JsonResponse:
 # 同じ向きの物がもう列で待っていれば足さない。画面にも同じ止めがある（orders.js の ONCE）が、別の
 # 画面・API・AI の道具から重ねても 1 つにするため、受け付ける側でも止める
 ONCE_ORDERS = frozenset({"open_stock_exchange", "grant_exchange_license", "grant_bank_license"})
-# 形の誤った命令のわけ（並べずに 400 で断る。ほかのわけは、前の命令が済めば通ることがあるので警告）
+# 形の誤りと既存の貿易圏との同名は並べずに 400 で断る。ほかのわけは警告にする。
 _MALFORMED = ("reason_unknown_order", "reason_invalid_payload")
+_REFUSED = (*_MALFORMED, "reason_bloc_name_taken")
 
 
 def _once_key(kind: Any, payload: Any) -> tuple[str, bool] | None:
@@ -1420,12 +1427,12 @@ def order_items(request, island_id: int):
     state = load_island(island)
     kind = body.get("kind")
     payload = display.order_payload(kind, body.get("payload", {}), to_game=True)
-    result = _check_order(state, kind, payload)
+    result = _check_order(island, state, kind, payload)
     warning = ""
     notes_now: list[str] = []  # 通るが思った通りに動かないと分かっている命令への注意
     if not result.ok:
         text = display.message(result.reason or "reason_unknown_order", **result.args)
-        if result.reason in _MALFORMED:
+        if result.reason in _REFUSED:
             return _json({"error": text, "details": list(result.details)}, status=400)
         warning = text  # 前の命令が済めば実行できることがあるので受け付ける
     else:
@@ -1566,7 +1573,7 @@ def check(request, island_id: int):
         return HttpResponseBadRequest(gettext("命令は1つずつ {kind, payload} の形で送ってください"))
     state = load_island(island)
     payload = display.order_payload(body.get("kind"), body.get("payload"), to_game=True)
-    result = _check_order(state, body.get("kind"), payload)
+    result = _check_order(island, state, body.get("kind"), payload)
     text = "" if result.ok else display.message(result.reason or "", **result.args)
     data = {"ok": result.ok, "text": text, "details": list(result.details)}
     # 打ち間違いに見えるか、戻せない命令なら、並べるときに聞く確かめの文も先に返す（UI-75）

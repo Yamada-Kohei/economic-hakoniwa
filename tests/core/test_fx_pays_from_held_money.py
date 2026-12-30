@@ -12,12 +12,16 @@ import pytest
 
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import Payer, banks, funds
+from hakoniwa_core.economy.start import invest
 from hakoniwa_core.market import auction
+from hakoniwa_core.modules.firms import open_bank
+from hakoniwa_core.state import OWNER_STATE
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
+from hakoniwa_core.trade.setup import _office_spot
 from hakoniwa_core.units import BASIS
 from tests.core.test_balance_round5 import _treasury
-from tests.core.test_finance import books_ok, island_of, open_books
+from tests.core.test_finance import books_ok, context, island_of, open_books
 from tests.core.test_finance import warmed as warmed  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_trade import game as game  # noqa: F401
 
@@ -30,12 +34,23 @@ def _set_up(game, warmed):
     """国庫と銀行への預け金を持ち、FREE だけを残して、ほかの項目に取り置いた島。"""
     world = copy.deepcopy(warmed)
     island, issuer = island_of(world, "market"), island_of(world, "mixed")
-    bank = banks.active_banks(island)[0]
-    _treasury(island, TREASURY + DEPOSIT)
+    # 次のターンの初めと同じく、前の注文の取り置きと約定の記録を残さない。
+    island.scratch.clear()
+    island.trades.clear()
+    # 新しい銀行に出資し、準備預金を出資と国の預け金だけにする。
+    spot = _office_spot(island, game.defs, game.config)
+    assert spot is not None
+    bank = ledger.bank_entity(open_bank(island, context(game, world), spot, OWNER_STATE).id)
+    capital = 1_000_000
+    _treasury(island, TREASURY + DEPOSIT + capital)
+    invest(island, ledger.GOV, bank, capital)
     assert funds.deposit_surplus(island, TREASURY, {bank: 1}) == DEPOSIT
+    assert banks.reserves_of(island, bank) == capital + DEPOSIT
     others = {"civil_servants": TREASURY + DEPOSIT - FREE}
     funds.open_treasury(island, others, game.config.get("fiscal.payment_order"), {})
-    fxrates.ensure(world, island, issuer.id)
+    # 賃金の比に左右されず、約定ごとに自国通貨の端数が出るレートにする。
+    fxrates.rates(island)[str(issuer.id)] = BASIS + 123
+    fxrates.rates(issuer)[str(island.id)] = fxrates.inverse(BASIS + 123)
     fxmoney.transfer(  # 中央銀行に、売る外貨を持たせる
         world, issuer.id, (issuer.id, ledger.CB), (island.id, ledger.CB), 10**9, "trade"
     )

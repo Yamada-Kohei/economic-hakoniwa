@@ -156,6 +156,20 @@ def test_bloc_clause_adds_the_partner_to_a_bloc_the_proposer_leads(game, world):
     )
 
 
+def test_bloc_clause_refuses_a_name_in_use(game, world):
+    """圏を作る命令と同じく、もうある圏と同じ名前では新しい圏を作れない（FX-12、W-373）。"""
+    step(game, world, {3: [("create_bloc", {"name": "海の圏"})]})
+    taken = "reason_bloc_name_taken"
+    assert refused_why(game, world, 1, 2, [{"type": "bloc", "name": " 海の圏"}]) == taken
+    # 提案の後にほかの国が同じ名前の圏を作ったら、署名のときに断る
+    t = propose(game, world, 1, 2, [{"type": "bloc", "name": "山の圏"}])
+    step(game, world, {3: [("create_bloc", {"name": "山の圏"})]})
+    assert order_refused_why(game, world, 2, "sign_treaty", {"treaty": t["id"]}) == taken
+    assert treaties.find(world, t["id"])["state"] == treaties.PROPOSED
+    [bloc] = [b for b in blocs.blocs(world) if b["name"] == "山の圏"]
+    assert bloc["members"] == [3]
+
+
 def denounced_bloc(game, world, notice_turns=4):
     """1 が貿易圏の条約を破棄の予告にした直後の (条約の番号, 圏の番号)。"""
     t = propose(

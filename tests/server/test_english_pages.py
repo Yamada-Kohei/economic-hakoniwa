@@ -161,15 +161,17 @@ def test_no_japanese_sentence_is_left_on_the_english_pages():
     texts = {(url, text) for who, url in urls for text in _texts(clients[who], url)}
     assert len(texts) > 5000
 
-    names = _stored()
+    # 長い物から消す。短い物（暦の名前など）から消すと、それを含む DB の文と合わなくなる
+    known = sorted({*_stored(), *ALLOWED}, key=len, reverse=True)
     left, stuck = {}, {}
     for url, text in sorted(texts):
         plain = text
         for allowed in ALLOWED:
             plain = plain.replace(allowed, "")
         if JAPANESE.search(plain):
-            for name in names:
-                plain = plain.replace(name, "")
+            plain = text
+            for word in known:
+                plain = plain.replace(word, "")
             if JAPANESE.search(plain):
                 left.setdefault(text[:120], url)
         elif STUCK.search(plain) and "html" not in url:

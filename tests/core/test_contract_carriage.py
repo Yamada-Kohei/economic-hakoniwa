@@ -49,7 +49,6 @@ from hakoniwa_core.trade import (
     contracts,
     island_state,
     orders,
-    setup,
     shipping_of,
     ships,
     traders,
@@ -66,6 +65,7 @@ from hakoniwa_core.units import QUANTITY_SCALE, money_of, part, qty_for, to_basi
 from tests.core.test_ship_orders import _set_money, _set_owners_spare
 from tests.core.test_trade import _blockade, _context, game, run, traded  # noqa: F401
 from tests.core.test_trade_charter import _empty, _round
+from tests.core.trader_helpers import ensure_trader
 
 MILLI = QUANTITY_SCALE
 
@@ -697,14 +697,6 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     assert r.islands[1].port_used == weight(game.defs, "coal", 60 * MILLI)
 
 
-def _trader(game, island) -> Facility:  # noqa: F811
-    """島の商社。育った世界で倒産していれば、貿易の始まりと同じ形で開き直す。"""
-    if found := traders_of(island, game.config):
-        return found[0]
-    spot = setup._office_spot(island, game.defs, game.config)
-    return setup.open_trader(island, game.defs, game.config, spot, None)
-
-
 def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
     """圏の市場に出る荷を、seller の商社が持っている good を、buyer の商社が qty だけ買う 1 つにする
     （育った世界で何が売り買いされているか、商社が残っているかによらない）。"""
@@ -712,13 +704,17 @@ def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
     for island in world.islands.values():
         for trader in traders_of(island, game.config):
             traders.goods_of(trader).clear()
-    out, into = (_trader(game, world.islands[i]) for i in (seller, buyer))
+    # どちらの島でも、前の商社が倒産していれば新たに開く。前からの在庫も残さない。
+    out, into = (ensure_trader(game, world.islands[i], world.turn + 1) for i in (seller, buyer))
+    out.stock.pop(good, None)
+    into.stock.pop(good, None)
     stock.add(out.stock, good, qty, world.turn, game.defs.goods)
     item = traders.entry(out, good)
     item.update({"dir": traders.EXPORT, "bx": bloc["id"], "x": qty, "held": [qty, 1]})
     traders.entry(into, good).update({"dir": traders.IMPORT, "bm": bloc["id"], "m": qty})
-    # 買い手の島ではずっと高く売れるので、どんな運賃でも引き合う
-    world.islands[buyer].economy.prices[good] = 1_000 * bloc["prices"].setdefault(good, 1_000)
+    # 圏での値段は港の使用料より十分に高く、買い手の島では運賃を払っても引き合う。
+    bloc["prices"][good] = 10_000
+    world.islands[buyer].economy.prices[good] = 100_000
 
 
 @pytest.mark.parametrize(
@@ -1181,6 +1177,8 @@ def test_more_cargo_can_fill_the_hole_in_the_sellers_treasury(  # noqa: F811
     る一番多い量を運ぶ（少ない量から見て、0 と決めない）。"""
     world = copy.deepcopy(traded[0])
     c = _deal(game, world, 1, 2, 60, price=9_000, carriage=contracts.BY_SELLER)
+    if ships_of:
+        _cheapest(game, world, ships_of[0])
     for i in world.islands:
         if i in ships_of:
             _idle(game, world, i, 5_000)
@@ -1233,6 +1231,10 @@ def test_books_agree_with_contracts_on_other_ships(game, traded, carriage_on, fl
     deals.append(contracts.contracts(world)[-1])
     for i in world.islands if fleet == "none" else (1, 2):
         _empty(game, world, i)
+    for i in (3, 4) if fleet == "all" else ():  # 圏の荷を積んだ後にも、貸す船と燃料が残る
+        f = shipping_of(world.islands[i], game.config)
+        ships.add_ships(f, 20 * MILLI, world.turn)
+        stock.add(f.stock, "fuel", 1000 * MILLI, world.turn, game.defs.goods)
 
     def feed(island):
         for c in deals:

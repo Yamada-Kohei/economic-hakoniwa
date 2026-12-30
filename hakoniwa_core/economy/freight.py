@@ -49,7 +49,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.state import Facility, IslandState
+from hakoniwa_core.state import Facility, IslandState, Tile
 from hakoniwa_core.trade import ports_of, unit_tons
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, part, round_money, to_basis
 
@@ -96,29 +96,29 @@ def _weights(island: IslandState, defs: Defs) -> bytes:
 
 def _search(size: int, weights: bytes, starts: list[int]) -> array:
     """starts から各マスまでの一番短い道のり（STEP で1マス）。行けないマスは -1。"""
-    dist = array("i", [-1]) * (size * size)
+    count = size * size
+    dist = array("i", [-1]) * count
+    # 隣へ進む費用は「出るマスの重さ ＋ 入るマスの重さ」。出る分まで足した
+    # 道のりの順に取り出せば、同じ行き先に足す重さはどこからでも同じなので、
+    # 初めて届いたときに最短と決まる。出発点がいくつあっても同じ。
     heap = []
     for start in starts:
         dist[start] = 0
-        heap.append((0, start))
+        heap.append((weights[start], start))
     heapq.heapify(heap)
     while heap:
-        d, p = heapq.heappop(heap)
-        if d > dist[p]:
-            continue
+        leaving, p = heapq.heappop(heap)
         x = p % size
-        wp = weights[p]
         for n in (
             p - 1 if x > 0 else -1,
             p + 1 if x < size - 1 else -1,
             p - size,
             p + size,
         ):
-            if 0 <= n < size * size and weights[n]:
-                nd = d + wp + weights[n]
-                if dist[n] < 0 or nd < dist[n]:
-                    dist[n] = nd
-                    heapq.heappush(heap, (nd, n))
+            if 0 <= n < count and weights[n] and dist[n] < 0:
+                weight = weights[n]
+                dist[n] = leaving + weight
+                heapq.heappush(heap, (dist[n] + weight, n))
     return dist
 
 
@@ -495,6 +495,8 @@ class _Rates:
 
     def _cover(self, f: Facility, good: str, qty: int, sell: bool, hub: int | None) -> int:
         """good の量 qty を近い相手から順に埋めたときの、量で平均した率。"""
+        if self.haul is not None and qty > 0 and self.slope(good) <= 0:
+            return 0  # 重さのない財は、相手がどこでも運賃がかからない
         partners = (self.trade.buyers if sell else self.trade.sellers).get(good, [])
         here = positions(f)
         found: list[tuple[int, int | None]] = []  # (道のり, 量)。量 None は限りなし（住民）
@@ -546,8 +548,12 @@ class _Rates:
         """重さで数えるときの家計の率: 財ごと（LF-02）。整数として見た率は、前のターンに家計が買った
         額で平均する。家計の率を借りる買い物（公共事業の資材・運送業の車と燃料・土木業者の重機・
         海運業の燃料）の財は、要るときに同じ数え方で足す。"""
+        # 一緒に数える財だけ、住民のいるマスを一度に拾う。後から足す財はその時点で拾い直す。
+        homes = [t for t in self.island.tiles if t.population > 0]
         goods = {
-            g: self._home(g) for g in sorted(self.trade.household) if self.trade.sellers.get(g)
+            g: self._home(g, homes)
+            for g in sorted(self.trade.household)
+            if self.trade.sellers.get(g)
         }
         bought = self.island.economy.bought_history
         spent = {g: (bought.get(g) or [0])[-1] * self.prices.get(g, 0) for g in goods}
@@ -557,7 +563,7 @@ class _Rates:
         mean = sum(goods[g] * spent[g] for g in goods) // whole if whole else 0
         return GoodsRate(mean, goods, self._home)
 
-    def _home(self, good: str) -> int:
+    def _home(self, good: str, homes: list[Tile] | None = None) -> int:
         """家計が財 good を買うときの率: 住んでいるマスごとに一番近い売り手（いなければ拠点）まで
         運ぶ率を、人口で平均する。"""
         if self.slope(good) <= 0:
@@ -567,7 +573,7 @@ class _Rates:
         size = self.routes.size
         people = 0
         total = 0.0
-        for tile in self.island.tiles:
+        for tile in self.island.tiles if homes is None else homes:
             if tile.population <= 0:
                 continue
             index = tile.y * size + tile.x

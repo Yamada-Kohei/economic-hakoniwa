@@ -10,6 +10,7 @@
 売れます。前はその代金が、もう使う人のいない口座に入ったままでした。
 
 - leave: 口座を閉じるとき、外貨が残っていれば、払いきれなかった請求と持ち主を島の記録に書き残す。
+- repay_loans: 為替で売る前に、国営の商社が中央銀行から渡された融通の分を手元の外貨から返す。
 - settle: 貿易の段の終わりに、書き残した施設の口座に入った代金を、残った請求に同じ順で払い、余りを
   持ち主（もういなければ国庫）に渡す。外貨が一度に売りきれなければ、売れるたびに渡す。自国通貨で
   1 単位に満たない端数と、為替の板に firms.sale_turns 回出ても売れない外貨は、国庫が外貨のまま
@@ -55,6 +56,8 @@ def leave(island: IslandState, f: Facility, owner: str, claims: dict[str, Any]) 
     if _abroad(island, entity):
         record = {"owner": owner, "claims": claims, "turns": 0}
         island_state(island).setdefault(CLOSED, {})[entity] = record
+    else:  # 返す外貨が残っていない
+        export_plan.forget_loan(island, entity)
 
 
 def _recorded(island: IslandState) -> dict[str, Any]:
@@ -104,6 +107,13 @@ def _present(island: IslandState, owner: str) -> bool:
         return companies.record(island, companies.number_of(owner)) is not None
     layer = layer_of(owner)
     return layer is None or layer in island.economy.households
+
+
+def repay_loans(world: WorldState, island: IslandState) -> None:
+    """閉じたままの口座だけ、貿易の段で融通の外貨を中央銀行に返す（FX-86）。"""
+    if records := _recorded(island):
+        for entity in without_account(island, records):
+            export_plan.close_loan(world, island, entity)
 
 
 def settle(world: WorldState, island: IslandState, config: GameConfig) -> None:
