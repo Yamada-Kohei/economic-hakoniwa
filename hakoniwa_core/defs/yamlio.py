@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import yaml
 
@@ -40,8 +40,29 @@ class YamlFile:
         return line
 
 
+_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def load_yaml(source: str | IO[str]) -> Any:
+    """安全な読み手を使い、構文エラーの行・抜粋・文言は従来の読み手に任せる。"""
+    try:
+        return yaml.load(source, Loader=_LOADER)
+    except yaml.YAMLError:
+        if _LOADER is yaml.SafeLoader:
+            raise
+        if not isinstance(source, str):
+            source.seek(0)
+        return yaml.safe_load(source)
+
+
 def read_yaml(path: Path) -> YamlFile:
     text = path.read_text(encoding="utf-8")
-    root = yaml.compose(text, Loader=yaml.SafeLoader)
-    data = yaml.safe_load(text)
+    data = load_yaml(text)
+    # 値の構築でマージキーが展開されるため、行番号用の木は別に残す。
+    try:
+        root = yaml.compose(text, Loader=_LOADER)
+    except yaml.YAMLError:
+        if _LOADER is yaml.SafeLoader:
+            raise
+        root = yaml.compose(text, Loader=yaml.SafeLoader)
     return YamlFile(path=path, data=data, root=root)

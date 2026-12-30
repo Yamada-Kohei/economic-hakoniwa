@@ -28,13 +28,10 @@ from hakoniwa_core.state import (
     ZONE_NO_DEVELOPMENT,
     ZONE_NONE,
 )
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, orders, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
 from tests.core.test_finance import context
 from tests.core.test_phase3_3 import run_checked
-
-BASE_TURNS = 30
 
 
 @pytest.fixture(scope="module")
@@ -44,12 +41,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run_checked(game, world, BASE_TURNS)
-    return world
+@pytest.fixture
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 def worn_facility(game, island, owner):
@@ -84,7 +79,7 @@ def wear_down(game, f, share):
 
 def test_equipment_wears_by_the_yearly_rates(game, base):
     """傷みは資材ごとの年の割合の 12 分の 1。設備の割合は一番減った資材で決まる。"""
-    world = copy.deepcopy(base)
+    world = base
     _, f = island_with(world, game, OWNER_STATE)
     f.economy.pop(equipment.EQUIPMENT, None)
     f.economy.pop(equipment.CONDITION, None)
@@ -103,7 +98,7 @@ def test_equipment_wears_by_the_yearly_rates(game, base):
 
 def test_worn_equipment_caps_hiring_inputs_and_output(game, base):
     """設備の割合が、雇う人数・原料を買う量・稼働率の上限になる（傷んだ分は作れない）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_STATE)
     wear_down(game, f, 0.4)
     f.economy["target"] = fac.FULL
@@ -119,7 +114,7 @@ def test_worn_equipment_caps_hiring_inputs_and_output(game, base):
 def test_state_facilities_are_repaired_from_the_construction_budget(game, base):
     """国営の施設は、公共事業費（と国の倉庫の資材）で、動かすつもりの分まで直す。直した代金は設備の
     額に足し、GDP では工事（投資）に数える。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_STATE)
     wear_down(game, f, 0.5)
     f.economy["target"] = fac.FULL
@@ -138,7 +133,7 @@ def test_state_facilities_are_repaired_from_the_construction_budget(game, base):
 def test_private_owner_repairs_only_when_it_pays(game, base):
     """民営の持ち主は、変動費の利益の1年分が、直して持ち続ける年の費用（傷みと直す代金の利子）以上の
     ときだけ直す。国営は比べない。"""
-    world = copy.deepcopy(base)
+    world = base
     _, f = island_with(world, game, OWNER_PRIVATE)
     wear_down(game, f, 0.5)
     prices = {g: 1000 for g in game.defs.goods}
@@ -152,7 +147,7 @@ def test_private_owner_repairs_only_when_it_pays(game, base):
 
 def test_repairs_stop_at_the_scarcest_material(game, base):
     """一番足りない資材で届く割合までしか、ほかの資材を買わない（ほかだけ買っても直らない）。"""
-    world = copy.deepcopy(base)
+    world = base
     _, f = island_with(world, game, OWNER_STATE)
     wear_down(game, f, 0.5)
     f.economy["target"] = fac.FULL
@@ -172,7 +167,7 @@ def test_repairs_pay_the_import_price_when_only_the_merchant_sells(game, base):
     from hakoniwa_core.market.auction import Order
     from hakoniwa_core.modules.market import FACILITY, MERCHANT, Book, Market, Party
 
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_STATE)
     good = sorted(equipment.kit(game.defs, f.kind))[0]
     width = 1000
@@ -203,7 +198,7 @@ def test_repairs_pay_up_for_a_material_the_facility_makes(game, base):
     from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
     from hakoniwa_core.state import Facility
 
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_STATE)
     recipe = sorted(game.defs.facilities["lumber_camp"]["recipes"])[0]
     camp = Facility(id=-1, kind="lumber_camp", x=f.x, y=f.y, recipe=recipe, built=True)
@@ -228,7 +223,7 @@ def test_repairs_pay_up_for_a_material_the_facility_makes(game, base):
 
 def test_depreciation_is_the_worn_share_of_the_book_value(game, base):
     """設備を持つ施設の減価償却は、帳簿の設備の値打ち × 傷んだ値打ち ÷ 傷む前の値打ち。"""
-    world = copy.deepcopy(base)
+    world = base
     _, f = island_with(world, game, OWNER_STATE)
     f.economy["capital"] = 1_000_000
     f.economy["depreciated"] = 200_000
@@ -240,7 +235,7 @@ def test_depreciation_is_the_worn_share_of_the_book_value(game, base):
 
 def test_a_foreclosed_plant_keeps_its_worn_equipment(game, base):
     """差し押さえた施設を売っても、設備は傷んだまま新しい持ち主へ移る。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_PRIVATE)
     wear_down(game, f, 0.6)
     worn = dict(f.economy[equipment.EQUIPMENT])
@@ -252,7 +247,7 @@ def test_a_foreclosed_plant_keeps_its_worn_equipment(game, base):
 
 def test_scrapped_private_plant_closes(game, base):
     """直す採算が合わないまま設備が equipment.scrap を切った民営の施設は閉じる。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_PRIVATE)
     wear_down(game, f, 0.1)
     # 売り物の値段を 1 にして、直す採算が合わないようにする
@@ -268,7 +263,7 @@ def test_scrapped_private_plant_closes(game, base):
 def test_stock_of_a_closed_plant_goes_back_on_the_market(game, base):
     """閉じた施設の在庫は国が引き取り、売れるまで島の市場の値段で売りに出す（国の倉庫に眠らせない。
     閉じた製材所の木材が倉庫に眠り、漁港が設備を直せなかった）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f = island_with(world, game, OWNER_PRIVATE)
     stock.add(f.stock, "wood", 7000, world.turn, game.defs.goods)
     held = stock.total(f.stock, "wood")
@@ -287,7 +282,7 @@ def test_stock_of_a_closed_plant_goes_back_on_the_market(game, base):
 
 def test_ships_are_replaced_before_they_retire(game, base):
     """寿命まで trade.ship_order_turns ターン以内の船は、使っている分だけ前もって買う。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(i for i in world.islands.values() if shipping_of(i, game.config))
     f = shipping_of(island, game.config)
     config = game.config
@@ -313,7 +308,7 @@ def test_farms_and_fishing_ports_open_on_land_with_no_use_set(game, base):
     """工業団地がなくても、民営の農場と漁港は指定のない人の住んでいないマスに建つ（開墾は国の用途の
     指定を待たない）。ほかの工場も工業団地がなければ空き地に造成して建つ（FM-61）が、開発を止める
     マスにはどれも建たない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(i for i in world.islands.values() if i.has_economy)
     for tile in island.tiles:
         if tile.zone == ZONE_INDUSTRIAL:
@@ -336,7 +331,7 @@ def test_land_based_facilities_open_on_land_with_no_use_set(game, base):
     （2026-11-08。現実の林業・牧畜は町の工業地の指定を待たない。公開世界で工業団地を指定しない国に
     民間の林業場・牧場が建たず、木材と肉が作られないままだった）。開発を止めるマスにはどれも建た
     ない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(i for i in world.islands.values() if i.has_economy)
     for tile in island.tiles:
         if tile.zone == ZONE_INDUSTRIAL:
@@ -359,7 +354,7 @@ def test_land_based_facilities_open_on_land_with_no_use_set(game, base):
 
 def test_a_disaster_does_not_shorten_a_longer_halt(game, base):
     """暴動などでもっと長く止まっている施設は、災害に遭っても早く動き出さない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(i for i in world.islands.values() if i.has_economy)
     for f in island.facilities:
         if f.built and not fac.is_housing(game.config, f):
@@ -415,7 +410,7 @@ def test_halting_the_settlement_currency_island_keeps_the_world_running(game, ba
     その島の生産が止まって GDP が落ち、止めるのをやめると生産が戻る。ほかの島は回り続ける。
     （全部止めた後の失業は反乱を呼びうるが、この試験は経済だけを見るので反乱は起こさせない）"""
     monkeypatch.setitem(game.config.raw["military"]["civil_war"], "trigger_turns", 10**6)
-    world = copy.deepcopy(base)
+    world = base
     currencies = {b["currency"] for b in blocs.blocs(world) if len(b.get("members", [])) > 1}
     target = min(currencies) if currencies else min(world.island_ids())
     island = world.islands[target]
@@ -467,7 +462,7 @@ def test_an_island_that_lost_every_ship_orders_new_ones(game, base):
     船を貸さず、船が足りない月が続くと海運業が船を買いに出て、手元の資金で足りない代金は持ち主が出す（船は運賃で
     稼ぐ前に買うので、変動費の利益を見ない）。どの島も船を作っていなければ、標準の計画が造船所を
     建てる。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(
         i for i in world.islands.values() if shipping_of(i, game.config) and i.has_economy
     )
