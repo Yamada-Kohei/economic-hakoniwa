@@ -1,6 +1,6 @@
 """FX-131（台帳 W-466）: 計画経済の国営の商社の扱える重さが、頼みたい輸入の全部に足りないとき、
-圏と財の名前の順に使い切らず、燃料と主食の分を先に空ける切り替え（trade.plan_weight_share）。
-燃料は主食より先に空け、燃料どうし・主食どうしは見込みの重さの割合で分ける。
+圏と財の名前の順に使い切らず、燃料と主食の分を先に空け、その中は見込みの重さの割合で分ける切り替え
+（trade.plan_weight_share）。
 
 圏の市場は圏と財の名前の順に回り、国営の商社は 1 つの扱える重さの残りをその順に使っていた。穀物や
 加工食品の注文だけで重さが埋まる月は、後の圏から買う石炭が 1 つも頼めず、発電所が止まった。"""
@@ -83,7 +83,7 @@ def test_short_weight_is_shared_by_the_weight_asked(game, base, shares):  # noqa
     assert seen[True] == {"grain": 40 * Q * 40 // 60, "meat": 40 * Q - 40 * Q * 40 // 60}
 
 
-def test_coal_from_a_later_bloc_comes_before_staples(game, base, shares):  # noqa: F811
+def test_coal_from_a_later_bloc_gets_its_share(game, base, shares):  # noqa: F811
     goods = {"coal": 10 * Q, "grain": 40 * Q}
     seen = {}
     for on in (False, True):
@@ -91,16 +91,7 @@ def test_coal_from_a_later_bloc_comes_before_staples(game, base, shares):  # noq
         world, order, f = _planned(game, base, goods, later=["coal"])
         seen[on] = _asked(game, world, order, f, goods)
     assert seen[False]["coal"] == 0
-    assert seen[True] == {"coal": 10 * Q, "grain": 30 * Q}  # 燃料の分を先に空け、残りを主食に
-
-
-def test_fuels_share_when_they_alone_do_not_fit(game, base, shares):  # noqa: F811
-    """燃料だけで重さが足りないターンは、燃料どうしを見込みの重さの割合で分け、主食は頼めない。"""
-    goods = {"coal": 30 * Q, "crude_oil": 30 * Q, "grain": 20 * Q}
-    shares(True)
-    world, order, f = _planned(game, base, goods, later=["coal"])
-    seen = _asked(game, world, order, f, goods)
-    assert seen == {"coal": 20 * Q, "crude_oil": 20 * Q, "grain": 0}
+    assert seen[True] == {"coal": 8 * Q, "grain": 32 * Q}  # 40 トンを 10 : 40 で分ける
 
 
 def test_fuel_and_staples_come_first(game, base, shares):  # noqa: F811
@@ -178,8 +169,8 @@ BOTH_ORDERS = pytest.mark.parametrize("later", [(), ("grain",)])
 
 @BOTH_ORDERS
 def test_same_currency_is_shared_by_one_ratio(game, base, shares, later):  # noqa: F811
-    """見込みは、今持っている決済通貨で買える量まで。同じ通貨で買う主食の代金の和が、その額を超える
-    ときは、どれも同じ割合で縮める。どちらの財が先に回って来ても同じ（ネオン #10347）。"""
+    """見込みは、今持っている決済通貨で買える量まで。同じ通貨で買う燃料と主食の代金の和が、その額を
+    超えるときは、どれも同じ割合で縮める。どちらの財が先に回って来ても同じ（ネオン #10347）。"""
     shares(True)
     goods = {"grain": 10 * Q, "meat": 20 * Q}
     for rate in (1.0, 0.75):
@@ -190,49 +181,6 @@ def test_same_currency_is_shared_by_one_ratio(game, base, shares, later):  # noq
             good: v for (_, good), v in rows[f.id + island_of(world, "planned").id * 10**6].items()
         }
         assert seen == {good: pytest.approx(qty * rate, abs=2) for good, qty in goods.items()}
-
-
-def test_fuel_money_comes_before_staples(game, base, shares):  # noqa: F811
-    """同じ通貨の外貨が足りないときの見込みは、燃料の代金を先に確保し、残りで主食を縮める。燃料だけで
-    足りなければ、主食の見込みは 0 になる（ネオン #10347）。"""
-    shares(True)
-    goods = {"coal": 10 * Q, "grain": 20 * Q}
-    for rate, coal, grain in ((1.0, 10, 20), (0.5, 10, 5), (0.2, 6, 0)):
-        world, order, f = _planned(game, base, goods, later=["coal"])
-        _with_money(game, world, order, f, goods, rate)
-        rows = trade_stage._Round(world, _context(game, world))._plan_weights()
-        seen = {
-            good: v for (_, good), v in rows[f.id + island_of(world, "planned").id * 10**6].items()
-        }
-        want = {"coal": coal * Q, "grain": grain * Q}
-        assert seen == {good: pytest.approx(v, abs=2) for good, v in want.items()}
-
-
-def test_staples_without_money_leave_the_weight_to_others(game, base, shares):  # noqa: F811
-    """燃料の代金を取ると外貨が残らない主食の見込みは 0 で、別の通貨で買える主食の重さを取らない。
-    見込みの無い財（初めて売りに出た財）のように、頼む量で量らない（ネオン #10349）。"""
-    shares(True)
-    goods = {"coal": 20 * Q, "grain": 40 * Q, "meat": 40 * Q}
-    world, order, f = _planned(game, base, goods, later=["meat"])
-    island, [first, second] = island_of(world, "planned"), order
-    third = copy.deepcopy(second)
-    third["id"] += 1
-    blocs.blocs(world).append(third)
-    views = island.ext["trade"]["blocs"]
-    views[str(third["id"])] = copy.deepcopy(views[str(second["id"])])
-    traders.entry(f, "coal")["bm"] = third["id"]
-    second["currency"] = next(i for i in world.islands if i not in (island.id, first["currency"]))
-    entity = traders.purse(island, game.config, f, second["currency"])
-    fxmoney.holdings(island)[entity][str(second["currency"])] = [10**12, 10**12]
-    # 初めの圏の通貨は、石炭 12 トン分だけ（穀物と同じ通貨）
-    _with_money(game, world, [first, third, second], f, {"coal": 20 * Q}, 0.6)
-    order = [first, second, third]
-    for bloc in order:
-        bloc["prices"].update(dict.fromkeys(goods, 1000))
-        bloc["history"].update({good: [1000] for good in goods})
-    seen = _asked(game, world, order, f, goods)
-    want = {"coal": 12 * Q, "grain": 0, "meat": 28 * Q}
-    assert seen == {good: pytest.approx(v, abs=20) for good, v in want.items()}
 
 
 @BOTH_ORDERS

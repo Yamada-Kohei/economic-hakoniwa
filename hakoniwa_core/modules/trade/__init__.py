@@ -347,7 +347,7 @@ class _Round:
         # 国営の商社 → (圏, 財) → 燃料と主食の輸入に使う見込みの重さ（板寄せがまだの分。FX-131）と、
         # 今の板寄せの財の分
         self.weight_queue: dict[int, dict[tuple[int, str], int]] = {}
-        self.weight_now: dict[int, int | None] = {}
+        self.weight_now: dict[int, int] = {}
         # (島, 主体, 通貨) → 計画経済の島の中央銀行がこのターンに融通で借りて国営の商社に渡した外貨
         # （外貨を使う順が borrow_rank より下の財には使わない。FX-86）
         self.plan_loan: dict[tuple[int, str, int], int] = {}
@@ -3632,8 +3632,7 @@ class _Round:
         """FX-131（trade.plan_weight_share）: 計画経済の国営の商社が、このターンに燃料と主食（外貨を
         使う順の 1 段）の輸入に使う見込みの重さを、商社ごとに (圏, 財) → 重さ で数える。切なら空。
         財ごとの見込み（_likely_plan_import）の代金の和が、同じ主体の同じ通貨の使えるお金を超える
-        ときは、燃料の代金を先に確保し、残りで主食を同じ割合で縮める（燃料だけで足りなければ、燃料を
-        同じ割合で縮める。同じお金を二重に数えず、板の順で分け方が変わらない）。
+        ときは、どの財も同じ割合で縮める（同じお金を二重に数えず、板の順で分け方が変わらない）。
 
         圏の市場は圏と財の名前の順に回り、国営の商社の扱える重さは回って来た順に使う（市場経済・
         混合経済の商社は _allocate が先に割り振る。FX-67）。重さが足りないターンは、先に来る穀物や
@@ -3664,14 +3663,10 @@ class _Round:
                         row = (f.id + i * 10**6, (bloc["id"], good), load, cost)
                         asked.setdefault(key, []).append(row)
             for key, rows in asked.items():
-                money = self._import_money(island, *key)
-                for food in (False, True):
-                    part = [row for row in rows if ("food" in self.defs.goods[row[1][1]]) == food]
-                    cost = sum(row[3] for row in part)
-                    for slot, board, load, _ in part:
-                        fits = load if cost <= money else load * money // cost
-                        out.setdefault(slot, {})[board] = fits
-                    money = max(0, money - cost)
+                money, cost = self._import_money(island, *key), sum(row[3] for row in rows)
+                for slot, board, load, _ in rows:
+                    fits = load if cost <= money else load * money // cost
+                    out.setdefault(slot, {})[board] = fits
         return out
 
     def _likely_plan_import(
@@ -3706,36 +3701,30 @@ class _Round:
 
     def _take_weights(self, key: tuple[int, str]) -> None:
         """FX-131: key（圏, 財）の板寄せが来たので、空けておいた分を外し、その財の自分の見込みとして
-        取っておく（_weight_share）。見込みの無い財（初めて売りに出た財など）は None で、燃料に
-        外貨を回して見込みが 0 になった主食と分ける。"""
-        self.weight_now = {slot: row.pop(key, None) for slot, row in self.weight_queue.items()}
+        取っておく（_weight_share）。"""
+        self.weight_now = {slot: row.pop(key, 0) for slot, row in self.weight_queue.items()}
 
     def _weight_share(
         self, island: IslandState, f: Facility, good: str, want: int, left: int
     ) -> int:
         """FX-131: 国営の商社が、財 good の量 want を頼むときに使ってよい重さ（残りの重さは left）。
-        まだ板寄せの来ていない燃料と主食の輸入の見込み（_plan_weights）の分を先に空ける。燃料
-        （1 段の財のうち食べ物でない物）は主食より先に空け、燃料どうし・主食どうしで足りない
-        ときは、重さの割合で分ける。自分の重さも、後の財と同じ見込みで量る（頼む量で量ると、圏で
-        売りに出ていない分まで取り、分け方が回る順で変わる）。買えずに戻った重さ（FX-53・FX-126）
-        は、後の財が使う。"""
+        まだ板寄せの来ていない燃料と主食の輸入の見込み（_plan_weights）の分を先に空ける。good も
+        燃料と主食で、全部に足りないときは、重さの割合で分ける。自分の重さも、後の財と同じ見込みで
+        量る（頼む量で量ると、圏で売りに出ていない分まで取り、分け方が回る順で変わる）。買えずに
+        戻った重さ（FX-53・FX-126）は、後の財が使う。"""
         slot = f.id + island.id * 10**6
         queue = self.weight_queue.get(slot)
         if not queue:  # 切・計画経済でない島・後に来る燃料と主食がない
             return left
-        goods = self.defs.goods
-        fuel = sum(w for (_, g), w in queue.items() if "food" not in goods[g])
-        food = sum(queue.values()) - fuel
+        ahead = sum(queue.values())
         if fx_priority(self.defs, good) != 1:
-            return max(0, left - fuel - food)
+            return max(0, left - ahead)
         mine = weight(self.defs, good, want)
-        if (seen := self.weight_now.get(slot)) is not None:  # 見込みのない財は頼む量で
-            mine = min(mine, seen)
-        # 燃料は、後から来る燃料とだけ分け合う。主食は、その分を空けた残りを、後から来る主食と
-        room, ahead = (max(0, left - fuel), food) if "food" in goods[good] else (left, fuel)
-        if mine + ahead <= room:
-            return room - ahead
-        return room * mine // (mine + ahead)
+        if self.weight_now.get(slot, 0) > 0:  # 見込みのない財（初めて売りに出た財など）は頼む量で
+            mine = min(mine, self.weight_now[slot])
+        if mine + ahead <= left:
+            return left - ahead
+        return left * mine // (mine + ahead)
 
     def _fx_ahead(self, key: tuple[int, str, int], good: str) -> int:
         """FX-76: 財 good を買う前に取り置く決済通貨（外貨を使う順で good より先で、まだ板寄せの来て
