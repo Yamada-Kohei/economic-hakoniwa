@@ -1,0 +1,142 @@
+{
+ "name": "hc-cut-1230",
+ "commit": "3de2fc6bf070056df26534e2b925075160d5d68b",
+ "pool": "any",
+ "files": [
+  "cut_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "hcc-none-s21",
+   "args": [
+    "--seed",
+    "21",
+    "--name",
+    "hcc-none-s21"
+   ],
+   "summary": [
+    "hcc-none-s21.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s22",
+   "args": [
+    "--seed",
+    "22",
+    "--name",
+    "hcc-none-s22"
+   ],
+   "summary": [
+    "hcc-none-s22.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s23",
+   "args": [
+    "--seed",
+    "23",
+    "--name",
+    "hcc-none-s23"
+   ],
+   "summary": [
+    "hcc-none-s23.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s24",
+   "args": [
+    "--seed",
+    "24",
+    "--name",
+    "hcc-none-s24"
+   ],
+   "summary": [
+    "hcc-none-s24.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s25",
+   "args": [
+    "--seed",
+    "25",
+    "--name",
+    "hcc-none-s25"
+   ],
+   "summary": [
+    "hcc-none-s25.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s26",
+   "args": [
+    "--seed",
+    "26",
+    "--name",
+    "hcc-none-s26"
+   ],
+   "summary": [
+    "hcc-none-s26.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s27",
+   "args": [
+    "--seed",
+    "27",
+    "--name",
+    "hcc-none-s27"
+   ],
+   "summary": [
+    "hcc-none-s27.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s28",
+   "args": [
+    "--seed",
+    "28",
+    "--name",
+    "hcc-none-s28"
+   ],
+   "summary": [
+    "hcc-none-s28.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s29",
+   "args": [
+    "--seed",
+    "29",
+    "--name",
+    "hcc-none-s29"
+   ],
+   "summary": [
+    "hcc-none-s29.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hcc-none-s30",
+   "args": [
+    "--seed",
+    "30",
+    "--name",
+    "hcc-none-s30"
+   ],
+   "summary": [
+    "hcc-none-s30.json"
+   ],
+   "large": []
+  }
+ ]
+}
