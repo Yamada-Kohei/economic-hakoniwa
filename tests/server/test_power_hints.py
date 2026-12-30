@@ -5,6 +5,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from django.utils import translation
 
 from hakoniwa_core.state import Facility
 from server.web import display
@@ -35,3 +36,16 @@ def test_fuel_makers_say_they_run_on_their_own_power(monkeypatch, on):
         assert ("全力の50%まで動きます" in hint("refinery", "default", status)) == on
         assert hint("mine", "iron_ore", status) == ""
     assert hint("mine", "coal", "target") == hint("mine", "coal", "funds:coal") == ""
+
+
+def test_hints_in_a_row_are_spaced_in_english(monkeypatch):
+    """案内の文が続くとき、英語では文の間が 1 つだけ空く（日本語はそのまま。ネオン #10357）。"""
+    monkeypatch.setitem(display.get_game().config.raw["power"]["own_fuel"], "enabled", True)
+    f = Facility(id=1, kind="mine", x=0, y=0, recipe="coal", built=True, status="funds:electricity")
+    with translation.override("en"):
+        first, last = display.own_power_hint(f), str(display.status_hint(f))
+        assert display.run_on((first, "", last)) == f"{first} {last}"
+        assert first and last and first == first.strip() and last == last.strip()
+    with translation.override("ja"):
+        first, last = display.own_power_hint(f), str(display.status_hint(f))
+        assert display.run_on((first, "", last)) == first + last

@@ -435,7 +435,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         f.stock = {good: [[0, qty]] for good, qty in stored.values_list("good", "qty")}
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
-        info["hint"] = own_power_hint(f) + recipe_hint(island, f) + status_hint(f)
+        info["hint"] = run_on((own_power_hint(f), recipe_hint(island, f), str(status_hint(f))))
         # どちらも display を使うので、ここで読み込む
         from server.web import slowdown, urban_mine
 

@@ -2778,7 +2778,7 @@ msgstr "The balance of payments on \"Foreign Exchange\" lists the current accoun
 
 #: server/web/display.py:1720
 msgid "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
-msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}. "
+msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}."
 
 #: server/templates/web/help_start.html:57
 msgid "「産業の鎖」で、島で作れていない品目と、それを待って止まっている工場を見ます。足りない物は、作る施設を建てる・国の倉庫から売りに出す（「市場」の画面の「国の倉庫の売り買い」）・港と商社で輸入する、のどれかで補います。"
@@ -26120,7 +26120,7 @@ msgstr "Production methods that use Electronics consume Electronics every turn, 
 
 #: server/web/display.py:1719
 msgid "電気が足りない間も、作った燃料の一部で発電して、全力の{share}%まで動きます。"
-msgstr "Even while power is short, it generates its own from part of the fuel it makes, and runs at up to {share}% of full capacity. "
+msgstr "Even while power is short, it generates its own from part of the fuel it makes, and runs at up to {share}% of full capacity."
 
 #: server/web/households.py:155
 msgid "電気に払った額"
