@@ -11,7 +11,8 @@
   村の住民のうち仕事のない人は、自給の農業で自分の食べる分をまかなう（市場で買わない）。食べ物が
   買えないときは、村の働き手が畑に戻る（modules/employment の back_to_fields）。町の人は、食べ物が
   買えなければ空きのある村へ移る（_flee_famine。どちらも回4）。一般の層の飢えの蓄えは、市場で
-  食料を買う人と、村で自給の農業をしている人とで分けて持つ（_move_to_fields）。
+  食料を買う人と、村で自給の農業をしている人とで分けて持つ（_move_to_fields）。貯金の尽きた失業者は、
+  飢える前に村へ帰る（_go_home。PO-75。既定は切）。
 - 人は仕事のないマスから、人手の足りない施設（と商業・サービス業が雇いきれなかった集落）の通勤圏に
   ある町へ少しずつ移る。町が育つのは、この移り住みから。
 - 最後に、住民の数から家計の層の人数を決め直す（層を移った人の預金も一緒に移す）。
@@ -40,6 +41,7 @@ from hakoniwa_core.economy import GENERAL, JOBLESS, debt, household, needs, serv
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.households import (
     blend_hunger,
+    food_cost,
     move_people,
     recount_engineers,
     split_persons,
@@ -1304,6 +1306,7 @@ class Population(IslandStage):
             island.log.append(LogEntry("residents_left", {"count": left_island}))
         self._return_to_towns(island, ctx, rng, free, pull, needed)
         self._flee_famine(island, ctx, rng, free)
+        self._go_home(island, ctx, rng, free)
 
     @staticmethod
     def _crowd_in(
@@ -1439,49 +1442,9 @@ class Population(IslandStage):
                 hungry[name] = short
         if not hungry:
             return 0
-
-        def farming(pos: Pos) -> bool:
-            return _farming(defs, island.tile(*pos))
-
-        family = jobless_family(defs, island)
-
-        # 移った先が村のままでいられる人数まで（回4。人の減った町の住宅地も人数では村に数えるので、
-        # そこへ逃れると人が増えてまた町に戻り、市場で食べ物を買うことになって、逃れた人が飢えた）
-        size = village_size(defs)
-
-        def room(pos: Pos) -> int:
-            return min(free[pos], size - island.tile(*pos).population)
-
-        villages = [pos for pos in sorted(free) if farming(pos) and room(pos) > 0]
-        moved = 0
-        moved_jobless = 0.0  # 移った人のうち、仕事のない人とその家族（ログに出す）
-        for tile in sorted(island.tiles, key=lambda t: (t.y, t.x)):
-            pos = (tile.x, tile.y)
-            if tile.population <= 0 or farming(pos) or not villages:
-                continue
-            idle = min(tile.population, tile_jobless(defs, island, tile) * family)
-            idle_leaving = idle * hungry.get(JOBLESS, 0.0)
-            leaving = idle_leaving + (tile.population - idle) * hungry.get(GENERAL, 0.0)
-            count = min(tile.population, _rand_round(leaving, rng))
-            idle_part = idle_leaving / leaving if leaving > 0 else 0.0
-            for target in sorted(villages, key=lambda v: (distance(pos, v), v[1], v[0])):
-                if count <= 0:
-                    break
-                move = min(count, room(target))
-                if move <= 0:
-                    continue
-                tile.population -= move
-                village = island.tile(*target)
-                village.population += move
-                village.ext[FLED] = village.ext.get(FLED, 0) + move  # 町へ戻るとき（回7）
-                free[target] -= move
-                count -= move
-                moved += move
-                moved_jobless += move * idle_part
-            villages = [v for v in villages if room(v) > 0]
+        moved, jobless = _to_villages(island, defs, rng, free, hungry)
         if moved:
             island.stats["population.fled_to_villages"] = moved
-            jobless = min(moved, round(moved_jobless))
             if jobless > 0:  # 仕事のない人の家族がいれば、その人数も書く（失業率から外れるため）
                 island.log.append(
                     LogEntry("famine_flight_jobless", {"count": moved, "jobless": jobless})
@@ -1489,6 +1452,99 @@ class Population(IslandStage):
             else:
                 island.log.append(LogEntry("famine_flight", {"count": moved}))
         return moved
+
+    @staticmethod
+    def _go_home(
+        island: IslandState, ctx: StageContext, rng: random.Random, free: dict[Pos, int]
+    ) -> int:
+        """貯金の尽きた失業者が、飢える前に村へ帰る（PO-75。台帳 W-446）。移った人数を返す。
+
+        町の仕事のない人とその家族のうち、貯金が 1 か月分の食べ物の代に届かない家の割合
+        （broke_share）が、空きのある近い村へ移って自給の農業をする。移り方と、町へ戻る決まり
+        （_return_to_towns）は、飢えて逃れる人と同じ。失業手当が食べ物の代に届く国では起きない。
+        """
+        if not ctx.config.get("population.jobless_go_home"):
+            return 0
+        share = broke_share(island, ctx.defs, ctx.config)
+        if share <= 0:
+            return 0
+        moved, _ = _to_villages(island, ctx.defs, rng, free, {JOBLESS: share})
+        if moved:
+            island.stats["population.went_home"] = moved
+            island.log.append(LogEntry("jobless_went_home", {"count": moved}))
+        return moved
+
+
+def broke_share(island: IslandState, defs: Defs, config: GameConfig) -> float:
+    """失業している家計のうち、貯金が 1 か月分の食べ物の代に届かない家の割合（PO-75）。
+
+    この月の所得（失業手当と、家族の支え合い）で足りない食べ物の代を、層の貯金で出すと m か月もつ。
+    貯金は家ごとに違うので、平均が m か月の指数分布とみて、1 か月分に届かない家の割合
+    1 − exp(−1 ÷ m) を返す（平均で 5 年分なら 1.7%、1 年分なら 8%、1 か月分なら 63%、0 なら全部）。
+    所得で足りる層は 0。
+    """
+    state = island.economy.households.get(JOBLESS)
+    if not state or state["persons"] <= 0:
+        return 0.0
+    income = island.scratch.get("income", {}).get(JOBLESS, 0)
+    gap = food_cost(island, defs, config, state["persons"]) - max(0, income)
+    if gap <= 0:
+        return 0.0
+    savings = ledger.money(island, household(JOBLESS))
+    return -math.expm1(-gap / savings) if savings > 0 else 1.0
+
+
+def _to_villages(
+    island: IslandState,
+    defs: Defs,
+    rng: random.Random,
+    free: dict[Pos, int],
+    shares: dict[str, float],
+) -> tuple[int, int]:
+    """町の人を、空きのある近い村へ移す。shares は町を離れる割合（失業している家計と一般の家計）。
+    移った人数と、そのうちの仕事のない人とその家族の人数を返す。移った人は村で自給の農業をし、
+    町の人だったことを tile.ext[FLED] に覚える（_return_to_towns が読む）。"""
+
+    def farming(pos: Pos) -> bool:
+        return _farming(defs, island.tile(*pos))
+
+    family = jobless_family(defs, island)
+
+    # 移った先が村のままでいられる人数まで（回4。人の減った町の住宅地も人数では村に数えるので、
+    # そこへ逃れると人が増えてまた町に戻り、市場で食べ物を買うことになって、逃れた人が飢えた）
+    size = village_size(defs)
+
+    def room(pos: Pos) -> int:
+        return min(free[pos], size - island.tile(*pos).population)
+
+    villages = [pos for pos in sorted(free) if farming(pos) and room(pos) > 0]
+    moved = 0
+    moved_jobless = 0.0
+    for tile in sorted(island.tiles, key=lambda t: (t.y, t.x)):
+        pos = (tile.x, tile.y)
+        if tile.population <= 0 or farming(pos) or not villages:
+            continue
+        idle = min(tile.population, tile_jobless(defs, island, tile) * family)
+        idle_leaving = idle * shares.get(JOBLESS, 0.0)
+        leaving = idle_leaving + (tile.population - idle) * shares.get(GENERAL, 0.0)
+        count = min(tile.population, _rand_round(leaving, rng))
+        idle_part = idle_leaving / leaving if leaving > 0 else 0.0
+        for target in sorted(villages, key=lambda v: (distance(pos, v), v[1], v[0])):
+            if count <= 0:
+                break
+            move = min(count, room(target))
+            if move <= 0:
+                continue
+            tile.population -= move
+            village = island.tile(*target)
+            village.population += move
+            village.ext[FLED] = village.ext.get(FLED, 0) + move  # 町へ戻るとき（回7）
+            free[target] -= move
+            count -= move
+            moved += move
+            moved_jobless += move * idle_part
+        villages = [v for v in villages if room(v) > 0]
+    return moved, min(moved, round(moved_jobless))
 
 
 def _round_shares(total: int, shares: dict[str, float]) -> dict[str, int]:

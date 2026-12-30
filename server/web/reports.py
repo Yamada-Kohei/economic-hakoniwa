@@ -446,8 +446,13 @@ _EXTRA_STATS = [
         gettext_lazy("人"),
     ),
     (
+        "population.went_home",
+        gettext_lazy("貯金が尽きて農村へ帰った失業者とその家族の人数（1ターン）"),
+        gettext_lazy("人"),
+    ),
+    (
         "population.returned_to_towns",
-        gettext_lazy("食料難の後に農村から都市へ戻った人数（1ターン）"),
+        gettext_lazy("農村へ移った後に都市へ戻った人数（1ターン）"),
         gettext_lazy("人"),
     ),
     # 企業・店と小売り・家計の支え合い（バランス調整の回7）
