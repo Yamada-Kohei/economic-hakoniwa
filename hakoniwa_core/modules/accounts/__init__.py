@@ -37,6 +37,7 @@ released）だけを損益に入れ、残り（まだ売っていない評価損
 い、税引き後の利益の firms.payout を持ち主に払います（民営は資産を持つ層への配当、国営は国庫への納
 付）。手元の資金が次のターンの支払いの見込みの firms.cash_turns ターン分を超えたら、超えた分も払いま
 す。払えるのは、手元の資金のうち支払いの見込みの firms.operating_turns ターン分を残した額までです。
+trade.trader_keeps_capital が入なら、商社は元手（持ち主が出した仕入れのお金）も残します（FX-124）。
 税引き後の利益が出なかったターンは払いません。銀行は、払った後も自己資本が目安（「融資 ×（規制の値 +
 banking.risk_buffer）」と「預金 × banking.capital_floor」の大きい方）以上に残る分までしか払いませ
 ん。国庫直轄の施設はお金がすべて国庫のものなので、損益を帳簿に残すだけです。国営の独立採算の施設が
@@ -98,7 +99,7 @@ from hakoniwa_core.state import (
     IslandState,
     LogEntry,
 )
-from hakoniwa_core.trade import ships, traders
+from hakoniwa_core.trade import is_trader, ships, traders
 from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import money_of, part, to_basis
 
@@ -394,6 +395,10 @@ class Accounts(IslandStage):
             )
             if cash > settings["cash_turns"] * cost + borrowed and profit - tax > 0:
                 dividend = max(dividend, cash - settings["cash_turns"] * cost - borrowed)
+            if ctx.config.get("trade.trader_keeps_capital") and is_trader(ctx.config, f):
+                # 商社の元手は、設備でなく仕入れに使うお金（FX-124）。荷のない月は次の支払いの
+                # 見込みがほとんど 0 で、償却が終わって黒字に変わった月に、元手まで配当に出ていた
+                keep = max(keep, traders.capital_floor(island, ctx.config, f) + borrowed)
             dividend = min(dividend, max(0, cash - keep))
         if arrears.total(island, payer.entity) or arrears.total(
             island, payer.entity, arrears.TAX_ARREARS

@@ -535,7 +535,8 @@ class Payroll(IslandStage):
         上限に、所得の割合で分けて送る。送った額は送った側の所得から引き、受けた側の所得に足し、受けた側は
         その額を市場の段で食べ物に先に使う（island.scratch の SUPPORT）。働く家計の買い物はその分
         減る。手当が厚い国ほど送らなくて済む（現実の途上国では、親せきへの仕送りが世帯の所得の数%〜
-        1割ほど）。資本家階級は別の家族として送らないが、株はあっても預金が尽きて飢えている
+        1割ほど）。household.food_from_savings（LB-53）が入なら、受ける層の預金でも足りない分だけを
+        送る。資本家階級は別の家族として送らないが、株はあっても預金が尽きて飢えている
         （前のターンに食べきれなかったか、飢えの蓄えが残る）ときは受け取る（LB-35・LB-42）。
         受け取る層が2つなら、送る額は足りない額の割合で分ける。
         """
@@ -561,8 +562,13 @@ class Payroll(IslandStage):
             cost = food_cost(island, ctx, state["persons"])
             if cost <= 0:
                 continue
-            planned = consumption(island, layer, config, inflation(island.economy))
-            planned = min(planned, ledger.money(island, household(layer)))
+            savings = ledger.money(island, household(layer))
+            planned = min(consumption(island, layer, config, inflation(island.economy)), savings)
+            if config.get("household.food_from_savings"):  # 自分の預金を先に使う（LB-53）
+                # 市場の段は、前の値段より値幅の分だけ高い指値で食べ物を頼むので、預金はその値段で
+                # 買える分だけ数える（ちょうど 1 か月分の月に、買いきれずに飢えない）
+                width = to_basis(config.get("market.band"))
+                planned = max(planned, min(cost, savings * BASIS // (BASIS + width)))
             if cost - planned > 0:
                 shorts[layer] = cost - planned
         if not shorts:
