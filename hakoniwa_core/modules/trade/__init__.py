@@ -134,7 +134,7 @@ WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで
 WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
 WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
-WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
+WHY_LOT = traders.WHY_LOT
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
 # 注文が板寄せで約定しきらなかったときは、そのわけを消さずに、板寄せの後のわけをここに残す
 # （前は前のわけがあると約定しなかったことが書かれず、扱える重さで止まったように見えた）
@@ -2789,8 +2789,7 @@ class _Round:
                     no_seller_hold and not waiting,
                     [order for order, _ in tails],
                 )
-                if result.demand <= 0:
-                    self._idle_tails(key)
+                self._idle_tails(key, price if result.demand > 0 else None)
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
                     if got < order.quantity:
@@ -2822,11 +2821,13 @@ class _Round:
                 sellers[key] = len({id(a.facility) for a in asks}) + waiting
         return unmet, sellers
 
-    def _idle_tails(self, key: tuple[int, str]) -> None:
-        """買いの注文が 1 つもない圏×財の、1 口に足りない端（MK-53）は、たまるのを待っているのでなく
-        売れ残り: わけを「圏の買いが足りない」にする（traders.update_targets が売れ残ったターンに
-        数える。切の世界で端を売りに出して売れなかったときと同じ）。"""
-        for _, ask in self.tails.get(key, ()):
+    def _idle_tails(self, key: tuple[int, str], price: int | None = None) -> None:
+        """1 口に足りない端（MK-53）のうち、切なら売れなかった物は、たまるのを待っているのでなく
+        売れ残り: 圏に買いの注文が 1 つもない（price が None）か、指値が圏の値段 price より高い端の
+        わけを「圏の買いが足りない」にする（traders.update_targets が売れ残ったターンに数える）。"""
+        for order, ask in self.tails.get(key, ()):
+            if price is not None and (order.limit is None or order.limit <= price):
+                continue
             item = traders.entry(ask.facility, key[1])
             item["why"] = item[MARKET_WHY] = WHY_BUYERS
 

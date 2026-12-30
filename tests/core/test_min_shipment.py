@@ -107,6 +107,22 @@ def test_the_target_stays_while_a_flow_adds_up(game, traded, monkeypatch, whole)
     assert item["x"] == 15
 
 
+def test_a_tail_that_would_have_sold_is_sold_out(game, traded, monkeypatch, whole):  # noqa: F811
+    """買いのある圏で 1 単位たまるのを待っている端は、切なら売れた端なので、切と同じに次は多めに狙う
+    （狙わないと、島の品不足で端しか買えないターンの多い魚だけが細る）。港や船で出せなかった端は、
+    切でも売れないので、狙う量を保つだけ。"""
+
+    def aims(why):
+        world, island, _, item = _exporter(game, traded, monkeypatch, left=LOT - 10, sold=0)
+        item.update(why=why)
+        _update(game, world, island)
+        return item["x"]
+
+    assert aims(trade_stage.WHY_LOT) > 10_000
+    for why in (trade_stage.WHY_BUYERS, trade_stage.WHY_SHIPS, trade_stage.WHY_CAPACITY):
+        assert aims(why) == 10_000
+
+
 def test_a_tail_nobody_buys_is_waited_for_only_a_while(game, traded, monkeypatch, whole):  # noqa: F811
     """圏に買いの注文が 1 つもないターンの端は、売れ残ったターンに数える。小さな買い手も 1 単位
     たまるまで注文を出さないので、数ターンは狙う量を保ち、続くなら売れ残りとみて下げる。"""
@@ -123,7 +139,8 @@ def test_a_tail_nobody_buys_is_waited_for_only_a_while(game, traded, monkeypatch
     lowered, age = aims(trade_stage.WHY_BUYERS, clearance)
     assert lowered < 15 and age == clearance + 1
     # 買いのある圏で 1 単位たまるのを待っている端は、売れ残りに数えない
-    assert aims(trade_stage.WHY_LOT, clearance) == (15, 0)
+    raised, age = aims(trade_stage.WHY_LOT, clearance)
+    assert raised > 15 and age == 0
 
 
 def test_the_tail_is_added_to_the_next_cargo(game, traded, monkeypatch, whole):  # noqa: F811
@@ -556,6 +573,21 @@ def test_a_tail_nobody_buys_is_unsold(game, traded, monkeypatch, whole):  # noqa
     width = round(game.config.get("trade.bloc_band") * 10_000)
     assert price == auction.band(before, width)[0]
     assert why == market == trade_stage.WHY_BUYERS
+
+
+def test_a_tail_above_the_price_is_unsold(game, traded, monkeypatch, whole):  # noqa: F811
+    """買いがあっても、指値が圏の値段より高い端は、切でも売れない: わけは「1 単位たまるのを待って
+    いる」でなく「圏の買いが足りない」になり、売れ残ったターンに数える。"""
+
+    def why(cost):
+        world, good, bloc, item = _stage(game, traded, LOT - 1)
+        monkeypatch.setattr(traders, "unit_cost", lambda f, g: cost)
+        _round(game, world)._blocs()
+        assert bloc["demand"][good] > 0
+        return item.get("why")
+
+    assert why(1) == trade_stage.WHY_LOT
+    assert why(10**9) == trade_stage.WHY_BUYERS
 
 
 def test_a_buyer_under_an_embargo_sees_the_tail(game, traded, whole):  # noqa: F811

@@ -182,6 +182,7 @@ IMPORT_TRY = "mt"
 CARRY = "mc"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
 WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
+WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
 # 財の状態: 次のターンの輸入の注文を分けて出す圏（FX-108）。よい順の [圏, 買えそうな量]。貿易の段の
 # 終わりに modules/trade の _keep_sources が書く。引き合う圏が 1 つなら書かない（item["bm"] に全部）
 SOURCES = "src"
@@ -1993,16 +1994,21 @@ def update_targets(
                     # 買えなかったターンは、海外に売れなかったのではないので、狙う量を下げない
                     waits = stock.expiring(f.stock, good, now + 1, defs.goods) <= 0
                 if waits and item.get("why") == WHY_BUYERS and sold_x <= 0:
-                    # 圏に買いの注文が 1 つもなくて残った端: 少し待ち（小さな買い手も、1 口たまる
-                    # まで注文を出さない）、続くなら売れ残りとみて狙う量を下げる
+                    # 切でも売れなかった端（圏に買いの注文が 1 つもないか、指値が圏の値段より高い）:
+                    # 少し待ち（小さな買い手も、1 口たまるまで注文を出さない）、続くなら売れ残りと
+                    # みて狙う量を下げる
                     waits = item["age"] < config.get("trade.clearance_turns")
+                sold = sold_x  # 次は多めに狙うかを見る、売れた量
                 if waits:
                     # 圏に出せない端（MK-53）だけが残った: 売り切ったとみて、端も売れた量に入れる。
-                    # 1 口たまるのを待っているターンは、狙う量を下げない
+                    # 1 口たまるのを待っているターンは、狙う量を下げない（切なら売れた端なので、
+                    # 次は多めに狙うのも切と同じ）
+                    if sold_x <= 0 and item.get("why") == WHY_LOT:
+                        sold = left
                     sold_x = sold_x + left if sold_x > 0 else item["x"]
                     left = 0
                 want_x = sold_x + share
-                if _probing(item["x"], sold_bloc.get(good, 0), left):
+                if _probing(item["x"], sold, left):
                     want_x = max(want_x, item["x"] + probe)
                 uncapped = want_x
                 want_x = min(want_x, supply)
