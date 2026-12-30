@@ -13,22 +13,20 @@ export async function getJson(url) {
   return res.json();
 }
 
-/** JSON を送り、{ ok, status, data } を返す（400 のときも data を読む）。 */
+/**
+ * JSON を送り、{ ok, status, data } を返す（400 のときも data を読む）。サーバーの答えはいつも JSON の
+ * オブジェクトなので、ほかの物（中継サーバーのエラーページなど）が返ったら、200 でも失敗とする。
+ * その本文は画面に出さず、HTTP の状態だけを返す。
+ */
 export async function sendJson(url, method, body) {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
     body: JSON.stringify(body),
   });
-  const text = await res.text();
-  let data;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    // 命令の欄には短い説明だけを出す。中継サーバーのエラーページは本文を見せない。
-    const message = text.trim();
-    const html = /\bhtml\b/i.test(res.headers?.get("Content-Type") || "") || message.startsWith("<");
-    data = { error: message && message.length <= 200 && !html ? message : `HTTP ${res.status}` };
+  const data = await res.json().catch(() => null);
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, status: res.status, data: { error: `HTTP ${res.status}` } };
   }
   return { ok: res.ok, status: res.status, data };
 }

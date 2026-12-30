@@ -276,14 +276,14 @@ export class ChartGroup {
         for (const s of item.pie.series) s.label = s.label.slice(0, -tail.length);
       }
     } else if (many) {
-      // reports.stat_label で収入と支出・品目には英語で異なる区切りが付く。
-      const separator = keys[0].startsWith("fiscal.in.")
+      // 英語の区切りは、国庫の収支（「収入・所得税」）と、予算や品目の系列とで違う（reports.stat_label）
+      const separator = keys[0].startsWith("fiscal.")
         ? pgettext("歳入の系列", "・")
         : pgettext("歳出と品目の系列", "・");
       const first = item.pie.series[0].label;
       const index = first.indexOf(separator);
       const head = first.slice(0, index + separator.length);
-      if (index > 0 && item.pie.series.every((s) => s.label.startsWith(head))) {
+      if (index > 0 && item.pie.series.every((s) => s.label.startsWith(head) && s.label.length > head.length)) {
         for (const s of item.pie.series) s.label = s.label.slice(head.length);
       }
     }
