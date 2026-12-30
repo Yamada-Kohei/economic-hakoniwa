@@ -42,6 +42,12 @@ def reserve_in_demand(config: GameConfig) -> bool:
     return bool(config.get("power").get("fuel_reserve_in_demand", False))
 
 
+def reserve_in_plan(config: GameConfig) -> bool:
+    """計画経済の島でも、発電所の燃料の備えの買いを、国営の商社の狙う量・持つ量と、輸入を始める合図に
+    入れる切り替え（FM-105。FM-97 の reserve_in_demand が入のときだけ効く）。古い設定では切。"""
+    return bool(config.get("power").get("fuel_reserve_in_plan", False))
+
+
 def _reserves(island: IslandState, good: str) -> Reserves:
     return island.scratch.get(RESERVES, {}).get(good, Reserves())
 

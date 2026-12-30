@@ -344,6 +344,8 @@ class _Round:
         self.missed: dict[tuple[int, int], dict[str, tuple[int, int, int, int]]] = {}
         # (島, 主体, 通貨) → 財 → 計画経済の国営の商社が、その財のために取り置いている外貨（FX-76）
         self.fx_queue: dict[tuple[int, str, int], dict[str, int]] = {}
+        # 国営の商社 → (圏, 財) → 燃料と主食の輸入に使う見込みの重さ（板寄せがまだの分。FX-131）
+        self.weight_queue: dict[int, dict[tuple[int, str], int]] = {}
         # (島, 主体, 通貨) → 計画経済の島の中央銀行がこのターンに融通で借りて国営の商社に渡した外貨
         # （外貨を使う順が borrow_rank より下の財には使わない。FX-86）
         self.plan_loan: dict[tuple[int, str, int], int] = {}
@@ -2722,6 +2724,7 @@ class _Round:
         sellers: dict[tuple[int, str], int] = {}
         self._plan_imports()
         self._allocate()
+        self.weight_queue = self._plan_weights()
         self._plan_borrow()
         width = to_basis(self.config.get("trade.bloc_band"))
         no_seller_hold = bool(self.config.get("trade.bloc_no_seller_hold"))
@@ -2739,6 +2742,8 @@ class _Round:
                 key = (bloc["id"], good)
                 for queue in self.fx_queue.values():  # この財の板寄せで、取り置きは要らなくなる
                     queue.pop(good, None)
+                for row in self.weight_queue.values():  # 空けておいた重さも（FX-131）
+                    row.pop(key, None)
                 buys, sells, bids, asks = self._bloc_orders(
                     bloc, members, good, budgets, money_left
                 )
@@ -3506,6 +3511,7 @@ class _Round:
         if carried and want - carried < parcel.least:  # ためて 1 口になった注文
             item[traders.CARRY] = parcel.least
         want = whole
+        left = self._weight_share(island, f, good, want, left)  # FX-131
         flow = min(want, flow)  # 1 ターンに流れる分
         quota = self.quota_left.get((island.id, good))
         want, why, cut_capacity = self._import_room(
@@ -3620,6 +3626,72 @@ class _Round:
                 if want > 0:
                     out.setdefault(key, {})[good] = money_of(terms.limit, want)
         return out
+
+    def _plan_weights(self) -> dict[int, dict[tuple[int, str], int]]:
+        """FX-131（trade.plan_weight_share）: 計画経済の国営の商社が、このターンに燃料と主食（外貨を
+        使う順の 1 段）の輸入に使う見込みの重さを、商社ごとに (圏, 財) → 重さ で数える。切なら空。
+
+        圏の市場は圏と財の名前の順に回り、国営の商社の扱える重さは回って来た順に使う（市場経済・
+        混合経済の商社は _allocate が先に割り振る。FX-67）。重さが足りないターンは、先に来る穀物や
+        加工食品が使い切り、後の圏から買う石炭が 1 つも頼めない月が続いて、発電所が止まった。"""
+        out: dict[int, dict[tuple[int, str], int]] = {}
+        if not self.config.get("trade").get("plan_weight_share", False):
+            return out
+        for i in self.ids:
+            island = self.world.islands[i]
+            if not traders.is_planned(island):
+                continue
+            for f in traders_of(island, self.config, self.turn):
+                row = {}
+                for good, item in sorted(traders.goods_of(f).items()):
+                    if fx_priority(self.defs, good) != 1 or item.get("dir") != traders.IMPORT:
+                        continue
+                    bloc = blocs.find(self.world, item.get("bm") or 0)
+                    if bloc is None or item.get("why") == WHY_BLOCKADE:
+                        continue
+                    qty = self._likely_plan_import(island, item, good, bloc)
+                    if qty > 0:
+                        row[bloc["id"], good] = weight(self.defs, good, qty)
+                if row:
+                    out[f.id + i * 10**6] = row
+        return out
+
+    def _likely_plan_import(
+        self, island: IslandState, item: dict[str, Any], good: str, bloc: dict[str, Any]
+    ) -> int:
+        """FX-131: 国営の商社が、このターンに圏で頼む見込みの輸入の量。頼む量（FX-66・FX-123）を、
+        前のターンに圏で売りに出た量・輸入の割り当て・空いた船で縮める。前のターンにお金が足りな
+        かった財は、そのターンに頼めた量まで。値段がつかない・引き合わない財は 0（入らない財の
+        ために重さを空けない）。前のターンの約定は見ない（自分が重さで買えなかった財が、買い手の
+        いない財に見えて、ずっと数えられなくなるため）。"""
+        if self._import_terms(island, good, bloc)[0] is None:
+            return 0
+        want = traders.import_want(self.config, item, True)
+        want = min(want, bloc.get("supply", {}).get(good, 0))
+        if item.get("why") in (WHY_MONEY, WHY_FUNDS, WHY_PRIORITY):
+            tried = item.get(traders.IMPORT_TRY) or [None, 0]
+            want = min(want, tried[1] if tried[0] == self.turn - 1 else 0)
+        quota = policy.quota(island, good)
+        want, _, _ = self._import_room(island, good, bloc, want, 10**18, quota, effects=False)
+        return lots.parcel(self.config, self.defs.goods, good).fit(want)
+
+    def _weight_share(
+        self, island: IslandState, f: Facility, good: str, want: int, left: int
+    ) -> int:
+        """FX-131: 国営の商社が、財 good の量 want を頼むときに使ってよい重さ（残りの重さは left）。
+        まだ板寄せの来ていない燃料と主食の輸入の見込み（_plan_weights）の分を先に空ける。good も
+        燃料と主食で、全部に足りないときは、頼む重さの割合で分ける。買えずに戻った重さ（FX-53・
+        FX-126）は、後の財が使う。"""
+        queue = self.weight_queue.get(f.id + island.id * 10**6)
+        if not queue:  # 切・計画経済でない島・後に来る燃料と主食がない
+            return left
+        ahead = sum(queue.values())
+        if fx_priority(self.defs, good) != 1:
+            return max(0, left - ahead)
+        mine = weight(self.defs, good, want)
+        if mine <= 0 or mine + ahead <= left:
+            return left
+        return left * mine // (mine + ahead)
 
     def _fx_ahead(self, key: tuple[int, str, int], good: str) -> int:
         """FX-76: 財 good を買う前に取り置く決済通貨（外貨を使う順で good より先で、まだ板寄せの来て
