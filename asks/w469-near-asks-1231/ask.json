@@ -1,0 +1,2620 @@
+{
+ "name": "w469-near-asks-1231",
+ "commit": "0f48bd4b842463c3ee0877b44e7a912d08416a66",
+ "pool": "any",
+ "files": [
+  "w469_probe.py",
+  "age-s23.b64.txt",
+  "age-s24.b64.txt"
+ ],
+ "patches": [
+  "w469.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w469-base-open-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s421"
+   ],
+   "summary": [
+    "w469-base-open-s421.json",
+    "w469-base-open-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s421"
+   ],
+   "summary": [
+    "w469-near5-open-s421.json",
+    "w469-near5-open-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s421"
+   ],
+   "summary": [
+    "w469-near2-open-s421.json",
+    "w469-near2-open-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s422"
+   ],
+   "summary": [
+    "w469-base-open-s422.json",
+    "w469-base-open-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s422"
+   ],
+   "summary": [
+    "w469-near5-open-s422.json",
+    "w469-near5-open-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s422"
+   ],
+   "summary": [
+    "w469-near2-open-s422.json",
+    "w469-near2-open-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s423",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s423"
+   ],
+   "summary": [
+    "w469-base-open-s423.json",
+    "w469-base-open-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s423",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s423"
+   ],
+   "summary": [
+    "w469-near5-open-s423.json",
+    "w469-near5-open-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s423",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s423"
+   ],
+   "summary": [
+    "w469-near2-open-s423.json",
+    "w469-near2-open-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s424",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s424"
+   ],
+   "summary": [
+    "w469-base-open-s424.json",
+    "w469-base-open-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s424",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s424"
+   ],
+   "summary": [
+    "w469-near5-open-s424.json",
+    "w469-near5-open-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s424",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s424"
+   ],
+   "summary": [
+    "w469-near2-open-s424.json",
+    "w469-near2-open-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s425",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s425"
+   ],
+   "summary": [
+    "w469-base-open-s425.json",
+    "w469-base-open-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s425",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s425"
+   ],
+   "summary": [
+    "w469-near5-open-s425.json",
+    "w469-near5-open-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s425",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s425"
+   ],
+   "summary": [
+    "w469-near2-open-s425.json",
+    "w469-near2-open-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s426",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s426"
+   ],
+   "summary": [
+    "w469-base-open-s426.json",
+    "w469-base-open-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s426",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s426"
+   ],
+   "summary": [
+    "w469-near5-open-s426.json",
+    "w469-near5-open-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s426",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s426"
+   ],
+   "summary": [
+    "w469-near2-open-s426.json",
+    "w469-near2-open-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s427",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s427"
+   ],
+   "summary": [
+    "w469-base-open-s427.json",
+    "w469-base-open-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s427",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s427"
+   ],
+   "summary": [
+    "w469-near5-open-s427.json",
+    "w469-near5-open-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s427",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s427"
+   ],
+   "summary": [
+    "w469-near2-open-s427.json",
+    "w469-near2-open-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-open-s428",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-open-s428"
+   ],
+   "summary": [
+    "w469-base-open-s428.json",
+    "w469-base-open-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-open-s428",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "open",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-open-s428"
+   ],
+   "summary": [
+    "w469-near5-open-s428.json",
+    "w469-near5-open-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-open-s428",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "open",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-open-s428"
+   ],
+   "summary": [
+    "w469-near2-open-s428.json",
+    "w469-near2-open-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s421"
+   ],
+   "summary": [
+    "w469-base-independent-s421.json",
+    "w469-base-independent-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s421"
+   ],
+   "summary": [
+    "w469-near5-independent-s421.json",
+    "w469-near5-independent-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s421"
+   ],
+   "summary": [
+    "w469-near2-independent-s421.json",
+    "w469-near2-independent-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s422"
+   ],
+   "summary": [
+    "w469-base-independent-s422.json",
+    "w469-base-independent-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s422"
+   ],
+   "summary": [
+    "w469-near5-independent-s422.json",
+    "w469-near5-independent-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s422"
+   ],
+   "summary": [
+    "w469-near2-independent-s422.json",
+    "w469-near2-independent-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s423",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s423"
+   ],
+   "summary": [
+    "w469-base-independent-s423.json",
+    "w469-base-independent-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s423",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s423"
+   ],
+   "summary": [
+    "w469-near5-independent-s423.json",
+    "w469-near5-independent-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s423",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s423"
+   ],
+   "summary": [
+    "w469-near2-independent-s423.json",
+    "w469-near2-independent-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s424",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s424"
+   ],
+   "summary": [
+    "w469-base-independent-s424.json",
+    "w469-base-independent-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s424",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s424"
+   ],
+   "summary": [
+    "w469-near5-independent-s424.json",
+    "w469-near5-independent-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s424",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s424"
+   ],
+   "summary": [
+    "w469-near2-independent-s424.json",
+    "w469-near2-independent-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s425",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "425",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s425"
+   ],
+   "summary": [
+    "w469-base-independent-s425.json",
+    "w469-base-independent-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s425",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "425",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s425"
+   ],
+   "summary": [
+    "w469-near5-independent-s425.json",
+    "w469-near5-independent-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s425",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "425",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s425"
+   ],
+   "summary": [
+    "w469-near2-independent-s425.json",
+    "w469-near2-independent-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-independent-s426",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "426",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-independent-s426"
+   ],
+   "summary": [
+    "w469-base-independent-s426.json",
+    "w469-base-independent-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-independent-s426",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "independent",
+    "--seed",
+    "426",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-independent-s426"
+   ],
+   "summary": [
+    "w469-near5-independent-s426.json",
+    "w469-near5-independent-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-independent-s426",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "independent",
+    "--seed",
+    "426",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-independent-s426"
+   ],
+   "summary": [
+    "w469-near2-independent-s426.json",
+    "w469-near2-independent-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s421"
+   ],
+   "summary": [
+    "w469-base-small-s421.json",
+    "w469-base-small-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s421"
+   ],
+   "summary": [
+    "w469-near5-small-s421.json",
+    "w469-near5-small-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s421"
+   ],
+   "summary": [
+    "w469-near2-small-s421.json",
+    "w469-near2-small-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s422"
+   ],
+   "summary": [
+    "w469-base-small-s422.json",
+    "w469-base-small-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s422"
+   ],
+   "summary": [
+    "w469-near5-small-s422.json",
+    "w469-near5-small-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s422"
+   ],
+   "summary": [
+    "w469-near2-small-s422.json",
+    "w469-near2-small-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s423",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s423"
+   ],
+   "summary": [
+    "w469-base-small-s423.json",
+    "w469-base-small-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s423",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s423"
+   ],
+   "summary": [
+    "w469-near5-small-s423.json",
+    "w469-near5-small-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s423",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s423"
+   ],
+   "summary": [
+    "w469-near2-small-s423.json",
+    "w469-near2-small-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s424",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s424"
+   ],
+   "summary": [
+    "w469-base-small-s424.json",
+    "w469-base-small-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s424",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s424"
+   ],
+   "summary": [
+    "w469-near5-small-s424.json",
+    "w469-near5-small-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s424",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s424"
+   ],
+   "summary": [
+    "w469-near2-small-s424.json",
+    "w469-near2-small-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s425",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s425"
+   ],
+   "summary": [
+    "w469-base-small-s425.json",
+    "w469-base-small-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s425",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s425"
+   ],
+   "summary": [
+    "w469-near5-small-s425.json",
+    "w469-near5-small-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s425",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "425",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s425"
+   ],
+   "summary": [
+    "w469-near2-small-s425.json",
+    "w469-near2-small-s425.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s426",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s426"
+   ],
+   "summary": [
+    "w469-base-small-s426.json",
+    "w469-base-small-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s426",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s426"
+   ],
+   "summary": [
+    "w469-near5-small-s426.json",
+    "w469-near5-small-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s426",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "426",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s426"
+   ],
+   "summary": [
+    "w469-near2-small-s426.json",
+    "w469-near2-small-s426.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s427",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s427"
+   ],
+   "summary": [
+    "w469-base-small-s427.json",
+    "w469-base-small-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s427",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s427"
+   ],
+   "summary": [
+    "w469-near5-small-s427.json",
+    "w469-near5-small-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s427",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "427",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s427"
+   ],
+   "summary": [
+    "w469-near2-small-s427.json",
+    "w469-near2-small-s427.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-small-s428",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-small-s428"
+   ],
+   "summary": [
+    "w469-base-small-s428.json",
+    "w469-base-small-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-small-s428",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "small",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-small-s428"
+   ],
+   "summary": [
+    "w469-near5-small-s428.json",
+    "w469-near5-small-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-small-s428",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "small",
+    "--seed",
+    "428",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-small-s428"
+   ],
+   "summary": [
+    "w469-near2-small-s428.json",
+    "w469-near2-small-s428.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-plan-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-plan-s421"
+   ],
+   "summary": [
+    "w469-base-plan-s421.json",
+    "w469-base-plan-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-plan-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "plan",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-plan-s421"
+   ],
+   "summary": [
+    "w469-near5-plan-s421.json",
+    "w469-near5-plan-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-plan-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "421",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-plan-s421"
+   ],
+   "summary": [
+    "w469-near2-plan-s421.json",
+    "w469-near2-plan-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-plan-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-plan-s422"
+   ],
+   "summary": [
+    "w469-base-plan-s422.json",
+    "w469-base-plan-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-plan-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "plan",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-plan-s422"
+   ],
+   "summary": [
+    "w469-near5-plan-s422.json",
+    "w469-near5-plan-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-plan-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "422",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-plan-s422"
+   ],
+   "summary": [
+    "w469-near2-plan-s422.json",
+    "w469-near2-plan-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-plan-s423",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-plan-s423"
+   ],
+   "summary": [
+    "w469-base-plan-s423.json",
+    "w469-base-plan-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-plan-s423",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "plan",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-plan-s423"
+   ],
+   "summary": [
+    "w469-near5-plan-s423.json",
+    "w469-near5-plan-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-plan-s423",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "423",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-plan-s423"
+   ],
+   "summary": [
+    "w469-near2-plan-s423.json",
+    "w469-near2-plan-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-plan-s424",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-base-plan-s424"
+   ],
+   "summary": [
+    "w469-base-plan-s424.json",
+    "w469-base-plan-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-plan-s424",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "plan",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near5-plan-s424"
+   ],
+   "summary": [
+    "w469-near5-plan-s424.json",
+    "w469-near5-plan-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-plan-s424",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "424",
+    "--turns",
+    "500",
+    "--name",
+    "w469-near2-plan-s424"
+   ],
+   "summary": [
+    "w469-near2-plan-s424.json",
+    "w469-near2-plan-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-war-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-war-s421"
+   ],
+   "summary": [
+    "w469-base-war-s421.json",
+    "w469-base-war-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-war-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "war",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-war-s421"
+   ],
+   "summary": [
+    "w469-near5-war-s421.json",
+    "w469-near5-war-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-war-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "war",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-war-s421"
+   ],
+   "summary": [
+    "w469-near2-war-s421.json",
+    "w469-near2-war-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-war-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-war-s422"
+   ],
+   "summary": [
+    "w469-base-war-s422.json",
+    "w469-base-war-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-war-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "war",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-war-s422"
+   ],
+   "summary": [
+    "w469-near5-war-s422.json",
+    "w469-near5-war-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-war-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "war",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-war-s422"
+   ],
+   "summary": [
+    "w469-near2-war-s422.json",
+    "w469-near2-war-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-war-s423",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-war-s423"
+   ],
+   "summary": [
+    "w469-base-war-s423.json",
+    "w469-base-war-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-war-s423",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "war",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-war-s423"
+   ],
+   "summary": [
+    "w469-near5-war-s423.json",
+    "w469-near5-war-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-war-s423",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "war",
+    "--seed",
+    "423",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-war-s423"
+   ],
+   "summary": [
+    "w469-near2-war-s423.json",
+    "w469-near2-war-s423.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-war-s424",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-war-s424"
+   ],
+   "summary": [
+    "w469-base-war-s424.json",
+    "w469-base-war-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-war-s424",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "war",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-war-s424"
+   ],
+   "summary": [
+    "w469-near5-war-s424.json",
+    "w469-near5-war-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-war-s424",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "war",
+    "--seed",
+    "424",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-war-s424"
+   ],
+   "summary": [
+    "w469-near2-war-s424.json",
+    "w469-near2-war-s424.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-none-s421",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-none-s421"
+   ],
+   "summary": [
+    "w469-base-none-s421.json",
+    "w469-base-none-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-none-s421",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "none",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-none-s421"
+   ],
+   "summary": [
+    "w469-near5-none-s421.json",
+    "w469-near5-none-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-none-s421",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "none",
+    "--seed",
+    "421",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-none-s421"
+   ],
+   "summary": [
+    "w469-near2-none-s421.json",
+    "w469-near2-none-s421.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-none-s422",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-base-none-s422"
+   ],
+   "summary": [
+    "w469-base-none-s422.json",
+    "w469-base-none-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-none-s422",
+   "args": [
+    "--arm",
+    "near5",
+    "--scenario",
+    "none",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near5-none-s422"
+   ],
+   "summary": [
+    "w469-near5-none-s422.json",
+    "w469-near5-none-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-none-s422",
+   "args": [
+    "--arm",
+    "near2",
+    "--scenario",
+    "none",
+    "--seed",
+    "422",
+    "--turns",
+    "300",
+    "--name",
+    "w469-near2-none-s422"
+   ],
+   "summary": [
+    "w469-near2-none-s422.json",
+    "w469-near2-none-s422.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d20000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d20000"
+   ],
+   "summary": [
+    "w469-base-c23-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d20000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d20000"
+   ],
+   "summary": [
+    "w469-near5-c23-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d20000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d20000"
+   ],
+   "summary": [
+    "w469-near2-c23-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d20000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d20000"
+   ],
+   "summary": [
+    "w469-base-c24-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d20000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d20000"
+   ],
+   "summary": [
+    "w469-near5-c24-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d20000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d20000"
+   ],
+   "summary": [
+    "w469-near2-c24-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d30000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d30000"
+   ],
+   "summary": [
+    "w469-base-c23-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d30000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d30000"
+   ],
+   "summary": [
+    "w469-near5-c23-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d30000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d30000"
+   ],
+   "summary": [
+    "w469-near2-c23-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d30000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d30000"
+   ],
+   "summary": [
+    "w469-base-c24-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d30000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d30000"
+   ],
+   "summary": [
+    "w469-near5-c24-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d30000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d30000"
+   ],
+   "summary": [
+    "w469-near2-c24-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d40000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d40000"
+   ],
+   "summary": [
+    "w469-base-c23-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d40000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d40000"
+   ],
+   "summary": [
+    "w469-near5-c23-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d40000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d40000"
+   ],
+   "summary": [
+    "w469-near2-c23-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d40000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d40000"
+   ],
+   "summary": [
+    "w469-base-c24-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d40000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d40000"
+   ],
+   "summary": [
+    "w469-near5-c24-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d40000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d40000"
+   ],
+   "summary": [
+    "w469-near2-c24-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d50000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d50000"
+   ],
+   "summary": [
+    "w469-base-c23-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d50000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d50000"
+   ],
+   "summary": [
+    "w469-near5-c23-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d50000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d50000"
+   ],
+   "summary": [
+    "w469-near2-c23-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d50000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d50000"
+   ],
+   "summary": [
+    "w469-base-c24-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d50000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d50000"
+   ],
+   "summary": [
+    "w469-near5-c24-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d50000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d50000"
+   ],
+   "summary": [
+    "w469-near2-c24-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d60000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d60000"
+   ],
+   "summary": [
+    "w469-base-c23-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d60000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d60000"
+   ],
+   "summary": [
+    "w469-near5-c23-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d60000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d60000"
+   ],
+   "summary": [
+    "w469-near2-c23-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d60000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d60000"
+   ],
+   "summary": [
+    "w469-base-c24-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d60000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d60000"
+   ],
+   "summary": [
+    "w469-near5-c24-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d60000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d60000"
+   ],
+   "summary": [
+    "w469-near2-c24-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c23-d70000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c23-d70000"
+   ],
+   "summary": [
+    "w469-base-c23-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c23-d70000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "23",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c23-d70000"
+   ],
+   "summary": [
+    "w469-near5-c23-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c23-d70000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "23",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c23-d70000"
+   ],
+   "summary": [
+    "w469-near2-c23-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-base-c24-d70000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-base-c24-d70000"
+   ],
+   "summary": [
+    "w469-base-c24-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near5-c24-d70000",
+   "args": [
+    "--arm",
+    "near5",
+    "--copy",
+    "24",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near5-c24-d70000"
+   ],
+   "summary": [
+    "w469-near5-c24-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w469-near2-c24-d70000",
+   "args": [
+    "--arm",
+    "near2",
+    "--copy",
+    "24",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w469-near2-c24-d70000"
+   ],
+   "summary": [
+    "w469-near2-c24-d70000.w469.json"
+   ],
+   "large": []
+  }
+ ]
+}
