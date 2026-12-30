@@ -28,7 +28,7 @@ jobs:
   # pytest は PR では本番と同じ PostgreSQL・Python 3.12 の1組、main への push では LAN の世界と同じ
   # SQLite・Python 3.12 の1組で回す。main への push は、前に main の CI が通った commit からの差で決める
   # （通らなかった変更は、次の push でもう一度試す）。飛ばした仕事は「skipped」で、成功と同じに扱われる。
-  # どちらも、試験のファイルを 3 つの組に分け、組ごとに別の機械で同時に回す（tools/ci/test_part.py）。
+  # どちらも、試験のファイルを 6 つの組に分け、組ごとに別の機械で同時に回す（tools/ci/test_part.py）。
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -116,7 +116,7 @@ jobs:
             *) combos="sqlite:3.12 sqlite:3.13 postgres:3.12 postgres:3.13" ;;
           esac
           matrix=$(for combo in $combos; do
-            for part in 1/3 2/3 3/3; do
+            for part in 1/6 2/6 3/6 4/6 5/6 6/6; do
               jq -nc --arg db "${combo%:*}" --arg python "${combo#*:}" --arg part "$part" \
                 '{db: $db, python: $python, part: $part}'
             done

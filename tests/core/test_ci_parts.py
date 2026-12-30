@@ -31,7 +31,7 @@ def test_pytest_still_looks_for_the_same_files() -> None:
 def test_every_test_file_runs_in_exactly_one_part() -> None:
     files = all_files()
     assert len(files) > 300
-    for count in (1, 2, 3, 4):
+    for count in (1, 2, 3, 6):
         groups = parts.split(parts.test_files(), count)
         assert sorted(f for group in groups for f in group) == files
         weights = [sum(parts.SLOW.get(f, parts.OTHERS) for f in group) for group in groups]
