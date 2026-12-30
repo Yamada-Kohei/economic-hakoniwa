@@ -3529,7 +3529,7 @@ class _Round:
                         continue
                     if item.get("why") == WHY_BLOCKADE or volume.get(good, 0) <= 0:
                         continue
-                    want = item["m"] - item["held"][0]
+                    want = traders.plan_flow(self.config, item)
                     if want > 0:
                         row = wants.setdefault((m, entity, currency), {}).setdefault(good, [0, 0])
                         row[0] += want
