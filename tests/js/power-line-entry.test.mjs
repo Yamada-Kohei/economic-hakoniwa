@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TilePanel } from "../../server/static/js/island/panel.js";
+import { catalogStubs } from "./island-catalog.mjs";
 
-// ブラウザでは Django の JavaScript の訳の表が gettext を置く（種類の区切り「・」も訳す。#9524）
-globalThis.gettext = (s) => s;
+Object.assign(globalThis, catalogStubs());
 
 function panel() {
   const p = Object.create(TilePanel.prototype);

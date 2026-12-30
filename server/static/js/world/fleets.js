@@ -40,7 +40,8 @@ export function drawFleets(grid, data, sprites) {
     const mark = el("div", `position:absolute; left:${pct(cx, size)}; top:${pct(cy, size)}; width:${pct(WIDTH, size)}; transform:translate(-50%, -100%); opacity:${f.current ? 1 : 0.5}`);
     const sprite = sprites.get(`fleet/${f.army}`);
     if (sprite) {
-      mark.append(el("img", "display:block; width:100%; height:auto", { src: sprite.img.src, alt: "", title: `${f.name}${f.side === "mine" ? "" : "（他国）"}` }));
+      const title = f.side === "mine" ? f.name : interpolate(gettext("%(name)s（他国）"), { name: f.name }, true);
+      mark.append(el("img", "display:block; width:100%; height:auto", { src: sprite.img.src, alt: "", title }));
     }
     mark.append(el("div", `height:0; border-top:2px ${f.current ? "solid" : "dashed"} ${color}; margin-top:2px`));
     layer.append(mark);

@@ -37,15 +37,15 @@ function tonLegend(map, mode) {
 
 export default {
   id: "freight",
-  label: "運賃",
+  label: gettext("運賃"),
   legend: (map, mode) =>
     byTon(map)
       ? tonLegend(map, mode)
-      : "拠点（首都と大きな町）まで運ぶときの運賃の率です。赤が濃いマスほど高く、この島でいちばん高いマスを最も濃くしています。",
+      : gettext("拠点（首都と大きな町）まで運ぶときの運賃の率です。赤が濃いマスほど高く、この島でいちばん高いマスを最も濃くしています。"),
   scale: (map) =>
     byTon(map)
       ? gettext("棒の高さは運賃に比例し、この島でいちばん高いマスを最も高くしています。拠点のマス（運賃 0）と、拠点まで陸でつながらないマスには棒が立ちません。見分けるには「棒で表示」を外してください。")
-      : "棒の高さは運賃の率に比例し、この島でいちばん高いマスを最も高くしています。",
+      : gettext("棒の高さは運賃の率に比例し、この島でいちばん高いマスを最も高くしています。"),
   query: "freight=1",
   fields: ["freight", "freight_max", "freight_unit"],
   color(map, i) {

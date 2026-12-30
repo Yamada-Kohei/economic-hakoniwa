@@ -45,12 +45,12 @@ function plainPost(post) {
   const head = document.createElement("header");
   head.className = "bpost-head";
   const parts = [`${post.number}`, post.name + (post.trip ? ` ◆${post.trip}` : ""), post.created_at.replace("T", " ").slice(0, 16)];
-  if (post.id) parts.push(`ID:${post.id}`);
-  head.textContent = parts.join("　");
+  if (post.id) parts.push(interpolate(gettext("ID:%(id)s"), { id: post.id }, true));
+  head.textContent = parts.join(gettext("　"));
   const body = document.createElement("div");
   body.className = "bbody";
   body.style.whiteSpace = "pre-wrap";
-  body.textContent = post.hidden ? "（非表示）" : post.body === null ? "（NG の書き込み）" : post.body;
+  body.textContent = post.hidden ? gettext("（非表示）") : post.body === null ? gettext("（NG の書き込み）") : post.body;
   root.append(head, body);
   return root;
 }
@@ -82,7 +82,7 @@ async function showPop(anchor) {
     const go = document.createElement("a");
     go.className = "bpop-go";
     go.href = anchor.getAttribute("href");
-    go.textContent = "その書き込みへ移動";
+    go.textContent = gettext("その書き込みへ移動");
     go.dataset.go = "1";
     pop.append(go);
   }
@@ -141,20 +141,23 @@ document.addEventListener("click", async (event) => {
     field.scrollIntoView({ block: "center" });
   } else if (act === "like") {
     const { ok, data } = await send(`/api/board/threads/${thread}/posts/${number}/like`);
-    if (!ok) return alert(data.error || "いいねできませんでした");
+    if (!ok) return alert(data.error || gettext("いいねできませんでした"));
     button.classList.toggle("on", data.liked);
     button.setAttribute("aria-pressed", String(data.liked));
     button.querySelector(".bcount").textContent = data.likes;
   } else if (act === "report") {
-    const reason = prompt("通報の理由（任意。荒らし・不適切な書き込みを管理者に知らせます。ゲームの不具合は「不具合・要望を送る」へ）", "");
+    const reason = prompt(gettext("通報の理由（任意。荒らし・不適切な書き込みを管理者に知らせます。ゲームの不具合は「不具合・要望を送る」へ）"), "");
     if (reason === null) return;
     const { ok, data } = await send(`/api/board/threads/${thread}/posts/${number}/report`, { reason });
-    alert(ok ? "通報しました。管理者が確かめます。" : data.error || "通報できませんでした");
+    alert(ok ? gettext("通報しました。管理者が確かめます。") : data.error || gettext("通報できませんでした"));
   } else if (act === "ng-person" || act === "ng-ident") {
     const person = act === "ng-person";
-    if (!confirm(person ? "この人の書き込みを NG にします（誰かは分かりません）。よろしいですか？" : "この ID を NG にします（その日の分だけ効きます）。よろしいですか？")) return;
+    const question = person
+      ? gettext("この人の書き込みを NG にします（誰かは分かりません）。よろしいですか？")
+      : gettext("この ID を NG にします（その日の分だけ効きます）。よろしいですか？");
+    if (!confirm(question)) return;
     const { ok, data } = await send("/api/board/ng", { kind: person ? "person" : "ident", thread: Number(thread), number: Number(number) });
     if (ok) location.reload();
-    else alert(data.error || "NG にできませんでした");
+    else alert(data.error || gettext("NG にできませんでした"));
   }
 });

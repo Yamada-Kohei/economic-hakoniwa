@@ -5,9 +5,18 @@ JS の gettext / ngettext / interpolate へ渡す。自分たちの訳ファイ�
 無い間は、JS 側では文言そのもの（日本語）がそのまま出る。
 """
 
+import re
+from pathlib import Path
+
 import pytest
-from django.test import Client
+from django.conf import settings
+from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils import translation
+from django.utils.translation import gettext
+from django.utils.translation.trans_real import DjangoTranslation
+
+from server.game import get_game
 
 
 @pytest.mark.django_db
@@ -36,3 +45,36 @@ def test_base_template_loads_catalog_before_scripts():
     assert catalog_tag in body
     # gettext を使うスクリプト（module は遅れて実行される）より前に読み込む。
     assert body.index(catalog_tag) < body.index("js/theme.js")
+
+
+JS_DIR = Path(__file__).resolve().parents[2] / "server/static/js"
+LOCALE_DIR = settings.LOCALE_PATHS[0]
+
+
+@pytest.mark.parametrize("lang", sorted(p.name for p in LOCALE_DIR.iterdir()))
+def test_names_the_scripts_compare_match_the_server(lang):
+    """JS は、サーバーが訳した数の単位と産業の名前を、自分のカタログの訳と比べて見分ける（W-361）。
+    訳がずれると、エラーにならずに外れる（英語で「1 tons」になる・産業の表の並びが崩れる）。"""
+    defs = get_game().defs
+    js = DjangoTranslation(lang, domain="djangojs", localedirs=[str(LOCALE_DIR)])
+
+    source = (JS_DIR / "reports/common.js").read_text(encoding="utf-8")
+    known = re.findall(r'case gettext\("([^"]+)"\)', source)
+    assert " トン" in known and "人" in known
+    names = defs.locales[lang]["units"]  # 財の単位（units.yaml）
+    units = {f" {ja}": f" {names[unit]}" for unit, ja in defs.locales["ja"]["units"].items()}
+    # 訳すと変わる財の単位は、どれも JS が見分ける（m³ のように訳しても同じ物は、数で変わらない）
+    assert {ja for ja, name in units.items() if name != ja} <= set(known)
+    with override_settings(LANGUAGES=[("ja", "日本語"), (lang, lang)]), translation.override(lang):
+        for unit in known:
+            sent = {units[unit]} if unit in units else set()
+            if gettext(unit) != unit or not sent:  # 統計の単位（人・か月分など）は Python 側の訳
+                sent.add(gettext(unit))
+            assert sent == {js.gettext(unit)}, unit
+
+    source = (JS_DIR / "help-chain.js").read_text(encoding="utf-8")
+    order = {
+        js.pgettext("産業の分類", n)
+        for n in re.findall(r"pgettext\('産業の分類','([^']+)'\)", source)
+    }
+    assert order == {defs.name("industries", i, lang) for i in defs.industries()}
