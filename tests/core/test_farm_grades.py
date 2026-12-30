@@ -500,6 +500,28 @@ def test_mechanized_fields_without_fuel_work_by_hand_instead_of_stalling(game, w
     assert fac.recipe_of(game.defs, farm)["inputs"][fac.FUEL] == need
 
 
+@pytest.mark.parametrize("machines", [600, 850, 993])
+@pytest.mark.parametrize("fuel", [200, 700, 950])
+def test_worn_machines_short_of_fuel_go_back_to_hand_work(game, world, machines, fuel):
+    """機械が一部だけ残っている農場も、燃料が足りない分の畑は手作業で動き、農場は止まらない（FM-51、
+    W-456）。機械で動く畑は、機械の割合 × 燃料の手元の割合。"""
+    _, farm = _state_farm(world)
+    farm.ext[fac.GRADE] = 1
+    farm.recipe = fac.regrade(game.defs, "farm", farm.recipe, 1)
+    farm.economy[fac.MACHINES] = machines
+    farm.economy["target"] = fac.FULL
+    farm.stock.pop(fac.FUEL, None)
+    need = fac.recipe_of(game.defs, farm, fuelled=False)["inputs"][fac.FUEL]
+    held = need * fuel // fac.FULL
+    stock.add(farm.stock, fac.FUEL, held, 0, game.defs.goods)
+    fac.refresh_fuel(game.defs, farm)
+    assert farm.economy[fac.FUEL_SHARE] == fac.ratio(held, need)
+    now = fac.recipe_of(game.defs, farm)
+    assert held * 0.98 - 2 <= now["inputs"][fac.FUEL] <= held  # 手元の燃料をほぼ全部使い、足りる
+    assert fac.input_ratio(game.defs, farm, game.config.get("power.good"))[0] == fac.FULL
+    assert fac.recipe_of(game.defs, farm, fuelled=False)["inputs"][fac.FUEL] == need  # 買う量は同じ
+
+
 def test_fields_without_fertilizer_grow_the_plain_crop_instead_of_stalling(game, world):
     """肥料ありの作り方の農場は、肥料（化学品）が手元にない割合の畑を同じ作物の肥料なしの作り方で
     動かし、止まらない（FM-53。近代化の畑は機械化の肥料なしになる）。肥料は全部の畑の分を買い続ける。"""

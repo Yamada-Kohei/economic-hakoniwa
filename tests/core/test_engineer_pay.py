@@ -41,10 +41,14 @@ def extra(island, kind, x, y):
     return f
 
 
-def test_default_off(game):
-    assert not game.config.get("labor.engineer_pay_cap")
-    assert not game.config.get("labor.engineer_pay_falls")
-    assert not game.config.get("firms.entry_engineer_pay")
+def test_on_by_default(game):
+    assert game.config.get("labor.engineer_pay_cap")
+    assert game.config.get("labor.engineer_pay_falls")
+    assert game.config.get("firms.entry_engineer_pay")
+
+
+def test_old_rules_when_off(game, monkeypatch):
+    switches(game, monkeypatch, cap=False)
     island, f, ctx = workplace(game, pay=40000)
     # 従来の scale_price は 40000 × 1.015 を切り捨てる。
     assert labor.engineer_wage_update(island, f, ctx) == 40599
@@ -175,6 +179,7 @@ def test_migration_offer_and_home(game, monkeypatch):
     island.scratch["engineer_wage"] = 2000
     other = extra(island, KIND, 7, 6)
     other.economy.update(engineers_wanted=3, engineers=0, engineer_wage=4000)
+    switches(game, monkeypatch, cap=False)
     assert migration.view_of(island, ctx).offer(ENGINEERS) == 2000
     switches(game, monkeypatch)
     view = migration.view_of(island, ctx)

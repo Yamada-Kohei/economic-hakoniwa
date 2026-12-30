@@ -361,10 +361,11 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
     """施設の今の作り方。畑を作り替えている途中の施設（economy["fields"]）は、収穫している畑の
     作り方を割合で混ぜた作り方（蒔いて育っている畑は何も出さず、何も使わない）。
 
-    機械化した農場は、機械の傷みと燃料の手元の割合（FUEL_SHARE）の小さいほうだけ、その割合の畑が
-    手作業で動く（FM-51）。肥料ありの畑は、肥料の手元の割合（FERTILIZER_SHARE）だけ肥料ありで、残りは
-    肥料なしの作り方で動く（FM-53）。fuelled=False は燃料と肥料の手元を見ない作り方で、燃料と肥料を
-    買う量を決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。
+    機械化した農場は、機械の残っている割合 × 燃料の手元の割合（FUEL_SHARE）の畑が機械で動き、残りは
+    手作業で動く（FM-51）。燃料の手元の割合は、残っている機械の畑の分に対する割合なので、掛け合わせる
+    （W-456）。肥料ありの畑は、肥料の手元の割合（FERTILIZER_SHARE）だけ肥料ありで、残りは肥料なしの
+    作り方で動く（FM-53）。fuelled=False は燃料と肥料の手元を見ない作り方で、燃料と肥料を買う量を
+    決めるのに使う（手元が足りないからと買う量を減らすと、いつまでも手作業のままになる）。
 
     原料に混ぜられる物（製鉄所の鉄くず。FM-88）は、手元にある割合（CHARGE_SHARE）だけ混ぜた作り方に
     なる。fuelled=False では、混ぜる物だけ、上限まで混ぜる量にする（ほかの原料は今混ぜている割合の
@@ -372,7 +373,7 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
     fields = f.economy.get(FIELDS)
     share = machine_ratio(f) if GRADE in f.ext else FULL
     if fuelled and GRADE in f.ext:
-        share = min(share, f.economy.get(FUEL_SHARE, FULL))
+        share = scale(share, f.economy.get(FUEL_SHARE, FULL))
     fertilized = f.economy.get(FERTILIZER_SHARE, FULL) if fuelled else FULL
     if fields is None and share >= FULL and fertilized >= FULL:
         recipe = defs.facilities[f.kind]["recipes"][f.recipe]
