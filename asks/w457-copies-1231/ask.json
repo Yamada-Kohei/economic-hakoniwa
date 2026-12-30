@@ -1,0 +1,622 @@
+{
+ "name": "w457-copies-1231",
+ "commit": "876bcbf4a3285e69abcc4651a7a91959d0e6f612",
+ "pool": "any",
+ "files": [
+  "w457_copy_probe.py",
+  "age-s23.json.gz",
+  "age-s24.json.gz"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w457c-both-c23-d10000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d10000"
+   ],
+   "summary": [
+    "w457c-both-c23-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d10000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d10000"
+   ],
+   "summary": [
+    "w457c-free-c23-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d10000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d10000"
+   ],
+   "summary": [
+    "w457c-both-c24-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d10000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d10000"
+   ],
+   "summary": [
+    "w457c-free-c24-d10000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d11000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d11000"
+   ],
+   "summary": [
+    "w457c-both-c23-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d11000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d11000"
+   ],
+   "summary": [
+    "w457c-free-c23-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d11000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d11000"
+   ],
+   "summary": [
+    "w457c-both-c24-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d11000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d11000"
+   ],
+   "summary": [
+    "w457c-free-c24-d11000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d12000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d12000"
+   ],
+   "summary": [
+    "w457c-both-c23-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d12000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d12000"
+   ],
+   "summary": [
+    "w457c-free-c23-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d12000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d12000"
+   ],
+   "summary": [
+    "w457c-both-c24-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d12000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d12000"
+   ],
+   "summary": [
+    "w457c-free-c24-d12000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d13000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d13000"
+   ],
+   "summary": [
+    "w457c-both-c23-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d13000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d13000"
+   ],
+   "summary": [
+    "w457c-free-c23-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d13000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d13000"
+   ],
+   "summary": [
+    "w457c-both-c24-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d13000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d13000"
+   ],
+   "summary": [
+    "w457c-free-c24-d13000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d14000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d14000"
+   ],
+   "summary": [
+    "w457c-both-c23-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d14000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d14000"
+   ],
+   "summary": [
+    "w457c-free-c23-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d14000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d14000"
+   ],
+   "summary": [
+    "w457c-both-c24-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d14000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d14000"
+   ],
+   "summary": [
+    "w457c-free-c24-d14000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d15000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d15000"
+   ],
+   "summary": [
+    "w457c-both-c23-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d15000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d15000"
+   ],
+   "summary": [
+    "w457c-free-c23-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d15000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d15000"
+   ],
+   "summary": [
+    "w457c-both-c24-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d15000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d15000"
+   ],
+   "summary": [
+    "w457c-free-c24-d15000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d16000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d16000"
+   ],
+   "summary": [
+    "w457c-both-c23-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d16000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d16000"
+   ],
+   "summary": [
+    "w457c-free-c23-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d16000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d16000"
+   ],
+   "summary": [
+    "w457c-both-c24-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d16000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d16000"
+   ],
+   "summary": [
+    "w457c-free-c24-d16000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c23-d17000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c23-d17000"
+   ],
+   "summary": [
+    "w457c-both-c23-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c23-d17000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c23-d17000"
+   ],
+   "summary": [
+    "w457c-free-c23-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-both-c24-d17000",
+   "args": [
+    "--arm",
+    "both",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-both-c24-d17000"
+   ],
+   "summary": [
+    "w457c-both-c24-d17000.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w457c-free-c24-d17000",
+   "args": [
+    "--arm",
+    "free",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "w457c-free-c24-d17000"
+   ],
+   "summary": [
+    "w457c-free-c24-d17000.json"
+   ],
+   "large": []
+  }
+ ]
+}
