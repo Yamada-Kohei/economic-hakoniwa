@@ -154,7 +154,8 @@ def test_loans_are_only_for_goods_with_a_queue(game, base, hold, monkeypatch, on
     asked = []
 
     def borrow(world, island, config, entity, currency, need, out):
-        asked.append(need)
+        if (island.id, entity, currency) == key:  # 土台の世界の、ほかの商社の借りは見ない
+            asked.append(need)
         return 0, None
 
     monkeypatch.setattr(trade_stage.export_plan, "borrow_for_imports", borrow)
@@ -231,7 +232,8 @@ def test_what_was_paid_back_is_not_borrowed_again_in_the_same_turn(  # noqa: PLR
     asked = []
 
     def borrow(world, island, config, entity, currency, need, out):
-        asked.append(need)
+        if (island.id, entity, currency) == key:  # 土台の世界の、ほかの商社の借りは見ない
+            asked.append(need)
         return 0, None
 
     monkeypatch.setattr(trade_stage.export_plan, "borrow_for_imports", borrow)
