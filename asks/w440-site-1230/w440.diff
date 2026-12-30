@@ -1,0 +1,407 @@
+diff --git a/game.yaml b/game.yaml
+index 29ef0c1c1..7eece74f4 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1071,6 +1071,10 @@ firms:
+   # 工業団地のほかに、指定のない人の住んでいないマスにも建つ施設（回6。開墾は国の用途の指定を待たない。2026-11-08 に
+   # 土地で営む林業場・採石場・鉱山・油井・牧場を足した。現実の林業・鉱業・牧畜は町の工業地の指定を待たない）
+   open_land: [farm, fishing_port, lumber_camp, quarry, mine, oil_well, ranch]
++  # 建てる場所の選び方（FM-100。2026-12-30）: 入なら、建てられるマスのうち、そこに建てたときの見込みの利益率（土の
++  # 肥沃度・道路・汚染・川の水・近くの同じ産業で決まる生産性、運賃、造成と引き込みの費用）が一番高いマスに建てる。
++  # 切なら、運賃の率が一番低いマス。既定は切
++  site_by_return: false
+   # 工業団地の外の工場（FM-61。2026-11-10）: 空いた工業団地のマスにも建て増しの場所にも建てられない（地形が
+   # 合わない・人手が足りない）とき、ほかの工場も指定のない人の住んでいないマスに建つ。整地・道路・引き込みの電線と
+   # 水道の造成として、工期に turns を足し、工事の間ずっと labor 人を足し、資材 materials を足す（現実でも団地の外の
+@@ -1124,6 +1128,13 @@ firms:
+   # 値段の合図では建たず、品切れの合図は足りない量から使い残しを引いて見る（居抜きの買いも同じ）。現実の会社は、
+   # 今の工場が売れ行きか原料で半分止まっている市場に新しい工場を建てない。12-22 入（market.food_unmet_signal と一緒に）
+   entry_spare: true
++  # 参入の見込みを建てる場所で見る（FM-93。台帳 W-408。2026-12-27）: 入なら、民営の新しい施設の見込みの
++  # 利益率を、建てる場所を選んでから、その場所の生産性（近くの同じ産業・道路など）・運賃・造成と引き込みの
++  # 費用で出して、順位と足切りに使う。切なら、足切りは場所によらない生産性と島の平均の運賃で見るので、
++  # 場所で見れば採算が合う農場や工場も、場所を選ぶ前に落ちる（土の良いマスが空いていても、平均の土で
++  # 採算が合わなければ落ちる）。場所を選んだ後の審査は、入でも切でも同じ。運賃だけで選んだ場所で見ても
++  # 良くならないので、上の site_by_return と一緒に入にする
++  entry_at_site: false
+   # 撤退と倒産
+   # 作り方の見直し（フェーズ3-2）。作り方が複数ある民営の施設は、このターン数ごとに変動費の利益が一番大きい
+   # 作り方を選び、今より recipe_margin の割合以上大きければ替える（替えた次のターンは稼働率が半分）
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 68093a04d..68b657b79 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -73,7 +73,7 @@ from __future__ import annotations
+ import math
+ from collections.abc import Callable, Iterator, Mapping
+ from dataclasses import replace
+-from typing import Any
++from typing import Any, NamedTuple
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra, ledger, stock, stops, trade
+@@ -145,7 +145,12 @@ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledg
+ from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
+ from hakoniwa_core.modules.infrastructure import contracts
+ from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
+-from hakoniwa_core.modules.production import hookup_line, powered_tiles, unplugged_users
++from hakoniwa_core.modules.production import (
++    hookup_lengths,
++    hookup_line,
++    powered_tiles,
++    unplugged_users,
++)
+ from hakoniwa_core.naming import assign_serial
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+ from hakoniwa_core.state import (
+@@ -460,6 +465,16 @@ EntryCandidate = tuple[float, str, str, int, float, int, int, int]
+ EntryGroup = tuple[float, str, str, dict[str, Any], float, int]
+ 
+ 
++class Placed(NamedTuple):
++    """民営の新しい施設を建てる場所（EntryExit._place）: マス、そこでの運賃の率、造成と引き込みの
++    送電線を足した建設費、引き込みの送電線（いらなければ None）。"""
++
++    pos: tuple[int, int]
++    freight: int
++    capital: int
++    hookup: dict[str, Any] | None
++
++
+ def rank_entries(
+     candidates: list[EntryCandidate], groups: Mapping[tuple[str, str, int], EntryGroup]
+ ) -> list[EntryCandidate]:
+@@ -1565,6 +1580,36 @@ class EntryExit(IslandStage):
+                     continue
+                 add(kind, rname, recipe, fill, portion)
+         threshold = self._threshold(island, ctx)
++        goods = supplied | on_sale  # 工事の資材を買える財
++        places: dict[tuple[str, str, int], Placed | tuple[str, dict[str, Any]]] = {}
++
++        def place(
++            kind: str, rname: str, capital: int, portion: int
++        ) -> Placed | tuple[str, dict[str, Any]]:
++            key = (kind, rname, portion)
++            if key not in places:
++                places[key] = self._place(
++                    island, ctx, kind, rname, capital, portion, prices, wage, goods
++                )
++            return places[key]
++
++        if settings["entry_at_site"]:
++            # 見込みを、建てる場所の生産性・運賃・建設費で出し直してから順位を付ける（FM-93）。
++            # 場所のない候補は前の見込みのまま（建たないわけは下で残す）
++            for i, (_, kind, rname, capital, fill, *rest) in enumerate(candidates):
++                placed = place(kind, rname, capital, rest[-1])
++                if isinstance(placed, Placed):
++                    r = ctx.formula("entry_return")(
++                        island,
++                        ctx,
++                        kind,
++                        rname,
++                        prices,
++                        placed.freight,
++                        full_equivalent(placed.capital, rest[-1]),
++                        placed.pos,
++                    )
++                    candidates[i] = (r * fill, kind, rname, capital, fill, *rest)
+         # 原料の工場の単体の売れる見込みの割合（FM-85。同じ鍵なら見込みの一番高い候補の割合）
+         singles: dict[tuple[str, str, int], float] = {}
+         for c in sorted(candidates) if small_on else ():
+@@ -1585,30 +1630,11 @@ class EntryExit(IslandStage):
+             if unavailable:  # 工事の資材が島で作られておらず、売りに出てもいない
+                 blocks.append((estimate, kind, "materials", {"goods": unavailable}))
+                 continue
+-            site = self._site(island, ctx, kind, rname, portion)
+-            if isinstance(site, str):
+-                blocks.append((estimate, kind, site, {}))
++            placed = place(kind, rname, capital, portion)
++            if not isinstance(placed, Placed):
++                blocks.append((estimate, kind, *placed))
+                 continue
+-            pos, freight = site
+-            if needs_site_work(island, defs, config, kind, pos):
+-                # 空き地に造成して建てる（FM-61）: 造成の資材が手に入り、造成の費用を足した建設費で
+-                # 見込みの利益率が要る利益率を超えるか
+-                works = config.get("firms.site_work")["materials"]
+-                unavailable = sorted(set(works) - supplied - on_sale)
+-                if unavailable:
+-                    blocks.append((estimate, kind, "materials", {"goods": unavailable}))
+-                    continue
+-                # 小さく建てる（FM-85）なら、造成もその大きさの分
+-                works_cost = site_cost(defs, config, kind, prices, wage)
+-                capital += round_money(fac.by_part(works_cost, portion))
+-            # 発電所のある送電網から離れたマスなら、引き込みの送電線を自分で引く（FM-84）。線は
+-            # 小さく建てる工場（FM-85）も全部の長さなので、大きさで割らずに足す
+-            hookup = grid_hookup(island, ctx, kind, rname, pos, supplied | on_sale)
+-            if isinstance(hookup, tuple):
+-                blocks.append((estimate, kind, *hookup))
+-                continue
+-            if hookup is not None:
+-                capital += round_money(hookup_cost(hookup, prices, wage))
++            pos, freight, capital, hookup = placed
+             group = groups.get((kind, rname, portion))  # 同じ大きさで見た組だけ（FM-85）
+             r = 0.0
+             if group is None or small_on:
+@@ -2617,8 +2643,53 @@ class EntryExit(IslandStage):
+         entry_margin があればそちら。市場経済。フェーズ3-4）。"""
+         return banks.entry_rate(island, ctx.defs, ctx.config)
+ 
++    def _place(
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        kind: str,
++        rname: str,
++        capital: int,
++        portion: int,
++        prices: dict[str, int],
++        wage: int,
++        goods: set[str],
++    ) -> Placed | tuple[str, dict[str, Any]]:
++        """新しい施設を建てる場所（_site）と、その場所で要る建設費。建てられなければ、そのわけと
++        引数。capital は場所によらない建設費（小さく建てるならその大きさの分）、goods は島で手に入る
++        財。"""
++        defs, config = ctx.defs, ctx.config
++        site = self._site(island, ctx, kind, rname, portion, goods)
++        if isinstance(site, str):
++            return site, {}
++        pos, freight = site
++        if needs_site_work(island, defs, config, kind, pos):
++            # 空き地に造成して建てる（FM-61）: 造成の資材が手に入り、造成の費用を足した建設費で
++            # 見込みの利益率が要る利益率を超えるか
++            works = config.get("firms.site_work")["materials"]
++            unavailable = sorted(set(works) - goods)
++            if unavailable:
++                return "materials", {"goods": unavailable}
++            # 小さく建てる（FM-85）なら、造成もその大きさの分
++            works_cost = site_cost(defs, config, kind, prices, wage)
++            capital += round_money(fac.by_part(works_cost, portion))
++        # 発電所のある送電網から離れたマスなら、引き込みの送電線を自分で引く（FM-84）。線は
++        # 小さく建てる工場（FM-85）も全部の長さなので、大きさで割らずに足す
++        hookup = grid_hookup(island, ctx, kind, rname, pos, goods)
++        if isinstance(hookup, tuple):
++            return hookup
++        if hookup is not None:
++            capital += round_money(hookup_cost(hookup, prices, wage))
++        return Placed(pos, freight, capital, hookup)
++
+     def _site(
+-        self, island: IslandState, ctx: StageContext, kind: str, rname: str, portion: int = fac.FULL
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        kind: str,
++        rname: str,
++        portion: int = fac.FULL,
++        goods: set[str] | None = None,
+     ) -> tuple[tuple[int, int], int] | str:
+         """建てる場所: 空いた工業団地のマスのうち、通勤圏の失業者と商業・サービス業の店で働く人
+         （ほかの施設は店から引き抜ける。回4）が要る人数の半分以上いて、運賃の率が最も低いマス。
+@@ -2636,7 +2707,11 @@ class EntryExit(IslandStage):
+         穀物が増えてもその先が作られなかった（X870 の quick で島×ターン 5,436 と 1,387）。
+ 
+         portion は小さく建てるとき（FM-85）の大きさ（全力の 1 つ分に対する 1000 分の 1）。要る人数は
+-        その大きさの分で、ほかの施設の建て増しの場所には建てない（小さな新しい工場として建つ）。"""
++        その大きさの分で、ほかの施設の建て増しの場所には建てない（小さな新しい工場として建つ）。
++
++        firms.site_by_return が入なら、運賃の率でなく見込みの利益率が一番高いマス（_best_spot。
++        FM-100）。goods（島で作られているか売りに出ている財）は、そのときに引き込みの送電線の資材が
++        そろうマスかを見るのに使う。"""
+         defs, config = ctx.defs, ctx.config
+         need = fac.by_part(fac.workers_needed(defs, kind), portion)
+         radius = fac.commute_radius(defs, config, kind)
+@@ -2699,9 +2774,78 @@ class EntryExit(IslandStage):
+             best = max(spots, key=lambda p: (island.tile(*p).population, -p[1], -p[0]))
+             return best, 0
+         rates = freight_rates.candidate_rates(island, defs, config, kind, rname, spots)
+-        best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
++        if config.get("firms.site_by_return"):
++            best = self._best_spot(island, ctx, kind, rname, rates, portion, goods)
++        else:
++            best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
+         return best, rates[best]
+ 
++    @staticmethod
++    def _best_spot(
++        island: IslandState,
++        ctx: StageContext,
++        kind: str,
++        rname: str,
++        rates: dict[tuple[int, int], int],
++        portion: int,
++        goods: set[str] | None = None,
++    ) -> tuple[int, int]:
++        """建てられるマス（rates: マス → 運賃の率）のうち、そこに建てたときの見込みの年の利益率
++        （entry_return）が一番高いマス（FM-100）。場所で変わるのは、生産性（道路・肥沃度・汚染・水・
++        近くの同じ産業）と運賃と、造成（FM-61）と引き込みの送電線（FM-84）の費用。同じ見込みなら
++        運賃の安い順、上と左のマスから。線をつなげないマスと、線の資材が goods にそろわないマスは
++        選ばない。そういうマスだけなら運賃の一番安いマスを返す（わけは呼ぶ側の grid_hookup が
++        残す）。設備投資補助は場所で変わらないので入れない（値段の探り entry_price と同じ場所を
++        選ぶ）。"""
++        defs, config = ctx.defs, ctx.config
++        prices = average_prices(island, config.get("firms.price_turns"))
++        wage = island.economy.average_wage
++        plain = round_money(construction_cost(defs, kind, prices, wage))
++        works = round_money(site_cost(defs, config, kind, prices, wage))
++        recipe = defs.facilities[kind]["recipes"][rname]
++        lines = EntryExit._line_lengths(island, ctx, kind, rname)
++        # 生産性と、造成のいる・いらないと、引く線の長さが同じマスどうしは、運賃の一番安いマスだけを
++        # 見ればよい
++        groups: dict[tuple[int, bool, int], tuple[int, int, int]] = {}
++        for (x, y), rate in rates.items():
++            n = 0
++            if lines is not None and fac.expansion_target(island, kind, x, y) is None:
++                n = lines.get((x, y), -1)
++                if n < 0:
++                    continue  # 発電所のある送電網へつなげないマス
++            value = productivity.productivity(island, defs, config, recipe, x, y)
++            key = (value, needs_site_work(island, defs, config, kind, (x, y)), n)
++            spot = (rate, y, x)
++            if key not in groups or spot < groups[key]:
++                groups[key] = spot
++        best = []
++        for (_, clearing, n), (rate, y, x) in groups.items():
++            capital = plain + (works if clearing else 0)
++            if n:
++                line = grid_hookup(island, ctx, kind, rname, (x, y), goods)
++                if isinstance(line, tuple):
++                    continue  # 線の資材がそろわない
++                cost = round_money(hookup_cost(line, prices, wage))
++                capital += round_money(full_equivalent(cost, portion))
++            r = ctx.formula("entry_return")(island, ctx, kind, rname, prices, rate, capital, (x, y))
++            best.append((-r, rate, y, x))
++        if not best:
++            return min(rates, key=lambda p: (rates[p], p[1], p[0]))
++        _, _, y, x = min(best)
++        return x, y
++
++    @staticmethod
++    def _line_lengths(
++        island: IslandState, ctx: StageContext, kind: str, rname: str
++    ) -> dict[tuple[int, int], int] | None:
++        """引き込みの送電線（FM-84）が要る作り方なら、マスごとの新しく引くマスの数。要らなければ
++        None。"""
++        config = ctx.config
++        inputs = ctx.defs.facilities[kind]["recipes"][rname].get("inputs", {})
++        if not config.get("firms.grid_hookup") or not inputs.get(config.get("power.good")):
++            return None
++        return hookup_lengths(island, ctx.defs, config)
++
+     def _office_site(
+         self, island: IslandState, ctx: StageContext, kind: str, rname: str, need: int
+     ) -> tuple[tuple[int, int], int] | str:
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index 71942f3d2..5a3e7da8b 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -33,6 +33,7 @@ power.staffing が入なら、余裕を足した量を同じ割合で受け持
+ 
+ from __future__ import annotations
+ 
++from collections import deque
+ from dataclasses import dataclass
+ from typing import Any
+ 
+@@ -66,7 +67,7 @@ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy.dismissal import HELD
+ from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
+ from hakoniwa_core.economy.stats import inflation
+-from hakoniwa_core.geo import components, distance, shortest_path, within
++from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, within
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.market.auction import Order
+ from hakoniwa_core.modules.infrastructure import contracts
+@@ -202,14 +203,11 @@ def _kept_on_grid(done: int, avail: int, wanted: int, keep: int) -> int:
+     return max(0, could - paid)
+ 
+ 
+-def hookup_line(
+-    island: IslandState, defs: Defs, config: Any, x: int, y: int
+-) -> list[tuple[int, int]] | None:
+-    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
+-    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
+-    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
+-    数え方は Production._grids と同じ。"""
+-    power = config.get("power.good")
++def _wired(
++    island: IslandState, defs: Defs, power: str
++) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
++    """送電網のマス（施設のマスと、電力を通すマス）と、そのうちの発電所のマス（建っているもの。
++    止まっていても数える）。"""
+     nodes = {(f.x, f.y) for f in island.facilities if fac.on_map(f)}
+     nodes |= {(t.x, t.y) for t in island.tiles if t.infra and infra.carries_power(defs, t)}
+     plants = {
+@@ -217,6 +215,17 @@ def hookup_line(
+         for f in island.facilities
+         if f.built and fac.located(f) and fac.recipe_of(defs, f)["outputs"].get(power)
+     }
++    return nodes, plants
++
++
++def hookup_line(
++    island: IslandState, defs: Defs, config: Any, x: int, y: int
++) -> list[tuple[int, int]] | None:
++    """(x, y) を、発電所（建っているもの。止まっていても数える）のある送電網へつなぐ一番短い
++    送電線のうち、新しく引くマス（FM-84）。もうつながっていれば []。島に発電所のある送電網がないか、
++    陸づたいに届かなければ None。施設のマスと電力を通すマスは引かなくてよいので含めない。送電網の
++    数え方は Production._grids と同じ。"""
++    nodes, plants = _wired(island, defs, config.get("power.good"))
+     powered: set[tuple[int, int]] = set()
+     for group in components(island, nodes | {(x, y)}):
+         if plants.intersection(group):
+@@ -233,6 +242,28 @@ def hookup_line(
+     return [p for p in path if p != (x, y) and p not in nodes]
+ 
+ 
++def hookup_lengths(island: IslandState, defs: Defs, config: Any) -> dict[tuple[int, int], int]:
++    """マスごとの、hookup_line で新しく引くマスの数（もうつながっていれば 0）。どのマスへの道も
++    同じ広がり方で決まるので、1 回の広げで全部のマスの分が出る（FM-100。建てる場所を比べるとき）。
++    つなげないマスと、島に発電所のある送電網がないときのマスは入らない。"""
++    nodes, plants = _wired(island, defs, config.get("power.good"))
++    powered = [p for g in components(island, nodes) if plants.intersection(g) for p in g]
++    lengths = dict.fromkeys(powered, 0)
++    # laid: そのマスまでの道で新しく引くマスの数（そのマスも含む）
++    laid = dict.fromkeys(powered, 0)
++    queue = deque(sorted(powered, key=lambda p: (p[1], p[0])))
++    while queue:
++        cur = queue.popleft()
++        for n in neighbors4(island, cur):
++            if n in lengths:
++                continue
++            lengths[n] = laid[cur]
++            if fac.is_land(defs, island.tile(*n).terrain):  # 海の上のマスは、着く先にだけなる
++                laid[n] = laid[cur] + (n not in nodes)
++                queue.append(n)
++    return lengths
++
++
+ def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
+     """電力を使う建った施設のうち、発電所（止まっているものも数える）のない送電網にある施設の番号
+     （Production._unplugged と同じ数え方）。"""
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 15b8c9455..abf20cb4a 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -378,7 +378,7 @@ entry_block_inputs_short: "Its raw material, {good}, keeps running out"
+ entry_block_inputs_capped: "There is no {good} to spare as its raw material, and no more facilities to make it can be built"
+ entry_block_no_bank: "There is no bank to borrow construction funds from"
+ entry_block_unprofitable: "The expected profit rate of {rate:.1f}% falls short of the {need:.1f}% needed for loan interest and a margin"
+-entry_block_unprofitable_site: "Freight is too high on the tiles where it can be built, and the expected profit rate of {rate:.1f}% falls short of {need:.1f}%"
++entry_block_unprofitable_site: "Given the soil, roads, freight and construction costs on the tiles where it can be built, the expected profit rate of {rate:.1f}% falls short of {need:.1f}%"
+ entry_block_materials: "Construction materials ({goods}) are neither made on the island nor up for sale"
+ entry_block_no_grid: "No power line can be laid overland from the tiles where it can be built to a grid with a power plant"
+ entry_block_no_zone: "There is no vacant Industrial Park tile with suitable terrain (for farms and fishing ports, no vacant undesignated land either)"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 263f976fc..4dbba1598 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -378,7 +378,7 @@ entry_block_inputs_short: "原料の{good}が品切れ続きです"
+ entry_block_inputs_capped: "原料の{good}に空きがなく、作る施設もこれ以上建てられません"
+ entry_block_no_bank: "建設資金を借りられる銀行がありません"
+ entry_block_unprofitable: "見込みの利益率 {rate:.1f}% が、借りる金利と上乗せの {need:.1f}% に届きません"
+-entry_block_unprofitable_site: "建てられるマスでは運賃がかさみ、見込みの利益率 {rate:.1f}% が {need:.1f}% に届きません"
++entry_block_unprofitable_site: "建てられるマスの土・道路・運賃・工事の費用で見ると、見込みの利益率 {rate:.1f}% が {need:.1f}% に届きません"
+ entry_block_materials: "工事の資材の{goods}が島で作られておらず、売りにも出ていません"
+ entry_block_no_grid: "建てられるマスから、発電所のある送電網まで陸づたいに送電線を引けません"
+ entry_block_no_zone: "地形の合う空いた工業団地のマスがありません（農場と漁港は指定のない空き地もありません）"
