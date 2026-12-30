@@ -1825,6 +1825,15 @@ def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True
     }
 
 
+def cargo_gain(island: IslandState, config: GameConfig, f: Facility) -> int:
+    """決算の段で商社 f の損益に入る、このターンの荷の増減（決算の前に法人税を見込むのに使う。
+    FX-127）。入れないと、荷を買い足した月は仕入れの全部が損に、売り減らした月は売上の全部が
+    もうけに見える。"""
+    if config.get("trade.cargo_at_cost.profit"):
+        return cargo_changes(island, config).get(f.id, 0)
+    return books.inventory_changes(island, island.economy.prices).get(f.id, 0)
+
+
 # --- 狙う量と向き ------------------------------------------------------------------
 
 
@@ -2686,16 +2695,19 @@ def keeps_export_cash(island: IslandState, config: GameConfig) -> bool:
 
 def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
     """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
-    まで）の代金を、商社ごとに今の値段（公定価格）で書き残す（FX-127）。貿易の段の終わり、輸出の計画
-    を商社に分けた後に呼ぶ。
+    まで）の代金を、商社ごとに、今の値段（公定価格）と島の中の運賃で書き残す（FX-127）。市場の段が
+    取り置く額と同じ数え方。貿易の段の終わり、輸出の計画を商社に分け、蓄えを超えた外貨を預けた
+    後（次のターンの市場の段で見る外貨の残りと同じ）に呼ぶ。
 
     前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
     に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
     prices = island.economy.prices
+    rates = freight_rates.facility_rates(island, defs, config)
     want: dict[int, int] = {}
     for order in home_orders(island, defs, config, turn):
         if order.side == "buy":
             cost = money_of(prices.get(order.good, 0), order.qty)
+            cost += freight_rates.fee(cost, rates.get(order.facility.id, 0), order.good)
             want[order.facility.id] = want.get(order.facility.id, 0) + cost
     for f in traders_of(island, config):
         state_of(f)[BUYING] = want.get(f.id, 0)
