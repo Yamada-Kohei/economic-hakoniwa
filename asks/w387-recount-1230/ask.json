@@ -1,0 +1,334 @@
+{
+ "name": "w387-recount-1230",
+ "commit": "5b2d7488a31f9b27b6a64d1445e0346435f5ad46",
+ "pool": "any",
+ "files": [
+  "recount.py",
+  "fx107_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "recount-plan-o-s1",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-o-s1"
+   ],
+   "summary": [
+    "recount-plan-o-s1.json",
+    "recount-plan-o-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-p-s1",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-p-s1"
+   ],
+   "summary": [
+    "recount-plan-p-s1.json",
+    "recount-plan-p-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-o-s2",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-o-s2"
+   ],
+   "summary": [
+    "recount-plan-o-s2.json",
+    "recount-plan-o-s2.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-p-s2",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-p-s2"
+   ],
+   "summary": [
+    "recount-plan-p-s2.json",
+    "recount-plan-p-s2.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-open-o-s1",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "recount-open-o-s1"
+   ],
+   "summary": [
+    "recount-open-o-s1.json",
+    "recount-open-o-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-open-p-s2",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "recount-open-p-s2"
+   ],
+   "summary": [
+    "recount-open-p-s2.json",
+    "recount-open-p-s2.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-o-s3",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-o-s3"
+   ],
+   "summary": [
+    "recount-plan-o-s3.json",
+    "recount-plan-o-s3.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-p-s3",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-p-s3"
+   ],
+   "summary": [
+    "recount-plan-p-s3.json",
+    "recount-plan-p-s3.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-o-s4",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-o-s4"
+   ],
+   "summary": [
+    "recount-plan-o-s4.json",
+    "recount-plan-o-s4.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-plan-p-s4",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "480",
+    "--name",
+    "recount-plan-p-s4"
+   ],
+   "summary": [
+    "recount-plan-p-s4.json",
+    "recount-plan-p-s4.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-small-o-s1",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "480",
+    "--name",
+    "recount-small-o-s1"
+   ],
+   "summary": [
+    "recount-small-o-s1.json",
+    "recount-small-o-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-small-o-s2",
+   "args": [
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "480",
+    "--name",
+    "recount-small-o-s2"
+   ],
+   "summary": [
+    "recount-small-o-s2.json",
+    "recount-small-o-s2.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-independent-p-s1",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "recount-independent-p-s1"
+   ],
+   "summary": [
+    "recount-independent-p-s1.json",
+    "recount-independent-p-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-war-p-s1",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "recount-war-p-s1"
+   ],
+   "summary": [
+    "recount-war-p-s1.json",
+    "recount-war-p-s1.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-independent-p-s2",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "recount-independent-p-s2"
+   ],
+   "summary": [
+    "recount-independent-p-s2.json",
+    "recount-independent-p-s2.recount.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "recount-war-p-s2",
+   "args": [
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "recount-war-p-s2"
+   ],
+   "summary": [
+    "recount-war-p-s2.json",
+    "recount-war-p-s2.recount.json"
+   ],
+   "large": []
+  }
+ ]
+}
