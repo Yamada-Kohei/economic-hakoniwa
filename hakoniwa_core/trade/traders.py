@@ -1925,12 +1925,13 @@ def update_targets(
             can_import = viable_import and record is not None and wanted > 0
             if planned:  # 計画経済: 行列のある物を輸入し、島の売り手の売れ残った物を輸出する
                 can_export = unsold
-                can_import = (
-                    p is not None
-                    and p.import_bloc is not None
-                    # 商社自身の輸出の買いは除く（PL-62）
-                    and home_unmet(island, config, record) > 0
-                )
+                # 商社自身の輸出の買いは除く（PL-62）
+                queue = home_unmet(island, config, record) > 0
+                if not queue and plan_hold_on(config):
+                    # 着いた荷で行列が消えた月も、島の売り手に売れ残りがなく、輸入の荷が売れていれば
+                    # 続ける（FX-123。持つ量を 0 に戻すと、荷が切れて行列ができてから頼み直す）
+                    queue = left_over <= 0 and sold_home_.get(good, 0) > 0
+                can_import = p is not None and p.import_bloc is not None and queue
             direction = item.get("dir")
             # 荷が残っている間は向きを変えない（売り切ってから）。輸出の荷の、圏に出せない端
             # （MK-53）だけなら、引き合う向きがあれば変える

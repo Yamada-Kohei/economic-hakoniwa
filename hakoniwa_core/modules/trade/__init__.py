@@ -2851,14 +2851,18 @@ class _Round:
             [asks[i] for i in keep_s],
         )
 
-    def _plan_needs(self, top: int) -> dict[tuple[int, str, int], dict[int, int]]:
+    def _plan_needs(
+        self, top: int, queued: bool = False
+    ) -> dict[tuple[int, str, int], dict[int, int]]:
         """FX-86: 計画経済の島の国営の商社の、外貨を使う順が top 段までの輸入の注文の額
-        （_import_order と同じ量と指値。借りた船の運賃を含む）。(島, 主体, 通貨) → 段 → 額。"""
+        （_import_order と同じ量と指値。借りた船の運賃を含む）。(島, 主体, 通貨) → 段 → 額。
+        queued なら、このターンの島の市場に行列のある財の分だけ（FX-123）。"""
         needs: dict[tuple[int, str, int], dict[int, int]] = {}
         for i in self.ids:
             island = self.world.islands[i]
             if not traders.is_planned(island):
                 continue
+            records = {m.good: m for m in island.markets}
             for f in traders_of(island, self.config, self.turn):
                 entity = traders.fx_entity(self.config, f)
                 for good, item in sorted(traders.goods_of(f).items()):
@@ -2866,6 +2870,8 @@ class _Round:
                         continue
                     rank = fx_priority(self.defs, good)
                     if rank > top:
+                        continue
+                    if queued and traders.home_unmet(island, self.config, records.get(good)) <= 0:
                         continue
                     bloc = blocs.find(self.world, item["bm"])
                     if bloc is None or bloc["currency"] == i:
@@ -2890,7 +2896,11 @@ class _Round:
         planning.export.borrow_rank 段まで。reserve_rank より上だけ）に足りない外貨を融通で借りて
         商社に渡す（export_plan.borrow_for_imports）。圏の市場の前、市場の島の融通（為替の段）の後。
         段ごとに、全部の計画の島で順 1 の分を先に借り、残りの枠で順 2 を借りる。足りない額は、その段
-        までの注文の額（_plan_needs）の合計から商社の持ち高を引いた分。
+        までの注文の額（_plan_needs）の合計から商社の持ち高を引いた分。荷を頼み続ける島（FX-123）は、
+        そのうち、このターンに行列のある財の注文の額まで（行列のない財の続きの注文のためには
+        借りない。稼いだ外貨の範囲で頼む）。このターンに外貨を返済へ回した商社と通貨
+        （self.plan_kept）は、足りない額も行列のある財の注文の額だけで数える（続きの注文の分まで
+        足りないと数えると、返した分をすぐ借り戻し、1 年を超えた元本が新しい借りに替わる）。
         島の stats に、段ごとの借りたい額・借りた額・借りきれなかった額（自国通貨）と、止まった枠の
         種類（quota・supply）の回数を書く。"""
         self.plan_loan = {}
@@ -2905,6 +2915,8 @@ class _Round:
                     if not key.startswith(export_plan.BORROW + ".service"):
                         del island.stats[key]
         needs = self._plan_needs(top)
+        hold = traders.plan_hold_on(self.config)
+        queued = self._plan_needs(top, queued=True) if hold else needs
         got_so_far: dict[tuple[int, str, int], int] = {}
         for rank in range(1, top + 1):
             for key, row in sorted(needs.items()):
@@ -2912,8 +2924,13 @@ class _Round:
                 island = self.world.islands[i]
                 upto = sum(v for r, v in row.items() if r <= rank)
                 have = self._fx_left(island, entity, currency)
+                most = sum(v for r, v in queued.get(key, {}).items() if r <= rank)
+                if hold and key in self.plan_kept:
+                    upto = most  # 返済に回した外貨を、同じターンに借り戻さない
                 # 借りた分は持ち高に入っているので、前の段までに借りた分は引かない
                 need = max(0, upto - have)
+                if hold:
+                    need = min(need, most - got_so_far.get(key, 0))
                 if need <= 0:
                     continue
                 got, why = export_plan.borrow_for_imports(
@@ -2932,7 +2949,8 @@ class _Round:
     def _plan_debt_service(self) -> None:
         """FX-86 の案 2（planning.export.debt_service）: 融通を借りている計画経済の島は、融通の
         利払いと返済（swap.service）の前に、国営の商社の外貨から、その通貨の燃料と主食の注文の額
-        （外貨を使う順 1 段。_plan_needs）を残した分で、このターンの利子と 1 年を超えた元本
+        （外貨を使う順 1 段。_plan_needs。FX-123 では、行列のある財の分だけ）を残した分で、
+        このターンの利子と 1 年を超えた元本
         （swap.overdue）に足りない分を中央銀行に回す。払う順は、燃料・主食の最低限 → 利子 →
         1 年を超えた元本 → 残り（外貨計画では債務の支払いが蓄えより先）。回した分は、まず中央銀行
         から渡された融通の外貨のメモを減らす。中央銀行は手元に置く分を残さずに返す（swap._repay）。
@@ -2948,7 +2966,7 @@ class _Round:
         ]
         if not borrowers:
             return
-        needs = self._plan_needs(1)
+        needs = self._plan_needs(1, queued=traders.plan_hold_on(self.config))
         for island in borrowers:
             island.stats.pop(f"{export_plan.BORROW}.service", None)
             export_plan.withdraw_deposits(self.world, island)  # 借り手は融通の貸し手にならない
