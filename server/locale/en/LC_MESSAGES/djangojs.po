@@ -505,7 +505,9 @@ msgstr "%(pct)s% (manual labor replaces worn machinery)"
 
 #: server/static/js/island/panel.js:229
 msgid "%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"
-msgstr "%(pct)s (takes %(turns)s turns in all when materials and workers are available)"
+msgid_plural "%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"
+msgstr[0] "%(pct)s (takes %(turns)s turn in all when materials and workers are available)"
+msgstr[1] "%(pct)s (takes %(turns)s turns in all when materials and workers are available)"
 
 #: server/static/js/island/panel.js:310
 msgid "%(price)s（予定価格 %(ceiling)s。直営の作業員1人・1ターン分あたり）"
@@ -702,7 +704,9 @@ msgstr "Of Which: Limit Too Low"
 
 #: server/static/js/island/panel.js:366
 msgid "かかった費用（直近 %(turns)s ターンの合計）"
-msgstr "Cost (total over the last %(turns)s turns)"
+msgid_plural "かかった費用（直近 %(turns)s ターンの合計）"
+msgstr[0] "Cost (total over the last %(turns)s turn)"
+msgstr[1] "Cost (total over the last %(turns)s turns)"
 
 #: server/static/js/board.js:157
 msgid "この ID を NG にします（その日の分だけ効きます）。よろしいですか？"
@@ -1569,7 +1573,9 @@ msgstr[1] "%(turns)s turns"
 
 #: server/static/js/island/panel.js:905
 msgid "工期 %(turns)s ターン（資材と人手がそろった場合）"
-msgstr "Construction period: %(turns)s turns (when materials and workers are available)"
+msgid_plural "工期 %(turns)s ターン（資材と人手がそろった場合）"
+msgstr[0] "Construction period: %(turns)s turn (when materials and workers are available)"
+msgstr[1] "Construction period: %(turns)s turns (when materials and workers are available)"
 
 #: server/static/js/island/panel.js:267
 msgid "工業団地の外の空き地を造成して建てています（工期・人手・資材が多くかかります）"

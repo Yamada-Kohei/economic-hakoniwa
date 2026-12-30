@@ -44,7 +44,7 @@
 
 ## [2 島と町と人口](02-population.md)
 
-決まり 74 個、うち仮の決まりの表にあるもの 0 個。
+決まり 75 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -122,6 +122,7 @@
 | PO-72 | 建国の繊維工場（2026-12-06、W-269 | 決定 | tests/core/test_founding.py |
 | PO-73 | 建国の工場が持つ化学品（2026-12-20、W-200 の残り・台帳 C6）: `foundi`… | 実装済み・既定は入（30 ターン分、2026-12-22 から、13 個を一緒に入にした測り s… | tests/core/test_founding.py |
 | PO-74 | 補償つきの立ち退き（W-287）: 切り替えが入のとき、体制の特色 `compensated_e`… | 実装済み・既定は入（2026-12-22 から、本人 12-21「適切なタイミングでオンにしてく… | tests/core/test_eviction.py、tests/server/test_order_confirm.py |
+| PO-75 | 貯金の尽きた失業者は、飢える前に村へ帰る（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `population.jobless_go_home`） | tests/core/test_jobless_go_home.py |
 
 ## [3 物と市場と値段](03-market.md)
 

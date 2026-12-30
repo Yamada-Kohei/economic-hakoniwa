@@ -22915,6 +22915,14 @@ msgstr "Materials for upkeep and added floor space, paid from part of wealth and
 msgid "責任"
 msgstr "Responsibility"
 
+#: server/web/reports.py:450
+msgid "貯金が尽きて農村へ帰った失業者とその家族の人数（1ターン）"
+msgstr "Unemployed people and their families who moved to rural areas after running out of savings (1 turn)"
+
+#: server/web/overview.py:1221
+msgid "貯金が尽きて都市から農村へ帰った失業者とその家族の人数"
+msgstr "Unemployed people and their families who left cities for the countryside after running out of savings"
+
 #: hakoniwa_core/npc/replies.py:327
 #: hakoniwa_core/npc/replies.py:520
 msgid "貴国との前の約束が守られていないため、今は新しい約束を結べません"
@@ -24275,6 +24283,14 @@ msgstr "Build farms, mines, power plants, and factories, and link them from raw 
 #: server/templates/web/help.html:1156
 msgid "農場以外は、切り替えの次のターンの生産で、一時的に稼働率が半分になります。"
 msgstr "Except for farms, in the production of the turn after switching, the operating rate temporarily halves."
+
+#: server/web/overview.py:1226
+msgid "農村へ移った後に都市へ戻った人数"
+msgstr "People who returned to cities after moving to the countryside"
+
+#: server/web/reports.py:455
+msgid "農村へ移った後に都市へ戻った人数（1ターン）"
+msgstr "People who returned to cities after moving to rural areas (1 turn)"
 
 #: server/web/reports.py:127
 msgid "農林水産業"
@@ -26447,14 +26463,6 @@ msgstr "People who moved to rural areas due to food shortage (1 turn)"
 #: server/web/overview.py:1216
 msgid "食料難による都市から農村への移住者数"
 msgstr "Migrants from cities to the countryside due to food shortages"
-
-#: server/web/overview.py:1221
-msgid "食料難の後に農村から都市へ戻った人数"
-msgstr "People who returned from the countryside to cities after the food shortage"
-
-#: server/web/reports.py:450
-msgid "食料難の後に農村から都市へ戻った人数（1ターン）"
-msgstr "People who returned from rural areas to cities after a food shortage (1 turn)"
 
 #: server/web/reports.py:206
 msgid "食料需要量"
