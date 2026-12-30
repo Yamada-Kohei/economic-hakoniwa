@@ -1,0 +1,2274 @@
+{
+ "name": "w461-coal-small-1231",
+ "commit": "1546a98c0cefc8f3818d609267355b045a8bae91",
+ "pool": "any",
+ "files": [
+  "w461_coal_probe.py"
+ ],
+ "patches": [
+  "w461.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w461-free-small-s81",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "81",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s81"
+   ],
+   "summary": [
+    "w461-free-small-s81.json",
+    "w461-free-small-s81.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s81",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "81",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s81"
+   ],
+   "summary": [
+    "w461-plan-small-s81.json",
+    "w461-plan-small-s81.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s81",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "81",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s81"
+   ],
+   "summary": [
+    "w461-spare-small-s81.json",
+    "w461-spare-small-s81.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s82",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "82",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s82"
+   ],
+   "summary": [
+    "w461-plan-small-s82.json",
+    "w461-plan-small-s82.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s82",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "82",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s82"
+   ],
+   "summary": [
+    "w461-spare-small-s82.json",
+    "w461-spare-small-s82.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s83",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "83",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s83"
+   ],
+   "summary": [
+    "w461-plan-small-s83.json",
+    "w461-plan-small-s83.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s83",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "83",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s83"
+   ],
+   "summary": [
+    "w461-spare-small-s83.json",
+    "w461-spare-small-s83.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s84",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "84",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s84"
+   ],
+   "summary": [
+    "w461-plan-small-s84.json",
+    "w461-plan-small-s84.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s84",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "84",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s84"
+   ],
+   "summary": [
+    "w461-spare-small-s84.json",
+    "w461-spare-small-s84.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s85",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "85",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s85"
+   ],
+   "summary": [
+    "w461-plan-small-s85.json",
+    "w461-plan-small-s85.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s85",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "85",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s85"
+   ],
+   "summary": [
+    "w461-spare-small-s85.json",
+    "w461-spare-small-s85.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s86",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "86",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s86"
+   ],
+   "summary": [
+    "w461-plan-small-s86.json",
+    "w461-plan-small-s86.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s86",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "86",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s86"
+   ],
+   "summary": [
+    "w461-spare-small-s86.json",
+    "w461-spare-small-s86.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s87",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "87",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s87"
+   ],
+   "summary": [
+    "w461-plan-small-s87.json",
+    "w461-plan-small-s87.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s87",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "87",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s87"
+   ],
+   "summary": [
+    "w461-spare-small-s87.json",
+    "w461-spare-small-s87.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s88",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "88",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s88"
+   ],
+   "summary": [
+    "w461-plan-small-s88.json",
+    "w461-plan-small-s88.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s88",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "88",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s88"
+   ],
+   "summary": [
+    "w461-spare-small-s88.json",
+    "w461-spare-small-s88.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s201",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s201"
+   ],
+   "summary": [
+    "w461-free-small-s201.json",
+    "w461-free-small-s201.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s201",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s201"
+   ],
+   "summary": [
+    "w461-plan-small-s201.json",
+    "w461-plan-small-s201.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s201",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "201",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s201"
+   ],
+   "summary": [
+    "w461-spare-small-s201.json",
+    "w461-spare-small-s201.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s202",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s202"
+   ],
+   "summary": [
+    "w461-free-small-s202.json",
+    "w461-free-small-s202.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s202",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s202"
+   ],
+   "summary": [
+    "w461-plan-small-s202.json",
+    "w461-plan-small-s202.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s202",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "202",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s202"
+   ],
+   "summary": [
+    "w461-spare-small-s202.json",
+    "w461-spare-small-s202.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s203",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s203"
+   ],
+   "summary": [
+    "w461-free-small-s203.json",
+    "w461-free-small-s203.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s203",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s203"
+   ],
+   "summary": [
+    "w461-plan-small-s203.json",
+    "w461-plan-small-s203.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s203",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "203",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s203"
+   ],
+   "summary": [
+    "w461-spare-small-s203.json",
+    "w461-spare-small-s203.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s204",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s204"
+   ],
+   "summary": [
+    "w461-free-small-s204.json",
+    "w461-free-small-s204.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s204",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s204"
+   ],
+   "summary": [
+    "w461-plan-small-s204.json",
+    "w461-plan-small-s204.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s204",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "204",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s204"
+   ],
+   "summary": [
+    "w461-spare-small-s204.json",
+    "w461-spare-small-s204.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s205",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "205",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s205"
+   ],
+   "summary": [
+    "w461-free-small-s205.json",
+    "w461-free-small-s205.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s205",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "205",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s205"
+   ],
+   "summary": [
+    "w461-plan-small-s205.json",
+    "w461-plan-small-s205.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s205",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "205",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s205"
+   ],
+   "summary": [
+    "w461-spare-small-s205.json",
+    "w461-spare-small-s205.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s206",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "206",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s206"
+   ],
+   "summary": [
+    "w461-free-small-s206.json",
+    "w461-free-small-s206.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s206",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "206",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s206"
+   ],
+   "summary": [
+    "w461-plan-small-s206.json",
+    "w461-plan-small-s206.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s206",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "206",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s206"
+   ],
+   "summary": [
+    "w461-spare-small-s206.json",
+    "w461-spare-small-s206.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s207",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "207",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s207"
+   ],
+   "summary": [
+    "w461-free-small-s207.json",
+    "w461-free-small-s207.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s207",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "207",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s207"
+   ],
+   "summary": [
+    "w461-plan-small-s207.json",
+    "w461-plan-small-s207.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s207",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "207",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s207"
+   ],
+   "summary": [
+    "w461-spare-small-s207.json",
+    "w461-spare-small-s207.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s208",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "208",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s208"
+   ],
+   "summary": [
+    "w461-free-small-s208.json",
+    "w461-free-small-s208.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s208",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "208",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s208"
+   ],
+   "summary": [
+    "w461-plan-small-s208.json",
+    "w461-plan-small-s208.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s208",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "208",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s208"
+   ],
+   "summary": [
+    "w461-spare-small-s208.json",
+    "w461-spare-small-s208.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s209",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "209",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s209"
+   ],
+   "summary": [
+    "w461-free-small-s209.json",
+    "w461-free-small-s209.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s209",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "209",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s209"
+   ],
+   "summary": [
+    "w461-plan-small-s209.json",
+    "w461-plan-small-s209.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s209",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "209",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s209"
+   ],
+   "summary": [
+    "w461-spare-small-s209.json",
+    "w461-spare-small-s209.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s210",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "210",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s210"
+   ],
+   "summary": [
+    "w461-free-small-s210.json",
+    "w461-free-small-s210.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s210",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "210",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s210"
+   ],
+   "summary": [
+    "w461-plan-small-s210.json",
+    "w461-plan-small-s210.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s210",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "210",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s210"
+   ],
+   "summary": [
+    "w461-spare-small-s210.json",
+    "w461-spare-small-s210.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s211",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "211",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s211"
+   ],
+   "summary": [
+    "w461-free-small-s211.json",
+    "w461-free-small-s211.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s211",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "211",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s211"
+   ],
+   "summary": [
+    "w461-plan-small-s211.json",
+    "w461-plan-small-s211.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s211",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "211",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s211"
+   ],
+   "summary": [
+    "w461-spare-small-s211.json",
+    "w461-spare-small-s211.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s212",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "212",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s212"
+   ],
+   "summary": [
+    "w461-free-small-s212.json",
+    "w461-free-small-s212.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s212",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "212",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s212"
+   ],
+   "summary": [
+    "w461-plan-small-s212.json",
+    "w461-plan-small-s212.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s212",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "212",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s212"
+   ],
+   "summary": [
+    "w461-spare-small-s212.json",
+    "w461-spare-small-s212.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s213",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "213",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s213"
+   ],
+   "summary": [
+    "w461-free-small-s213.json",
+    "w461-free-small-s213.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s213",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "213",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s213"
+   ],
+   "summary": [
+    "w461-plan-small-s213.json",
+    "w461-plan-small-s213.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s213",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "213",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s213"
+   ],
+   "summary": [
+    "w461-spare-small-s213.json",
+    "w461-spare-small-s213.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s214",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "214",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s214"
+   ],
+   "summary": [
+    "w461-free-small-s214.json",
+    "w461-free-small-s214.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s214",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "214",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s214"
+   ],
+   "summary": [
+    "w461-plan-small-s214.json",
+    "w461-plan-small-s214.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s214",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "214",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s214"
+   ],
+   "summary": [
+    "w461-spare-small-s214.json",
+    "w461-spare-small-s214.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s215",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "215",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s215"
+   ],
+   "summary": [
+    "w461-free-small-s215.json",
+    "w461-free-small-s215.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s215",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "215",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s215"
+   ],
+   "summary": [
+    "w461-plan-small-s215.json",
+    "w461-plan-small-s215.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s215",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "215",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s215"
+   ],
+   "summary": [
+    "w461-spare-small-s215.json",
+    "w461-spare-small-s215.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s216",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "216",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s216"
+   ],
+   "summary": [
+    "w461-free-small-s216.json",
+    "w461-free-small-s216.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s216",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "216",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s216"
+   ],
+   "summary": [
+    "w461-plan-small-s216.json",
+    "w461-plan-small-s216.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s216",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "216",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s216"
+   ],
+   "summary": [
+    "w461-spare-small-s216.json",
+    "w461-spare-small-s216.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s217",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "217",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s217"
+   ],
+   "summary": [
+    "w461-free-small-s217.json",
+    "w461-free-small-s217.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s217",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "217",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s217"
+   ],
+   "summary": [
+    "w461-plan-small-s217.json",
+    "w461-plan-small-s217.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s217",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "217",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s217"
+   ],
+   "summary": [
+    "w461-spare-small-s217.json",
+    "w461-spare-small-s217.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s218",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "218",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s218"
+   ],
+   "summary": [
+    "w461-free-small-s218.json",
+    "w461-free-small-s218.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s218",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "218",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s218"
+   ],
+   "summary": [
+    "w461-plan-small-s218.json",
+    "w461-plan-small-s218.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s218",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "218",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s218"
+   ],
+   "summary": [
+    "w461-spare-small-s218.json",
+    "w461-spare-small-s218.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s219",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "219",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s219"
+   ],
+   "summary": [
+    "w461-free-small-s219.json",
+    "w461-free-small-s219.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s219",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "219",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s219"
+   ],
+   "summary": [
+    "w461-plan-small-s219.json",
+    "w461-plan-small-s219.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s219",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "219",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s219"
+   ],
+   "summary": [
+    "w461-spare-small-s219.json",
+    "w461-spare-small-s219.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s220",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "220",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s220"
+   ],
+   "summary": [
+    "w461-free-small-s220.json",
+    "w461-free-small-s220.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s220",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "220",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s220"
+   ],
+   "summary": [
+    "w461-plan-small-s220.json",
+    "w461-plan-small-s220.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s220",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "220",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s220"
+   ],
+   "summary": [
+    "w461-spare-small-s220.json",
+    "w461-spare-small-s220.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s221",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "221",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s221"
+   ],
+   "summary": [
+    "w461-free-small-s221.json",
+    "w461-free-small-s221.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s221",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "221",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s221"
+   ],
+   "summary": [
+    "w461-plan-small-s221.json",
+    "w461-plan-small-s221.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s221",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "221",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s221"
+   ],
+   "summary": [
+    "w461-spare-small-s221.json",
+    "w461-spare-small-s221.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s222",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "222",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s222"
+   ],
+   "summary": [
+    "w461-free-small-s222.json",
+    "w461-free-small-s222.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s222",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "222",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s222"
+   ],
+   "summary": [
+    "w461-plan-small-s222.json",
+    "w461-plan-small-s222.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s222",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "222",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s222"
+   ],
+   "summary": [
+    "w461-spare-small-s222.json",
+    "w461-spare-small-s222.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s223",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "223",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s223"
+   ],
+   "summary": [
+    "w461-free-small-s223.json",
+    "w461-free-small-s223.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s223",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "223",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s223"
+   ],
+   "summary": [
+    "w461-plan-small-s223.json",
+    "w461-plan-small-s223.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s223",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "223",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s223"
+   ],
+   "summary": [
+    "w461-spare-small-s223.json",
+    "w461-spare-small-s223.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s224",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "224",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s224"
+   ],
+   "summary": [
+    "w461-free-small-s224.json",
+    "w461-free-small-s224.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s224",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "224",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s224"
+   ],
+   "summary": [
+    "w461-plan-small-s224.json",
+    "w461-plan-small-s224.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s224",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "224",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s224"
+   ],
+   "summary": [
+    "w461-spare-small-s224.json",
+    "w461-spare-small-s224.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s225",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "225",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s225"
+   ],
+   "summary": [
+    "w461-free-small-s225.json",
+    "w461-free-small-s225.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s225",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "225",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s225"
+   ],
+   "summary": [
+    "w461-plan-small-s225.json",
+    "w461-plan-small-s225.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s225",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "225",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s225"
+   ],
+   "summary": [
+    "w461-spare-small-s225.json",
+    "w461-spare-small-s225.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s226",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "226",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s226"
+   ],
+   "summary": [
+    "w461-free-small-s226.json",
+    "w461-free-small-s226.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s226",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "226",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s226"
+   ],
+   "summary": [
+    "w461-plan-small-s226.json",
+    "w461-plan-small-s226.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s226",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "226",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s226"
+   ],
+   "summary": [
+    "w461-spare-small-s226.json",
+    "w461-spare-small-s226.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s227",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "227",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s227"
+   ],
+   "summary": [
+    "w461-free-small-s227.json",
+    "w461-free-small-s227.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s227",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "227",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s227"
+   ],
+   "summary": [
+    "w461-plan-small-s227.json",
+    "w461-plan-small-s227.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s227",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "227",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s227"
+   ],
+   "summary": [
+    "w461-spare-small-s227.json",
+    "w461-spare-small-s227.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s228",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "228",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s228"
+   ],
+   "summary": [
+    "w461-free-small-s228.json",
+    "w461-free-small-s228.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s228",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "228",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s228"
+   ],
+   "summary": [
+    "w461-plan-small-s228.json",
+    "w461-plan-small-s228.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s228",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "228",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s228"
+   ],
+   "summary": [
+    "w461-spare-small-s228.json",
+    "w461-spare-small-s228.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s229",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "229",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s229"
+   ],
+   "summary": [
+    "w461-free-small-s229.json",
+    "w461-free-small-s229.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s229",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "229",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s229"
+   ],
+   "summary": [
+    "w461-plan-small-s229.json",
+    "w461-plan-small-s229.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s229",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "229",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s229"
+   ],
+   "summary": [
+    "w461-spare-small-s229.json",
+    "w461-spare-small-s229.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s230",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "230",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s230"
+   ],
+   "summary": [
+    "w461-free-small-s230.json",
+    "w461-free-small-s230.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s230",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "230",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s230"
+   ],
+   "summary": [
+    "w461-plan-small-s230.json",
+    "w461-plan-small-s230.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s230",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "230",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s230"
+   ],
+   "summary": [
+    "w461-spare-small-s230.json",
+    "w461-spare-small-s230.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s231",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "231",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s231"
+   ],
+   "summary": [
+    "w461-free-small-s231.json",
+    "w461-free-small-s231.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s231",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "231",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s231"
+   ],
+   "summary": [
+    "w461-plan-small-s231.json",
+    "w461-plan-small-s231.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s231",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "231",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s231"
+   ],
+   "summary": [
+    "w461-spare-small-s231.json",
+    "w461-spare-small-s231.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-free-small-s232",
+   "args": [
+    "--arm",
+    "free",
+    "--scenario",
+    "small",
+    "--seed",
+    "232",
+    "--turns",
+    "500",
+    "--name",
+    "w461-free-small-s232"
+   ],
+   "summary": [
+    "w461-free-small-s232.json",
+    "w461-free-small-s232.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-plan-small-s232",
+   "args": [
+    "--arm",
+    "plan",
+    "--scenario",
+    "small",
+    "--seed",
+    "232",
+    "--turns",
+    "500",
+    "--name",
+    "w461-plan-small-s232"
+   ],
+   "summary": [
+    "w461-plan-small-s232.json",
+    "w461-plan-small-s232.w461.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w461-spare-small-s232",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "232",
+    "--turns",
+    "500",
+    "--name",
+    "w461-spare-small-s232"
+   ],
+   "summary": [
+    "w461-spare-small-s232.json",
+    "w461-spare-small-s232.w461.json"
+   ],
+   "large": []
+  }
+ ]
+}
