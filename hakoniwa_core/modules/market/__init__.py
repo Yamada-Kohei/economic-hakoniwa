@@ -6647,8 +6647,11 @@ class Market(IslandStage):
                     spent = island.scratch.setdefault(HOUSEHOLD_SPENT, {})
                     spent[good] = spent.get(good, 0) + paid
             (buyer.pool or buyer).reserved -= paid
-            # 売り手の運賃は、いま受け取った代金から払う
-            ledger.pay(island, seller.payer.entity, carrier, seller_freight, "freight")
+            # 売り手の運賃は、いま受け取った代金から払う。国が、卸より安く据え置いた財を家計に売った
+            # ときは、代金が運賃に足りないことがある（足りない分は政府の預金から戻す）
+            if entity == ledger.GOV:
+                funds.recall(island, seller_freight - ledger.money(island, ledger.GOV), owed=True)
+            ledger.pay(island, entity, carrier, seller_freight, "freight")
             if carrier_id is not None:
                 books.add(island, carrier_id, books.SALES, buyer_freight + seller_freight)
             island.economy.freight["paid"] = (

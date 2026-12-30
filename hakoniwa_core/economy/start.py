@@ -455,6 +455,6 @@ def invest(island: IslandState, owner: str, target: str, amount: int) -> None:
     if amount <= 0:
         return
     if owner == ledger.GOV:  # 国庫で足りない分は、市中銀行の政府の預金から戻して払う
-        funds.recall(island, amount - ledger.money(island, ledger.GOV))
+        funds.recall(island, amount - ledger.money(island, ledger.GOV), owed=True)
     ledger.pay(island, owner, target, amount, "capital_injection")
     ledger.create(island, owner, ledger.EQUITY, target, amount, "capital_injection")
