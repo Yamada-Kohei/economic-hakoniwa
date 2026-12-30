@@ -872,6 +872,8 @@ def _thermal_cost(island: IslandState, defs: Defs, config: GameConfig, power: st
     （直近 firms.price_turns ターンの平均の値段、島の平均賃金、unit_cost）。民営が建てられる施設の、
     燃料を使う作り方のうち、燃料を島で作っているか商社が輸入している（民営の参入が「島で手に入る」と
     見る）物の一番安いもの。なければ None。"""
+    from hakoniwa_core.economy import producer_services
+
     prices = average_prices(island, config.get("firms.price_turns"))
     wage = island.economy.average_wage
     have = _made(island, defs) | trade_traders.imported(island, config)
@@ -885,7 +887,8 @@ def _thermal_cost(island: IslandState, defs: Defs, config: GameConfig, power: st
                 continue
             if fac.recipe_problem(defs, island, kind, rname) is not None:
                 continue
-            cost = unit_cost(defs, config, kind, recipe, prices, wage)
+            pay = producer_services.entry_pay(island, defs, config, kind)
+            cost = unit_cost(defs, config, kind, recipe, prices, wage, engineer_wage=pay)
             if cost > 0 and (best is None or cost < best):
                 best = cost
     return best

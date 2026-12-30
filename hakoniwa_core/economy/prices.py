@@ -93,10 +93,13 @@ def _recipe_cost(
     recipe: Mapping[str, Any],
     prices: Prices,
     wage: float,
+    engineer_wage: int | None = None,
 ) -> float:
     """全力で1ターン動いたときの原価。"""
     inputs = sum(prices.get(g, 0) * q / QUANTITY_SCALE for g, q in recipe["inputs"].items())
-    labor = fac.labor_cost(defs, config, kind, wage, labor=recipe.get("labor", 1.0))
+    labor = fac.labor_cost(
+        defs, config, kind, wage, labor=recipe.get("labor", 1.0), engineer_wage=engineer_wage
+    )
     capital = capital_cost(defs, config, kind, prices, wage)
     return inputs + labor + capital
 
@@ -108,12 +111,17 @@ def unit_cost(
     recipe: Mapping[str, Any],
     prices: Prices,
     wage: float,
+    engineer_wage: int | None = None,
 ) -> float:
     """施設 kind が作り方 recipe で作る物の、1単位あたりの原価（作る物が複数なら量で割り振る）。"""
     total = sum(recipe["outputs"].values())
     if total <= 0:
         return 0.0
-    return _recipe_cost(defs, config, kind, recipe, prices, wage) * QUANTITY_SCALE / total
+    return (
+        _recipe_cost(defs, config, kind, recipe, prices, wage, engineer_wage)
+        * QUANTITY_SCALE
+        / total
+    )
 
 
 _INITIAL: dict[

@@ -41,7 +41,7 @@ from hakoniwa_core import stock
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import equipment, is_seized, is_stopped, productivity
+from hakoniwa_core.economy import engineer_pay, equipment, is_seized, is_stopped, productivity
 from hakoniwa_core.economy.prices import subsidized_floor
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility, IslandState
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
@@ -146,14 +146,40 @@ def within_going_pay(island: IslandState, office: Facility) -> Facility:
     return replace(office, economy={**office.economy, "engineer_wage": top})
 
 
-def at_going_pay(island: IslandState, config: GameConfig, office: Facility) -> Facility:
+def opening_pay(island: IslandState, defs: Defs, config: GameConfig, kind: str) -> int:
+    """新しい事業所 kind が技術者を募集する賃金の見積もり: 相場（going_pay）。賃金の上限（LB-52）と
+    FM-101 が両方入なら、実際の募集（賃金の段）と同じ、相場と目安の低い方。相場がなければ 0。"""
+    pay = going_pay(island)
+    if config.get("labor.engineer_pay_cap") and engineer_pay.entry_enabled(
+        island, defs, config, kind
+    ):
+        pay = min(pay, engineer_pay.reference(island, config))
+    return pay
+
+
+def entry_pay(island: IslandState, defs: Defs, config: GameConfig, kind: str) -> int | None:
+    """参入の原価に使う技術者の賃金（FM-101）。None なら従来の倍率。"""
+    if not engineer_pay.entry_enabled(island, defs, config, kind):
+        return None
+    if is_office(config, kind):
+        return opening_pay(island, defs, config, kind) or None
+    return engineer_pay.reference(island, config) or None
+
+
+def at_going_pay(
+    island: IslandState, config: GameConfig, office: Facility, defs: Defs | None = None
+) -> Facility:
     """事業所 office が、技術者を going_pay で雇うとした物（建てる前の見積もりと、技術者のいない
     事業所の募集に使う）。技術者の席に就いた人のいない島では、一般の賃金の決まった倍
-    （labor.engineer_wage_ratio）で雇うとする。事業所のほかの施設はそのまま。"""
-    if not is_office(config, office.kind):
+    （labor.engineer_wage_ratio）で雇うとする。見積もり（defs あり）では opening_pay で雇うとし、
+    ほかの施設にも FM-101 を当てる。"""
+    if is_office(config, office.kind):
+        pay = going_pay(island) if defs is None else opening_pay(island, defs, config, office.kind)
+    elif defs is not None and engineer_pay.entry_enabled(island, defs, config, office.kind):
+        pay = engineer_pay.reference(island, config)
+    else:
         return office
     economy = {k: v for k, v in office.economy.items() if k != "engineer_wage"}
-    pay = going_pay(island)
     if pay:
         economy["engineer_wage"] = pay
     return replace(office, economy=economy)
@@ -163,7 +189,7 @@ def quote(island: IslandState, defs: Defs, config: GameConfig, office: Facility,
     """建てる前の事業所 office（productivity.probe）が、今の平均の賃金で付ける定価。"""
     good = settings(config)["good"]
     wage = island.economy.average_wage or config.get("labor.initial_wage")  # まだ賃金のない島
-    office = at_going_pay(island, config, office)
+    office = at_going_pay(island, config, office, defs)
     office = replace(office, accounting=ACCOUNTING_SELF)  # 生産補助の対象に数える
     prices = island.economy.prices
     return list_price(
