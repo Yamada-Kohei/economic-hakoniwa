@@ -337,9 +337,14 @@ class Production(IslandStage):
         worked: dict[int, int] = {}  # 施設の番号 → このターンの稼働率（湖から使った水。W-154）
         for run in runs:
             f, rate, cause = run.f, run.rate, run.cause
+            burned: dict[str, int] = {}  # 自家発電で燃やす、自分の作った燃料（FM-106）
             if f.id in served and served[f.id] < rate:
-                rate = served[f.id]
-                if run.recipe["inputs"].get(power):
+                rate, burned = power_fuel.own_power(
+                    defs, config, run.recipe, rate, served[f.id], power
+                )
+                if rate >= run.rate:
+                    pass  # 自家発電で動くつもりの分だけ動けた。止まったわけは電気でなく run.cause
+                elif run.recipe["inputs"].get(power):
                     if unplugged is None:
                         unplugged = self._unplugged(island, ctx, power)
                     if f.id in unplugged:
@@ -376,7 +381,7 @@ class Production(IslandStage):
                 factor = run.recipe.get("experience_share", 1)
                 experience.add(island, industry, round(out_rate * factor))
             for good, qty in sorted(run.recipe["outputs"].items()):
-                amount = fac.scale(qty, out_rate)
+                amount = max(0, fac.scale(qty, out_rate) - burned.get(good, 0))
                 # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
                 produced[good] = produced.get(good, 0) + amount
                 if recycle and recycling.is_yard(defs, f):
