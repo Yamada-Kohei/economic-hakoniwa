@@ -321,26 +321,28 @@ def test_the_trader_pays_what_its_works_cannot(game, traded, monkeypatch):  # no
 def test_works_of_a_rich_trader_are_not_seized(game, traded, monkeypatch):  # noqa: F811
     """工事のお金が尽きても、元の商社がお金を持っていれば、利子の払いが遅れて工事だけが差し押さえに
     なることはない。補わなければ、loans.arrears_limit ターン遅れて倒産する。"""
+    real = trade_setup.cover_sites
 
     def seized(cover):
         world = copy.deepcopy(traded[0])
         island, f, site = _started_site(game, world, monkeypatch)
-        trader = facility_entity(f.id)
-        bank = ledger.bank_of(island, trader)
-        ledger.create(island, trader, ledger.DEPOSIT, bank, 10**12, "test_top_up")
-        if not cover:
-            monkeypatch.setattr(trade_setup, "cover_sites", lambda *args: 0)
-        else:
-            trade_setup.cover_sites(island, _context(game, world))
+        trader, at = facility_entity(f.id), fac.position(site)
+
+        def cover_sites(there, ctx):
+            if there.id == island.id:  # 配当や仕入れに使っても、商社はいつもお金を持っている
+                ledger.pay(there, household(OWNERS), trader, 10**9, "firm_support")
+            return real(there, ctx) if cover else 0
+
+        monkeypatch.setattr(trade_setup, "cover_sites", cover_sites)
+        trade_setup.cover_sites(island, _context(game, world))
         found = []
 
         def look(w):
             log = w.islands[1].log
-            found.extend(e for e in log if e.kind == "facility_bankrupt" and e.args["x"] == at[0])
+            found.extend(e for e in log if e.kind == "facility_bankrupt")
 
-        at = fac.position(site)
         run(game, world, game.config.get("loans.arrears_limit") + 2, look)
-        return len(found)
+        return len([e for e in found if (e.args["x"], e.args["y"]) == at])
 
     assert seized(cover=True) == 0
     assert seized(cover=False) == 1

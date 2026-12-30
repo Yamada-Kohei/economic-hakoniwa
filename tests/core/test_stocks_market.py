@@ -134,6 +134,12 @@ def give(island, name, amount):
         ledger.pay(island, name, ledger.GOV, have - amount, "subsidy")
 
 
+def can_list(island, number):
+    """企業 number に、上場の料金を払えるだけの預金を持たせる（払えない企業は上場しない）。"""
+    firm = co.entity(number)
+    give(island, firm, max(ledger.money(island, firm), 1_000_000))
+
+
 def fund_owners(game, island, amount):  # noqa: F811
     """資本家階級が暮らしの分を残して amount を出せるようにする。"""
     payer = Payer(OWNERS_NAME)
@@ -394,6 +400,7 @@ def test_firms_list_when_they_need_money_or_owners_run_short(game, base, switch)
     assert pick_listings(island, ctx) == [firms[2]]
     give(island, wants, held)
     # 資本家階級の預金が暮らしの分を割ると、純資産の大きい企業から 1 か月に 1 社
+    can_list(island, firms[0])
     give(island, OWNERS_NAME, 0)
     co.record(island, firms[2]).pop(stocks.WANTS)
     assert pick_listings(island, ctx) == [firms[0]]

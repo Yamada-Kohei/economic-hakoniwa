@@ -55,6 +55,9 @@ def test_lighters_carry_a_little_at_a_higher_freight(game, lighter_on, traded): 
     [bloc] = blocs.blocs(world)
     buyer, seller = world.islands[1], world.islands[2]
     _no_port(game, buyer)
+    # 海の上の荷があると、積み出せる量はその分だけ減る（下で見る）ので、荷のない所から始める
+    state = world_state(world)
+    state["shipments"] = [s for s in state["shipments"] if s["to"] != buyer.id]
     r = _round(game, world)
     assert lighters(buyer, game.config) and not lighters(seller, game.config)
     # 自分の船は港がないので使えず、外国の船（と圏の他国の船）で運ぶ

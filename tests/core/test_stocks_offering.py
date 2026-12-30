@@ -19,6 +19,7 @@ from tests.core.test_stocks_market import (  # noqa: F401
     GENERAL_NAME,
     OWNERS_NAME,
     base,
+    can_list,
     give,
     listed_firm,
     run_month,
@@ -430,6 +431,7 @@ def test_a_firm_lists_and_sells_new_shares_in_the_same_month(game, base, switch)
             island.economy.firms[key][stocks.EARNINGS] = [-1] * 12
     stocks.announce_offering(island, number, 300_000, kind_of(island, number), ctx.turn - 1)
     firm = co.entity(number)
+    can_list(island, number)
     open_books(island)
     plan = Stocks().collect(island, ctx)
     book = plan.books[number]
