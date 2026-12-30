@@ -1,0 +1,272 @@
+diff --git a/game.yaml b/game.yaml
+index 9303110db..b0f8bc353 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -591,6 +591,12 @@ trade:
+   # 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷の、扱える重さを、同じターンのほかの財に使えるように戻すか
+   # （FX-126。前は戻らず、売れ残りの多い商社で、財の名前の順で後に来る輸入の注文が出せなかった）。
+   unsold_frees_capacity: false
++  # 計画経済の国の国営の商社が、輸出する物を買う自国のお金を切らさない（FX-127、台帳 W-459。既定は切）。入なら、
++  # 公定価格で買う注文は、公定価格と運賃の分だけお金を取り置く。次の月の支払いの見込みに、買いたい量の代金を
++  # 入れる。それでも足りない分（未払いの賃金と税、この月の法人税も）は、蓄えの目標を超えた外貨を中央銀行に今の
++  # レートで売って作り、残りを国の銀行から借りる。切なら、買えた額の平均で見込むので、いちどお金が足りなく
++  # なると、外貨を持っているのに輸出の荷を買えない月が続く
++  planned_export_cash: false
+   plan_fx_reserved: 0   # 計画経済の国営の商社が、財の名前の順で後に来ても外貨を先に取り置く財（財の定義の fx_priority がこれ以下。0 は取り置かない。FX-76。1 にすると輸出の計画の上でも停電・崩れが悪くなった）
+   trader_capital: 3000  # 商社を開くときに持ち主が出す資金（平均賃金の何倍か）
+   # FX-124（台帳 W-449。2026-12-30 から既定で入）: 入なら、商社は元手（持ち主が出した額のうち、上の trader_capital の目安まで）を割り込む
+diff --git a/hakoniwa_core/economy/export_plan.py b/hakoniwa_core/economy/export_plan.py
+index c02df9a2c..fab7898a5 100644
+--- a/hakoniwa_core/economy/export_plan.py
++++ b/hakoniwa_core/economy/export_plan.py
+@@ -86,7 +86,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.economy import equipment as gear
+ from hakoniwa_core.economy import plan as planning
+-from hakoniwa_core.state import OWNER_STATE, IslandState, LogEntry, WorldState
++from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry, WorldState
+ from hakoniwa_core.trade import blocs as blocs_
+ from hakoniwa_core.trade import fx as fxrates
+ from hakoniwa_core.trade import fx_priority, tradable_goods, traders, traders_of, unit_weight
+@@ -165,17 +165,70 @@ LOAN = "loan"
+ BORROW = "fx.plan_borrow"
+ 
+ 
++# island.stats: 国営の商社が、自国のお金を作るために中央銀行に売った外貨（自国通貨で。FX-127）
++SOLD_FOR_CASH = "fx.plan_sold"
++
++
++def cash_need(island: IslandState, ctx: Any, f: Facility) -> int:
++    """FX-127: 国営の商社 f に次のターンまでに要る自国のお金: 次の支払い（賃金と、輸出に買いたい物の
++    代金）、未払いの賃金と税、この月の決算で払う法人税の見込み。
++
++    税まで入れるのは、輸出の代金は外貨で入り、税は自国のお金で払うから。もうけた月の税を払えないと
++    未払いになり、次に入ったお金を先に取って、輸出の荷を買えない月が続く。"""
++    from hakoniwa_core.economy import arrears, facility_entity, receivership
++    from hakoniwa_core.economy.start import next_payments
++
++    entity = facility_entity(f.id)
++    return (
++        next_payments(island, ctx.defs, ctx.config, f)
++        + arrears.total(island, entity)
++        + arrears.total(island, entity, arrears.TAX_ARREARS)
++        + receivership.tax_ahead(island, ctx, f)
++    )
++
++
++def cash_short(island: IslandState, ctx: Any) -> dict[str, int]:
++    """FX-127: 国営の商社の主体 → 要る自国のお金（cash_need）に、手元のお金で足りない分。国庫直轄の
++    商社は国庫のお金で買うので入らない。"""
++    out: dict[str, int] = {}
++    for f in traders_of(island, ctx.config, ctx.turn):
++        entity = traders.fx_entity(ctx.config, f)
++        if f.owner != OWNER_STATE or not entity.startswith("fac:"):
++            continue
++        short = cash_need(island, ctx, f) - ledger.money(island, entity)
++        if short > 0:
++            out[entity] = short
++    return out
++
++
++def import_payments(
++    island: IslandState, config: GameConfig, entity: str, currency: int, turn: int | None = None
++) -> int:
++    """主体 entity の商社が、直近に圏の市場で輸入に払った額の 1 ターンの平均（決済通貨。外貨を使う
++    順の全部の段。traders.abroad_average）。"""
++    return sum(
++        traders.abroad_average(f, currency)
++        for f in traders_of(island, config, turn)
++        if traders.fx_entity(config, f) == entity
++    )
++
++
+ def deposit_surplus(
+-    world: WorldState, island: IslandState, config: GameConfig, turn: int | None = None
++    world: WorldState,
++    island: IslandState,
++    config: GameConfig,
++    turn: int | None = None,
++    short: dict[str, int] | None = None,
+ ) -> None:
+     """FX-83: 国営の商社の主体ごとに、外貨の持ち高のうち蓄えの目標の分（reserve_of）を超える分を
+     自国の中央銀行に預ける（預けた量を請求として残す）。計画経済でない島と設定が切れているときは
+-    何もしない。"""
++    何もしない。short（主体 → 足りない自国のお金。cash_short）を渡すと、預ける前に、足りない分だけ
++    超えた外貨を中央銀行に今のレートで売る（FX-127。次の月の輸入に払う分は残す）。"""
+     if not traders.is_planned(island):
+         return
+     deposit = bool(config.get("planning.export.deposit_surplus"))
+     loans = state_of(island).get(LOAN, {})
+-    if not deposit and not loans:
++    if not deposit and not loans and not short:
+         return
+     claims = state_of(island).setdefault(DEPOSIT, {})
+     for entity in _entities(island, config, turn):
+@@ -187,6 +240,16 @@ def deposit_surplus(
+             if over <= 0:
+                 continue
+             over -= _pay_loan(world, island, entity, currency, over)  # 借りた分を先に戻す（FX-86）
++            if short and short.get(entity, 0) > 0:  # 足りない自国のお金を作る（FX-127）
++                # 売った外貨は中央銀行の物になり、商社の輸入には戻らない。蓄えの目標のほかに、次の
++                # 月の輸入に払う分（ふだんの 1 か月分）も残す
++                spare = max(0, over - import_payments(island, config, entity, currency, turn))
++                qty = min(spare, fxrates.to_foreign(island, currency, short[entity]))
++                got = fxrates.sell_to_central_bank(world, island, entity, currency, qty)
++                if got > 0:
++                    over -= qty
++                    short[entity] -= got
++                    island.stats[SOLD_FOR_CASH] = island.stats.get(SOLD_FOR_CASH, 0) + got
+             if over <= 0 or not deposit:
+                 continue
+             value = fxmoney.cost_of(island, entity, currency, over)
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index df74ee1c0..2ed08b85a 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -201,6 +201,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+             # 輸出の計画（PL-62）の財を島の市場で買う代金も、計画の量で見込む（直近の平均だけでは、
+             # 計画が増えた月に買うお金が足りない）
+             home = max(home, traders.plan_spend(island, f))
++            if traders.keeps_export_cash(island, config):  # 買いたい量の代金（FX-127）
++                home = max(home, traders.state_of(f).get(traders.BUYING, 0))
+         else:
+             abroad = traders.import_need_own(island, f)
+         return f.economy.get("wanted", 0) * wage + home + abroad
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index da0ef9b69..4d52dcc26 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -48,6 +48,7 @@ from hakoniwa_core.economy import (
+     books,
+     companies,
+     dismissal,
++    export_plan,
+     facility_entity,
+     funds,
+     household,
+@@ -487,6 +488,10 @@ class Banking(IslandStage):
+                 # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
+                 payments += arrears.total(island, entity)
+                 payments += arrears.total(island, entity, arrears.TAX_ARREARS)
++            elif is_trader(ctx.config, f) and traders.keeps_export_cash(island, ctx.config):
++                # 計画経済の国営の商社（FX-127）: 外貨を売って作ったお金も、先に借りの元金を返すのに
++                # 使うので、税の分まで見込んで借り直す
++                payments = export_plan.cash_need(island, ctx, f)
+             short = payments - ledger.money(island, entity)
+             if short <= 0:
+                 continue
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 9d8e48caa..bca7c9888 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -6511,6 +6511,7 @@ class Market(IslandStage):
+             funds.commit(island, party.payer, party.reserved)
+             self._add(books_by_good, good, "buy", Order(qty, limit, TRADER_PRIORITY), party)
+         # 商社
++        exact = traders.keeps_export_cash(island, config)
+         for order in traders.home_orders(island, defs, config, ctx.turn):
+             f = order.facility
+             rate = freight_on(rates.get(f.id, 0), order.good)
+@@ -6536,13 +6537,12 @@ class Market(IslandStage):
+             limit = order.limit or 0
+             if order.good not in official:
+                 limit = min(limit, usual)
+-            plan = self._afford(
+-                island,
+-                payer,
+-                {order.good: (order.qty, net_limit(limit, rate, 0))},
+-                rate,
+-                0,
+-            )
++            net = net_limit(limit, rate, 0)
++            if exact and order.good in official:
++                # 公定価格でしか約定しないので、公定価格と運賃の分だけ取り置く（FX-127）。払える上限
++                # まで取り置くと、注文がお金の足りない分だけ削られ、買った後にお金が余る
++                net = min(net, official[order.good])
++            plan = self._afford(island, payer, {order.good: (order.qty, net)}, rate, 0)
+             for good, (qty, limit) in plan.items():
+                 party.reserved = gross_cost(limit, qty, rate, 0)
+                 funds.commit(island, payer, party.reserved)
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 799ccaef5..92338cf9d 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -3997,7 +3997,11 @@ class _Round:
+                 bloc_sellers,
+                 planned_by_bloc,
+             )
+-            export_plan.deposit_surplus(self.world, island, self.config, self.turn)
++            short = None
++            if traders.keeps_export_cash(island, self.config):  # FX-127
++                traders.note_buying(island, self.defs, self.config, self.turn + 1)
++                short = export_plan.cash_short(island, self)
++            export_plan.deposit_surplus(self.world, island, self.config, self.turn, short)
+             self._site(island)
+             # 計画経済の見込みは、輸出の計画で稼ぐ決済通貨が替わるので、計画の後に出し直す
+             self._keep_import_needs(island, None if traders.is_planned(island) else found)
+diff --git a/hakoniwa_core/trade/fx.py b/hakoniwa_core/trade/fx.py
+index 00b9e83ee..da353ed11 100644
+--- a/hakoniwa_core/trade/fx.py
++++ b/hakoniwa_core/trade/fx.py
+@@ -541,6 +541,25 @@ def keep_turnover(island: IslandState, config, turnover: dict[int, int]) -> None
+             del record[key]
+ 
+ 
++def sell_to_central_bank(
++    world: WorldState, island: IslandState, entity: str, currency: int, qty: int
++) -> int:
++    """主体 entity の外貨 qty を、自国の中央銀行が今のレートで買い取る（自国通貨を作って払う。為替の
++    市場で中央銀行に売るときと同じ仕訳の種類 fx_exchange で、中央銀行の買いとして fx.dealt にも
++    数える）。受け取った自国通貨を返す。"""
++    own = to_own(island, currency, qty)
++    if qty <= 0 or own <= 0:
++        return 0
++    ledger.pay(island, ledger.CB, entity, own, "fx_exchange")
++    cost = fxmoney.transfer(
++        world, currency, (island.id, entity), (island.id, ledger.CB), qty, "fx_exchange", own
++    )
++    _realized(island, entity, own - cost)
++    key = f"fx.dealt.{currency}"
++    island.stats[key] = island.stats.get(key, 0) + qty
++    return own
++
++
+ def _realized(island: IslandState, entity: str, gain: int) -> None:
+     """施設と市中銀行（フェーズ3-3）が外貨を売った損益を、帳簿に足す（為替の実現損益）。"""
+     if gain and entity.startswith("fac:"):
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index dea22aebc..3703e2df6 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -2668,6 +2668,31 @@ def plan_spend(island: IslandState, f: Facility) -> int:
+     return total
+ 
+ 
++BUYING = "buying"  # state_of の印: 次のターンに島の市場で輸出に買いたい物の代金（FX-127）
++
++
++def keeps_export_cash(island: IslandState, config: GameConfig) -> bool:
++    """計画経済の島の国営の商社が、輸出する物を買う自国のお金を切らさない形か（FX-127、W-459）。"""
++    return is_planned(island) and bool(config.get("trade").get("planned_export_cash", False))
++
++
++def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
++    """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
++    まで）の代金を、商社ごとに今の値段（公定価格）で書き残す（FX-127）。貿易の段の終わり、輸出の計画
++    を商社に分けた後に呼ぶ。
++
++    前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
++    に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
++    prices = island.economy.prices
++    want: dict[int, int] = {}
++    for order in home_orders(island, defs, config, turn):
++        if order.side == "buy":
++            cost = money_of(prices.get(order.good, 0), order.qty)
++            want[order.facility.id] = want.get(order.facility.id, 0) + cost
++    for f in traders_of(island, config):
++        state_of(f)[BUYING] = want.get(f.id, 0)
++
++
+ def spend_estimate(f: Facility) -> int:
+     """次のターンに島の市場で輸出する物に使う見込み（直近の平均）。"""
+     history = state_of(f).get("spent", [])

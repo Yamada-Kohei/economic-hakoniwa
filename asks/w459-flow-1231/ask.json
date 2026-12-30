@@ -1,0 +1,456 @@
+{
+ "name": "w459-flow-1231",
+ "commit": "cf2d0eb23655ac65652f102da53a987a6d886e26",
+ "pool": "any",
+ "files": [
+  "flow_run.py",
+  "flow.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "fx127b.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w459f-base-plan-s142",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-base-plan-s142"
+   ],
+   "summary": [
+    "w459f-base-plan-s142.json",
+    "w459f-base-plan-s142.w444.json",
+    "w459f-base-plan-s142.cash.json",
+    "w459f-base-plan-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-cash-plan-s142",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-cash-plan-s142"
+   ],
+   "summary": [
+    "w459f-cash-plan-s142.json",
+    "w459f-cash-plan-s142.w444.json",
+    "w459f-cash-plan-s142.cash.json",
+    "w459f-cash-plan-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-plan-s142",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-plan-s142"
+   ],
+   "summary": [
+    "w459f-spare-plan-s142.json",
+    "w459f-spare-plan-s142.w444.json",
+    "w459f-spare-plan-s142.cash.json",
+    "w459f-spare-plan-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-plan-s142",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-plan-s142"
+   ],
+   "summary": [
+    "w459f-loan-plan-s142.json",
+    "w459f-loan-plan-s142.w444.json",
+    "w459f-loan-plan-s142.cash.json",
+    "w459f-loan-plan-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-base-open-s142",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-base-open-s142"
+   ],
+   "summary": [
+    "w459f-base-open-s142.json",
+    "w459f-base-open-s142.w444.json",
+    "w459f-base-open-s142.cash.json",
+    "w459f-base-open-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-cash-open-s142",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-cash-open-s142"
+   ],
+   "summary": [
+    "w459f-cash-open-s142.json",
+    "w459f-cash-open-s142.w444.json",
+    "w459f-cash-open-s142.cash.json",
+    "w459f-cash-open-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-open-s142",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-open-s142"
+   ],
+   "summary": [
+    "w459f-spare-open-s142.json",
+    "w459f-spare-open-s142.w444.json",
+    "w459f-spare-open-s142.cash.json",
+    "w459f-spare-open-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-open-s142",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-open-s142"
+   ],
+   "summary": [
+    "w459f-loan-open-s142.json",
+    "w459f-loan-open-s142.w444.json",
+    "w459f-loan-open-s142.cash.json",
+    "w459f-loan-open-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-plan-s141",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "plan",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-plan-s141"
+   ],
+   "summary": [
+    "w459f-spare-plan-s141.json",
+    "w459f-spare-plan-s141.w444.json",
+    "w459f-spare-plan-s141.cash.json",
+    "w459f-spare-plan-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-plan-s141",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "plan",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-plan-s141"
+   ],
+   "summary": [
+    "w459f-loan-plan-s141.json",
+    "w459f-loan-plan-s141.w444.json",
+    "w459f-loan-plan-s141.cash.json",
+    "w459f-loan-plan-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-open-s141",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "open",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-open-s141"
+   ],
+   "summary": [
+    "w459f-spare-open-s141.json",
+    "w459f-spare-open-s141.w444.json",
+    "w459f-spare-open-s141.cash.json",
+    "w459f-spare-open-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-open-s141",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "open",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-open-s141"
+   ],
+   "summary": [
+    "w459f-loan-open-s141.json",
+    "w459f-loan-open-s141.w444.json",
+    "w459f-loan-open-s141.cash.json",
+    "w459f-loan-open-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-small-s141",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-small-s141"
+   ],
+   "summary": [
+    "w459f-spare-small-s141.json",
+    "w459f-spare-small-s141.w444.json",
+    "w459f-spare-small-s141.cash.json",
+    "w459f-spare-small-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-small-s141",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "small",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-small-s141"
+   ],
+   "summary": [
+    "w459f-loan-small-s141.json",
+    "w459f-loan-small-s141.w444.json",
+    "w459f-loan-small-s141.cash.json",
+    "w459f-loan-small-s141.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-small-s142",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-small-s142"
+   ],
+   "summary": [
+    "w459f-spare-small-s142.json",
+    "w459f-spare-small-s142.w444.json",
+    "w459f-spare-small-s142.cash.json",
+    "w459f-spare-small-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-small-s142",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "small",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-small-s142"
+   ],
+   "summary": [
+    "w459f-loan-small-s142.json",
+    "w459f-loan-small-s142.w444.json",
+    "w459f-loan-small-s142.cash.json",
+    "w459f-loan-small-s142.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-small-s143",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "143",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-small-s143"
+   ],
+   "summary": [
+    "w459f-spare-small-s143.json",
+    "w459f-spare-small-s143.w444.json",
+    "w459f-spare-small-s143.cash.json",
+    "w459f-spare-small-s143.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-small-s143",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "small",
+    "--seed",
+    "143",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-small-s143"
+   ],
+   "summary": [
+    "w459f-loan-small-s143.json",
+    "w459f-loan-small-s143.w444.json",
+    "w459f-loan-small-s143.cash.json",
+    "w459f-loan-small-s143.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-spare-small-s144",
+   "args": [
+    "--arm",
+    "spare",
+    "--scenario",
+    "small",
+    "--seed",
+    "144",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-spare-small-s144"
+   ],
+   "summary": [
+    "w459f-spare-small-s144.json",
+    "w459f-spare-small-s144.w444.json",
+    "w459f-spare-small-s144.cash.json",
+    "w459f-spare-small-s144.flow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459f-loan-small-s144",
+   "args": [
+    "--arm",
+    "loan",
+    "--scenario",
+    "small",
+    "--seed",
+    "144",
+    "--turns",
+    "500",
+    "--name",
+    "w459f-loan-small-s144"
+   ],
+   "summary": [
+    "w459f-loan-small-s144.json",
+    "w459f-loan-small-s144.w444.json",
+    "w459f-loan-small-s144.cash.json",
+    "w459f-loan-small-s144.flow.json"
+   ],
+   "large": []
+  }
+ ]
+}
