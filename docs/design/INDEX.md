@@ -858,7 +858,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 58 個、うち仮の決まりの表にあるもの 0 個。
+決まり 59 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -920,6 +920,7 @@
 | GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
 | GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
 | GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
+| GT-60 | 1 島 300 ターンの関門の試験の、人手の尽きた島の品不足（GT-52 の隣 | 決定 | tests/core/test_gate.py |
 
 ## [15 軍事と戦争](15-military.md)
 

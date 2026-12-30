@@ -14800,13 +14800,13 @@ msgstr "Average Engineer Wage"
 msgid "技術者の新規養成数（1ターン）"
 msgstr "Number of Newly Trained Engineers (1 Turn)"
 
+#: server/templates/web/help.html:244
+msgid "技術者の賃金が毎月の見直しで上がるのは、島の目安までです。目安は島の平均賃金の%(ratio)s倍で、技術者の席が空いているほど高くなり、いちばん高くて%(top)s倍です（計画経済の島を除く）。"
+msgstr "The monthly review raises engineers' pay only up to the island's benchmark. The benchmark is %(ratio)s times the island's average wage, goes up as more engineer jobs stay vacant, and is at most %(top)s times (planned economies are not covered)."
+
 #: server/templates/web/help.html:243
 msgid "技術者の賃金も同じ仕組みで見直され、一般の賃金を下回りません。"
 msgstr "Engineer wages are reviewed by the same mechanism, and do not fall below general wages."
-
-#: server/templates/web/help.html:244
-msgid "技術者の足りない施設が技術者の賃金を上げるのは、島の目安までです。目安は島の平均賃金の%(ratio)s倍で、技術者の席が空いているほど高くなり、いちばん高くて%(top)s倍です（計画経済の島を除く）。"
-msgstr "A facility short of engineers raises their pay only up to the island's benchmark. The benchmark is %(ratio)s times the island's average wage, goes up as more engineer jobs stay vacant, and is at most %(top)s times (planned economies are not covered)."
 
 #: server/web/reports.py:215
 msgid "技術者の退職者数（1ターン）"
