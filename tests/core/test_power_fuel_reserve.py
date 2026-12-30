@@ -18,6 +18,7 @@ from hakoniwa_core.economy import (
     household,
     payer_of,
     power_fuel,
+    producer_services,
 )
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.freight import Routes
@@ -267,7 +268,11 @@ def test_failed_restock_is_excluded_from_shortages_demand_and_input_estimate(gam
     assert BIDS not in plant.economy
     assert input_cost(island, context(game), plant, 0) == 0
     assert next(m for m in island.markets if m.good == "coal").demand == 0
-    assert island.economy.prices == before_prices
+    # 企業向けサービスの料金だけは、売り手のいない島では毎月、新しい事業所の定価に書き直す（PS-06）
+    after = dict(island.economy.prices)
+    for prices in (before_prices, after):
+        prices.pop(producer_services.good_of(game.config), None)
+    assert after == before_prices
 
 
 def test_the_record_keeps_the_unmet_amount_apart_from_restock_buys(game: Game) -> None:

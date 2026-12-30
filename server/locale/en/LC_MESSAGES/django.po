@@ -18992,9 +18992,9 @@ msgstr "Industrial policy and aid"
 msgid "産業政策と貿易圏の決まり"
 msgstr "Industrial policy and Trade Bloc rules"
 
-#: server/templates/web/help.html:1688
-msgid "用意するお金は、建設費に資材の値上がりへの備えの1割と、動き出すときの支払い（全力で2ターン分）を足した額です。出資の割合はふつう3割で、実績のない新しい会社（できてから36ターンたたない会社も含みます）は借りられるのが半分までなので出資が5割になります。銀行から借りきれない分は資本家階級が多く出し、出資も借入も用意できなければ建ちません。"
-msgstr "The money to prepare is the construction cost plus 10% as a reserve for material price rises, plus payments when starting operation (2 turns at full capacity). The contribution ratio is normally 30%; a new company with no track record (including companies less than 36 turns old) can borrow only up to half, so the contribution is 50%. Amounts that cannot be borrowed from a bank are contributed more by the capitalist class, and if neither contribution nor loans can be prepared, it is not built."
+#: server/templates/web/help.html:1697
+msgid "用意するお金は、建設費に資材の値上がりへの備えの1割と、動き出すときの支払い（全力で%(turns)sターン分）を足した額です。出資の割合はふつう3割で、実績のない新しい会社（できてから36ターンたたない会社も含みます）は借りられるのが半分までなので出資が5割になります。銀行から借りきれない分は資本家階級が多く出し、出資も借入も用意できなければ建ちません。"
+msgstr "The money to prepare is the construction cost plus 10%% as a reserve for material price rises, plus payments when starting operation (%(turns)s turns at full capacity). The contribution ratio is normally 30%%; a new company with no track record (including companies less than 36 turns old) can borrow only up to half, so the contribution is 50%%. Amounts that cannot be borrowed from a bank are contributed more by the capitalist class, and if neither contribution nor loans can be prepared, it is not built."
 
 #: server/templates/web/help_ai.html:14
 msgid "用意するもの"

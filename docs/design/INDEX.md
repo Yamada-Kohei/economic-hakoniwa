@@ -250,7 +250,7 @@
 | LB-48 | 解雇手当の受け取り手（2026-11-16）: 解雇手当は、受け取るときにまだ仕事のない人（失業… | 決定（2026-11-16） | tests/core/test_dismissal.py |
 | LB-50 | 資本家階級は食べ物の額を残して電気代を払う（2026-12-20、W-238 の残りの 2 回目 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_owners_keep_food_power.py |
 | LB-49 | 食料の取り分の余りを次の層へ回す（2026-12-20、W-279 の 2 回目）: 入にすると… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_share_pass.py |
-| LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
+| LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
 
 ## [5 施設と企業](05-firms.md)
 
@@ -344,14 +344,14 @@
 | FM-85 | 小さく建てる（2026-12-20、台帳 W-288 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_small_entry.py |
 | FM-86 | 牧場・漁港・林業場の段階（2026-12-20、W-208 | 実装済み・既定で入（2026-12-23 | tests/core/test_ranch_fishery_lumber_grades.py |
 | FM-87 | 水力発電所の季節の流れとダムの湖（2026-12-20、W-154 | 実装済み・既定で入（2026-12-23 | tests/core/test_seasonal_flow.py |
-| FM-88 | 鉄くずと都市鉱山（2026-12-20、W-58 の E35 | 決定・既定で入（2026-12-21、本人「適切なタイミングでオンにしてください」 | tests/core/test_recycling.py、tests/server/test_recycling_switch_on.py |
+| FM-88 | 鉄くずと都市鉱山（2026-12-20、W-58 の E35 | 決定・既定で入（2026-12-21、本人「適切なタイミングでオンにしてください」 | tests/core/test_recycling.py、tests/server/test_switch_on_running_world.py |
 | FM-89 | 閉める施設の借入を企業が返す（2026-12-20、W-80 の下調べ | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_closing_repay.py |
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
 | FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
 | FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
 | FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定は切（2026-12-28 | tests/core/test_entry_counts_imports.py |
 | FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定は切（判定の測りの前） | tests/core/test_fuel_reserve_demand.py |
-| FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は切（長い測りの後に決める） | tests/core/test_finishing_crew.py |
+| FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -1031,21 +1031,21 @@
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
-| PS-01 | 切り替えを置き、既定は切 | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
-| PS-02 | 企業向けサービスは 1 種類の財で、単位は人月 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
-| PS-03 | サービス事業所は、オフィス街のマスに建つ施設 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
-| PS-04 | 民営の事業所は、市場経済と混合経済で、ほかの会社と同じ合図と採算の見込みで建ち、建て増し、閉じる… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-05 | 民営の事業所は、まず今ある会社が今のマスで建て増し、建て増せない月だけ新しい会社が建つ | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
-| PS-07 | 買い手は、使い道ごとに「浮く費用の値打ち ÷ 手間」を払える値段とし、定価で引き合う分だけ頼む | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-08 | 使い道の 1 つ目は設備の保守 | 実装済み・既定は切（2026-12-22（仮の決まりの表あり） | tests/core/test_producer_services.py |
-| PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設 | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-10 | 払った料金は、買った施設の仕入れ（中間投入）に入れる | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-11 | 買った人月・払った料金・防いだ傷みの値打ちとその割合・売れ残った人月を毎月記録し、地図の窓・施設… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
+| PS-01 | 切り替えを置き、2026-12-30 から既定で入 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py、tests/server/test_switch_on_running_world.py |
+| PS-02 | 企業向けサービスは 1 種類の財で、単位は人月 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-03 | サービス事業所は、オフィス街のマスに建つ施設 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-04 | 民営の事業所は、市場経済と混合経済で、ほかの会社と同じ合図と採算の見込みで建ち、建て増し、閉じる… | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-05 | 民営の事業所は、まず今ある会社が今のマスで建て増し、建て増せない月だけ新しい会社が建つ | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-07 | 買い手は、使い道ごとに「浮く費用の値打ち ÷ 手間」を払える値段とし、定価で引き合う分だけ頼む | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-08 | 使い道の 1 つ目は設備の保守 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
+| PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-10 | 払った料金は、買った施設の仕入れ（中間投入）に入れる | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-11 | 買った人月・払った料金・防いだ傷みの値打ちとその割合・売れ残った人月を毎月記録し、地図の窓・施設… | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
 | PS-12 | 使い道の 2 つ目は物流の請け負い（3PL） | 案（段 2 |  |
 | PS-13 | 残りの使い道（設計・広告・情報処理・会計と相談・職業訓練・貿易金融・海上保険）と、貿易圏の中での… | 案（段 3 から後 |  |
-| PS-14 | 今ある事業所は、断った注文（買えなかった分）を、増やせる人手の割合で分けて次の月の見込みに足す（… | 実装済み・既定は切（2026-12-22 | tests/core/test_producer_services.py |
-| PS-15 | 民営と国営の事業所の賃金は、島の相場に合わせる | 実装済み・既定は切（2026-12-23 | tests/core/test_producer_services.py |
+| PS-14 | 今ある事業所は、断った注文（買えなかった分）を、増やせる人手の割合で分けて次の月の見込みに足す（… | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-15 | 民営と国営の事業所の賃金は、島の相場に合わせる | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
 
 ## [18 陸運（重さの運賃・貨物駅・物流センター）](18-land-freight.md)
 

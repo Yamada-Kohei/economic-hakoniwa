@@ -802,6 +802,9 @@ def test_only_the_listed_goods_are_kept(game, importer, switched_on, monkeypatch
     floor = island.economy.prices[good] * 99 // 100
     monkeypatch.setattr(traders, "sell_floor", lambda *a: floor)
     hold_stock(game, world, f, good, item, 1000, floor)
+    # 売れた量を残すのは、運賃を引いた手取りが仕入れ値に届いたときだけ。
+    rate = freight.facility_rates(island, game.defs, game.config)[f.id]
+    price = -(-with_cut(game, floor) * BASIS // (BASIS - rate))
     other = next(g for g in traders.tradable_goods(game.defs) if g != good)
     for listed, kept in (([], True), ([good], True), ([other], False)):
         monkeypatch.setitem(game.config.raw["trade"], "steady_goods", listed)
@@ -810,7 +813,7 @@ def test_only_the_listed_goods_are_kept(game, importer, switched_on, monkeypatch
         assert (good in traders.not_kept(island, game.defs, game.config)) is not kept
         want = with_cut(game, floor) if kept else floor
         assert [o.limit for o in asks(game, world, island, f, good)] == [want]
-        traders.record_home_sales(island, game.defs, game.config, f, good, (1000, 1000, 0, 0))
+        sell_for(game, island, f, good, 1000, 1000, turns=1, at=price)
         assert (traders.STEADY in item) is kept
         assert (traders.SALES in item) is kept
     # 続けている途中で外した財は、印も消えて、取り分の残らない値段で仕入れをやめる
@@ -914,7 +917,8 @@ def test_a_month_without_buyers_does_not_make_a_small_maker_enough(
     ],
 )
 def test_a_world_runs_with_the_switch_on(game, switched_on, monkeypatch, extra):
-    """30 ターン回しても、お金と荷の確かめ（trade_check の段）を通り、続ける印が付く。"""
+    """30 ターン回しても、お金と荷の確かめ（trade_check の段）を通り、続ける印が付く（印の付く月は
+    世界の道すじで変わるので、付かなければ 48 ターンまで回す）。"""
     for key, value in extra.items():
         monkeypatch.setitem(game.config.raw["trade"], key, value)
     world = generate_world(7, 4, game.config, game.defs)
@@ -935,4 +939,6 @@ def test_a_world_runs_with_the_switch_on(game, switched_on, monkeypatch, extra):
                     seen += 1
 
     run(game, world, 30, each_turn=count)
+    while not seen and world.turn < 48:
+        run(game, world, 1, each_turn=count)
     assert seen > 0
