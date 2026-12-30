@@ -1,0 +1,168 @@
+diff --git a/game.yaml b/game.yaml
+index c12fa5267..7d26a48f1 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -312,6 +312,13 @@ market:
+   # そろえる。1 単位に満たない買いは買い手ごとに持ち越す（12-08 本人「小数点以下で売られるって意味わかんなくない」）
+   whole_units: true
+   one_sided_quote: true  # W-290: 片側だけの注文のターンも、受け入れやすい指値を値幅の内で気配にする（11-30 full で入に）
++  # MK-69（W-470）: 売りが 1 つも無い月に、注文を出した買い手（安い指値の工場など）のほかにも、売りに出れば
++  # 買いたい人（家計など）がいる財は、気配で値段を止めず、作り手が来る値段まで上げ探り（MK-13）を続ける。
++  # 探る先は、新しい施設が参入に見合う値段の initial_prices.markup 増しまで（見合う値段ちょうどでは、銀行の
++  # 返済の余裕の審査に届かない）。firms.shortage_turns ターン続けて売りに出なかった財は、参入などの見込みを
++  # 昔の売り手の値段との平均でなく、今の値段で見る。公定価格の財と、国が上限や下限を決めた財は変えない。
++  # 既定は切（測りの後に決める）
++  search_past_bids: false
+   # W-333: 買いだけの月の気配に、国営の独立採算の施設の買いを数えない（国庫直轄と同じ）。足りない分を
+   # 政府の出資で埋めてもらえるので、売り手のいない石炭・鋼鉄・化学品を値幅の上端で買い続け、気配だけで
+   # 毎月 1 割ずつ上がり、出資の国債を中央銀行が引き受けてお金の量が 433 兆まで膨らんだ（small 種 2）
+@@ -445,7 +452,7 @@ market:
+   keep_estimate_when_short: true
+   public_stock_turns: 3 # 公務の施設（学校と大学）が持っておく投入財（教材）のターン数
+   initial_prices:       # 初めの値段は定義のレシピから「原価＋上乗せ」で解く
+-    markup: 0.1         # 原価に上乗せする割合
++    markup: 0.1         # 原価に上乗せする割合（MK-69 が上げ探りの先に足す割合にも使う）
+     capital_rate: 0.05  # 設備の利子（年率）。減価償却は firms.depreciation_turns
+     reference: {electricity: thermal_power_plant}  # この施設の原価で値段を決める財
+     default: 1000       # 作る施設のない財の値段
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 3f351519d..14c666460 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -146,7 +146,7 @@ from hakoniwa_core.modules import stocks as stock_market
+ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
+ from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
+ from hakoniwa_core.modules.infrastructure import contracts
+-from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
++from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED, free_price
+ from hakoniwa_core.modules.production import (
+     hookup_lengths,
+     hookup_line,
+@@ -189,6 +189,10 @@ ENTRY_POOL = "entry_pool"
+ SPARE = "spare"
+ # economy.finance: 財ごとの、海外の商人が売れ残した量（直近 firms.price_turns ターン。MK-61）
+ ABROAD = "abroad"
++# economy.finance: 直近 firms.shortage_turns ターンに 1 度も売りに出なかった財の並び（MK-69。
++# market.search_past_bids が入のときだけ書く。公定価格の財と、国が上限や下限を決めた財は入れない）。
++# 値段の平均（average_prices）は、この財だけ今の値段
++ABSENT = "absent"
+ 
+ NOT_PRIVATE = (
+     "admin",
+@@ -279,11 +283,13 @@ def grid_hookup(
+ 
+ 
+ def average_prices(island: IslandState, turns: int) -> dict[str, int]:
+-    """直近 turns ターンの値段の平均（記録がなければ今の値段）。"""
++    """直近 turns ターンの値段の平均（記録がなければ今の値段）。続けて売りに出ていない財（ABSENT。
++    MK-69）は、売り手がいた頃の値段を引きずらないように、今の値段。"""
+     out = dict(island.economy.prices)
++    absent = island.economy.finance.get(ABSENT, ())
+     for good, history in island.economy.price_history.items():
+         tail = history[-turns:]
+-        if tail:
++        if tail and good not in absent:
+             out[good] = max(1, sum(tail) // len(tail))
+     return out
+ 
+@@ -825,6 +831,15 @@ class EntryExit(IslandStage):
+             for good in list(history):
+                 if good not in seen:
+                     history[good] = [*history[good], 0][-keep:]
++        finance.pop(ABSENT, None)
++        if ctx.config.get("market.search_past_bids"):  # 続けて売りに出ていない財（MK-69）
++            short = ctx.config.get("firms.shortage_turns")
++            offers = finance["supply"]
++            finance[ABSENT] = sorted(
++                g
++                for g, h in offers.items()
++                if len(h) >= short and not any(h[-short:]) and free_price(island, ctx, g)
++            )
+         if ctx.config.get("firms.recipe_steady_inputs"):  # 海外の商人が売れ残した量（MK-61）
+             abroad = {m.good: m.sellers.get(GROUP_MERCHANT, (0, 0)) for m in island.markets}
+             history = finance.setdefault(ABROAD, {})
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 64eda0348..730a54c19 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1242,6 +1242,14 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
+     return scale_price(price, 1 + max(-width, min(width, change)))
+ 
+ 
++def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
++    """財 good の値段を市場だけで決めているか（公定価格の財と、国が上限や下限を決めた財は違う）。
++    MK-69 で作り手が来る値段まで探るのは、この財だけ。"""
++    if planning.is_planned(island, ctx.defs) and good in planning.official(island):
++        return False
++    return not any(Market._controls(island, ctx, good))
++
++
+ def landed_ask_by_demand_on(config: GameConfig) -> bool:
+     """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
+     W-359、market.landed_ask_by_demand）。古い設定では切。"""
+@@ -7652,6 +7660,10 @@ class Market(IslandStage):
+         state_cap = bool(ctx.config.get("market").get("quote_without_state_firms", False))
+         state_rising: dict[str, tuple[int, int | None, MarketRecord]] = {}
+         wanted = dict(island.scratch.get(WANTED, {}))  # 売りに出ていなくて注文しなかった量
++        # MK-69（W-470）: 安い指値の買いで気配が付いても、注文しなかった買い手もいるので上げ探りを
++        # 続ける財 → 気配の前の値段
++        past_bids = bool(ctx.config.get("market").get("search_past_bids", False))
++        searching: dict[str, int] = {}
+         for good in sorted(set(results) | set(wanted)):
+             result = results.get(good)
+             if result is None:  # 売りも買いの注文もなかったが、あれば買いたい人がいた
+@@ -7678,6 +7690,11 @@ class Market(IslandStage):
+                 if quote is not None:
+                     price, kind = quote, PRICE_QUOTE
+                     quoted.add(good)
++                    if past_bids and result.supply <= 0 and wanted.get(good, 0) > 0:
++                        # 売りに出れば今の値段でも買いたい人がいるので、注文の指値へは下げない
++                        searching[good] = before
++                        if quote <= before:
++                            price, kind = before, PRICE_CARRY
+             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
+             if state_cap and good in quoted and quote != private and price > before:
+                 state_rising[good] = (before, private, record)
+@@ -7747,8 +7764,9 @@ class Market(IslandStage):
+         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
+         import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
+ 
+-        def candidates(good: str, price: int) -> list[int]:
+-            """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。"""
++        def candidates(good: str, price: int, more: float = 0.0) -> list[int]:
++            """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。more は、
++            参入に見合う値段に足す割合（MK-69）。"""
+             floors = Market._supply_floors(island, ctx, good, prices, rates)
+             if good in found and found[good].import_floor > 0:
+                 landed = found[good].import_floor
+@@ -7768,7 +7786,7 @@ class Market(IslandStage):
+             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
+             entering = entry_price(island, ctx, good)
+             if entering is not None:
+-                floors.append(entering)
++                floors.append(round_money(entering * (1 + more)) if more else entering)
+             return floors
+ 
+         # W-333（MK-50）: 国営の独立採算の施設は足りない分を政府の出資で埋めてもらえるので、売り手が
+@@ -7798,12 +7816,17 @@ class Market(IslandStage):
+             price = producer_services.standing_quote(island, ctx.defs, ctx.config, ctx.turn)
+             prices[onsite] = Market._within_controls(island, ctx, onsite, price)
+         for good in sorted(wanted):
+-            if good in quoted or supply.get(good, 0) > 0:
++            if (good in quoted and good not in searching) or supply.get(good, 0) > 0:
+                 continue
+             price = prices.get(good, 1)
+-            floors = candidates(good, price)
+-            if floors and min(floors) >= price:
+-                price = auction.band(price, width)[1]
++            start = searching.get(good, price)  # 気配で上がった月も、合わせて値幅 1 つ分まで
++            more = 0.0
++            if past_bids and free_price(island, ctx, good):
++                # 参入に見合う値段ちょうどでは、銀行の返済の余裕の審査に届かない（MK-69）
++                more = ctx.config.get("market.initial_prices.markup")
++            floors = candidates(good, start, more)
++            if floors and min(floors) >= start:
++                price = max(price, auction.band(start, width)[1])
+             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで
+             # （不具合報告 #16: 上限を見ずに1ターンに1割ずつ上がり、魚が上限の 800 を超えて
+             # 1,065 まで上がった）。上限が売り手の候補の値段より低くて売り手が出てこないときは、
