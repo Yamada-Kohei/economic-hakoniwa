@@ -235,13 +235,22 @@ def _warmed_split(game, traded, turns=4):  # noqa: F811
     return world
 
 
+def _in_a_turn(game, world, look, what):  # noqa: F811
+    """look が見つける所まで、圏の外から買える世界を 1 ターンずつ進める。商社が圏の外から買わない月
+    （狙いが 0 の月）もあるので、決まったターンの様子には頼らない。"""
+    for _ in range(TURNS):
+        got = look(copy.deepcopy(world))
+        if got is not None:
+            return got
+        _run(game, world, 1, True)
+    raise AssertionError(what)
+
+
 def test_no_foreign_money_no_far_import(game, traded):  # noqa: F811
     """圏の外の決済通貨（外貨）を持たなければ、圏の外の買い注文は出ない。"""
-    world = _warmed_split(game, traded, turns=TURNS)
-    game.config.raw["trade"]["far_import"] = True
-    try:
+
+    def ordering(world):
         r = trade_stage._Round(world, _context(game, world))
-        found = None
         for island in world.islands.values():
             for f in traders_of(island, game.config):
                 entity = trade_stage.entity_of(game.config, f)
@@ -256,14 +265,15 @@ def test_no_foreign_money_no_far_import(game, traded):  # noqa: F811
                     bloc = blocs.find(world, item["bm"])
                     order = r._import_order(island, f, entity, item, good, bloc, left, {})
                     if order is not None:
-                        found = (island, f, entity, item, good, bloc, left)
-                        break
-                if found is not None:
-                    break
-            if found is not None:
-                break
-        assert found is not None  # 外貨があれば圏の外の買い注文が出る
-        island, f, entity, item, good, bloc, left = found
+                        return r, island, f, entity, item, good, bloc, left
+        return None
+
+    game.config.raw["trade"]["far_import"] = True
+    try:
+        warmed = _warmed_split(game, traded)
+        # 外貨があれば圏の外の買い注文が出る
+        found = _in_a_turn(game, warmed, ordering, "圏の外の買い注文がない")
+        r, island, f, entity, item, good, bloc, left = found
         fxmoney.holdings(island).get(entity, {}).pop(str(bloc["currency"]), None)
         assert r._import_order(island, f, entity, item, good, bloc, left, {}) is None
     finally:
@@ -297,18 +307,22 @@ def test_embargo_stops_far_imports(game, traded):  # noqa: F811
 def outside(game, split_runs, monkeypatch):  # noqa: F811
     """圏の外から買っている市場経済の島の商社（世界, 島, 商社, 財, 荷の記録, 買っている圏）。"""
     monkeypatch.setitem(game.config.raw["trade"], "far_import", True)
-    world = copy.deepcopy(split_runs[True][0])
-    for island in world.islands.values():
-        for f in traders_of(island, game.config, world.turn):
-            for good, item in sorted(traders.goods_of(f).items()):
-                if (
-                    not traders.is_planned(island)
-                    and item.get("dir") == traders.IMPORT
-                    and item["m"]
-                    and traders.is_far(island, item.get("bm"))
-                ):
-                    return world, island, f, good, item, blocs.find(world, item["bm"])
-    raise AssertionError("圏の外から買う商社がない")
+
+    def buying(world):
+        for island in world.islands.values():
+            for f in traders_of(island, game.config, world.turn):
+                for good, item in sorted(traders.goods_of(f).items()):
+                    if (
+                        not traders.is_planned(island)
+                        and item.get("dir") == traders.IMPORT
+                        and item["m"]
+                        and traders.is_far(island, item.get("bm"))
+                    ):
+                        return world, island, f, good, item, blocs.find(world, item["bm"])
+        return None
+
+    grown = copy.deepcopy(split_runs[True][0])
+    return _in_a_turn(game, grown, buying, "圏の外から買う商社がない")
 
 
 def test_unsold_outside_cargo_is_reexported_to_a_member_bloc(game, outside):  # noqa: F811
