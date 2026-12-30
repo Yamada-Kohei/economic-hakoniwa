@@ -3109,7 +3109,8 @@ class Market(IslandStage):
         """設備の保守（設計書 17 PS-07〜PS-09）を頼みたい（順, 施設, 手間, 払える値段）を、順の
         大きいものから。料金 price で引き合う段だけ。直して使い続ける採算の合わない民営の施設は、
         稼ぎで賄える割合まで設備の値打ちを割り引く（国営は採算を比べない。直しと同じ _repairs）。
-        暴動・災害・占領で止まっている施設には出向けないので頼まない。施設ごとの全部の手間を
+        暴動・災害・占領で止まっている施設には出向けないので頼まない。国が休止にした施設（FM-102）
+        は、設備の傷みも直しも続くので、動いている施設と同じに頼む。施設ごとの全部の手間を
         scratch に残す。"""
         # firms は market を読むので、ここで読み込む
         from hakoniwa_core.modules.firms import average_prices
@@ -3126,7 +3127,7 @@ class Market(IslandStage):
                 not producer_services.has_upkeep(defs, config, f)
                 or is_stopped(f)
                 or is_seized(f)
-                or fac.is_halted(f, ctx.turn)
+                or fac.is_struck(f, ctx.turn)
             ):
                 continue
             producer_services.note_level(config, f)

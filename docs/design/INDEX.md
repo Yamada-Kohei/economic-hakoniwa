@@ -266,8 +266,8 @@
 | FM-05 | （FM-36 に置き換え）施設1つがお金の主体1つで、民営の持ち主は資本家階級1つ（企業という単… | 置き換え（回7） | （未確認） |
 | FM-06 | 独立採算の施設は自分の預金と借入を持ち、税引き後の利益の決めた割合を配当（民営）か国庫への納付（… | 決定 | tests/core/test_rules.py |
 | FM-07 | 国庫直轄の施設は口座を持たず、売上は国庫へ、費用は国庫から予算の範囲で払う（国庫直轄の商社の外貨… | 決定 | tests/core/test_shocks.py |
-| FM-08 | 国営の独立採算の施設は民営と同じく操業目標を決めるが、自分で閉鎖せず倒産しない（返済が足りなけれ… | 決定 | （未確認） |
-| FM-09 | 計画経済の島では倒産を起こさず、返済が遅れた国営施設には国営銀行が借り換えで穴を埋める | 決定 | tests/core/test_shocks.py |
+| FM-08 | 国営の独立採算の施設は民営と同じく操業目標を決めるが、自分で閉鎖しない | 決定 | （未確認） |
+| FM-09 | 計画経済の島では倒産を起こさず、返済が遅れた国営施設には国営銀行が借り換えで穴を埋める（国が休止… | 決定 | tests/core/test_shocks.py |
 | FM-10 | 設備を持たない施設（店・港・銀行・商社・運送業・海運業など）は、実際に払った建設費を決めたターン… | 作り直した（回6） | tests/core/test_balance_round6.py |
 | FM-11 | 施設は建てたときの資材を設備として持ち、毎ターン傷み、傷んだ分だけ作れる量が減る | 決定 | tests/core/test_balance_round6.py |
 | FM-12 | 国営の施設は国が予算から直す | 決定 | tests/core/test_balance_round6.py |
@@ -356,7 +356,7 @@
 | FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
 | FM-99 | 民営の農場・牧場・漁港・林業場が段階を上げる工事（W-390、FM-52・FM-86） | 実装済み・既定は切（判定の測り w390-judge-1230 の前 | tests/core/test_grade_expected_sales.py |
 | FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定は切（測りの後に決める） | tests/core/test_site_by_return.py |
-| FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_pause_facility.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
+| FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -1047,7 +1047,7 @@
 | PS-06 | 料金は島で 1 つの定価: 島の事業所の 1 人月の費用（ほとんどが人件費 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
 | PS-07 | 買い手は、使い道ごとに「浮く費用の値打ち ÷ 手間」を払える値段とし、定価で引き合う分だけ頼む | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
 | PS-08 | 使い道の 1 つ目は設備の保守 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 …（仮の決まりの表あり） | tests/core/test_producer_services.py |
-| PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
+| PS-09 | 保守を頼むのは、傷む設備を持ち、動いている施設と、国が休止にした施設（タブ 5 FM-102 | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
 | PS-10 | 払った料金は、買った施設の仕入れ（中間投入）に入れる | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py |
 | PS-11 | 買った人月・払った料金・防いだ傷みの値打ちとその割合・売れ残った人月を毎月記録し、地図の窓・施設… | 実装済み・既定で入（2026-12-30、測り ps3-services-1228 の線 27 … | tests/core/test_producer_services.py、tests/server/test_producer_services_screens.py |
 | PS-12 | 使い道の 2 つ目は物流の請け負い（3PL） | 案（段 2 |  |

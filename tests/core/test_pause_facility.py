@@ -12,6 +12,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     arrears,
     banks,
+    books,
     companies,
     dismissal,
     facility_entity,
@@ -188,14 +189,18 @@ def test_the_mark_stays_while_a_disaster_also_stops_the_facility(game):
     assert (mill.workers, mill.status) == (0, stops.HALTED)
 
 
-def test_planned_economy_pays_no_severance_and_keeps_nobody_else(game):
+@pytest.mark.parametrize("cap", [None, 0])
+def test_planned_economy_pays_no_severance_and_keeps_nobody_else(game, cap):
     island, mill, full = _mill(game, regime="planned")
     outlook = dismissal.pause_outlook(island, game.defs, game.config, mill, 1)
     crew = fac.watch_crew(game.defs, mill, fac.pause_share(game.config))
     assert outlook == (crew, full - crew, 0)
+    if cap is not None:  # 人員の枠（PL-59）が見回りの人数より小さくても、見回りの人は残す
+        mill.ext[plan.STAFF_CAP] = cap
     run(game, island, STAGES, orders=[_order(mill)])
     # 計画経済の国営施設は人を抱え込む（PL-57）が、休止なら見回りの人だけにする
     assert mill.workers == crew
+    assert plan.STAFF_CAPPED not in mill.ext
     assert island.stats.get("labor.severance", 0) == 0
 
 
@@ -271,10 +276,12 @@ def test_a_paused_facility_needs_only_the_watch_crews_wages(game):
     assert Employment._power_per_worker(island, ctx, school) == 0
 
 
-def test_the_state_carries_a_paused_facility_through_its_debts(game):
+@pytest.mark.parametrize("regime", ["mixed", "planned"])
+def test_the_state_carries_a_paused_facility_through_its_debts(game, regime):
     """休止の間は稼がないので、払い残した手当も、借入の返済も、国が出資して払わせる。新しくは
-    借りず、返済の遅れで差し押さえられて休止が終わる事も無い。"""
-    island, mill, _ = _mill(game)
+    借りず（銀行が審査なしで貸し、返済も借り換えで埋める計画経済の島でも）、返済の遅れで
+    差し押さえられて休止が終わる事も無い。"""
+    island, mill, _ = _mill(game, regime=regime)
     entity = facility_entity(mill.id)
     mill.stock.clear()  # 売る物も無い
     ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
@@ -299,7 +306,8 @@ def test_the_state_carries_a_paused_facility_through_its_debts(game):
 
 
 def test_resuming_brings_the_money_to_start_with(game):
-    """休止の間は見回りの人の賃金しか持たないので、再開の時に、国が次の支払いの分を出資する。"""
+    """休止の間は見回りの人の賃金しか持たないので、再開の時に、国が次の支払いの分を出資する。
+    払い残し（未払いの賃金と税）は雇用の段の初めに先に払うので、その分も足す。"""
     island = make_island(game)
     home(game, island, 5, 6, 20000)
     camp = add(island, "lumber_camp", 6, 6, accounting=ACCOUNTING_SELF)
@@ -309,9 +317,15 @@ def test_resuming_brings_the_money_to_start_with(game):
     run(game, island, STAGES, orders=[_order(camp)])
     entity = facility_entity(camp.id)
     ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
+    owed = workers * camp.economy["wage"]  # 1 ターンの賃金と同じ額ずつ
+    arrears.add_wages(island, entity, household(jobless_layer(island)), owed)
+    arrears.add_tax(island, entity, owed)
     run(game, island, STAGES, orders=[_order(camp, resume=True)])
     assert camp.workers == workers and camp.operating_rate > 0
-    assert arrears.total(island, entity) == 0
+    assert arrears.total(island, entity) == arrears.total(island, entity, "tax_arrears") == 0
+    # 施設の帳簿にも、受け取った出資が載る
+    got = island.scratch["flows"]["facilities"][camp.id][books.CAPITAL]
+    assert got >= 3 * owed
 
 
 def test_the_engineers_wage_waits_for_the_resumption(game):

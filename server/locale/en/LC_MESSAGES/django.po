@@ -2954,6 +2954,10 @@ msgstr "Any time"
 msgid "いつでも。絵（PNG）を国のページで上げられます（管理者が不適切と判断すると仮の絵に戻ります）。上げた絵は国のページとマスの欄に出て、島の地図ではどの自作の碑も同じ石碑の絵です"
 msgstr "Any time. An image (PNG) can be uploaded on the country page (if the administrator judges it inappropriate, it returns to a temporary image). The uploaded image appears on the country page and in the tile panel; on the island map, every custom monument shares the same stone monument picture"
 
+#: server/web/display.py:1105
+msgid "いつでも再開できます。"
+msgstr "You can resume it at any time."
+
 #: server/web/display.py:1114
 msgid "いつでも再開できますが、離れた人がすぐに戻るとは限りません。"
 msgstr "You can resume it at any time, but the people who left may not come back right away."
@@ -6646,8 +6650,8 @@ msgid "休止の間は、物や電気を作らず、原料も電気も買いま�
 msgstr "While suspended, a facility makes no goods or electricity and buys no materials or electricity. The Administrative Power of central government offices, the public order kept by police stations, and the education at schools and universities also stop. Finished stock keeps being sold."
 
 #: server/templates/web/help.html:1168
-msgid "休止の間も、見回りの人の賃金と、傷んだ設備を直す代金がかかります。"
-msgstr "While suspended, you still pay the wages of the watch crew and the cost of repairing worn equipment."
+msgid "休止の間も、見回りの人の賃金と、設備の直しと保守の代金がかかります。"
+msgstr "While suspended, you still pay the wages of the watch crew and the cost of repairing and maintaining the equipment."
 
 #: server/web/display.py:1112
 msgid "休止の間も、見回りの人の賃金（1 ターンに約 {wages}）がかかります。"
@@ -7605,6 +7609,10 @@ msgstr "Rules for what happens on an island every month: how workers are hired, 
 msgid "働く人は、定員の %(share)s%% の見回りの人だけを残して、休止にしたターンに全員が離れます。離れる人には、解雇の決まりの段のとおりに手当を払います（「弱い」の国と、計画経済の国営施設では手当がありません）。"
 msgstr "Everyone leaves on the turn it is suspended, except a watch crew of %(share)s%% of full staff. Those who leave receive severance pay according to the country's dismissal rules (there is none in countries with the \"Weak\" rules or at state facilities in a planned economy)."
 
+#: server/web/display.py:1104
+msgid "働く人は、見回りの {crew} 人だけにします。"
+msgstr "Only the watch crew of {crew} will work there."
+
 #: server/templates/web/facility.html:128
 #: server/templates/web/plan.html:100
 msgid "優先度"
@@ -8241,8 +8249,8 @@ msgid "再読み込み"
 msgstr "Reload"
 
 #: server/templates/web/help.html:1170
-msgid "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。独立採算の施設に、次のターンの支払いの分の預金が無ければ、足りない分を国が出します。"
-msgstr "From the turn it resumes, it hires people to match the operating target it had before, and starts with what the materials on hand allow. If a self-supporting facility does not have enough deposits for the next turn's payments, the state covers the shortfall."
+msgid "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。独立採算の施設の預金が、払い残しと次のターンの支払いに足りなければ、足りない分を国が出します。"
+msgstr "From the turn it resumes, it hires people to match the operating target it had before, and starts with what the materials on hand allow. If a self-supporting facility's deposits do not cover its unpaid amounts and the next turn's payments, the state covers the shortfall."
 
 #: server/web/display.py:2624
 msgid "再開する"

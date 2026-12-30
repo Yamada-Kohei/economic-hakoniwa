@@ -1097,7 +1097,12 @@ def pause_info(island: IslandState, f: Facility, row: m.Island) -> dict[str, Any
     crew, leaving, severance = dismissal.pause_outlook(island, defs, config, f, turn)
     wages = crew * f.economy.get("wage", 0)
     currency = (island.names or {}).get("currency_symbol", "")
-    staff = gettext("見回りの {crew} 人だけを残し、ほかの {leaving} 人は仕事を離れます。")
+    if leaving > 0:
+        staff = gettext("見回りの {crew} 人だけを残し、ほかの {leaving} 人は仕事を離れます。")
+        back = gettext("いつでも再開できますが、離れた人がすぐに戻るとは限りません。")
+    else:  # 人手不足などで、今いる人が見回りの人数より多くない
+        staff = gettext("働く人は、見回りの {crew} 人だけにします。")
+        back = gettext("いつでも再開できます。")
     parts = [
         gettext("建物と設備を残したまま、次の更新から止めます。"),
         _pause_effect(f),
@@ -1113,7 +1118,7 @@ def pause_info(island: IslandState, f: Facility, row: m.Island) -> dict[str, Any
     else:
         cost = gettext("休止の間も、見回りの人の賃金（1 ターンに約 {wages}）がかかります。")
     parts.append(cost.format(wages=money_text(wages, currency)))
-    parts.append(gettext("いつでも再開できますが、離れた人がすぐに戻るとは限りません。"))
+    parts.append(back)
     return {
         "resume": False,
         "crew": crew,

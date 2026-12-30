@@ -832,6 +832,24 @@ def test_who_asks_for_upkeep(game, world):
     assert asking() == before - {closing.id, seized.id, halted.id, losing.id}
 
 
+def test_a_paused_state_facility_still_asks_for_upkeep(game, world):
+    """国が休止にした施設（FM-102）は、設備の傷みも直しも続くので、保守も頼む。災害や戦争でも
+    止まっている間は、ほかの施設と同じに頼まない。"""
+    island = island_of(world, "market")
+    ctx = context(game, world)
+    f = factory(island)
+    f.owner = OWNER_STATE
+    f.ext[fac.PAUSED] = {"turn": world.turn, "crew": fac.pause_share(game.config)}
+    assert fac.is_paused(f)
+
+    def asks():
+        return any(g is f for _, g, _, _ in Market._upkeep_requests(island, ctx, 1))
+
+    assert asks()
+    f.ext["halted_until"] = ctx.turn
+    assert not asks()
+
+
 def test_steps_that_save_less_than_the_fee_are_not_ordered(game, world):
     """料金が払える値段を超える段は頼まない（手間の多い段から）。どの段も超えれば、要る手間はあっても
     頼みは 0。"""

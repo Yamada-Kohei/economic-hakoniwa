@@ -278,6 +278,19 @@ def test_a_state_facility_can_be_paused_and_resumed_from_the_page(client, owned,
     assert office.workers > pause["crew"] and office.status != "paused"
 
 
+def test_pausing_a_short_handed_facility_does_not_say_zero_people_leave(client, owned):
+    """今いる人が見回りの人数より多くない施設（人手不足など）は、残す人数だけを書く。"""
+    island, _, _ = owned
+    office = island.facilities.get(kind="government_office")
+    office.workers = 0
+    office.save()
+    pause = client.get(f"/api/islands/{island.id}/facilities/{office.number}").json()
+    pause = pause["facility"]["pause"]
+    assert (pause["leaving"], pause["severance"]) == (0, 0) and pause["crew"] > 0
+    assert f"働く人は、見回りの {pause['crew']:,} 人だけにします。" in pause["text"]
+    assert "離れ" not in pause["text"] and "いつでも再開できます。" in pause["text"]
+
+
 def test_kinds_that_cannot_be_paused_have_no_form(client, owned):
     """港や民営の施設には、休止の欄を出さない（FM-102）。"""
     island, _, _ = owned

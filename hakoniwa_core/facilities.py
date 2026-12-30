@@ -1044,9 +1044,14 @@ def pause_crew(defs: Defs, f: Facility) -> int:
     return watch_crew(defs, f, f.ext[PAUSED]["crew"])
 
 
+def is_struck(f: Facility, turn: int) -> bool:
+    """災害・暴動・攻撃で止まっているか（国の休止は数えない）。"""
+    return f.ext.get("halted_until", 0) >= turn
+
+
 def is_halted(f: Facility, turn: int) -> bool:
     """災害・暴動・攻撃で止まっているか、国が休止にしているか（FM-102）。"""
-    return is_paused(f) or f.ext.get("halted_until", 0) >= turn
+    return is_paused(f) or is_struck(f, turn)
 
 
 def labor_share(defs: Defs, island: IslandState) -> float:

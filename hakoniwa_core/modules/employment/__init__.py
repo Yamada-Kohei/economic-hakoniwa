@@ -1421,11 +1421,14 @@ class Employment(IslandStage):
           辞める人の分までしか減らさない（economy/dismissal.py）。閉鎖に入った施設は雇わない（_wage）。
           国が休止にした施設（FM-102）は、割合によらず見回りの人数まで減らす。
         - 上限: 計画経済の人員の枠（PL-59。plan.staff_limit）。枠で生産目標に要る人を雇えない施設は
-          ext["staff_capped"] に残す（状態に「人員の枠」と出す）。"""
+          ext["staff_capped"] に残す（状態に「人員の枠」と出す）。休止の見回りの人は、枠では減らさ
+          ない。"""
         demand, kind = self._floor(island, ctx, f, need)
         if planned is None:
             planned = planning.is_planned(island, ctx.defs)
         cap = planning.staff_limit(island, ctx.defs, ctx.config, f) if planned else None
+        if cap is not None and fac.is_paused(f):
+            cap = max(cap, need)
         if cap is None:
             if not planned or f.owner != OWNER_STATE:
                 f.ext.pop(planning.STAFF_CAP, None)  # 民営化・計画経済をやめたら枠は消える

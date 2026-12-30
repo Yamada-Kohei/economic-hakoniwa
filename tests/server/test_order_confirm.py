@@ -195,6 +195,8 @@ def test_pausing_asks_with_the_people_who_leave(client, world):
     """国営の施設の休止（FM-102）は、離れた人が再開してもすぐには戻らないので聞く。再開は聞かない。"""
     island = _own_island(client)
     office = island.facilities.get(kind="government_office")
+    office.workers = 1000
+    office.save()
     here = {"x": office.x, "y": office.y}
     res = _put(client, island, [("pause_facility", here)])
     assert res.status_code == 428

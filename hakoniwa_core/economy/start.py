@@ -22,6 +22,8 @@ from hakoniwa_core.economy import (
     GENERAL,
     OWNERS,
     Payer,
+    arrears,
+    books,
     default_accounting,
     facility_entity,
     funds,
@@ -439,14 +441,18 @@ def fund_facility(
 def fund_resume(
     island: IslandState, defs: Defs, config: GameConfig, f: Facility, payer: Payer
 ) -> int:
-    """国が休止をやめた独立採算の施設（FM-102）に、次の支払いに足りない分を出資する。休止の間は
-    見回りの人の賃金しか持たないので、そのままでは、再開した月に人を雇えず、原料も買えない。
-    出資した額を返す。"""
+    """国が休止をやめた独立採算の施設（FM-102）に、次の支払いと払い残し（未払いの賃金・手当・税。
+    雇用の段の初めに先に払う）に足りない分を出資する。休止の間は見回りの人の賃金しか持たないので、
+    そのままでは、再開した月に人を雇えず、原料も買えない。出資した額を返す。"""
     if not island.has_economy or not is_self_supporting(f):
         return 0
-    need = next_payments(island, defs, config, f)
-    short = need - ledger.money(island, facility_entity(f.id))
-    return _endow(island, f, payer, min(short, funds.available(island, payer)))
+    entity = facility_entity(f.id)
+    need = next_payments(island, defs, config, f) + arrears.total(island, entity)
+    need += arrears.total(island, entity, arrears.TAX_ARREARS)
+    short = need - ledger.money(island, entity)
+    amount = _endow(island, f, payer, min(short, funds.available(island, payer)))
+    books.add(island, f.id, books.CAPITAL, amount)
+    return amount
 
 
 def _endow(island: IslandState, f: Facility, payer: Payer, amount: int) -> int:
