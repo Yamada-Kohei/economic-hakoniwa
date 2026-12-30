@@ -41,7 +41,11 @@ def base(game):
 
 @pytest.fixture
 def switched_on(game, monkeypatch):
+    """向きの替わる荷の売り切り（FX-121）は切にする。入だと、ここで持たせる荷（輸入が引き合わず輸出が
+    引き合う）は、買い手のいないターンを数え終わる前に輸出し直す荷になる（その試験は
+    test_trader_leftover.py の test_without_buyers_it_goes_to_the_bloc_at_once）。"""
     monkeypatch.setitem(game.config.raw["trade"], "reexport_unsold_imports", True)
+    monkeypatch.setitem(game.config.raw["trade"], "clear_leftover_cargo", False)
 
 
 def unsold(world, game, monkeypatch, *, demand=0, import_bloc=1, export_bloc=1):

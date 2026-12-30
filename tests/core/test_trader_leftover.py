@@ -49,6 +49,11 @@ def base(game):
 
 
 @pytest.fixture
+def switched_off(game, monkeypatch):
+    monkeypatch.setitem(game.config.raw["trade"], "clear_leftover_cargo", False)
+
+
+@pytest.fixture
 def switched_on(game, monkeypatch):
     monkeypatch.setitem(game.config.raw["trade"], "clear_leftover_cargo", True)
 
@@ -116,11 +121,13 @@ def orders(game, world, island, f, good=GOOD, side="sell"):
     return [(o.qty, o.limit, o.keeps, o.clearance) for o in mine]
 
 
-def test_switch_is_off_by_default(game):
-    assert game.config.get("trade.clear_leftover_cargo") is False
+def test_switch_is_on_by_default(game):
+    assert game.config.get("trade.clear_leftover_cargo") is True
 
 
-def test_switched_off_the_leftover_waits_behind_the_island_sellers(game, base, monkeypatch):
+def test_switched_off_the_leftover_waits_behind_the_island_sellers(
+    game, base, monkeypatch, switched_off
+):
     """切なら前のまま: 状態を書かず、輸出し直す荷にもせず、仕入れ値を下限に売る。"""
     world = copy.deepcopy(base)
     island, f, item = leftover(world, game, monkeypatch)
