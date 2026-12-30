@@ -288,7 +288,9 @@ def test_goods_embargoed_with_every_other_member_cannot_be_restocked(game, trade
 # --- FX-64: 持ちすぎの分の値下げ ------------------------------------------------------------
 
 
-def test_only_stock_beyond_the_line_is_marked_down_step_by_step(game, traded):
+def test_only_stock_beyond_the_line_is_marked_down_step_by_step(game, traded, monkeypatch):
+    # 売れない荷を線の中の分まで値下げに回す決まり（FX-111）は別の試験で見る
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", False)
     world = copy.deepcopy(traded)
     island, f, good, item = _importer(game, world)
     config = game.config
