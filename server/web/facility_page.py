@@ -29,6 +29,7 @@ FACILITY_ORDERS = (
     "build",  # 同じマスに同じ施設を建てる: 建て増し・農場の次の段階への工事
     "set_priority",
     "change_recipe",
+    "pause_facility",  # 休止と再開（FM-102）
     "set_accounting",
     "nationalize",
     "privatize",
@@ -158,6 +159,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
                 gettext("{until}まで").format(until=display.turn_text(info["halted_until"])),
             )
         )
+    if info.get("paused"):
+        rows.append((info["paused"]["label"], info["paused"]["text"]))
     if info.get("closing") is not None:
         sale = info.get("closing_sale")
         texts = [gettext("{turn}から閉鎖中。").format(turn=display.turn_text(info["closing"]))]
@@ -293,6 +296,7 @@ def _actions(info: dict[str, Any], f: Any, capital: Any) -> list[str]:
         "build": "expand" in info or "crane" in info,
         "set_priority": info.get("priority") is not None,
         "change_recipe": bool(info.get("recipe_choices")),
+        "pause_facility": "pause" in info,
         "set_accounting": "accounting_target" in info,
         "nationalize": info.get("ownership_target") == "nationalize",
         "privatize": info.get("ownership_target") == "privatize",

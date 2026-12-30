@@ -17,6 +17,7 @@ build_infrastructure: Infrastructure Works
 set_no_development: Designate No-Development Zone
 set_priority: Change Priority
 change_recipe: Change Production Method
+pause_facility: Suspend/Resume State Facility
 set_taxes: Change Tax Rates
 set_budget: Change Budget
 set_public_works: Public Works Rules (Standing Works & Priorities)

@@ -21,7 +21,7 @@
   産出の比で分ける）。増設が動けば、次のターンからの申し込みで引き受ける量が増える。
 - 期間: 無期限で、商社の狙う量が契約の合計を下回るか、輸出をやめたら、新しい契約から順に
   trade.contract_cancel_turns ターン後に縮める・やめる（今の国どうしの契約と同じやめ方）。作り手が
-  閉鎖に入るかなくなれば、その場で終わる。
+  閉鎖に入るか、国が休止にするか（FM-102）、なくなれば、その場で終わる。
 - 納品: 市場の段の板寄せの前（作り手が売りに出す前）に、契約の量を作り手の在庫から商社の輸出の荷へ
   移し（deliver）、代金を「量 × 前の値段の値幅の上端 ＋ 商社の運賃」だけ商社のお金から取り置く。
   在庫か商社のお金が足りなければ、あるだけ。板寄せの後に、このターンの島の市場の値段で精算する
@@ -121,7 +121,7 @@ def committed_extra(island: IslandState, f: Facility, good: str) -> int:
 
 
 def _can_make(defs: Defs, config: GameConfig, f: Facility, good: str) -> bool:
-    if not f.built or not is_self_supporting(f) or not fac.on_map(f):
+    if not f.built or not is_self_supporting(f) or not fac.on_map(f) or fac.is_paused(f):
         return False
     if "closing" in f.economy or is_trader(config, f):
         return False
@@ -210,6 +210,7 @@ def propose(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> N
             or c["trader"] not in working
             or maker is None
             or "closing" in maker.economy
+            or fac.is_paused(maker)  # 休止の間は作らない（FM-102）。残った在庫は市場で売る
         ):
             continue
         keep.append(c)

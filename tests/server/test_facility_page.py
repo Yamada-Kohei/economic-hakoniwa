@@ -19,7 +19,7 @@ from hakoniwa_core.state import Facility
 from server.game import get_game
 from server.orders.models import Order
 from server.turns.services import run_turn
-from server.web import display, facility_page, mcp
+from server.web import display, facility_page, mcp, overview
 from server.world import models as m
 from server.world.repository import facility_from_row
 from tests.server.test_phase1 import _own_island
@@ -231,6 +231,75 @@ def test_recipe_form_on_the_page_names_the_effects(client, owned):
     html = client.get(f"/islands/{island.id}/facilities/{farm.number}/").content.decode()
     assert 'data-order="change_recipe"' not in html and "画面からは替えられません" in html
     assert facility_page.recipe_label("school", "basic", "基本") == "基本"
+
+
+def test_a_state_facility_can_be_paused_and_resumed_from_the_page(client, owned, world):
+    """国営の施設の休止と再開（FM-102）: 出す前に、残る人・離れる人・手当の見込みを見せる。休止の間
+    は、だれにでも休止と見せ、持ち主には再開の欄を出す。直す物の一覧（止まった施設）には入れない。"""
+    island, _, stranger = owned
+    office = island.facilities.get(kind="government_office")
+    here = {"x": office.x, "y": office.y}
+    page = f"/islands/{island.id}/facilities/{office.number}/"
+    api = f"/api/islands/{island.id}/facilities/{office.number}"
+
+    def form():
+        html = client.get(page).content.decode()
+        return html.split('data-order="pause_facility"')[1].split("</form>")[0]
+
+    data = client.get(api).json()
+    pause = data["facility"]["pause"]
+    assert "pause_facility" in data["actions"] and pause["resume"] is False
+    assert pause["crew"] + pause["leaving"] == office.workers and pause["severance"] >= 0
+    assert f"見回りの {pause['crew']:,} 人だけを残し" in pause["text"] and "行政力" in pause["text"]
+    assert "休止する（命令に追加）" in form() and 'name="resume"' not in form()
+    Order.objects.create(island=island, seq=1, kind="pause_facility", payload=here)
+    assert client.get(api).json()["orders"][0]["text"].endswith("→ 休止する")
+    run_turn(world.id)
+    office.refresh_from_db()
+    assert (office.workers, office.status) == (pause["crew"], "paused")
+    data = client.get(api).json()
+    assert data["facility"]["pause"]["resume"] is True
+    assert "再開する（命令に追加）" in form() and 'name="resume" value="true" data-bool' in form()
+    for viewer in (client, stranger):
+        seen = viewer.get(api).json()
+        rows = {r["label"]: r["text"] for r in seen["rows"]}
+        assert f"見回りの {pause['crew']:,} 人" in rows["休止"]
+        assert rows["状態"] == "国の命令で休止中"
+        assert seen["facility"]["paused"]["since"] == world.turn + 2
+    assert "pause" not in stranger.get(api).json()["facility"]
+    stopped = overview.facility_state(island)["stopped"]
+    assert office.number not in [f["number"] for f in stopped]
+    Order.objects.create(
+        island=island, seq=2, kind="pause_facility", payload={**here, "resume": True}
+    )
+    assert client.get(api).json()["orders"][0]["text"].endswith("→ 再開する")
+    run_turn(world.id)
+    office.refresh_from_db()
+    assert office.workers > pause["crew"] and office.status != "paused"
+
+
+def test_pausing_a_short_handed_facility_does_not_say_zero_people_leave(client, owned):
+    """今いる人が見回りの人数より多くない施設（人手不足など）は、残す人数だけを書く。"""
+    island, _, _ = owned
+    office = island.facilities.get(kind="government_office")
+    office.workers = 0
+    office.save()
+    pause = client.get(f"/api/islands/{island.id}/facilities/{office.number}").json()
+    pause = pause["facility"]["pause"]
+    assert (pause["leaving"], pause["severance"]) == (0, 0) and pause["crew"] > 0
+    assert f"働く人は、見回りの {pause['crew']:,} 人だけにします。" in pause["text"]
+    assert "離れ" not in pause["text"] and "いつでも再開できます。" in pause["text"]
+
+
+def test_kinds_that_cannot_be_paused_have_no_form(client, owned):
+    """港や民営の施設には、休止の欄を出さない（FM-102）。"""
+    island, _, _ = owned
+    for row in island.facilities.exclude(kind="housing").filter(x__gte=0):
+        data = client.get(f"/api/islands/{island.id}/facilities/{row.number}").json()
+        shown = "pause_facility" in data["actions"]
+        assert shown == ("pause" in data["facility"])
+        if row.owner != "state" or row.kind in ("port", "bank", "shop"):
+            assert not shown
 
 
 def _view_info(**over):

@@ -2520,6 +2520,14 @@ orders:
     ko: 생산 방식 변경
     ru: Изменение способа производства
     de: Produktionsweise ändern
+  pause_facility:
+    ja: 国営施設の休止・再開
+    en: Suspend/Resume State Facility
+    zh: 国有设施的停用与恢复
+    ko: 국영 시설 가동 중단·재개
+    ru: Приостановка/возобновление работы государственного объекта
+    de: Staatliche Anlage stilllegen/wieder in Betrieb nehmen
+    uncertain: [zh, ko, ru, de]
   set_taxes:
     ja: 税率の変更
     en: Change Tax Rates

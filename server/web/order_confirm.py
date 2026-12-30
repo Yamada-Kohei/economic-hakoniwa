@@ -421,6 +421,24 @@ def _demolish(ctx: Context, p: dict[str, Any]) -> list[str]:
     ]
 
 
+def _pause_facility(ctx: Context, p: dict[str, Any]) -> list[str]:
+    """国営の施設の休止（FM-102）: 離れた人は再開してもすぐには戻らないので、人数と手当の見込みを
+    見せて確かめる。再開（resume）は確かめない。"""
+    x, y = p.get("x"), p.get("y")
+    if p.get("resume") or not isinstance(x, int) or not isinstance(y, int):
+        return []
+    f = ctx.state.facility_at(x, y)
+    if f is None:
+        return []
+    info = display.pause_info(ctx.state, f, ctx.island)
+    if info is None or info["resume"]:
+        return []
+    game = get_game()
+    name = facility_name(game.defs, game.config, ctx.state, f)
+    head = gettext("({x}, {y}) の{name}を休止します。").format(x=x, y=y, name=name)
+    return [display.run_on([head, info["text"]])]
+
+
 def _clear_forest(ctx: Context, p: dict[str, Any]) -> list[str]:
     """森の伐採（IN-44）: 平地になった森は戻らない。工期と払い先も添える。"""
     x, y = p.get("x"), p.get("y")
@@ -641,6 +659,7 @@ RULES = {
     "set_retail_price": _retail_price,
     "set_export_subsidy": _export_subsidy,
     "demolish": _demolish,
+    "pause_facility": _pause_facility,
     "clear_forest": _clear_forest,
     "reclaim": _reclaim,
     "force_relocate": _force_relocate,

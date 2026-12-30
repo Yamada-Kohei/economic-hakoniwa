@@ -10,7 +10,8 @@ dismissal、決めていなければ weak）の段ごとの割合（labor.dismis
 （labor.dismissal の months）の解雇手当を払います。受け取るときにまだ仕事のない人の分は失業している
 家計の層に、同じターンにほかの施設に雇われた人の分は一般の層に払います（still_jobless。技術者の席の
 人は技術者の層に、技術者の賃金で）。払えない分は未払い賃金（倒産の分け方で一番先）にします。閉鎖・取り壊しは割合
-によらず全員を解雇し、手当を払います（on_removal）。
+によらず全員を解雇し、手当を払います（on_removal）。国の休止（FM-102）も割合によらず、見回りの
+人のほかを一度に解雇し、手当を払います。
 
 決まりにかかるのは、建っていて動いている施設のうち、計画経済の島で人を抱える国営施設（PL-57）・
 人数を荷や売上や預金で決める施設（運送業・港・海運業・商社・銀行・商業とサービス業）・畑で作物を
@@ -84,13 +85,16 @@ def terms(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, floa
 
 def covered(island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int) -> bool:
     """解雇の決まり（割合の上限と解雇手当）にかかる施設か。止まった施設（災害・暴動）は一時の休み
-    なので外す。閉鎖に入った施設は割合の上限の外だが、手当はかかる（呼ぶ側が分ける）。"""
+    なので外す。閉鎖に入った施設と、国が休止にした施設（FM-102）は割合の上限の外だが、手当は
+    かかる（呼ぶ側が分ける）。"""
     from hakoniwa_core.economy import stocks  # stocks は economy の部品を広く読むので、ここで読む
     from hakoniwa_core.trade import staff  # trade は economy を読むので、ここで読む
 
     if not island.has_economy or not f.built or fac.is_housing(config, f):
         return False
-    if planning.hoards(island, defs, f) or fac.is_halted(f, turn):
+    if planning.hoards(island, defs, f):
+        return False
+    if fac.is_struck(f, turn) and not fac.is_paused(f):
         return False
     if is_transport(config, f) or is_bank(config, f) or services.is_services(config, f):
         return False
@@ -157,6 +161,48 @@ def track_fixed_term(config: GameConfig, f: Facility, before: int, after: int) -
 def natural_leavers(config: GameConfig, before: int) -> int:
     """前のターンの人数 before のうち、自然に辞める人（手当を払わない）。"""
     return round(before * config.get("labor.attrition"))
+
+
+def leavers(
+    config: GameConfig,
+    f: Facility,
+    before: tuple[int, int],
+    kept: int,
+    seats: int = 0,
+    quits: int = 0,
+) -> tuple[int, int, int]:
+    """施設 f が、前のターンの人 before（働き手, うち技術者の席の人）を kept 人（うち技術者の席
+    seats）まで減らすときの、(契約を終える有期の人, 解雇する一般の人, 解雇する技術者の席の人)。
+    自然に辞める人と、遅配で辞める人 quits は入れない。有期の人（新しい人から）は更新しないで
+    辞めてもらう（解雇でなく、手当もない）。"""
+    prior, engineers = before
+    cut = prior - natural_leavers(config, prior) - quits - kept
+    ended = max(0, min(cut, fixed_term(f)))
+    cut = max(0, cut - ended)
+    skilled = engineers - natural_leavers(config, engineers) - seats
+    skilled = max(0, min(cut, skilled))
+    return ended, cut - skilled, skilled
+
+
+def pause_outlook(
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int
+) -> tuple[int, int, int]:
+    """国営の施設 f を休止にするとき（FM-102）の見込み: (残る見回りの人, 離れる人, 解雇手当の額)。
+    今の人数と賃金で数える。解雇の決まりの外の施設（計画経済の国営施設・季節で人が出入りする
+    畑など）の手当は 0。"""
+    crew = fac.watch_crew(defs, f, fac.pause_share(config))
+    prior = max(0, f.workers - f.economy.get("mobilized", 0))
+    months = terms(island, defs, config)["months"]
+    wage = f.economy.get("wage", 0)
+    amount = 0
+    if months > 0 and wage > 0 and covered(island, defs, config, f, turn):
+        engineers = min(prior, f.economy.get("engineers", 0))
+        _, general, skilled = leavers(config, f, (prior, engineers), crew)
+        paid = general * wage
+        if skilled:
+            paid += skilled * fac.engineer_wage_of(config, f, wage)
+        amount = round(paid * months)
+    return crew, max(0, f.workers - crew), amount
 
 
 def pay(

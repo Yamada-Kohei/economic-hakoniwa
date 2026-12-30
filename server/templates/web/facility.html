@@ -140,6 +140,18 @@
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>
   {% endif %}
+  {% if "pause_facility" in actions %}
+  <form class="actions facility-action" data-order="pause_facility">
+    <h3>{% translate "休止と再開" %}{% if facility.pause.resume %}{% translate "（" %}{% translate "今" %}: {% translate "休止中" %}{% translate "）" %}{% endif %}</h3>
+    <p class="hint">{{ facility.pause.text }}</p>
+    {% if facility.pause.resume %}
+    <input type="hidden" name="resume" value="true" data-bool>
+    <button type="submit">{% translate "再開する（命令に追加）" %}</button>
+    {% else %}
+    <button type="submit">{% translate "休止する（命令に追加）" %}</button>
+    {% endif %}
+  </form>
+  {% endif %}
   {% if "set_accounting" in actions %}
   <form class="actions facility-action" data-order="set_accounting">
     <h3>{% translate "会計方式の変更" %}{% translate "（" %}{% translate "今" %}: {{ facility.accounting_name }}{% translate "）" %}</h3>

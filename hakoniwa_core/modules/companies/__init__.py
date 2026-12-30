@@ -40,6 +40,7 @@ from hakoniwa_core.economy import (
     banks,
     facility_entity,
     funds,
+    is_shut,
     is_stopped,
     shares,
     stocks,
@@ -212,7 +213,7 @@ class FirmsFunds(IslandStage):
         prices = island.economy.prices
         makers: dict[str, int] = {}
         for f in island.facilities:
-            if f.built and not is_stopped(f):
+            if f.built and not is_shut(f):
                 for good in fac.recipe_of(defs, f)["outputs"]:
                     makers[good] = makers.get(good, 0) + 1
         used = set()
