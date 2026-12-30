@@ -18,7 +18,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs.defs import Defs, PackInfo
 from hakoniwa_core.defs.errors import DefsError, DefsIssue
 from hakoniwa_core.defs.freeze import freeze
-from hakoniwa_core.defs.kinds import KINDS, LOCALE_KINDS
+from hakoniwa_core.defs.kinds import AUTOMATES, KINDS, LOCALE_KINDS
 from hakoniwa_core.defs.yamlio import YamlFile, read_yaml
 
 BASE_PACK = "base"
@@ -95,7 +95,8 @@ class _Loader:
 
     def _drop_gated_recipes(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで
-        既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。"""
+        既定が切の作り方は、読み込んだ定義にそもそも入らないので、切のままなら何も変わらない。元の
+        作り方が切で外れた自動化の作り方（化学品寄りの自動化。MI-71）も、一緒に外す。"""
         for entry in tables["facilities"].values():
             charge = entry.get("charge")
             if charge and "requires_setting" in charge:
@@ -113,10 +114,11 @@ class _Loader:
             }
             if not gated:
                 continue
+            off = {name for name, setting in gated.items() if not self._setting_on(setting)}
             entry["recipes"] = {
                 name: spec
                 for name, spec in recipes.items()
-                if name not in gated or self._setting_on(gated[name])
+                if name not in off and spec.get(AUTOMATES) not in off
             }
 
     def _drop_gated_grades(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:

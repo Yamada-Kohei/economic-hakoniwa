@@ -417,6 +417,12 @@ refinery:
       operating_variant: true
       inputs: {crude_oil: 10, electricity: 4}
       outputs: {fuel: 5, chemicals: 3}
+    # 化学品寄りの作り方を電子機器で自動化した作り方（MI-71。公開世界の掲示板 t/25 #206）。造船所と自動車
+    # 部品工場のアルミ版の自動化（MI-70）と同じ形で、投入と産出は petrochemical の作り方に、一般の労働者の
+    # 割合と毎ターンの電子機器は上の automation に従って、定義の読み込みで作る
+    petrochemical_automated:
+      automates: petrochemical
+      requires_setting: automation.petrochemical_version
   sprite: refinery
 
 # アルミ精錬所（フェーズ3-2）。電力を多く使うので、水力発電の多い島が強い。
