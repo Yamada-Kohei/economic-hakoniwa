@@ -241,6 +241,10 @@ def test_an_empty_list_changes_nothing(game, base):
     for row in old["islands"]:
         assert row["policy"].pop("bank_bond_bans") == []
     before, after = world_from_dict(old), copy.deepcopy(base)
+    # 標準の計画が次の命令を作るのに読む、前のターンの統計・市場・約定は、保存データに入らない
+    for i, was in copy.deepcopy(base).islands.items():
+        island = before.islands[i]
+        island.stats, island.markets, island.trades = was.stats, was.markets, was.trades
     run(game, before, 2)
     run(game, after, 2)
     assert world_digest(before) == world_digest(after)

@@ -364,13 +364,25 @@ def _spare_of(game, world, island_id):
     return out
 
 
+def _leave_over(world, bloc, member, good="crude_oil"):
+    """圏に値段も売りの記録もない財を 1 つ作り、加盟国 member の市場にだけ余らせる。"""
+    for m in bloc["members"]:
+        island = world.islands[m]
+        island.markets = [r for r in island.markets if r.good != good]
+    world.islands[member].markets.append(
+        MarketRecord(good, 100, 0, 0, 5_000, PRICE_TRADE, {}, {GROUP_PRIVATE: [5_000, 0]})
+    )
+    for field in ("prices", "supply", "volume", "demand"):
+        bloc[field].pop(good, None)
+    return good
+
+
 def test_the_plan_counts_goods_left_over_in_other_members(game, traded, sees_spare):
     """FX-114（W-363）: 圏に買い手がいなくて値段のない財も、ほかの加盟国の島に余っていれば、標準の
     計画は貿易で手に入る物と見る（切なら、使う工場の見込みが立たず、買い手がいつまでも現れない）。"""
     world = copy.deepcopy(traded[0])
     run(game, world, 2)
     assert check(world) == []
-    seen = 0
     for i, island in world.islands.items():
         if not island.has_economy:
             continue
@@ -378,12 +390,21 @@ def test_the_plan_counts_goods_left_over_in_other_members(game, traded, sees_spa
         views = traders.views(island)
         assert {k: set(v.get("spare", ())) for k, v in views.items()} == expected
         goods = set().union(*expected.values()) if expected else set()
-        traded_goods = autoplan._traded(island, game.config)
-        assert goods <= traded_goods
-        for view in views.values():
-            view.pop("spare", None)
-        seen += len(goods - autoplan._traded(island, game.config))
-    assert seen, "余っている財がどれも圏の売りの記録にあり、入の試験が効いていない"
+        assert goods <= autoplan._traded(island, game.config)
+    # 圏の値段も売りの記録もない財を、ほかの加盟国に余らせる（育った世界の余りがどれも圏の売りの
+    # 記録にもあると、手に入る物に入るわけを見分けられない）
+    bloc = _bloc(world)
+    first, second = bloc["members"][:2]
+    good = _leave_over(world, bloc, second)
+    island = world.islands[first]
+    view = trade_stage._Round(world, _context(game, world))._view(bloc, first, SimpleNamespace())
+    traders.views(island)[str(bloc["id"])] = view
+    for company in traders_of(island, game.config):
+        traders.goods_of(company).pop(good, None)
+    assert good in view["spare"] and good not in view.get("supply", ())
+    assert good in autoplan._traded(island, game.config)
+    view.pop("spare")
+    assert good not in autoplan._traded(island, game.config)
 
 
 def test_switched_off_the_view_has_no_spare_goods(game, traded, switched, monkeypatch):
@@ -401,14 +422,7 @@ def test_goods_of_an_embargoed_member_are_not_spare(game, traded, sees_spare):
     run(game, world, 1)
     bloc = _bloc(world)
     first, second = bloc["members"][:2]
-    good = "crude_oil"
-    for m in bloc["members"]:
-        island = world.islands[m]
-        island.markets = [r for r in island.markets if r.good != good]
-    world.islands[second].markets.append(
-        MarketRecord(good, 100, 0, 0, 5_000, PRICE_TRADE, {}, {GROUP_PRIVATE: [5_000, 0]})
-    )
-    bloc["prices"].pop(good, None)
+    good = _leave_over(world, bloc, second)
     assert good in trade_stage._Round(world, _context(game, world))._spare(bloc, first)
     assert good not in trade_stage._Round(world, _context(game, world))._spare(bloc, second)
     world.islands[first].policy.embargoes = {str(second): [good]}
