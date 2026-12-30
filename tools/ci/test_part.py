@@ -17,21 +17,46 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PATTERNS = ("test_*.py", "*_test.py")  # pytest が試験とみなす名前（pyproject.toml で替えていない）
 
-# 飛び抜けて長いファイルの秒（2026-12-30 の CI の --durations）。組の長さをそろえるためだけに使う。
-# 名前が変わったり消えたりした物は、無いものとして読み飛ばす
-OTHERS = 17
+# 飛び抜けて長いファイルの秒（2026-12-31 に、全部の試験を 4 並びで測った値）。組の長さをそろえる
+# ためだけに使う。名前が変わったり消えたりした物は、無いものとして読み飛ばす
+OTHERS = 7
 SLOW = {
-    "tests/core/test_finance.py": 60,
-    "tests/core/test_gate.py": 130,
-    "tests/core/test_housing_floor.py": 70,
-    "tests/core/test_measure.py": 60,
-    "tests/core/test_measure_resume.py": 150,
-    "tests/core/test_phase3_4.py": 180,
-    "tests/core/test_shocks.py": 120,
-    "tests/server/test_all_screens.py": 180,
-    "tests/server/test_bad_input.py": 90,
-    "tests/server/test_save_resume.py": 100,
-    "tests/server/test_switch_on_running_world.py": 190,
+    "tests/core/test_balance_round6.py": 66,
+    "tests/core/test_bank_bond_bans.py": 32,
+    "tests/core/test_carriage_war.py": 71,
+    "tests/core/test_closed_accounts.py": 30,
+    "tests/core/test_contract_bloc_currency.py": 41,
+    "tests/core/test_contract_carriage.py": 43,
+    "tests/core/test_contract_clearance.py": 30,
+    "tests/core/test_diplomacy.py": 31,
+    "tests/core/test_diplomacy_economic.py": 33,
+    "tests/core/test_farm_grades.py": 52,
+    "tests/core/test_finance.py": 43,
+    "tests/core/test_fresh_bloc_choice.py": 28,
+    "tests/core/test_gate.py": 126,
+    "tests/core/test_housing_floor.py": 49,
+    "tests/core/test_measure.py": 42,
+    "tests/core/test_measure_resume.py": 182,
+    "tests/core/test_military_veins.py": 28,
+    "tests/core/test_phase3_3.py": 121,
+    "tests/core/test_phase3_4.py": 193,
+    "tests/core/test_plan_fx_priority.py": 31,
+    "tests/core/test_public_housing.py": 32,
+    "tests/core/test_shocks.py": 215,
+    "tests/core/test_steady_import.py": 54,
+    "tests/core/test_trade.py": 29,
+    "tests/core/test_turn_aftercare.py": 32,
+    "tests/core/test_turn_relief.py": 79,
+    "tests/core/test_turn_rerun.py": 46,
+    "tests/core/test_w55_expected_inflation.py": 52,
+    "tests/server/test_all_screens.py": 92,
+    "tests/server/test_bad_input.py": 81,
+    "tests/server/test_country.py": 31,
+    "tests/server/test_letters_push.py": 36,
+    "tests/server/test_relief_drill.py": 28,
+    "tests/server/test_save_resume.py": 53,
+    "tests/server/test_switch_on_running_world.py": 91,
+    "tests/server/test_trade.py": 55,
 }
 
 

@@ -18,7 +18,7 @@ from django.urls import get_resolver, reverse
 from server.world import models as m
 from tests.server.busy_world import PASSWORD, build
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("screen_passwords")]
 
 # 島の番号だけで開ける画面と API（名前 → 追加の引数）。
 ISLAND_PAGES = [

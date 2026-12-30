@@ -62,11 +62,11 @@ def _run(game, world, turns, far, each=None):  # noqa: F811
 
 
 @pytest.fixture(scope="module")
-def split_runs(game, traded):  # noqa: F811
+def split_runs(game, trade_start):  # noqa: F811
     """圏を 2 つに分けた世界を、切と入で TURNS ターン回した結果（世界, 圏の外の荷の数）。"""
     out = {}
     for far in (False, True):
-        world = copy.deepcopy(traded[0])
+        world = copy.deepcopy(trade_start[0])
         _split(world)
         count = []
 

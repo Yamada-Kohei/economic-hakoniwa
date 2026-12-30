@@ -6,8 +6,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from hakoniwa_core import scale
 
 
@@ -47,9 +45,12 @@ _PARTS: dict[str, tuple[str, ...]] = {}
 
 def load_config(path: str | Path, people: float | None = None) -> GameConfig:
     """people は世界の倍（段6 A3。None なら game.yaml の倍）。"""
+    # defs は GameConfig を参照するため、ここで読み込む。
+    from hakoniwa_core.defs.yamlio import load_yaml
+
     path = Path(path).resolve()
     with path.open(encoding="utf-8") as f:
-        raw = yaml.safe_load(f) or {}
+        raw = load_yaml(f) or {}
     power = raw.get("power") or {}
     if (
         "fuel_notice_turns" in power

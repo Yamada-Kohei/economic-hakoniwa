@@ -20,7 +20,6 @@ from hakoniwa_core import stock
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import GROUP_PRIVATE, GROUP_TRADER
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
 from hakoniwa_core.trade import traders
 from tests.core.test_trade import run
@@ -41,11 +40,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
-def base(game):
-    world = generate_world(1, 6, game.config, game.defs)
-    run(game, world, 30)
-    return world
+@pytest.fixture
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した 6 島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 @pytest.fixture
@@ -129,7 +127,7 @@ def test_switched_off_the_leftover_waits_behind_the_island_sellers(
     game, base, monkeypatch, switched_off
 ):
     """切なら前のまま: 状態を書かず、輸出し直す荷にもせず、仕入れ値を下限に売る。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     end_of_trade(game, world, island)
     assert item["dir"] == traders.IMPORT and not MARKS & set(item)
@@ -140,7 +138,7 @@ def test_switched_off_the_leftover_waits_behind_the_island_sellers(
 def test_the_import_leftover_is_sold_out_on_the_island(game, base, monkeypatch, switched_on):
     """輸入の荷の残りは、次のターンの島の市場に値段を問わず出す。島で売れなかった分は同じ
     ターンに圏へ出せるよう、輸出し直す荷にもする。向きと仕入れ値はまだ変えない。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     item[traders.OUTLET] = {"turns": 2, "line": 0}  # 持ちすぎの値下げの途中
     end_of_trade(game, world, island)
@@ -154,7 +152,7 @@ def test_the_import_leftover_is_sold_out_on_the_island(game, base, monkeypatch, 
 def test_once_it_is_gone_the_trader_exports_the_island_surplus(
     game, base, monkeypatch, switched_on
 ):
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     end_of_trade(game, world, island)
     f.stock.clear()  # 島の市場で売り切った
@@ -166,7 +164,7 @@ def test_once_it_is_gone_the_trader_exports_the_island_surplus(
 
 def test_more_than_a_share_of_the_demand_goes_to_the_bloc(game, base, monkeypatch, switched_on):
     """島の買いたい量の leftover_share 倍を超える荷は、島へ出さずに圏へ輸出し直す。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, demand=1_000)
     end_of_trade(game, world, island)
     share = round(1_000 * game.config.get("trade.leftover_share"))
@@ -180,7 +178,7 @@ def test_traders_share_one_room_on_the_island(game, base, monkeypatch, switched_
     """商社が 2 社以上いても、島へ値段を問わず出すのは、合わせて買いたい量の leftover_share 倍まで
     （商社ごとに出すと、2 社で買いたい量に届き、値段が値幅の下端まで下がる。ネオン #10208）。枠は
     荷の少ない商社から等分し、使い切らない分は荷の多い商社へ回す。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, demand=1_000)
     room = round(1_000 * game.config.get("trade.leftover_share"))
     others = [another_trader(island, f, game, world, held) for held in (100, HELD * 2)]
@@ -196,7 +194,7 @@ def test_the_traders_own_export_buys_are_not_buyers(game, base, monkeypatch, swi
     """輸出の荷を売り切る量は、商社自身の輸出の買いを除いた、島の買い手の買いたい量で決める
     （輸出の買いは次のターンには出ない。入れると、買いたい量より多く出て値段が下端まで下がる。
     ネオン #10208）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, way=traders.EXPORT, demand=1_100)
     island.markets[-1].buyers = {
         GROUP_TRADER: [1_000, 1_000, 0, 0],
@@ -208,7 +206,7 @@ def test_the_traders_own_export_buys_are_not_buyers(game, base, monkeypatch, swi
 
 def test_without_buyers_it_goes_to_the_bloc_at_once(game, base, monkeypatch, switched_on):
     """島に買い手がいなければ、3 ターン数える決まり（FX-105）を待たずに全部を輸出し直す。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, demand=0)
     end_of_trade(game, world, island)
     assert traders.LEFTOVER not in item
@@ -219,7 +217,7 @@ def test_without_buyers_it_goes_to_the_bloc_at_once(game, base, monkeypatch, swi
 def test_turns_with_buyers_are_not_counted_as_turns_without(game, base, monkeypatch, switched_on):
     """売り切る間も、島に買い手のいたターンは FX-105 の「買い手のいないターン」に数えない（数えると
     その後に買い手が 1 ターン来ないだけで、残りの荷を全部輸出し直した。ネオン #10208）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     for _ in range(game.config.get("trade.clearance_turns")):
         end_of_trade(game, world, island)
@@ -246,7 +244,7 @@ def test_the_cargo_comes_back_when_only_imports_pay_again(
     """1 ターンだけの値段の揺れで輸出し直す荷にした物は、輸入だけがまた引き合えば、すぐ島の売りに
     戻して次の輸入も止めない（戻さないと、2 × clearance_turns ターン港に残り、その間は輸入も
     止まる。ネオン #10208）。どちらも引き合う・引き合わないなら、決めたとおり圏へ出す。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     end_of_trade(game, world, island)
     assert item[traders.REEXPORT] == HELD and traders.surplus(item)
@@ -263,7 +261,7 @@ def test_the_cargo_comes_back_when_only_imports_pay_again(
 
 def test_a_persistent_surplus_is_still_reexported(game, base, monkeypatch, switched_on):
     """持ちすぎの分を輸出し直す荷（FX-64）は、輸入が引き合う間に決めた物なので、戻さない。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, **{**CHEAP, "export_limit": HOME})
     item.update({traders.REEXPORT: 500, traders.REEXPORT_BLOC: 1, traders.REEXPORT_AGE: 0})
     end_of_trade(game, world, island)
@@ -273,7 +271,7 @@ def test_a_persistent_surplus_is_still_reexported(game, base, monkeypatch, switc
 def test_without_reexports_the_rest_stays_as_before(game, base, monkeypatch, switched_on):
     """輸出し直す決まり（FX-105）が切なら、島で売り切る分のほかは前のとおり仕入れ値を下限に売る。"""
     monkeypatch.setitem(game.config.raw["trade"], "reexport_unsold_imports", False)
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, demand=1_000)
     end_of_trade(game, world, island)
     assert traders.REEXPORT not in item
@@ -285,7 +283,7 @@ def test_without_reexports_the_rest_stays_as_before(game, base, monkeypatch, swi
 def test_the_export_leftover_is_sold_out_before_importing(game, base, monkeypatch, switched_on):
     """逆の向き: 輸入が引き合い輸出が引き合わない財の輸出の荷の残りも、島の市場で売り切ってから
     輸入に替わる。売り切るターンは、輸出の荷を買い足さない。"""
-    world = copy.deepcopy(base)
+    world = base
     # 島の値段が値幅の内だけ下がれば輸出が引き合う（切なら、残りを持ったまま買い足す）
     island, f, item = leftover(
         world, game, monkeypatch, way=traders.EXPORT, export_limit=HOME - 5, demand=1_000
@@ -307,7 +305,7 @@ def test_the_export_leftover_is_sold_out_before_importing(game, base, monkeypatc
 def test_export_banned_leftovers_all_come_back_to_the_island(game, base, monkeypatch, switched_on):
     """輸出の上限を 0 にした財の荷は圏に出せない（W-348）ので、売り切る分を超えた残りも、前のとおり
     島の市場に戻して売る。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, way=traders.EXPORT, demand=1_000)
     monkeypatch.setattr(traders.policy, "export_banned", lambda island, good: True)
     end_of_trade(game, world, island)
@@ -330,7 +328,7 @@ def test_export_banned_leftovers_all_come_back_to_the_island(game, base, monkeyp
 def test_only_when_just_the_other_way_pays(game, base, monkeypatch, switched_on, way, terms):
     """前のターンに売り切ると決めた荷も、今の向きがまた引き合うか、逆の向きが引き合わなくなれば、
     ふだんの扱いに戻す。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, way=way, **terms)
     item[traders.LEFTOVER] = HELD
     end_of_trade(game, world, island)
@@ -341,7 +339,7 @@ def test_only_when_just_the_other_way_pays(game, base, monkeypatch, switched_on,
 def test_goods_still_selling_keep_coming(game, base, monkeypatch, switched_on):
     """仕入れを続けている財（FX-111）は、値段が揺れても輸入の向きのまま。続ける印が切れて（取り分を
     乗せた値で 3 ターン売れない）から向きを替える。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     monkeypatch.setattr(traders, "not_kept", lambda *a: set())
     item[traders.STEADY] = 1
@@ -354,7 +352,7 @@ def test_goods_still_selling_keep_coming(game, base, monkeypatch, switched_on):
 
 def test_without_an_island_surplus_nothing_changes(game, base, monkeypatch, switched_on):
     """島の売り手が売りに出していない財は、輸出する物がないので替えない。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     island.markets[-1].supply = HELD  # 売りは商社の荷だけ
     end_of_trade(game, world, island)
@@ -363,7 +361,7 @@ def test_without_an_island_surplus_nothing_changes(game, base, monkeypatch, swit
 
 def test_planned_islands_keep_their_way(game, base, monkeypatch, switched_on):
     """計画経済の島の商社は、もともと公定価格で値段を問わず売るので替えない。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     monkeypatch.setattr(traders, "is_planned", lambda island: True)
     end_of_trade(game, world, island)
@@ -372,7 +370,7 @@ def test_planned_islands_keep_their_way(game, base, monkeypatch, switched_on):
 
 def test_cargo_at_sea_keeps_the_direction_until_it_lands(game, base, monkeypatch, switched_on):
     """売り切るのは手元に着いた荷だけ。運ぶ途中の荷が残る間は、輸入の向きのまま待つ。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch)
     item["held"][0] += 500
     item["transit"] = 500
@@ -386,7 +384,7 @@ def test_cargo_at_sea_keeps_the_direction_until_it_lands(game, base, monkeypatch
 
 def test_food_spoiling_tonight_is_offered_as_such(game, base, monkeypatch, switched_on):
     """今夜傷む食料は、その場で食べる家計に先に回す売りとし、持ち越せる分と分けて出す（W-297）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, good="fish")
     end_of_trade(game, world, island)
     monkeypatch.setattr(stock, "expiring", lambda *a, **k: 400)
@@ -397,7 +395,7 @@ def test_food_spoiling_tonight_is_offered_as_such(game, base, monkeypatch, switc
 def test_spoiling_food_is_not_offered_twice(game, base, monkeypatch, switched_on):
     """売り切る分に入れた今夜傷む食料を、残りの荷の売りでもう一度数えない。"""
     monkeypatch.setitem(game.config.raw["trade"], "reexport_unsold_imports", False)
-    world = copy.deepcopy(base)
+    world = base
     island, f, item = leftover(world, game, monkeypatch, good="fish", demand=1_000)
     end_of_trade(game, world, island)
     share = item[traders.LEFTOVER]
@@ -486,7 +484,7 @@ def test_in_a_running_world_exports_start_again(game, base, monkeypatch, on):
     monkeypatch.setitem(game.config.raw["trade"], "clear_leftover_cargo", on)
     monkeypatch.setitem(game.config.raw["trade"], "steady_import", False)
     glut = in_glut(game, base)
-    world = copy.deepcopy(base)
+    world = base
     f, good = stranded(world, game, glut)
     run(game, world, 3)
     item = traders.goods_of(f).get(good, {})

@@ -30,11 +30,8 @@ from hakoniwa_core.modules.companies import FirmsFunds, _carry_losses
 from hakoniwa_core.modules.failures import Failures
 from hakoniwa_core.modules.labor import Payroll, food_cost
 from hakoniwa_core.state import OWNER_PRIVATE
-from hakoniwa_core.state.generate import generate_world
 from tests.core.test_finance import books_ok, context, open_books
 from tests.core.test_phase3_3 import run_checked
-
-BASE_TURNS = 24
 
 
 @pytest.fixture(scope="module")
@@ -44,12 +41,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run_checked(game, world, BASE_TURNS)
-    return world
+@pytest.fixture
+def base(six_islands_24):
+    """標準の計画で 24 ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_24)
 
 
 def jobless_island(world):
@@ -73,7 +68,7 @@ def drain(island, layer):
 def test_working_families_send_food_money_to_jobless_without_benefit(game, base):
     """手当のない国で、失業している家計が食べ物を買えないとき、働く家計が所得の上限までの範囲で
     足りない分を送り、受けた額は市場の段で食べ物に先に使う。帳簿は合う。"""
-    world = copy.deepcopy(base)
+    world = base
     island = jobless_island(world)
     layer = jobless_layer(island)
     ctx = context(game, world)
@@ -98,7 +93,7 @@ def test_working_families_send_food_money_to_jobless_without_benefit(game, base)
 
 def test_support_is_capped_by_working_income_share(game, base):
     """送るのは、働く家計のこのターンの可処分所得の household.support.share まで。"""
-    world = copy.deepcopy(base)
+    world = base
     island = jobless_island(world)
     layer = jobless_layer(island)
     ctx = context(game, world)
@@ -112,7 +107,7 @@ def test_support_is_capped_by_working_income_share(game, base):
 
 def test_no_support_when_jobless_can_buy_food(game, base):
     """失業している家計が自分のお金で食べ物を買えるなら、送らない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = jobless_island(world)
     layer = jobless_layer(island)
     ctx = context(game, world)
@@ -156,7 +151,7 @@ def merge(island, a, b):
 def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
     """民営の物を作る施設はみな民営の企業に入り、企業が施設の株を、資本家階級が企業の株を持つ。
     今月建て始めた施設と、今月開いた取引所は、次の月の初めに企業に入る。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     found, new = 0, set()
     for f in island.facilities:
@@ -186,7 +181,7 @@ def test_private_facilities_belong_to_firms_that_hold_their_shares(game, base):
 
 def test_firm_sweeps_extra_cash_and_supports_short_plant(game, base):
     """企業の資金の段: 手元の多すぎる工場から企業へ上げ、足りない工場へ企業から回す。帳簿は合う。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     # 来月の払いのある施設を 2 つ選ぶ（作る量の目標で止めた施設は払いが 0 で、回す先にならない）
@@ -231,7 +226,7 @@ def test_losses_carry_within_the_firm():
 
 def test_investor_prefers_firm_with_same_kind(game, base):
     """新しい施設の出資は、同じ種類の施設を持ち、資本家階級より多く出せる企業が出す。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     number = co.firm_of(f)
@@ -246,7 +241,7 @@ def test_default_of_one_plant_forecloses_only_that_plant(game, base):
     """企業の1つの工場の返済の遅れが限度に届くと、倒れるのはその工場だけで、貸し手はその工場
     （借入の担保）だけを差し押さえる。同じ企業の借入のある工場は、返済が続く限り企業に残る
     （FM-65、W-238。前は FM-40 のクロスデフォルトでみな倒れた）。帳簿は合う。"""
-    world = copy.deepcopy(base)
+    world = base
     # 借入のある民営の施設が2つ以上ある島（市場経済から。どの島になるかは世界の歩みしだい）
     for island in sorted(world.islands.values(), key=lambda i: i.regime.get("economy") != "market"):
         if not island.has_economy:
@@ -283,7 +278,7 @@ def test_deficiency_of_a_seized_plant_is_owed_by_the_firm(game, base):
     """差し押さえた工場を売っても返しきれなかった借入は、元の持ち主の企業への担保のない債権になる。
     企業はそれを返し終わるまで配当せず、預金から返した分は銀行の貸し倒れの戻りになる（FM-65）。
     帳簿は合う。"""
-    world = copy.deepcopy(base)
+    world = base
     for island in sorted(world.islands.values(), key=lambda i: i.regime.get("economy") != "market"):
         if not island.has_economy:
             continue
@@ -329,7 +324,7 @@ def test_deficiency_of_a_seized_plant_is_owed_by_the_firm(game, base):
 
 def test_a_firm_owing_a_deficiency_pays_no_dividend(game, base):
     """担保割れの不足が残る企業は、預金から返せるだけ返し、黒字でも配当しない（FM-65）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     number = co.firm_of(f)
@@ -354,7 +349,7 @@ def test_nationalize_and_privatize_whole_firm(game, base):
         privatize_firm,
     )
 
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     number = co.firm_of(f)
@@ -420,7 +415,7 @@ def test_households_buy_retail_from_shops_then_direct(game, base, monkeypatch):
     from hakoniwa_core.modules import market as mk
     from hakoniwa_core.units import QUANTITY_SCALE
 
-    world = copy.deepcopy(base)
+    world = base
     seen = {}
     direct_of = mk.Market._direct
 
