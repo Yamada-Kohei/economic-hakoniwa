@@ -446,6 +446,14 @@ def home_unmet(island: IslandState, config: GameConfig, record: MarketRecord | N
     return max(0, unmet_of(config, record) - own)
 
 
+def plan_unmet(island: IslandState, config: GameConfig, record: MarketRecord | None) -> int:
+    """計画経済の島の、国営の商社が輸入を始める・増やす合図にする量: 島で買えなかった量
+    （home_unmet）と、発電所の燃料の備えの買いのうち買えなかった量（FM-105。切なら 0）。"""
+    if record is None:
+        return 0
+    return home_unmet(island, config, record) + power_fuel.reserve_short(island, record.good)
+
+
 @dataclass
 class Prospect:
     """財ごとの、輸出と輸入の見込み（前のターンの値段とレートで）。"""
@@ -1905,7 +1913,7 @@ def update_targets(
                 and p is not None
                 and p.import_price_capped
                 and not viable_import
-                and home_unmet(island, config, record) > 0
+                and plan_unmet(island, config, record) > 0
                 and not (now is not None and tried[0] == now and tried[1] > 0)
             )
             if (
@@ -1928,7 +1936,7 @@ def update_targets(
             if planned:  # 計画経済: 行列のある物を輸入し、島の売り手の売れ残った物を輸出する
                 can_export = unsold
                 # 商社自身の輸出の買いは除く（PL-62）
-                queue = home_unmet(island, config, record) > 0
+                queue = plan_unmet(island, config, record) > 0
                 if not queue and plan_hold_on(config):
                     # 着いた荷で行列が消えた月も、島の売り手に売れ残りがなく、輸入の荷が売れていれば
                     # 続ける（FX-123。持つ量を 0 に戻すと、荷が切れて行列ができてから頼み直す）
@@ -2026,7 +2034,7 @@ def update_targets(
             elif direction == IMPORT and can_import:
                 assert record is not None
                 if planned:  # 商社自身の輸出の買いの届かない分は除く（PL-62）
-                    unmet = home_unmet(island, config, record)
+                    unmet = plan_unmet(island, config, record)
                 else:
                     # 足りない量は、約定の値段以上を付けたのに買えなかった量（本当の品不足。FX-65。
                     # 自分の売りの指値が高くて買われなかった分を品不足に数えない）

@@ -26,7 +26,7 @@ CI（`.github/workflows/ci.yml`）は、変えたファイルに要る試験だ�
 | それ以外（`hakoniwa_core/`・`packs/`・`schemas/`・`game.yaml`・`pyproject.toml`・`tests/core/`・CI 自身など） | すべての試験 |
 
 - PR では、本番と同じ PostgreSQL・Python 3.12 で回します。同じ PR に続けて push すると、前の回は取り消します。
-- 試験のファイルは 3 つの組に分け、組ごとに別の機械で同時に回します（`tools/ci/test_part.py`）。どのファイルも、ちょうど 1 つの組に入ります。試験を足すときに、組を書き足す所はありません。
+- 試験のファイルは 6 つの組に分け、組ごとに別の機械で同時に回します（`tools/ci/test_part.py`）。どのファイルも、ちょうど 1 つの組に入ります。試験を足すときに、組を書き足す所はありません。
 - main への push では、LAN の世界と同じ SQLite・Python 3.12 で回します。範囲は、前に main の CI が通った commit からの差で決めます（通らなかった変更は次の push でもう一度試します）。核を変えたときは 50 島 × 30 ターンの試し回しも回します。
 - 手動（Actions の「Run workflow」）では、SQLite・PostgreSQL × Python 3.12・3.13 の 4 通りで、すべてを回します。
 - release への PR（本番へ出す PR）は、main への push の CI が通っていることと起動の最小確認だけを見ます。
