@@ -1,0 +1,623 @@
+{
+ "name": "w449-planned-1230",
+ "commit": "1546a98c0cefc8f3818d609267355b045a8bae91",
+ "pool": "any",
+ "files": [
+  "trader_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "w444.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w449-on-full-plan-s107",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "107",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s107"
+   ],
+   "summary": [
+    "w449-on-full-plan-s107.json",
+    "w449-on-full-plan-s107.w444.json",
+    "w449-on-full-plan-s107.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s81",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "81",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s81"
+   ],
+   "summary": [
+    "w449-on-full-small-s81.json",
+    "w449-on-full-small-s81.w444.json",
+    "w449-on-full-small-s81.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-open-s113",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "113",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-open-s113"
+   ],
+   "summary": [
+    "w449-on-full-open-s113.json",
+    "w449-on-full-open-s113.w444.json",
+    "w449-on-full-open-s113.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-independent-s123",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "123",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-independent-s123"
+   ],
+   "summary": [
+    "w449-on-full-independent-s123.json",
+    "w449-on-full-independent-s123.w444.json",
+    "w449-on-full-independent-s123.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-none-s33",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "33",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-none-s33"
+   ],
+   "summary": [
+    "w449-on-full-none-s33.json",
+    "w449-on-full-none-s33.w444.json",
+    "w449-on-full-none-s33.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-war-s39",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "39",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-war-s39"
+   ],
+   "summary": [
+    "w449-on-full-war-s39.json",
+    "w449-on-full-war-s39.w444.json",
+    "w449-on-full-war-s39.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s108",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "108",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s108"
+   ],
+   "summary": [
+    "w449-on-full-plan-s108.json",
+    "w449-on-full-plan-s108.w444.json",
+    "w449-on-full-plan-s108.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s82",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "82",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s82"
+   ],
+   "summary": [
+    "w449-on-full-small-s82.json",
+    "w449-on-full-small-s82.w444.json",
+    "w449-on-full-small-s82.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s109",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "109",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s109"
+   ],
+   "summary": [
+    "w449-on-full-plan-s109.json",
+    "w449-on-full-plan-s109.w444.json",
+    "w449-on-full-plan-s109.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s83",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "83",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s83"
+   ],
+   "summary": [
+    "w449-on-full-small-s83.json",
+    "w449-on-full-small-s83.w444.json",
+    "w449-on-full-small-s83.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-open-s114",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "114",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-open-s114"
+   ],
+   "summary": [
+    "w449-on-full-open-s114.json",
+    "w449-on-full-open-s114.w444.json",
+    "w449-on-full-open-s114.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-independent-s124",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "124",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-independent-s124"
+   ],
+   "summary": [
+    "w449-on-full-independent-s124.json",
+    "w449-on-full-independent-s124.w444.json",
+    "w449-on-full-independent-s124.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-none-s34",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "34",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-none-s34"
+   ],
+   "summary": [
+    "w449-on-full-none-s34.json",
+    "w449-on-full-none-s34.w444.json",
+    "w449-on-full-none-s34.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-war-s40",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "40",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-war-s40"
+   ],
+   "summary": [
+    "w449-on-full-war-s40.json",
+    "w449-on-full-war-s40.w444.json",
+    "w449-on-full-war-s40.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s110",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "110",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s110"
+   ],
+   "summary": [
+    "w449-on-full-plan-s110.json",
+    "w449-on-full-plan-s110.w444.json",
+    "w449-on-full-plan-s110.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s84",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "84",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s84"
+   ],
+   "summary": [
+    "w449-on-full-small-s84.json",
+    "w449-on-full-small-s84.w444.json",
+    "w449-on-full-small-s84.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s111",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "111",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s111"
+   ],
+   "summary": [
+    "w449-on-full-plan-s111.json",
+    "w449-on-full-plan-s111.w444.json",
+    "w449-on-full-plan-s111.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s85",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "85",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s85"
+   ],
+   "summary": [
+    "w449-on-full-small-s85.json",
+    "w449-on-full-small-s85.w444.json",
+    "w449-on-full-small-s85.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-open-s115",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "115",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-open-s115"
+   ],
+   "summary": [
+    "w449-on-full-open-s115.json",
+    "w449-on-full-open-s115.w444.json",
+    "w449-on-full-open-s115.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-independent-s125",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "125",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-independent-s125"
+   ],
+   "summary": [
+    "w449-on-full-independent-s125.json",
+    "w449-on-full-independent-s125.w444.json",
+    "w449-on-full-independent-s125.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-none-s35",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "35",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-none-s35"
+   ],
+   "summary": [
+    "w449-on-full-none-s35.json",
+    "w449-on-full-none-s35.w444.json",
+    "w449-on-full-none-s35.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-war-s41",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "41",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-war-s41"
+   ],
+   "summary": [
+    "w449-on-full-war-s41.json",
+    "w449-on-full-war-s41.w444.json",
+    "w449-on-full-war-s41.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s112",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "112",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s112"
+   ],
+   "summary": [
+    "w449-on-full-plan-s112.json",
+    "w449-on-full-plan-s112.w444.json",
+    "w449-on-full-plan-s112.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s86",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "86",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s86"
+   ],
+   "summary": [
+    "w449-on-full-small-s86.json",
+    "w449-on-full-small-s86.w444.json",
+    "w449-on-full-small-s86.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s113",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "113",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s113"
+   ],
+   "summary": [
+    "w449-on-full-plan-s113.json",
+    "w449-on-full-plan-s113.w444.json",
+    "w449-on-full-plan-s113.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s87",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "87",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s87"
+   ],
+   "summary": [
+    "w449-on-full-small-s87.json",
+    "w449-on-full-small-s87.w444.json",
+    "w449-on-full-small-s87.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-open-s116",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "116",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-open-s116"
+   ],
+   "summary": [
+    "w449-on-full-open-s116.json",
+    "w449-on-full-open-s116.w444.json",
+    "w449-on-full-open-s116.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-independent-s126",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "126",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-independent-s126"
+   ],
+   "summary": [
+    "w449-on-full-independent-s126.json",
+    "w449-on-full-independent-s126.w444.json",
+    "w449-on-full-independent-s126.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-none-s36",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "36",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-none-s36"
+   ],
+   "summary": [
+    "w449-on-full-none-s36.json",
+    "w449-on-full-none-s36.w444.json",
+    "w449-on-full-none-s36.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-war-s42",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "42",
+    "--turns",
+    "300",
+    "--name",
+    "w449-on-full-war-s42"
+   ],
+   "summary": [
+    "w449-on-full-war-s42.json",
+    "w449-on-full-war-s42.w444.json",
+    "w449-on-full-war-s42.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-plan-s114",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "114",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-plan-s114"
+   ],
+   "summary": [
+    "w449-on-full-plan-s114.json",
+    "w449-on-full-plan-s114.w444.json",
+    "w449-on-full-plan-s114.trader.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w449-on-full-small-s88",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "88",
+    "--turns",
+    "500",
+    "--name",
+    "w449-on-full-small-s88"
+   ],
+   "summary": [
+    "w449-on-full-small-s88.json",
+    "w449-on-full-small-s88.w444.json",
+    "w449-on-full-small-s88.trader.json"
+   ],
+   "large": []
+  }
+ ]
+}
