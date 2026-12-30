@@ -367,6 +367,14 @@ def party_group(config: GameConfig, party: Party) -> str:
     return facility_group(config, f)
 
 
+def buys_for_abroad(config: GameConfig, party: Party) -> bool:
+    """島の外へ売るために買う買い手か（海外の商人と、商社の輸出の買い。商社の建物の工事と修理は
+    除く）。"""
+    f = party.facility
+    trader = party.kind == FACILITY and f is not None and trade.is_trader(config, f)
+    return trader or party.kind == MERCHANT
+
+
 def facility_group(config: GameConfig, f: Facility) -> str:
     """施設 f の出す注文の別（商社・民営の施設・国営の施設）。"""
     if trade.is_trader(config, f):
@@ -1792,10 +1800,10 @@ def contract_clearance(
 
     決まりは作り手の売れ残り（clearance_sale。MK-41）と商社の輸入の荷（FX-64）に同じ: 売れ残りが
     持ちすぎの線を超えたまま market.clearance_turns ターン続いたら（_contract_sales が数える）、線を
-    超えた分だけを、ふだんの板寄せで買えなかった買い手にだけ売る（Market._outlet。島の値段は動かさ
-    ない）。指値は 1 単位の仕入れ値（trade.send_to_market の控え。今の値段の値幅の下端の方が高ければ
-    下端）から始め、売れ残るターンごとに market.band ずつ下げ、仕入れ値の market.clearance_floor
-    倍で止める。島の今の値段より高くは出さない。"""
+    超えた分だけを、作り手と商社の値引きの後に、それでも買えなかった島の中の買い手にだけ売る
+    （Market._outlet。島の値段は動かさない）。指値は 1 単位の仕入れ値（trade.send_to_market の控え。
+    今の値段の値幅の下端の方が高ければ下端）から始め、売れ残るターンごとに market.band ずつ下げ、
+    仕入れ値の market.clearance_floor 倍で止める。島の今の値段より高くは出さない。"""
     entry = trade.market_book(island).get(good, {})
     settings = ctx.config.get("market")
     if not contract_clearance_on(island, ctx) or "line" not in entry:
@@ -2563,8 +2571,14 @@ class Market(IslandStage):
         値段の範囲は 1 から1回目の値段まで（1回目に売りがなければ前の値段まで）。アウトレットは
         ふだんの値段より高く売らない。
 
-        返すのは2回をまとめた1つの結果（もとの注文の並び）: 約定量は2回の合計、売りの量と買いの量は
-        もとのまま（2回目に出し直した分を2度数えない）、値段は1回目の値段。品切れの記録・希望価格の見直し・国の倉庫の結果などは、今どおりこれを読む。
+        契約で届いて市場に出した国の荷の値引き（MK-66）は、島の作り手と商社の値引きの後に、それでも
+        買えなかった買い注文の残りだけで、もう 1 回板寄せする。一緒に売ると、安く仕入れた国の荷が
+        先に売れて、売れ残りを抱えた作り手の値引きの客を奪う。島の外へ売る買い手（商社の輸出の買いと
+        海外の商人）には売らない。島の人のために国が買った荷を、国の損で外へ安く流すことになる。
+
+        返すのは全部の回をまとめた1つの結果（もとの注文の並び）: 約定量は全部の回の
+        合計、売りの量と買いの量はもとのまま（2回目に出し直した分を2度数えない）、値段は1回目の
+        値段。品切れの記録・希望価格の見直し・国の倉庫の結果などは、今どおりこれを読む。
 
         島の値段と市場の記録の値段（scratch[CLEARANCE]。_record）は1回目の値段。ただし1回目の値段が
         前の値段より高く、2回目の後に1回目の値段以上の指値で買えなかった買い手が残らない（1回目の
@@ -2587,41 +2601,53 @@ class Market(IslandStage):
             qty = draw_unsold(unsold, party, order.quantity)
             book.sells[k] = (replace(order, quantity=qty), party)
         cuts = [k for k in outlet if book.sells[k][0].quantity > 0]
-        left = self._outlet_left(book, first, top)
-        rest = [k for k in range(len(book.buys)) if left[k] > 0]
-        second = Book(
-            [(replace(book.buys[k][0], quantity=left[k]), book.buys[k][1]) for k in rest],
-            [book.sells[k] for k in cuts],
-        )
-        late = auction.clear(
-            [o for o, _ in second.buys],
-            [o for o, _ in second.sells],
-            reference,
-            bounds=(1, top),
-            allocate_buys=allocate,
-            lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
-        )
-        if late.volume > 0:
+        contract = [k for k in cuts if book.sells[k][1].kind == STORE]
+        own = [k for k in cuts if book.sells[k][1].kind != STORE]
+        filled = list(first.bought)
+        sold = [0] * len(book.sells)
+        for j, k in enumerate(shop):
+            sold[k] = first.sold[j]
+        volume = paid = 0
+        for offers, at_home in ((own, False), (contract, True)):  # 後の回は島の中の買い手だけ
+            if not offers:
+                continue
+            left = self._outlet_left(book, filled, top)
+            rest = [k for k in range(len(book.buys)) if left[k] > 0]
+            if at_home:
+                rest = [k for k in rest if not buys_for_abroad(ctx.config, book.buys[k][1])]
+            second = Book(
+                [(replace(book.buys[k][0], quantity=left[k]), book.buys[k][1]) for k in rest],
+                [book.sells[k] for k in offers],
+            )
+            late = auction.clear(
+                [o for o, _ in second.buys],
+                [o for o, _ in second.sells],
+                reference,
+                bounds=(1, top),
+                allocate_buys=allocate,
+                lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
+            )
+            if late.volume <= 0:
+                continue
             transport, routes = island.scratch[CLEARING]
             bought: dict[str, int] = island.scratch.setdefault("household_bought", {})
             spoiled = self._settle(island, ctx, good, second, late, transport, bought, routes)
             here = stale[good]
             for j, qty in spoiled.items():
                 here[rest[j]] = here.get(rest[j], 0) + qty
+            for j, k in enumerate(rest):
+                filled[k] += late.bought[j]
+            for j, k in enumerate(offers):
+                sold[k] = late.sold[j]
+            volume += late.volume
+            paid += money_of(late.price, late.volume)
+        if volume > 0:
             # 測りのために、値引きで売れた量と代金を残す（画面にはまだ出さない）
-            island.stats[f"clearance.sold.{good}"] = from_milli(late.volume)
-            island.stats[f"clearance.paid.{good}"] = money_of(late.price, late.volume)
-        filled = list(first.bought)
-        for j, k in enumerate(rest):
-            filled[k] += late.bought[j]
-        sold = [0] * len(book.sells)
-        for j, k in enumerate(shop):
-            sold[k] = first.sold[j]
-        for j, k in enumerate(cuts):
-            sold[k] = late.sold[j]
+            island.stats[f"clearance.sold.{good}"] = from_milli(volume)
+            island.stats[f"clearance.paid.{good}"] = paid
         result = auction.Result(
             price=first.price,
-            volume=first.volume + late.volume,
+            volume=first.volume + volume,
             demand=first.demand,
             supply=first.supply,  # 値引きの売りは1回目に出した在庫の出し直し
             low=first.low,
@@ -2648,15 +2674,15 @@ class Market(IslandStage):
         return result
 
     @staticmethod
-    def _outlet_left(book: Book, first: auction.Result, top: int) -> list[int]:
-        """2回目（アウトレット）に出し直す買い注文ごとの量: 1回目で買えなかった残り。
+    def _outlet_left(book: Book, got: list[int], top: int) -> list[int]:
+        """2回目（アウトレット）に出し直す買い注文ごとの量: 前の回までに got だけ買えた後の残り。
 
         取り置きを分け合う段の注文（家計の値段の曲線の段。Party.pool）は、取り置きが「どれか1つの
         値段で約定したとき」の上限（curve_cost）なので、1回目に高い段を1回目の値段で払った後、
         2回目に低い段を2回目の値段で払うと足りなくなることがある。そのときは、残った取り置きで
         2回目にどの値段で約定しても払えるまで、その組の段を同じ割合で減らす（家計は1回目に使った
         分だけ、アウトレットで買える量が減る。_household_curve の、お金が足りないときと同じ）。"""
-        left = [o.quantity - first.bought[k] for k, (o, _) in enumerate(book.buys)]
+        left = [o.quantity - got[k] for k, (o, _) in enumerate(book.buys)]
         leaders = {id(p.pool) for _, p in book.buys if p.pool is not None}
         groups: dict[int, tuple[Party, list[int]]] = {}
         for k, (_, party) in enumerate(book.buys):
