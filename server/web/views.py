@@ -1219,6 +1219,7 @@ def _help_context() -> dict:
         "entry_counts_imports": game.config.get("firms.entry_counts_imports"),  # FM-96
         "site_by_return": game.config.get("firms.site_by_return"),  # FM-100
         "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
+        "fuel_reserve_in_plan": game.config.get("power.fuel_reserve_in_plan"),  # FM-105
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
