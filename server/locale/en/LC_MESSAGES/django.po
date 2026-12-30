@@ -9979,6 +9979,10 @@ msgstr "One trading company can handle up to %(capacity)s tons by weight per tur
 msgid "商社が1つもなくなった島には、12ターン後に新しい商社が開きます。民営で開く資金がなければ、さらに12ターン後に国が開きます。"
 msgstr "On an island where all trading companies are gone, a new trading company opens 12 turns later. If there are no funds to open one privately, the state opens one another 12 turns later."
 
+#: server/templates/web/help.html:3337
+msgid "商社が1ターンに扱える重さのうち、輸出で使うのは、圏で売れて船に積んだ荷の分だけです。売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります。"
+msgstr "Of the weight a trading company can handle per turn, exports use up only the part for cargo that is sold in the trade bloc and loaded onto ships. The weight of unsold cargo goes to exporting or importing other goods in the same turn."
+
 #: server/templates/web/bloc_reach.html:3
 msgid "商社が売り買いするのは、加盟している貿易圏だけです。"
 msgstr "Trading companies buy and sell only in the trade blocs you belong to."
