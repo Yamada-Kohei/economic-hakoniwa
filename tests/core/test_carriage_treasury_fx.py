@@ -54,5 +54,6 @@ def test_the_treasury_pays_its_own_ships_in_its_own_money(
     for _ in range(4):
         run(game, world, 1)
         assert trade_stage.check(world) == []
-    assert paid
-    assert all(entity == ledger.GOV and out == amount > 0 for entity, amount, out in paid)
+    # 小さすぎる荷（MK-53 が切のとき）の運賃は、丸めて 0 になることがある
+    assert any(amount > 0 for _, amount, _ in paid)
+    assert all(entity == ledger.GOV and out == amount for entity, amount, out in paid)
