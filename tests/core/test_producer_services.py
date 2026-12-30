@@ -96,6 +96,16 @@ def world(warmed):
     return copy.deepcopy(warmed)
 
 
+@pytest.fixture
+def no_engineer_reference(game, monkeypatch):
+    """技術者の賃金の目安（LB-52・FM-101）を切にする。技術者の賃金が目安よりずっと高い島での、事業所の
+    賃金と料金の決まり（PS-06・PS-15）を見る試験に使う。目安が入のときの事業所の賃金と見積もりは
+    test_engineer_pay.py で見る。"""
+    monkeypatch.setitem(game.config.get("labor"), "engineer_pay_cap", False)
+    monkeypatch.setitem(game.config.get("labor"), "engineer_pay_falls", False)
+    monkeypatch.setitem(game.config.get("firms"), "entry_engineer_pay", False)
+
+
 @pytest.fixture(scope="module")
 def state_office(game, warmed):
     """計画経済の島で、国がオフィス街に命令で事業所を建てた世界。試験ごとに写して使う。"""
@@ -516,7 +526,9 @@ def _next_pay(game, world, island, f, level, short=False, going=5, growth=1.1):
     return [x / average for x in pay]
 
 
-def test_office_pay_follows_what_other_employers_pay(game, world, state_office):
+def test_office_pay_follows_what_other_employers_pay(
+    game, world, state_office, no_engineer_reference
+):
     """PS-15: 事業所の賃金は、一般の働き手も技術者も島の相場に合わせる。低ければ、ほかの施設と同じ
     1 か月の上げ幅の上限までの速さで相場へ上げ、高ければ上げずに待つ（下限だけだと、生産性の伸びで
     上がった分が残って、相場から上へ離れ続ける）。人手の足りない月は、一般の賃金だけを相場より上へ
@@ -545,7 +557,7 @@ def test_office_pay_follows_what_other_employers_pay(game, world, state_office):
     assert general == pytest.approx(0.88, rel=0.01) and skilled == pytest.approx(4.4, rel=0.01)
 
 
-def test_a_low_price_holds_back_only_the_general_pay(game, world):
+def test_a_low_price_holds_back_only_the_general_pay(game, world, no_engineer_reference):
     """今の料金で払える額より上げない決まり（LB-06）は、事業所でも一般の賃金だけに効く。"""
     island = island_of(world, "market")
     (office,) = offices(island)
@@ -586,7 +598,7 @@ def test_the_fee_does_not_drift_away_from_a_new_offices_price(game, world):
     assert office.economy["engineer_wage"] == pytest.approx(ps.elsewhere_pay(island), rel=0.01)
 
 
-def test_the_fee_leaves_out_pay_above_the_going_rate(game, world):
+def test_the_fee_leaves_out_pay_above_the_going_rate(game, world, no_engineer_reference):
     """PS-06: 料金に載せる技術者の賃金は、島の相場まで。賃金は下がらないので、相場の下がった島の
     事業所は高いまま払い続けるが、その分は料金に載らず、もうけから出る。相場より安く雇えている間は、
     払っている賃金で数えるので、相場が跳ねた月も、料金は払う賃金と同じ速さでしか上がらない。"""
@@ -659,7 +671,7 @@ def test_an_office_without_engineers_offers_the_going_rate(game, world):
     assert island.economy.prices[GOOD] == pytest.approx(want, rel=0.05)
 
 
-def test_a_new_office_is_judged_at_what_engineers_earn_now(game, world):
+def test_a_new_office_is_judged_at_what_engineers_earn_now(game, world, no_engineer_reference):
     """新しい事業所の定価と採算の見込みは、技術者を島の今の平均の賃金で雇うとして数える（一般の賃金の
     決まった倍だと、技術者の足りない島で安く見積もって建ち、建ってから仕事がない）。"""
     island = island_of(world, "market")
@@ -689,7 +701,7 @@ def test_a_new_office_is_judged_at_what_engineers_earn_now(game, world):
 
 
 @pytest.mark.parametrize("level", [5, 1.2])
-def test_a_new_office_opens_at_what_engineers_earn_now(game, world, level):
+def test_a_new_office_opens_at_what_engineers_earn_now(game, world, level, no_engineer_reference):
     """建った事業所は、見積もりと同じ島の今の平均の賃金で、初めの月から技術者を募集する（一般の賃金の
     決まった倍で始めると、技術者の高い島では初めの月に雇えず、安い島では見積もりより高い）。"""
     island = island_of(world, "market")

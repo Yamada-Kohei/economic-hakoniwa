@@ -1360,6 +1360,14 @@ def _goods_help(game) -> dict:
             "floor": percent(config.get("market.clearance_floor")),
         },
         "power_staffing": _staffing_help(config),
+        # 技術者の賃金の目安（LB-52）: 平均賃金の何倍か。席の空き率を足すので、上は 2 倍まで
+        "engineer_pay": {
+            "on": config.get("labor.engineer_pay_cap"),
+            "falls": config.get("labor.engineer_pay_cap")
+            and config.get("labor.engineer_pay_falls"),
+            "ratio": f"{config.get('labor.engineer_wage_ratio'):g}",
+            "top": f"{2 * config.get('labor.engineer_wage_ratio'):g}",
+        },
         # 国の工事の資材の積算（MK-16・MK-65）: 積算し直すまでのターン数と、付いていく値上がり
         "works": {
             "turns": config.get("household.reprice_turns"),

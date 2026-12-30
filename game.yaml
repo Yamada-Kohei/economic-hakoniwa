@@ -293,8 +293,8 @@ labor:
   fixed_term: 6  # 有期で雇う月数（日本の試用期間・有期と派遣。過ぎたら期間の定めのない雇用に変わる）
   attrition: 0.01  # 自然に辞める人（定年・自分から辞める人）の1か月の割合（年に約11%。日本の離職率は年15%ほど）
   # 技術者（フェーズ2-3）
-  engineer_pay_cap: false  # 技術者の募集・昇給を島の空き率に応じた目安までにする（LB-52）
-  engineer_pay_falls: false  # 上と併用。入れ替わりと失業で高い賃金が下がる（LB-52）
+  engineer_pay_cap: true  # 技術者の募集・昇給を島の空き率に応じた目安までにする（LB-52。2026-12-31 から既定で入）
+  engineer_pay_falls: true  # 上と併用。入れ替わりと失業で高い賃金が下がる（LB-52。同じ日から既定で入）
   engineer_wage_ratio: 2   # 施設の技術者の初めの賃金（一般の賃金に対する倍率）
   engineer_floor: 0.6      # 技術者がいなくても動ける稼働率（上限 = floor + (1 − floor) × 技術者の充足率）
 
@@ -1078,7 +1078,7 @@ automation:
   petrochemical_version: false
 
 firms:
-  entry_engineer_pay: false  # 参入の採算に技術者の賃金の目安を使う（FM-101）
+  entry_engineer_pay: true  # 参入の採算に技術者の賃金の目安を使う（FM-101。2026-12-31 から既定で入）
   # 製油所の化学品寄りの作り方 petrochemical（倭国さんの要望 C。#25/83・#24/40）を定義に入れるか。
   # 入れると民営の製油所は見直しで（変動費の利益が大きければ）替え、国営は命令で替えられる。
   # 定義を読み込むときに効く（変えたらサーバーを再起動する）。12-27 入（測り switches-on4-1227。
