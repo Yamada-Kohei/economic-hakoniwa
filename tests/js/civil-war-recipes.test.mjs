@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { drawIsland } from "../../server/static/js/map/renderer.js";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 import { recipeLabel } from "../../server/static/js/island/recipes.js";
+import { catalogStubs } from "./island-catalog.mjs";
+
+Object.assign(globalThis, catalogStubs());
 
 const recipeText = {
   labor: "人手 {count} 割", education: "育ち +{count}%", method: "生産方式",

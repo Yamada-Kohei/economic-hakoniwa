@@ -5,8 +5,8 @@ import { goodBad } from "./scale.js";
 
 export default {
   id: "power",
-  label: "電力充足率",
-  scale: "棒の高さは住民に届かなかった電力の割合（足りない分）で、まったく届かないマスが最も高くなります。足りているマスには棒を立てません。",
+  label: gettext("電力充足率"),
+  scale: gettext("棒の高さは住民に届かなかった電力の割合（足りない分）で、まったく届かないマスが最も高くなります。足りているマスには棒を立てません。"),
   color(map, i) {
     if (map.population[i]) return goodBad((map.power[i] ?? 0) / 1000);
     if (map.power_line[i]) return "hsla(210, 90%, 55%, 0.45)";

@@ -88,7 +88,9 @@ export class PieChart {
       name.append(swatch, document.createTextNode(s.label));
       const value = document.createElement("span");
       value.className = "pie-value";
-      value.textContent = `${this.format(s.value)}（${this.share(s.value)}）`;
+      value.textContent = interpolate(
+        gettext("%(value)s（%(share)s）"), { value: this.format(s.value), share: this.share(s.value) }, true,
+      );
       li.append(name, value);
       this.legend.append(li);
     }
@@ -163,7 +165,10 @@ export class PieChart {
       this.draw();
     }
     const s = this.slices[index];
-    this.tip.textContent = `${s.label}: ${this.format(s.value)}（${this.share(s.value)}）`;
+    this.tip.textContent = interpolate(
+      gettext("%(label)s: %(value)s（%(share)s）"),
+      { label: s.label, value: this.format(s.value), share: this.share(s.value) }, true,
+    );
     this.tip.hidden = false;
     const left = e.clientX - rect.left + 12;
     this.tip.style.left = `${Math.min(left, rect.width - this.tip.offsetWidth - 4)}px`;

@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { catalogStubs } from "./island-catalog.mjs";
 
 const source = readFileSync(new URL("../../server/static/js/feedback.js", import.meta.url), "utf8");
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -25,7 +26,7 @@ class Element {
   fire(type, event = {}) { return this.handlers[type]?.(event); }
 }
 
-function browser({ mounted = true } = {}) {
+function browser({ mounted = true, catalog = {}, lang = "ja" } = {}) {
   const history = new Element();
   const status = new Element();
   const send = new Element("button");
@@ -60,6 +61,7 @@ function browser({ mounted = true } = {}) {
   dialog.showModal = () => { dialog.open = true; };
   dialog.close = () => { dialog.open = false; };
   const document = new Element();
+  document.documentElement = { lang };
   document.getElementById = () => mounted ? dialog : null;
   document.createElement = (tag) => new Element(tag);
   document.querySelector = () => ({ value: "csrf-test" });
@@ -73,7 +75,7 @@ function browser({ mounted = true } = {}) {
     screen: { width: 390, height: 844 },
     navigator: { userAgent: "test", language: "ja-JP" },
     sessionStorage: { getItem() { return null; } },
-    gettext: (text) => text,
+    ...catalogStubs(catalog),
     URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
     Image: class {
       set src(_) { this.naturalWidth = 390; this.naturalHeight = 844; setImmediate(() => this.onload()); }
@@ -133,6 +135,24 @@ test("窓を開くと本人のAPIを読み、新しい10件の番号・日付・
   assert.match(list.children.at(-1).textContent, /#5 ・/);
   assert.ok(!b.history.textContent.includes("#4 ・"), "11件目以降は並べない");
   assert.equal(list.children[1].children.length, 1, "空の返事は空欄を増やさない");
+});
+
+test("英語の報告履歴は日付と区切りを訳し、送信失敗には状態番号を入れる", async () => {
+  const b = browser({ lang: "en", catalog: {
+    "読み込んでいます…": "Loading...",
+    "#%(id)s ・ %(date)s ・ %(status)s": "#%(id)s · %(date)s · %(status)s",
+    "送れませんでした（%(status)s）": "Could not send report (%(status)s)",
+  } });
+  b.open();
+  assert.equal(b.history.textContent, "Loading...");
+  const row = report(3, "Open", "Checking");
+  await b.reply({ reports: [row] });
+  const date = new Date(row.created_at).toLocaleDateString("en");
+  assert.equal(b.history.children[0].children[0].children[0].textContent, `#3 · ${date} · Open`);
+  const sent = b.submit();
+  await b.reply({}, 503);
+  await sent;
+  assert.equal(b.status.textContent, "Could not send report (503)");
 });
 
 test("送った報告がなければ空の案内を出す", async () => {

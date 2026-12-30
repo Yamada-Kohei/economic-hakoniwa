@@ -84,7 +84,7 @@ document.addEventListener("submit", async (e) => {
         ? exportPlanOf(form)
         : payloadOf(form);
   if ("staffPlan" in form.dataset && !payload.plans.length) {
-    if (notice) notice.textContent = "枠を書くか「枠を外す」を選んでください。";
+    if (notice) notice.textContent = gettext("枠を書くか「枠を外す」を選んでください。");
     return;
   }
   await orders.add(form.dataset.order, payload);

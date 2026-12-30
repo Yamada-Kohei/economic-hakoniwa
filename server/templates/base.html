@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
   {# JS の文言の訳（gettext のカタログ）。使うスクリプトより前に置く #}
   <script src="{% url 'javascript-catalog' %}"></script>
+  <script src="{% static 'js/i18n-fallback.js' %}"></script>
   {# 明暗の枠（台帳 P2 の 13）: data-theme の土台。既定では OS に合わせない #}
   <script type="module" src="{% static 'js/theme.js' %}"></script>
   {% calendar_script %}

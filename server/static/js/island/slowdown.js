@@ -6,10 +6,11 @@ import { escapeHtml } from "./api.js";
 /** わけの見出し・目標・わけの箇条・打てる手の HTML。 */
 export function slowdownHtml(s) {
   if (!s) return "";
-  const title = s.stopped ? "生産を止めた理由" : "生産調整中の理由";
-  const good = s.good_name ? `（${escapeHtml(s.good_name)}）` : "";
+  const title = s.stopped ? gettext("生産を止めた理由") : gettext("生産調整中の理由");
+  const good = s.good_name ? interpolate(gettext("（%(note)s）"), { note: s.good_name }, true) : "";
   const items = (s.reasons || []).map((r) => `<li>${escapeHtml(r.text)}</li>`).join("");
-  const hint = s.hint ? `<p class="hint"><strong>打てる手:</strong> ${escapeHtml(s.hint)}</p>` : "";
-  return `<section class="slowdown"><h4>${title}${good} <small class="muted">操業目標 ${escapeHtml(s.target)}%</small></h4>
+  const hint = s.hint ? `<p class="hint"><strong>${escapeHtml(gettext("打てる手:"))}</strong> ${escapeHtml(s.hint)}</p>` : "";
+  const target = interpolate(gettext("操業目標 %(target)s%"), { target: s.target ?? "" }, true);
+  return `<section class="slowdown"><h4>${escapeHtml(title)}${escapeHtml(good)} <small class="muted">${escapeHtml(target)}</small></h4>
     <ul class="slowdown-reasons">${items}</ul>${hint}</section>`;
 }

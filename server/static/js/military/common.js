@@ -52,8 +52,12 @@ export function transports(military) {
 }
 
 export const dutyName = (fleet) => words()[fleet.duty || "none"] || fleet.duty;
+function labeledQuantity(label, value) {
+  return interpolate(gettext("%(label)s: %(value)s"), { label, value }, true);
+}
 export function goodsText(goods, defs = {}) {
-  return Object.entries(goods || {}).map(([g, q]) => `${defs.goods?.[g]?.name || words()[g] || g}: ${formatQuantity(q)}`).join("、") || words().none;
+  return Object.entries(goods || {}).map(([g, q]) =>
+    labeledQuantity(defs.goods?.[g]?.name || words()[g] || g, formatQuantity(q))).join(gettext("、")) || words().none;
 }
 export function numberField(name, label, { min = 0, step = "1", required = true, value = "" } = {}) {
   return `<label>${escapeHtml(label)} <input name="${name}" type="number" min="${min}" step="${step}" value="${escapeHtml(value)}"${required ? " required" : ""}></label>`;
@@ -83,18 +87,29 @@ export function orderForm(kind, fields) {
 }
 export function equipmentText(row, defs) {
   const keys = new Set([...Object.keys(row.equipment || {}), ...Object.keys(row.equipment_full || {})]);
-  return [...keys].map((key) => `${defs.goods?.[key]?.name || key}: ${formatQuantity(row.equipment?.[key] ?? 0)}` +
-    (row.equipment_full?.[key] != null ? ` / ${formatQuantity(row.equipment_full[key])}` : "")).join("、") || words().none;
+  return [...keys].map((key) => {
+    const label = defs.goods?.[key]?.name || key;
+    const value = formatQuantity(row.equipment?.[key] ?? 0);
+    return row.equipment_full?.[key] != null
+      ? interpolate(gettext("%(label)s: %(value)s / %(full)s"), { label, value, full: formatQuantity(row.equipment_full[key]) }, true)
+      : labeledQuantity(label, value);
+  }).join(gettext("、")) || words().none;
 }
 /** 不足量は API の表示単位をそのまま使う。編成済みの行には出さない。 */
 export function missingText(row, defs) {
   if (row.status !== "forming") return words().none;
   const parts = [];
-  if (row.missing?.soldiers > 0) parts.push(`${words().missingSoldiers}: ${formatQuantity(row.missing.soldiers)}`);
+  if (row.missing?.soldiers > 0) parts.push(labeledQuantity(words().missingSoldiers, formatQuantity(row.missing.soldiers)));
   for (const [good, quantity] of Object.entries(row.missing?.equipment || {})) {
-    if (quantity > 0) parts.push(`${defs.goods?.[good]?.name || good}: ${formatQuantity(quantity)} ${defs.goods?.[good]?.unit || ""}`.trim());
+    if (!(quantity > 0)) continue;
+    const label = defs.goods?.[good]?.name || good;
+    const unit = defs.goods?.[good]?.unit;
+    const value = formatQuantity(quantity);
+    parts.push((unit
+      ? interpolate(gettext("%(label)s: %(value)s %(unit)s"), { label, value, unit }, true)
+      : labeledQuantity(label, value)).trim());
   }
-  return parts.join("、") || words().none;
+  return parts.join(gettext("、")) || words().none;
 }
 export function statusCell(row) {
   const status = escapeHtml(statusName(row));
@@ -108,7 +123,9 @@ export function orderText(order) {
   const w = words();
   const label = w[order.type] || order.type;
   if (order.x != null && order.y != null) return `${label} → ${coord(order)}`;
-  if (order.left != null) return `${label}（${w.remaining}: ${order.left}）`;
+  if (order.left != null) return interpolate(
+    gettext("%(label)s（%(remaining)s: %(left)s）"), { label, remaining: w.remaining, left: order.left }, true,
+  );
   return label;
 }
 /** 呼び出し側は通常の値を渡す。リンクを含むセルだけ {html} を使う。 */

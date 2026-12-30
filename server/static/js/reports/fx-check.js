@@ -14,7 +14,8 @@ export function marketWarning(form) {
   const found = selling ? option.dataset.wanted : option.dataset.offered;
   if (found === undefined || Number(found) > 0) return "";
   const name = option.textContent.trim();
-  return selling
-    ? `前のターン、${name}を買う注文は市場にありませんでした。売る介入をしても売れず、行政力だけを使うかもしれません。命令に足しますか？`
-    : `前のターン、${name}を売る注文は市場にありませんでした。買う介入をしても買えず、行政力だけを使うかもしれません。命令に足しますか？`;
+  const text = selling
+    ? gettext("前のターン、%(name)sを買う注文は市場にありませんでした。売る介入をしても売れず、行政力だけを使うかもしれません。命令に足しますか？")
+    : gettext("前のターン、%(name)sを売る注文は市場にありませんでした。買う介入をしても買えず、行政力だけを使うかもしれません。命令に足しますか？");
+  return interpolate(text, { name }, true);
 }

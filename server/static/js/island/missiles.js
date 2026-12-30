@@ -100,7 +100,7 @@ export class MissileTarget {
 
   showStock() {
     const slot = this.root.querySelector("[data-base-stock]");
-    if (slot && this.base) slot.textContent = `${words().stock}: ${this.base.stock} / ${this.base.missile_base}、${words().warheads}: ${this.base.warheads ?? 0} / ${this.base.warhead ?? 0}`;
+    if (slot && this.base) slot.textContent = `${words().stock}: ${this.base.stock} / ${this.base.missile_base}${gettext("、")}${words().warheads}: ${this.base.warheads ?? 0} / ${this.base.warhead ?? 0}`;
   }
 
   select(tile) {

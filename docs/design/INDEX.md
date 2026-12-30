@@ -628,7 +628,7 @@
 | FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定で入（2026-12-28 | tests/core/test_treasury_trade_fx.py |
 | FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
 | FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は入（2026-12-28 から、契約の荷の船〔タブ 19 の段 1〕と一緒に、測… | tests/core/test_order_price.py |
-| FX-118 | 初めの値段に掛ける物価の高さを、家計が払った代金で決める（2026-12-27、台帳 W-426 | 実装済み・既定は切（ネオンの見直しは済み | tests/core/test_paid_price_level.py |
+| FX-118 | 初めの値段に掛ける物価の高さに、家計が払った代金で上限を付ける（2026-12-27、台帳 W-… | 実装済み・既定は切（上限の形のネオンの見直しは済み | tests/core/test_paid_price_level.py |
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 
 ## [10 政治と体制](10-politics.md)
@@ -835,7 +835,7 @@
 | UI-126 | 島の入っていない貿易圏の値段と売り買いも、貿易の「貿易圏」のタブで見られるようにする（2026-… | 決定 | tests/server/test_bloc_prices.py |
 | UI-127 | 水力発電所の水を、地図のマスの欄だけでなく、施設のページ・施設の一覧・電力の注意にも出す（202… | 決定 | tests/core/test_seasonal_flow.py、tests/server/test_hydro_water.py |
 | UI-128 | AI の道具の始めの説明と手引きは、その版で使える物だけを書く（2026-12-27、受け口 W… | 決定 | tests/server/test_ai_parity.py、tests/server/test_ai_players.py、tests/server/test_help_chain.py |
-| UI-129 | 表示の言語を英語にしたら、画面にも JSON API と AI の道具の答えにも、日本語の文と全… | 決定 | tests/core/test_i18n_foundation.py、tests/core/test_i18n_guard.py、tests/core/test_messages_english.py、tests/server/test_english_pages.py |
+| UI-129 | 表示の言語を英語にしたら、画面にも JSON API と AI の道具の答えにも、日本語の文と全… | 決定 | tests/core/test_i18n_foundation.py、tests/core/test_i18n_guard.py、tests/core/test_messages_english.py、tests/server/test_english_pages.py、tests/server/test_js_catalog.py |
 | UI-130 | 為替の画面は、その国が使っている通貨（貿易圏の決済通貨と契約の通貨）から見せる（名無しの人の要望… | 決定 | tests/server/test_trade.py |
 | UI-131 | 通貨をほかの欄で選ぶ額（契約の値段、お金の援助の額、条約の賠償・契約の値段・固定相場のレート・援… | 決定 | tests/server/test_amount_note.py |
 | UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
