@@ -94,7 +94,7 @@ def covered(island: IslandState, defs: Defs, config: GameConfig, f: Facility, tu
         return False
     if planning.hoards(island, defs, f):
         return False
-    if fac.is_halted(f, turn) and not fac.is_paused(f):
+    if fac.is_struck(f, turn) and not fac.is_paused(f):
         return False
     if is_transport(config, f) or is_bank(config, f) or services.is_services(config, f):
         return False

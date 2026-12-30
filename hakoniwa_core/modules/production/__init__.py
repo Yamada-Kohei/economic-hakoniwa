@@ -460,7 +460,7 @@ class Production(IslandStage):
         recipe = fac.recipe_of(ctx.defs, f)
         if fac.is_paused(f):  # 国が休止にしている（FM-102）
             return _Run(f, recipe, 0, stops.PAUSED)
-        if fac.is_halted(f, ctx.turn):  # 災害か暴動（フェーズ3-4）で止まっている
+        if fac.is_struck(f, ctx.turn):  # 災害か暴動（フェーズ3-4）で止まっている
             return _Run(
                 f, recipe, 0, stops.RIOT if f.ext.get("halt_reason") == stops.RIOT else stops.HALTED
             )

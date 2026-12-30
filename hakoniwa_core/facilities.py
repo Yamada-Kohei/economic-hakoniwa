@@ -1235,7 +1235,7 @@ def labor_demand(
         return -(-labor * rate // FULL)  # 切り上げ
     if is_paused(f):
         return pause_crew(defs, f)  # 災害で止まっている間も、見回りの人は残す
-    if is_halted(f, turn):
+    if is_struck(f, turn):
         return 0
     # 設備が傷んで作れない分の人は雇わない（回6）
     target = min(f.economy.get("target", FULL), equipment_cap(f))
