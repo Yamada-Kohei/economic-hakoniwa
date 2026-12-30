@@ -1,0 +1,1694 @@
+{
+ "name": "cand-split-1230",
+ "commit": "7856dfcc56589b0dcada94cd6b281061f6f22b59",
+ "pool": "any",
+ "files": [
+  "split_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "cs-food-plan-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s1"
+   ],
+   "summary": [
+    "cs-food-plan-s1.json",
+    "cs-food-plan-s1.dig.json",
+    "cs-food-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s1"
+   ],
+   "summary": [
+    "cs-fx-plan-s1.json",
+    "cs-fx-plan-s1.dig.json",
+    "cs-fx-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s2"
+   ],
+   "summary": [
+    "cs-food-plan-s2.json",
+    "cs-food-plan-s2.dig.json",
+    "cs-food-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s2"
+   ],
+   "summary": [
+    "cs-fx-plan-s2.json",
+    "cs-fx-plan-s2.dig.json",
+    "cs-fx-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s3",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s3"
+   ],
+   "summary": [
+    "cs-food-plan-s3.json",
+    "cs-food-plan-s3.dig.json",
+    "cs-food-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s3",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s3"
+   ],
+   "summary": [
+    "cs-fx-plan-s3.json",
+    "cs-fx-plan-s3.dig.json",
+    "cs-fx-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s4",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s4"
+   ],
+   "summary": [
+    "cs-food-plan-s4.json",
+    "cs-food-plan-s4.dig.json",
+    "cs-food-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s4",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s4"
+   ],
+   "summary": [
+    "cs-fx-plan-s4.json",
+    "cs-fx-plan-s4.dig.json",
+    "cs-fx-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s1"
+   ],
+   "summary": [
+    "cs-food-open-s1.json",
+    "cs-food-open-s1.dig.json",
+    "cs-food-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s1"
+   ],
+   "summary": [
+    "cs-fx-open-s1.json",
+    "cs-fx-open-s1.dig.json",
+    "cs-fx-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s2"
+   ],
+   "summary": [
+    "cs-food-open-s2.json",
+    "cs-food-open-s2.dig.json",
+    "cs-food-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s2"
+   ],
+   "summary": [
+    "cs-fx-open-s2.json",
+    "cs-fx-open-s2.dig.json",
+    "cs-fx-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s5"
+   ],
+   "summary": [
+    "cs-off-plan-s5.json",
+    "cs-off-plan-s5.dig.json",
+    "cs-off-plan-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s5"
+   ],
+   "summary": [
+    "cs-on-plan-s5.json",
+    "cs-on-plan-s5.dig.json",
+    "cs-on-plan-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s5",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s5"
+   ],
+   "summary": [
+    "cs-food-plan-s5.json",
+    "cs-food-plan-s5.dig.json",
+    "cs-food-plan-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s5",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s5"
+   ],
+   "summary": [
+    "cs-fx-plan-s5.json",
+    "cs-fx-plan-s5.dig.json",
+    "cs-fx-plan-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s6"
+   ],
+   "summary": [
+    "cs-off-plan-s6.json",
+    "cs-off-plan-s6.dig.json",
+    "cs-off-plan-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s6"
+   ],
+   "summary": [
+    "cs-on-plan-s6.json",
+    "cs-on-plan-s6.dig.json",
+    "cs-on-plan-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s6",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s6"
+   ],
+   "summary": [
+    "cs-food-plan-s6.json",
+    "cs-food-plan-s6.dig.json",
+    "cs-food-plan-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s6",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s6"
+   ],
+   "summary": [
+    "cs-fx-plan-s6.json",
+    "cs-fx-plan-s6.dig.json",
+    "cs-fx-plan-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s7"
+   ],
+   "summary": [
+    "cs-off-plan-s7.json",
+    "cs-off-plan-s7.dig.json",
+    "cs-off-plan-s7.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s7",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s7"
+   ],
+   "summary": [
+    "cs-on-plan-s7.json",
+    "cs-on-plan-s7.dig.json",
+    "cs-on-plan-s7.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s7",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s7"
+   ],
+   "summary": [
+    "cs-food-plan-s7.json",
+    "cs-food-plan-s7.dig.json",
+    "cs-food-plan-s7.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s7",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s7"
+   ],
+   "summary": [
+    "cs-fx-plan-s7.json",
+    "cs-fx-plan-s7.dig.json",
+    "cs-fx-plan-s7.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s8"
+   ],
+   "summary": [
+    "cs-off-plan-s8.json",
+    "cs-off-plan-s8.dig.json",
+    "cs-off-plan-s8.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s8",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s8"
+   ],
+   "summary": [
+    "cs-on-plan-s8.json",
+    "cs-on-plan-s8.dig.json",
+    "cs-on-plan-s8.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s8",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s8"
+   ],
+   "summary": [
+    "cs-food-plan-s8.json",
+    "cs-food-plan-s8.dig.json",
+    "cs-food-plan-s8.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s8",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s8"
+   ],
+   "summary": [
+    "cs-fx-plan-s8.json",
+    "cs-fx-plan-s8.dig.json",
+    "cs-fx-plan-s8.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-open-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-open-s3"
+   ],
+   "summary": [
+    "cs-off-open-s3.json",
+    "cs-off-open-s3.dig.json",
+    "cs-off-open-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-open-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-open-s3"
+   ],
+   "summary": [
+    "cs-on-open-s3.json",
+    "cs-on-open-s3.dig.json",
+    "cs-on-open-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s3",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s3"
+   ],
+   "summary": [
+    "cs-food-open-s3.json",
+    "cs-food-open-s3.dig.json",
+    "cs-food-open-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s3",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s3"
+   ],
+   "summary": [
+    "cs-fx-open-s3.json",
+    "cs-fx-open-s3.dig.json",
+    "cs-fx-open-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-open-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-open-s4"
+   ],
+   "summary": [
+    "cs-off-open-s4.json",
+    "cs-off-open-s4.dig.json",
+    "cs-off-open-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-open-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-open-s4"
+   ],
+   "summary": [
+    "cs-on-open-s4.json",
+    "cs-on-open-s4.dig.json",
+    "cs-on-open-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s4",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s4"
+   ],
+   "summary": [
+    "cs-food-open-s4.json",
+    "cs-food-open-s4.dig.json",
+    "cs-food-open-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s4",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s4"
+   ],
+   "summary": [
+    "cs-fx-open-s4.json",
+    "cs-fx-open-s4.dig.json",
+    "cs-fx-open-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s9",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s9"
+   ],
+   "summary": [
+    "cs-off-plan-s9.json",
+    "cs-off-plan-s9.dig.json",
+    "cs-off-plan-s9.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s9",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s9"
+   ],
+   "summary": [
+    "cs-on-plan-s9.json",
+    "cs-on-plan-s9.dig.json",
+    "cs-on-plan-s9.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s9",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s9"
+   ],
+   "summary": [
+    "cs-food-plan-s9.json",
+    "cs-food-plan-s9.dig.json",
+    "cs-food-plan-s9.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s9",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "9",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s9"
+   ],
+   "summary": [
+    "cs-fx-plan-s9.json",
+    "cs-fx-plan-s9.dig.json",
+    "cs-fx-plan-s9.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s10",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s10"
+   ],
+   "summary": [
+    "cs-off-plan-s10.json",
+    "cs-off-plan-s10.dig.json",
+    "cs-off-plan-s10.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s10",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s10"
+   ],
+   "summary": [
+    "cs-on-plan-s10.json",
+    "cs-on-plan-s10.dig.json",
+    "cs-on-plan-s10.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s10",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s10"
+   ],
+   "summary": [
+    "cs-food-plan-s10.json",
+    "cs-food-plan-s10.dig.json",
+    "cs-food-plan-s10.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s10",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "10",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s10"
+   ],
+   "summary": [
+    "cs-fx-plan-s10.json",
+    "cs-fx-plan-s10.dig.json",
+    "cs-fx-plan-s10.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s11",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s11"
+   ],
+   "summary": [
+    "cs-off-plan-s11.json",
+    "cs-off-plan-s11.dig.json",
+    "cs-off-plan-s11.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s11",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s11"
+   ],
+   "summary": [
+    "cs-on-plan-s11.json",
+    "cs-on-plan-s11.dig.json",
+    "cs-on-plan-s11.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s11",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s11"
+   ],
+   "summary": [
+    "cs-food-plan-s11.json",
+    "cs-food-plan-s11.dig.json",
+    "cs-food-plan-s11.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s11",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "11",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s11"
+   ],
+   "summary": [
+    "cs-fx-plan-s11.json",
+    "cs-fx-plan-s11.dig.json",
+    "cs-fx-plan-s11.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-plan-s12",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-plan-s12"
+   ],
+   "summary": [
+    "cs-off-plan-s12.json",
+    "cs-off-plan-s12.dig.json",
+    "cs-off-plan-s12.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-plan-s12",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-plan-s12"
+   ],
+   "summary": [
+    "cs-on-plan-s12.json",
+    "cs-on-plan-s12.dig.json",
+    "cs-on-plan-s12.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-plan-s12",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-plan-s12"
+   ],
+   "summary": [
+    "cs-food-plan-s12.json",
+    "cs-food-plan-s12.dig.json",
+    "cs-food-plan-s12.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-plan-s12",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "12",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-plan-s12"
+   ],
+   "summary": [
+    "cs-fx-plan-s12.json",
+    "cs-fx-plan-s12.dig.json",
+    "cs-fx-plan-s12.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-open-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-open-s5"
+   ],
+   "summary": [
+    "cs-off-open-s5.json",
+    "cs-off-open-s5.dig.json",
+    "cs-off-open-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-open-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-open-s5"
+   ],
+   "summary": [
+    "cs-on-open-s5.json",
+    "cs-on-open-s5.dig.json",
+    "cs-on-open-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s5",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s5"
+   ],
+   "summary": [
+    "cs-food-open-s5.json",
+    "cs-food-open-s5.dig.json",
+    "cs-food-open-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s5",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s5"
+   ],
+   "summary": [
+    "cs-fx-open-s5.json",
+    "cs-fx-open-s5.dig.json",
+    "cs-fx-open-s5.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-off-open-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-off-open-s6"
+   ],
+   "summary": [
+    "cs-off-open-s6.json",
+    "cs-off-open-s6.dig.json",
+    "cs-off-open-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-on-open-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-on-open-s6"
+   ],
+   "summary": [
+    "cs-on-open-s6.json",
+    "cs-on-open-s6.dig.json",
+    "cs-on-open-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-open-s6",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-open-s6"
+   ],
+   "summary": [
+    "cs-food-open-s6.json",
+    "cs-food-open-s6.dig.json",
+    "cs-food-open-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-open-s6",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "open",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-open-s6"
+   ],
+   "summary": [
+    "cs-fx-open-s6.json",
+    "cs-fx-open-s6.dig.json",
+    "cs-fx-open-s6.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-independent-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-independent-s1"
+   ],
+   "summary": [
+    "cs-food-independent-s1.json",
+    "cs-food-independent-s1.dig.json",
+    "cs-food-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-independent-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-independent-s1"
+   ],
+   "summary": [
+    "cs-fx-independent-s1.json",
+    "cs-fx-independent-s1.dig.json",
+    "cs-fx-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-independent-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-independent-s2"
+   ],
+   "summary": [
+    "cs-food-independent-s2.json",
+    "cs-food-independent-s2.dig.json",
+    "cs-food-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-independent-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-independent-s2"
+   ],
+   "summary": [
+    "cs-fx-independent-s2.json",
+    "cs-fx-independent-s2.dig.json",
+    "cs-fx-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-none-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-none-s1"
+   ],
+   "summary": [
+    "cs-food-none-s1.json",
+    "cs-food-none-s1.dig.json",
+    "cs-food-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-none-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-none-s1"
+   ],
+   "summary": [
+    "cs-fx-none-s1.json",
+    "cs-fx-none-s1.dig.json",
+    "cs-fx-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-none-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-none-s2"
+   ],
+   "summary": [
+    "cs-food-none-s2.json",
+    "cs-food-none-s2.dig.json",
+    "cs-food-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-none-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-none-s2"
+   ],
+   "summary": [
+    "cs-fx-none-s2.json",
+    "cs-fx-none-s2.dig.json",
+    "cs-fx-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-war-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-war-s1"
+   ],
+   "summary": [
+    "cs-food-war-s1.json",
+    "cs-food-war-s1.dig.json",
+    "cs-food-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-war-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-war-s1"
+   ],
+   "summary": [
+    "cs-fx-war-s1.json",
+    "cs-fx-war-s1.dig.json",
+    "cs-fx-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-war-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-food-war-s2"
+   ],
+   "summary": [
+    "cs-food-war-s2.json",
+    "cs-food-war-s2.dig.json",
+    "cs-food-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-war-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "cs-fx-war-s2"
+   ],
+   "summary": [
+    "cs-fx-war-s2.json",
+    "cs-fx-war-s2.dig.json",
+    "cs-fx-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-small-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-small-s1"
+   ],
+   "summary": [
+    "cs-food-small-s1.json",
+    "cs-food-small-s1.dig.json",
+    "cs-food-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-small-s1",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-small-s1"
+   ],
+   "summary": [
+    "cs-fx-small-s1.json",
+    "cs-fx-small-s1.dig.json",
+    "cs-fx-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-small-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-small-s2"
+   ],
+   "summary": [
+    "cs-food-small-s2.json",
+    "cs-food-small-s2.dig.json",
+    "cs-food-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-small-s2",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-small-s2"
+   ],
+   "summary": [
+    "cs-fx-small-s2.json",
+    "cs-fx-small-s2.dig.json",
+    "cs-fx-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-small-s3",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-small-s3"
+   ],
+   "summary": [
+    "cs-food-small-s3.json",
+    "cs-food-small-s3.dig.json",
+    "cs-food-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-small-s3",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-small-s3"
+   ],
+   "summary": [
+    "cs-fx-small-s3.json",
+    "cs-fx-small-s3.dig.json",
+    "cs-fx-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-food-small-s4",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-food-small-s4"
+   ],
+   "summary": [
+    "cs-food-small-s4.json",
+    "cs-food-small-s4.dig.json",
+    "cs-food-small-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cs-fx-small-s4",
+   "args": [
+    "--arm",
+    "fx",
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "cs-fx-small-s4"
+   ],
+   "summary": [
+    "cs-fx-small-s4.json",
+    "cs-fx-small-s4.dig.json",
+    "cs-fx-small-s4.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
