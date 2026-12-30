@@ -7,7 +7,10 @@ import { PieChart } from "../chart/pie.js";
 import { getJson } from "../island/api.js";
 import { formatQuantity } from "../quantity.js";
 
-const compact = new Intl.NumberFormat("ja-JP", { notation: "compact", maximumFractionDigits: 1 });
+// 目盛りの「万」「億」も画面の言語に合わせる。
+const compact = new Intl.NumberFormat(globalThis.document?.documentElement?.lang || "ja-JP", {
+  notation: "compact", maximumFractionDigits: 1,
+});
 const whole = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 0 });
 const fine = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 });
 // 丸めて 0 になる小さな減りに「-」を付けない（「-0.0%」や「-0」と書かない。display.py と同じ）
@@ -43,15 +46,61 @@ export function formatValue(value, unit, currency = "", exact = false) {
     case "index":
       return fixed(value, 1);
     case "ratio":
-      return `${value.toFixed(2)} 倍`;
+      return interpolate(gettext("%(ratio)s 倍"), { ratio: value.toFixed(2) }, true);
     default:
       // 量と数（単位の付く統計。W-343）は quantity.js の決まり（10 以上は整数、10 未満は小数第 1 位まで、
       // 1 に満たない量は有効数字 2 桁）。ここに来る単位は財の単位と人・台・隻・株・マス・㎡
       // のほか、順位（いつも整数なので字は同じ）と栄養不足の累積月数（10 か月以上は整数に丸まる）だけ。
       // 単位のない点数（幸福度・政情など）は今までどおり
-      if (exact && unit) return `${formatQuantity(value)}${unit}`;
-      return `${plain(number, value)}${unit || ""}`;
+      if (!unit) return plain(number, value);
+      return withUnit(exact ? formatQuantity(value) : plain(number, value), unit, value);
   }
+}
+
+// reports.stat_label が今の言語で返す助数詞。数によって形の変わるものは数と一緒に訳し直す。
+function withUnit(count, unit, value) {
+  let text;
+  switch (unit) {
+    case gettext("人"):
+      text = ngettext("%(count)s人", "%(count)s人", value);
+      break;
+    case gettext(" トン"):
+      text = ngettext("%(count)s トン", "%(count)s トン", value);
+      break;
+    case gettext(" 個"):
+      text = ngettext("%(count)s 個", "%(count)s 個", value);
+      break;
+    case gettext(" 組"):
+      text = ngettext("%(count)s 組", "%(count)s 組", value);
+      break;
+    case gettext(" ガロン"):
+      text = ngettext("%(count)s ガロン", "%(count)s ガロン", value);
+      break;
+    case gettext(" バレル"):
+      text = ngettext("%(count)s バレル", "%(count)s バレル", value);
+      break;
+    case gettext(" 隻"):
+      text = ngettext("%(count)s 隻", "%(count)s 隻", value);
+      break;
+    case gettext(" か月分"):
+      text = ngettext("%(count)s か月分", "%(count)s か月分", value);
+      break;
+    case gettext(" 人月"):
+      text = ngettext("%(count)s 人月", "%(count)s 人月", value);
+      break;
+    case gettext(" マス"):
+      text = ngettext("%(count)s マス", "%(count)s マス", value);
+      break;
+    case gettext(" 台"):
+      text = ngettext("%(count)s 台", "%(count)s 台", value);
+      break;
+    case gettext(" 株"):
+      text = ngettext("%(count)s 株", "%(count)s 株", value);
+      break;
+    default:
+      return `${count}${unit}`;
+  }
+  return interpolate(text, { count }, true);
 }
 
 /** 単位 unit のグラフ（目盛りは短く、吹き出しは細かく書く）。 */
@@ -194,7 +243,7 @@ export class ChartGroup {
       slider.type = "range";
       slider.min = "0";
       slider.step = "1";
-      slider.setAttribute("aria-label", "表示するターン");
+      slider.setAttribute("aria-label", gettext("表示するターン"));
       pick.append(date, slider);
       body.append(pick);
       item.figure.append(body);
@@ -221,13 +270,22 @@ export class ChartGroup {
     // 「収入・所得税」「収入・消費税」や「労働者階級の人数」「技術者の人数」のように頭か後ろが
     // そろっていれば、見出しで足りるので外す
     const many = item.pie.series.length > 1;
-    const head = item.pie.series[0]?.label.match(/^[^・]+・/)?.[0];
-    if (many && head && item.pie.series.every((s) => s.label.startsWith(head))) {
-      for (const s of item.pie.series) s.label = s.label.slice(head.length);
-    }
-    const tail = item.pie.series[0]?.label.match(/の[^の]+$/)?.[0];
-    if (many && tail && item.pie.series.every((s) => s.label.endsWith(tail) && s.label.length > tail.length)) {
-      for (const s of item.pie.series) s.label = s.label.slice(0, -tail.length);
+    if (many && keys.every((key) => /^layer\.[^.]+\.persons$/.test(key))) {
+      const tail = gettext("の人数");
+      if (tail && item.pie.series.every((s) => s.label.endsWith(tail) && s.label.length > tail.length)) {
+        for (const s of item.pie.series) s.label = s.label.slice(0, -tail.length);
+      }
+    } else if (many) {
+      // 英語の区切りは、国庫の収支（「収入・所得税」）と、予算や品目の系列とで違う（reports.stat_label）
+      const separator = keys[0].startsWith("fiscal.")
+        ? pgettext("歳入の系列", "・")
+        : pgettext("歳出と品目の系列", "・");
+      const first = item.pie.series[0].label;
+      const index = first.indexOf(separator);
+      const head = first.slice(0, index + separator.length);
+      if (index > 0 && item.pie.series.every((s) => s.label.startsWith(head) && s.label.length > head.length)) {
+        for (const s of item.pie.series) s.label = s.label.slice(head.length);
+      }
     }
     const last = Math.max(0, item.pie.turns.length - 1);
     item.slider.max = String(last);

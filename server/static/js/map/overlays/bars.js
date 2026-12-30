@@ -44,7 +44,7 @@ export function overlayLegend(overlay, mode, map) {
   if (!overlay) return "";
   const parts = [textOf(overlay.legend, map, mode)];
   if (mode === BARS) {
-    parts.push(overlay.height ? textOf(overlay.scale, map, mode) : "量のない表示なので、棒にせず塗り分けで示します。");
+    parts.push(overlay.height ? textOf(overlay.scale, map, mode) : gettext("量のない表示なので、棒にせず塗り分けで示します。"));
   }
   // 塗り分けで建物を染める重ね表示（C6）
   if (overlay.building && !drawsBars(overlay, mode)) parts.push(buildingNote());

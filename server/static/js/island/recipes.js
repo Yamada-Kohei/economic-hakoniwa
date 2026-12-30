@@ -8,5 +8,5 @@ export function recipeLabel(id, recipe = {}, name = recipe.name || id) {
   if (id === "digital" && recipe.education_scale != null) {
     parts.push(w.education.replace("{count}", Math.round((recipe.education_scale - 1) * 1000) / 10));
   }
-  return parts.join("・");
+  return parts.join(gettext("・"));
 }
