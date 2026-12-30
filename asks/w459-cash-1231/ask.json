@@ -1,0 +1,519 @@
+{
+ "name": "w459-cash-1231",
+ "commit": "cf2d0eb23655ac65652f102da53a987a6d886e26",
+ "pool": "any",
+ "files": [
+  "cash_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "fx127.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w459-base-plan-s141",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-plan-s141"
+   ],
+   "summary": [
+    "w459-base-plan-s141.json",
+    "w459-base-plan-s141.w444.json",
+    "w459-base-plan-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-plan-s141",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "plan",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-plan-s141"
+   ],
+   "summary": [
+    "w459-cash-plan-s141.json",
+    "w459-cash-plan-s141.w444.json",
+    "w459-cash-plan-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-plan-s141",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "plan",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-plan-s141"
+   ],
+   "summary": [
+    "w459-price-plan-s141.json",
+    "w459-price-plan-s141.w444.json",
+    "w459-price-plan-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-plan-s142",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-plan-s142"
+   ],
+   "summary": [
+    "w459-base-plan-s142.json",
+    "w459-base-plan-s142.w444.json",
+    "w459-base-plan-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-plan-s142",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-plan-s142"
+   ],
+   "summary": [
+    "w459-cash-plan-s142.json",
+    "w459-cash-plan-s142.w444.json",
+    "w459-cash-plan-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-plan-s142",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "plan",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-plan-s142"
+   ],
+   "summary": [
+    "w459-price-plan-s142.json",
+    "w459-price-plan-s142.w444.json",
+    "w459-price-plan-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-open-s141",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-open-s141"
+   ],
+   "summary": [
+    "w459-base-open-s141.json",
+    "w459-base-open-s141.w444.json",
+    "w459-base-open-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-open-s141",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "open",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-open-s141"
+   ],
+   "summary": [
+    "w459-cash-open-s141.json",
+    "w459-cash-open-s141.w444.json",
+    "w459-cash-open-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-open-s141",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "open",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-open-s141"
+   ],
+   "summary": [
+    "w459-price-open-s141.json",
+    "w459-price-open-s141.w444.json",
+    "w459-price-open-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-open-s142",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-open-s142"
+   ],
+   "summary": [
+    "w459-base-open-s142.json",
+    "w459-base-open-s142.w444.json",
+    "w459-base-open-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-open-s142",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-open-s142"
+   ],
+   "summary": [
+    "w459-cash-open-s142.json",
+    "w459-cash-open-s142.w444.json",
+    "w459-cash-open-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-open-s142",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "open",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-open-s142"
+   ],
+   "summary": [
+    "w459-price-open-s142.json",
+    "w459-price-open-s142.w444.json",
+    "w459-price-open-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-small-s141",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-small-s141"
+   ],
+   "summary": [
+    "w459-base-small-s141.json",
+    "w459-base-small-s141.w444.json",
+    "w459-base-small-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-small-s141",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "small",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-small-s141"
+   ],
+   "summary": [
+    "w459-cash-small-s141.json",
+    "w459-cash-small-s141.w444.json",
+    "w459-cash-small-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-small-s141",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "small",
+    "--seed",
+    "141",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-small-s141"
+   ],
+   "summary": [
+    "w459-price-small-s141.json",
+    "w459-price-small-s141.w444.json",
+    "w459-price-small-s141.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-small-s142",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-small-s142"
+   ],
+   "summary": [
+    "w459-base-small-s142.json",
+    "w459-base-small-s142.w444.json",
+    "w459-base-small-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-small-s142",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "small",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-small-s142"
+   ],
+   "summary": [
+    "w459-cash-small-s142.json",
+    "w459-cash-small-s142.w444.json",
+    "w459-cash-small-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-small-s142",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "small",
+    "--seed",
+    "142",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-small-s142"
+   ],
+   "summary": [
+    "w459-price-small-s142.json",
+    "w459-price-small-s142.w444.json",
+    "w459-price-small-s142.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-small-s143",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "143",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-small-s143"
+   ],
+   "summary": [
+    "w459-base-small-s143.json",
+    "w459-base-small-s143.w444.json",
+    "w459-base-small-s143.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-small-s143",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "small",
+    "--seed",
+    "143",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-small-s143"
+   ],
+   "summary": [
+    "w459-cash-small-s143.json",
+    "w459-cash-small-s143.w444.json",
+    "w459-cash-small-s143.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-small-s143",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "small",
+    "--seed",
+    "143",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-small-s143"
+   ],
+   "summary": [
+    "w459-price-small-s143.json",
+    "w459-price-small-s143.w444.json",
+    "w459-price-small-s143.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-base-small-s144",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "144",
+    "--turns",
+    "500",
+    "--name",
+    "w459-base-small-s144"
+   ],
+   "summary": [
+    "w459-base-small-s144.json",
+    "w459-base-small-s144.w444.json",
+    "w459-base-small-s144.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-cash-small-s144",
+   "args": [
+    "--arm",
+    "cash",
+    "--scenario",
+    "small",
+    "--seed",
+    "144",
+    "--turns",
+    "500",
+    "--name",
+    "w459-cash-small-s144"
+   ],
+   "summary": [
+    "w459-cash-small-s144.json",
+    "w459-cash-small-s144.w444.json",
+    "w459-cash-small-s144.cash.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w459-price-small-s144",
+   "args": [
+    "--arm",
+    "price",
+    "--scenario",
+    "small",
+    "--seed",
+    "144",
+    "--turns",
+    "500",
+    "--name",
+    "w459-price-small-s144"
+   ],
+   "summary": [
+    "w459-price-small-s144.json",
+    "w459-price-small-s144.w444.json",
+    "w459-price-small-s144.cash.json"
+   ],
+   "large": []
+  }
+ ]
+}
