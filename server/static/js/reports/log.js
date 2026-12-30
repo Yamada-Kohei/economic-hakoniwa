@@ -46,7 +46,20 @@ function render() {
     section.append(title, ul);
     output.append(section);
   }
-  status.textContent = `${loadedRange[0]}〜${loadedRange[1]} ターン: ${rows.length} / ${entries.length} 件${rows.length ? "" : "（該当する出来事はありません）"}`;
+  const text = rows.length
+    ? ngettext(
+        "%(start)s〜%(end)s ターン: %(shown)s / %(total)s 件",
+        "%(start)s〜%(end)s ターン: %(shown)s / %(total)s 件",
+        entries.length,
+      )
+    : ngettext(
+        "%(start)s〜%(end)s ターン: %(shown)s / %(total)s 件（該当する出来事はありません）",
+        "%(start)s〜%(end)s ターン: %(shown)s / %(total)s 件（該当する出来事はありません）",
+        entries.length,
+      );
+  status.textContent = interpolate(text, {
+    start: loadedRange[0], end: loadedRange[1], shown: rows.length, total: entries.length,
+  }, true);
 }
 
 async function load() {
@@ -54,24 +67,24 @@ async function load() {
   const start = fields.from.valueAsNumber;
   const end = fields.to.valueAsNumber;
   if (end < start || end - start >= 24 || (fields.x.value === "") !== (fields.y.value === "")) {
-    status.textContent = "範囲は最初≦最後の24ターン以内、施設のマスは X と Y の両方を指定してください。";
+    status.textContent = gettext("範囲は最初≦最後の24ターン以内、施設のマスは X と Y の両方を指定してください。");
     return;
   }
   const serial = ++request;
   const oldKind = fields.kind.value || params.get("kind") || "";
   const oldFacility = fields.facility.value || params.get("facility") || "";
-  status.textContent = "読み込み中…";
+  status.textContent = gettext("読み込み中…");
   try {
     const data = await getJson(`${form.dataset.url}?${new URLSearchParams({ from: start, to: end })}`);
     if (serial !== request) return;
     entries = data.entries;
     loadedRange = [start, end];
     loaded = true;
-    fields.kind.replaceChildren(new Option("すべて", ""));
+    fields.kind.replaceChildren(new Option(gettext("すべて"), ""));
     const kinds = new Map(entries.map((e) => [e.kind, e.text]));
     for (const [kind, text] of kinds) fields.kind.add(new Option(text, kind));
     fields.kind.value = kinds.has(oldKind) ? oldKind : "";
-    fields.facility.replaceChildren(new Option("すべて", ""));
+    fields.facility.replaceChildren(new Option(gettext("すべて"), ""));
     const facilities = new Map(entries.filter((e) => e.facility).map((e) => [e.facility, e.facility_name]));
     for (const [facility, name] of facilities) fields.facility.add(new Option(name, facility));
     fields.facility.value = facilities.has(oldFacility) ? oldFacility : "";
@@ -82,7 +95,7 @@ async function load() {
     for (const key of ["kind", "facility", "x", "y"]) if (fields[key].value !== "") query.set(key, fields[key].value);
     history.replaceState(null, "", `?${query}`);
   } catch {
-    if (serial === request) status.textContent = "読み込めませんでした。直前の表示はそのままです。範囲を確かめて読み直してください。";
+    if (serial === request) status.textContent = gettext("読み込めませんでした。直前の表示はそのままです。範囲を確かめて読み直してください。");
   }
 }
 form.addEventListener("submit", (event) => { event.preventDefault(); load(); });

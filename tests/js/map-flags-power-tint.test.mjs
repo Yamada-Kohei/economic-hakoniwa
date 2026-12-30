@@ -5,9 +5,12 @@
 // C6 塗り分けの重ね表示で、建物の値（人口・幸福度・電力・工事中）は土地でなく建物を染める。
 import test from "node:test";
 import assert from "node:assert/strict";
-import { overlayList } from "../../server/static/js/map/overlays/index.js";
+import { catalogStubs } from "./island-catalog.mjs";
 import { drawIsland } from "../../server/static/js/map/renderer.js";
 import { drawTinted, tintStrength } from "../../server/static/js/map/sprites.js";
+
+Object.assign(globalThis, catalogStubs());
+const { overlayList } = await import("../../server/static/js/map/overlays/index.js");
 
 const theme = {
   tile_width: 64, tile_height: 32, step_height: 8,

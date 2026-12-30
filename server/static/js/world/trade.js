@@ -93,7 +93,7 @@ function mountRoutesToggle(others, count) {
     others.style.display = on ? "" : "none";
     if (!button) return;
     button.setAttribute("aria-pressed", String(on));
-    button.textContent = on ? "他国の航路を消す" : "他国の航路を出す";
+    button.textContent = on ? gettext("他国の航路を消す") : gettext("他国の航路を出す");
   };
   apply(shown);
   if (!button) return;
@@ -143,8 +143,11 @@ function describeCells(grid, data) {
     const cell = canvas?.closest("a");
     if (!cell) continue;
     const parts = [];
-    if (island.blocs.length) parts.push(`貿易圏: ${island.blocs.map((id) => names.get(id)).join("・")}`);
-    if (island.port) parts.push("港あり");
+    if (island.blocs.length) {
+      const blocs = island.blocs.map((id) => names.get(id)).join(gettext("・"));
+      parts.push(interpolate(gettext("貿易圏: %(blocs)s"), { blocs }, true));
+    }
+    if (island.port) parts.push(gettext("港あり"));
     if (parts.length) cell.title = `${cell.title}\n${parts.join("\n")}`;
   }
 }
@@ -152,24 +155,49 @@ function describeCells(grid, data) {
 function writeLegend(section, data, colors) {
   const slot = (name) => section.querySelector(`[data-slot="${name}"]`);
   const blocs = data.blocs.map((b) => {
-    const members = b.members.map((m) => escapeHtml(m.name)).join("・");
+    const members = b.members.map((m) => m.name).join(gettext("・"));
+    const details = interpolate(
+      b.open
+        ? gettext("決済通貨 %(currency)s・代表 %(leader)s・誰でも入れる")
+        : gettext("決済通貨 %(currency)s・代表 %(leader)s・承認制"),
+      { currency: b.currency_name, leader: b.rep_name },
+      true,
+    );
     return `<li><span class="swatch" style="background:${colors.get(b.id)}"></span>
       <strong>${escapeHtml(b.name)}</strong>
-      <small class="muted">決済通貨 ${escapeHtml(b.currency_name)}・代表 ${escapeHtml(b.rep_name)}・${b.open ? "誰でも入れる" : "承認制"}</small><br>
-      <small>${members}</small></li>`;
+      <small class="muted">${escapeHtml(details)}</small><br>
+      <small>${escapeHtml(members)}</small></li>`;
   });
   slot("blocs").innerHTML = blocs.length
     ? `<ul class="plain-list">${blocs.join("")}</ul>`
-    : `<p class="muted">貿易圏はまだありません。</p>`;
+    : `<p class="muted">${escapeHtml(gettext("貿易圏はまだありません。"))}</p>`;
   const routes = data.routes.map((r) => {
     const cargo = (r.cargo || [])
-      .map((c) => `${escapeHtml(c.name)} ${c.amount} ${escapeHtml(c.unit)}: ${escapeHtml(turnDate(c.arrive))}に着く`)
+      .map((c) => escapeHtml(interpolate(
+        gettext("%(name)s %(amount)s %(unit)s: %(date)sに着く"),
+        { name: c.name, amount: c.amount, unit: c.unit, date: turnDate(c.arrive) },
+        true,
+      )))
       .join("<br>");
-    const ships = r.ships > 0 ? `船 ${r.ships} 隻分（${r.load} トン）` : `荷 ${r.shipments} 件`;
-    return `<li>${escapeHtml(r.from_name)} → ${escapeHtml(r.to_name)}: ${ships}${cargo ? `<br><small>${cargo}</small>` : ""}</li>`;
+    const route = r.ships > 0
+      ? interpolate(
+          ngettext(
+            "%(from)s → %(to)s: 船 %(ships)s 隻分（%(load)s トン）",
+            "%(from)s → %(to)s: 船 %(ships)s 隻分（%(load)s トン）",
+            r.ships,
+          ),
+          { from: r.from_name, to: r.to_name, ships: r.ships, load: r.load },
+          true,
+        )
+      : interpolate(
+          ngettext("%(from)s → %(to)s: 荷 %(count)s 件", "%(from)s → %(to)s: 荷 %(count)s 件", r.shipments),
+          { from: r.from_name, to: r.to_name, count: r.shipments },
+          true,
+        );
+    return `<li>${escapeHtml(route)}${cargo ? `<br><small>${cargo}</small>` : ""}</li>`;
   });
   slot("routes").innerHTML = routes.length
     ? `<ul class="plain-list">${routes.join("")}</ul>`
-    : `<p class="muted">運ぶ途中の荷はありません。</p>`;
+    : `<p class="muted">${escapeHtml(gettext("運ぶ途中の荷はありません。"))}</p>`;
   section.hidden = !(data.blocs.length || data.routes.length || data.islands.some((i) => i.port));
 }

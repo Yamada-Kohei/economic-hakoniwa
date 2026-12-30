@@ -3,8 +3,8 @@ const SITE = "hsla(0, 80%, 50%, 0.6)";
 
 export default {
   id: "works",
-  label: "工事中",
-  legend: "橙はインフラの工事の列に並んだマス、赤は建設中の施設のマスです。",
+  label: gettext("工事中"),
+  legend: gettext("橙はインフラの工事の列に並んだマス、赤は建設中の施設のマスです。"),
   color(map, i) {
     if (!map._works) {
       // 初めて塗るときに、マスの位置の組を作っておく（地図を読み直すと作り直す）

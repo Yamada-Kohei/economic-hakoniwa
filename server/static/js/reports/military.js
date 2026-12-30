@@ -59,9 +59,11 @@ function showTables(defs) {
       f.current ? w.current : w.previous, f.turn]));
   set("bases", [w.facility, w.kind, w.location, w.details, w.stock, w.warheads], (military.bases || []).map((b) => {
     const details = [];
-    for (const key of ["barracks", "radar", "fortress"]) if (b[key] != null) details.push(`${w[key]}: ${b[key]}`);
+    for (const key of ["barracks", "radar", "fortress"]) {
+      if (b[key] != null) details.push(interpolate(gettext("%(label)s: %(value)s"), { label: w[key], value: b[key] }, true));
+    }
     if (b.naval_base) details.push(w.navalBase);
-    return [b.facility, defs.facilities?.[b.kind]?.name || b.kind, mapLink(b), details.join("、"),
+    return [b.facility, defs.facilities?.[b.kind]?.name || b.kind, mapLink(b), details.join(gettext("、")),
       b.stock != null ? `${b.stock} / ${b.missile_base ?? b.air_defense}` : "—",
       b.warhead != null ? `${b.warheads ?? 0} / ${b.warhead}` : "—"];
   }));

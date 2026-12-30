@@ -22,17 +22,17 @@ const MAX_TILES = 64; // 1つの命令で選べるマスの数（orders.yaml の
 const MARK_MODES = {
   // 送電線もインフラの工事の種類の 1 つ（命令 build_power_line と同じ物。入口が 2 つあって紛らわしかったので、
   // 地図の入口はインフラの工事だけにした。W-345・UI-118）
-  infrastructure: { label: "インフラの工事", kind: "build_infrastructure", payload: (tiles, kind) => ({ kind, tiles }) },
-  no_dev_on: { label: "開発禁止区域の指定", kind: "set_no_development", payload: (tiles) => ({ tiles, value: true }) },
-  no_dev_off: { label: "開発禁止区域の解除", kind: "set_no_development", payload: (tiles) => ({ tiles, value: false }) },
-  zone_industrial: { label: "工業団地の指定", kind: "set_zone", payload: (tiles) => ({ zone: "industrial", tiles }) },
-  zone_office: { label: "オフィス街の指定", kind: "set_zone", payload: (tiles) => ({ zone: "office", tiles }) },
-  zone_commercial: { label: "商業地の指定", kind: "set_zone", payload: (tiles) => ({ zone: "commercial", tiles }) },
-  zone_none: { label: "区域の指定の解除", kind: "set_zone", payload: (tiles) => ({ zone: "none", tiles }) },
+  infrastructure: { label: () => pgettext("地図の命令", "インフラの工事"), kind: "build_infrastructure", payload: (tiles, kind) => ({ kind, tiles }) },
+  no_dev_on: { label: () => gettext("開発禁止区域の指定"), kind: "set_no_development", payload: (tiles) => ({ tiles, value: true }) },
+  no_dev_off: { label: () => gettext("開発禁止区域の解除"), kind: "set_no_development", payload: (tiles) => ({ tiles, value: false }) },
+  zone_industrial: { label: () => gettext("工業団地の指定"), kind: "set_zone", payload: (tiles) => ({ zone: "industrial", tiles }) },
+  zone_office: { label: () => gettext("オフィス街の指定"), kind: "set_zone", payload: (tiles) => ({ zone: "office", tiles }) },
+  zone_commercial: { label: () => gettext("商業地の指定"), kind: "set_zone", payload: (tiles) => ({ zone: "commercial", tiles }) },
+  zone_none: { label: () => gettext("区域の指定の解除"), kind: "set_zone", payload: (tiles) => ({ zone: "none", tiles }) },
 };
 
 // 気候で使えない作り方に付ける注記（寒冷の島の綿・嗜好品など）
-const CLIMATE_NOTE = "この気候では使えない";
+const climateNote = () => gettext("この気候では使えない");
 
 export class TilePanel {
   /**
@@ -126,11 +126,11 @@ export class TilePanel {
     }
     const parts = [];
     if (!this.tile) {
-      parts.push(`<p class="muted">マスを選択すると、ここに詳細が表示されます。</p>`);
+      parts.push(`<p class="muted">${escapeHtml(gettext("マスを選択すると、ここに詳細が表示されます。"))}</p>`);
     } else if (!this.info) {
-      parts.push(`<p class="muted">読み込み中…</p>`);
+      parts.push(`<p class="muted">${escapeHtml(gettext("読み込み中…"))}</p>`);
     } else if (this.info.error) {
-      parts.push(`<p class="error">マスの情報を取得できませんでした。</p>`);
+      parts.push(`<p class="error">${escapeHtml(gettext("マスの情報を取得できませんでした。"))}</p>`);
     } else {
       // 建物があれば建物（名前・種類・所有・収支…）を先に、地名・地形などマスの中身はその後に
       // （2026-12-06 本人「最初に地形の名前、後地名。そうじゃなくて最初に建物の名前が出るように」）
@@ -149,94 +149,134 @@ export class TilePanel {
   }
 
   tileHtml(t) {
-    const rows = [["地形", t.terrain_name]];
-    if (t.place) rows.unshift(["地名", t.place]);
-    if (t.capital) rows.unshift(["首都", t.capital_name || "（名称なし）"]);
-    if (t.population) rows.push(["人口", `${t.population.toLocaleString()} 人`]);
-    if (t.employed) rows.push(["就業者", `${t.employed.toLocaleString()} 人`]);
-    if (t.happiness != null && t.population) rows.push(["幸福度", Math.round(t.happiness)]);
-    if (t.power != null && t.population) rows.push(["電力充足率", `${Math.round(t.power / 10)}%`]);
-    if (t.pollution) rows.push(["汚染度", t.pollution]);
-    if (t.fertility != null) rows.push(["肥沃度", t.fertility.toFixed(2)]);
+    const rows = [[gettext("地形"), t.terrain_name]];
+    if (t.place) rows.unshift([gettext("地名"), t.place]);
+    if (t.capital) rows.unshift([gettext("首都"), t.capital_name || gettext("（名称なし）")]);
+    if (t.population) rows.push([gettext("人口"), people(t.population)]);
+    if (t.employed) rows.push([gettext("就業者"), people(t.employed)]);
+    if (t.happiness != null && t.population) rows.push([gettext("幸福度"), Math.round(t.happiness)]);
+    if (t.power != null && t.population) rows.push([gettext("電力充足率"), `${Math.round(t.power / 10)}%`]);
+    if (t.pollution) rows.push([gettext("汚染度"), t.pollution]);
+    if (t.fertility != null) rows.push([gettext("肥沃度"), t.fertility.toFixed(2)]);
     if (t.water) {
       // 山のマスに水力発電所を建てたときの出力の見込み（周りの山と森の水を、近くの水力発電所と分け合った量）
       const w = t.water;
-      const note = w.buildable ? "" : `（${w.min}% に届かないので建てられません）`;
-      rows.push([`${w.kind_name}の見込み`, `全力の ${w.percent}%${note}`]);
+      const output = w.buildable
+        ? interpolate(gettext("全力の %(percent)s%"), { percent: w.percent }, true)
+        : interpolate(gettext("全力の %(percent)s%（%(min)s% に届かないので建てられません）"), { percent: w.percent, min: w.min }, true);
+      rows.push([interpolate(gettext("%(kind)sの見込み"), { kind: w.kind_name }, true), output]);
     }
     for (const i of t.infra || []) {
-      const keep = i.keep > i.level ? `（維持の目標 ${i.keep}%）` : "";
-      const grid = this.defs.infrastructure?.[i.kind]?.role === "power" ? (t.power_line ? "・電力を通します" : "・電力を通すには整備度が足りません") : "";
-      rows.push([`${i.name}の整備度`, `${i.level}%${keep}${grid}`]);
+      const level = i.keep > i.level
+        ? interpolate(gettext("%(level)s%（維持の目標 %(keep)s%）"), { level: i.level, keep: i.keep }, true)
+        : `${i.level}%`;
+      const power = this.defs.infrastructure?.[i.kind]?.role === "power";
+      const status = !power ? level : t.power_line
+        ? interpolate(gettext("%(level)s・電力を通します"), { level }, true)
+        : interpolate(gettext("%(level)s・電力を通すには整備度が足りません"), { level }, true);
+      rows.push([interpolate(gettext("%(name)sの整備度"), { name: i.name }, true), status]);
     }
-    if (t.power_line && !t.infra?.length) rows.push(["送電線", "あり"]);
+    if (t.power_line && !t.infra?.length) rows.push([gettext("送電線"), gettext("あり")]);
     if (t.works?.length) {
-      const list = t.works.map((w) => `${w.name}（${w.position} 番目）`).join("、");
-      rows.push(["インフラの工事", `${list} ／ 列は全 ${t.works_total} マス`]);
-      if (t.works_why) rows.push(["工事の状況", t.works_why]);
+      const list = t.works.map((w) => interpolate(gettext("%(name)s（%(position)s 番目）"),
+        { name: w.name, position: w.position }, true)).join(gettext("、"));
+      rows.push([gettext("インフラの工事"), interpolate(
+        ngettext("%(list)s ／ 列は全 %(count)s マス", "%(list)s ／ 列は全 %(count)s マス", t.works_total),
+        { list, count: t.works_total },
+        true,
+      )]);
+      if (t.works_why) rows.push([gettext("工事の状況"), t.works_why]);
     }
-    if (t.zone === "no_development") rows.push(["開発", "禁止区域（町が形成されません）"]);
-    if (t.zone === "industrial") rows.push(["区域", "工業団地（民営の工場が採算を見て建ちます）"]);
+    if (t.zone === "no_development") rows.push([gettext("開発"), gettext("禁止区域（町が形成されません）")]);
+    if (t.zone === "industrial") rows.push([gettext("区域"), gettext("工業団地（民営の工場が採算を見て建ちます）")]);
     if (t.zone === "office") {
       // 企業向けサービスの事業所（設計書 17）は、切り替えが入の世界の定義にだけある
       const office = this.defs.facilities?.service_office;
-      rows.push(["区域", office
+      rows.push([gettext("区域"), office
         ? interpolate(gettext("オフィス街（銀行・商社・証券取引所・%(office)sが建ちます）"), { office: office.name }, true)
-        : "オフィス街（銀行・商社・証券取引所が建ちます）"]);
+        : gettext("オフィス街（銀行・商社・証券取引所が建ちます）")]);
     }
-    if (t.zone === "commercial") rows.push(["区域", "商業地（企業が採算を見て百貨店を建てます）"]);
-    if (t.capital_buildings?.length) rows.push(["首都の建物", t.capital_buildings.join("・")]);
-    const title = t.capital ? `首都 ${t.capital_name || ""}（${t.x}, ${t.y}）` : `(${t.x}, ${t.y})`;
+    if (t.zone === "commercial") rows.push([gettext("区域"), gettext("商業地（企業が採算を見て百貨店を建てます）")]);
+    if (t.capital_buildings?.length) rows.push([gettext("首都の建物"), t.capital_buildings.join(gettext("・"))]);
+    const title = t.capital
+      ? interpolate(gettext("首都 %(name)s（%(x)s, %(y)s）"), { name: t.capital_name || "", x: t.x, y: t.y }, true)
+      : `(${t.x}, ${t.y})`;
     return `<h3>${escapeHtml(title)}</h3>${table(rows)}`;
   }
 
   facilityHtml(f, water) {
     if (f.level_name) {
       // 町（住宅地）には名前を付けない。段階と、次の段階に育つのに要る資源を出す
-      const rows = [["段階", f.level_name], ["居住上限", `${f.capacity.toLocaleString()} 人`]];
+      const rows = [[gettext("段階"), f.level_name], [gettext("居住上限"), people(f.capacity)]];
       // 住まいの広さ（W-201）: 延べ床と、住む人の1人あたりの広さ・望む広さ
-      if (f.floor_m2 != null) rows.push(["延べ床", `${f.floor_m2.toLocaleString()} ㎡`]);
-      if (f.space != null) rows.push(["1人あたりの広さ", `${f.space} ㎡（住む人の望みは ${f.space_wanted} ㎡）`]);
+      if (f.floor_m2 != null) rows.push([gettext("延べ床"), `${f.floor_m2.toLocaleString()} ㎡`]);
+      if (f.space != null) rows.push([gettext("1人あたりの広さ"), interpolate(
+        gettext("%(space)s ㎡（住む人の望みは %(wanted)s ㎡）"),
+        { space: f.space, wanted: f.space_wanted },
+        true,
+      )]);
       // 国の床（公営住宅。W-190・W-202）と、命令の工事の目標
-      if (f.public_floor) rows.push(["国の床", `${(f.public_floor * f.floor_m2 / f.capacity).toLocaleString()} ㎡（家賃を国庫に払います）`]);
-      if (f.housing_work) rows.push(["国の住宅の工事", `目標の床 ${f.housing_work.toLocaleString()} 人分まで、資材が買えた分だけ少しずつ足します`]);
-      if (f.housing_work_why) rows.push(["工事が待つ理由", f.housing_work_why]);
+      if (f.public_floor) rows.push([gettext("国の床"), interpolate(
+        gettext("%(area)s ㎡（家賃を国庫に払います）"),
+        { area: (f.public_floor * f.floor_m2 / f.capacity).toLocaleString() },
+        true,
+      )]);
+      if (f.housing_work) rows.push([gettext("国の住宅の工事"), interpolate(
+        ngettext("目標の床 %(count)s 人分まで、資材が買えた分だけ少しずつ足します", "目標の床 %(count)s 人分まで、資材が買えた分だけ少しずつ足します", f.housing_work),
+        { count: f.housing_work.toLocaleString() },
+        true,
+      )]);
+      if (f.housing_work_why) rows.push([gettext("工事が待つ理由"), f.housing_work_why]);
       // 町の商店（回7）: 町の段階ごとに建てられる数が決まる
-      if (f.shop_slots != null) rows.push(["商店", `${(f.shops || 0).toLocaleString()} / ${f.shop_slots.toLocaleString()} 軒`]);
+      if (f.shop_slots != null) rows.push([gettext("商店"), interpolate(
+        ngettext("%(shops)s / %(count)s 軒", "%(shops)s / %(count)s 軒", f.shop_slots),
+        { shops: (f.shops || 0).toLocaleString(), count: f.shop_slots.toLocaleString() },
+        true,
+      )]);
       if (f.next_level_name) {
-        const need = f.next_materials?.length ? goodsText(f.next_materials) : "なし";
-        rows.push([`${f.next_level_name}への発展に必要な資源`, need]);
+        const need = f.next_materials?.length ? goodsText(f.next_materials) : gettext("なし");
+        rows.push([interpolate(gettext("%(level)sへの発展に必要な資源"), { level: f.next_level_name }, true), need]);
       }
       return `<h3>${escapeHtml(f.level_name)}</h3>${table(rows)}`;
     }
-    const rows = [["種類", f.kind_name], ["所有", `${f.owner_name}・${f.accounting_name}`]];
-    if (f.firm_name) rows.push(["企業", f.firm_name]);
+    const rows = [[gettext("種類"), f.kind_name], [gettext("所有"),
+      interpolate(gettext("%(owner)s・%(accounting)s"), { owner: f.owner_name, accounting: f.accounting_name }, true)]];
+    if (f.firm_name) rows.push([gettext("企業"), f.firm_name]);
     // 規模（段6 A3）と、小さく建てた施設の大きさ（FM-85）。文はサーバーが作る（施設のページと同じ。UI-125）
-    if (f.size_text) rows.push(["規模", f.size_text]);
+    if (f.size_text) rows.push([gettext("規模"), f.size_text]);
     // 建て増し・クレーンの工事の進み（公開世界 #31/21）
-    if (f.works && f.works.length) rows.push([f.works_label, f.works.join("／")]);
+    if (f.works && f.works.length) rows.push([f.works_label, f.works.join(gettext("／"))]);
     // 農場などの段階（W-190・W-208）: 手作業・機械化・近代化。同じマスに同じ施設を建てると次の段階への工事になる
     if (f.grade_name) {
-      rows.push(["段階", f.grade_name]);
-      if (f.machines != null) rows.push(["機械", `${Math.round(f.machines * 100)}%${f.machines < 1 ? "（傷んだ分は手作業に戻ります）" : ""}`]);
-      if (f.grade_next && f.built) rows.push([`${f.grade_next.name}への工事`, `${goodsText(f.grade_next.materials)}・${buildTime(f.grade_next.turns)}・同じマスに同じ施設を建てる命令`]);
+      rows.push([gettext("段階"), f.grade_name]);
+      if (f.machines != null) {
+        const pct = Math.round(f.machines * 100);
+        rows.push([gettext("機械"), f.machines < 1
+          ? interpolate(gettext("%(pct)s%（傷んだ分は手作業に戻ります）"), { pct }, true) : `${pct}%`]);
+      }
+      if (f.grade_next && f.built) rows.push([
+        interpolate(gettext("%(grade)sへの工事"), { grade: f.grade_next.name }, true),
+        interpolate(gettext("%(materials)s・%(time)s・同じマスに同じ施設を建てる命令"),
+          { materials: goodsText(f.grade_next.materials), time: buildTime(f.grade_next.turns) }, true),
+      ]);
     }
     if (f.recipe_name) rows.push([recipeWords().method, recipeLabel(f.recipe,
       this.defs.facilities[f.kind]?.recipes?.[f.recipe], f.recipe_name)]);
     if (!f.built) {
-      if (f.private_site) rows.push(["建設", "民間の資本が自分の資金で建設中"]);
-      if (f.site_work) rows.push(["造成", "工業団地の外の空き地を造成して建てています（工期・人手・資材が多くかかります）"]);
-      rows.push(["建設進捗", interpolate(gettext("%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）"),
+      if (f.private_site) rows.push([gettext("建設"), gettext("民間の資本が自分の資金で建設中")]);
+      if (f.site_work) rows.push([gettext("造成"), gettext("工業団地の外の空き地を造成して建てています（工期・人手・資材が多くかかります）")]);
+      rows.push([gettext("建設進捗"), interpolate(
+        ngettext("%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）", "%(pct)s（資材と人手がそろえば工期 %(turns)s ターン）", f.turns),
         { pct: `${Math.round(f.progress * 100)}%`, turns: f.turns }, true)]);
-      rows.push(["建設労働者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
-      if (f.materials.length) rows.push(["建設資材", goodsText(f.materials)]);
+      rows.push([gettext("建設労働者"), staffing(f.workers, f.workers_needed)]);
+      if (f.materials.length) rows.push([gettext("建設資材"), goodsText(f.materials)]);
       if (f.material_estimate != null) {
-        rows.push(["見積り（着工時の資材費）", f.material_estimate.toLocaleString()]);
-        rows.push(["今の値段での残りの費用（資材費）", f.remaining_material_cost.toLocaleString()]);
+        rows.push([gettext("見積り（着工時の資材費）"), f.material_estimate.toLocaleString()]);
+        rows.push([gettext("今の値段での残りの費用（資材費）"), f.remaining_material_cost.toLocaleString()]);
       }
     } else if (f.workers_needed != null && !f.monument) {
-      rows.push(["従業者", `${f.workers.toLocaleString()} / ${f.workers_needed.toLocaleString()} 人`]);
-      if (f.operating_rate != null) rows.push(["稼働率", `${Math.round(f.operating_rate * 100)}%`]);
+      rows.push([gettext("従業者"), staffing(f.workers, f.workers_needed)]);
+      if (f.operating_rate != null) rows.push([gettext("稼働率"), `${Math.round(f.operating_rate * 100)}%`]);
       // 水力発電所（W-148・W-154・UI-127）: 今月の水・ダムの湖・この先 1 年の見込み。行の文は施設の
       // ページと同じ（server/web/hydro.py）。出る分は今月の水、場所は年の平均で、掛けた数にはならない
       for (const r of water?.rows || []) rows.push([r.label, r.text]);
@@ -244,61 +284,121 @@ export class TilePanel {
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {
         const pct = f.equipment * 100;
-        rows.push(["設備", `${pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct)}%${f.equipment < 1 ? "（傷んだ分は作れません）" : ""}`]);
+        const value = pct < 100 ? Math.floor(pct + 1e-9) : Math.round(pct);
+        rows.push([gettext("設備"), f.equipment < 1
+          ? interpolate(gettext("%(pct)s%（傷んだ分は作れません）"), { pct: value }, true) : `${value}%`]);
       }
       // 傷んだ設備を直すのに要る資材（UI-124。持ち主だけ。文は施設のページと同じ）
       if (f.equipment_repair) rows.push([gettext("設備を直す資材"), f.equipment_repair.text]);
       // 企業向けサービス（設計書 17）: 買った設備の保守と、事業所の売れ行き（持ち主だけ。文は施設のページと同じ）
       if (f.upkeep) rows.push([gettext("設備の保守"), f.upkeep.text]);
       if (f.office) rows.push([gettext("サービスの売れ行き"), f.office.text]);
-      if (f.wage != null) rows.push(["賃金（1人1ターン）", f.wage.toLocaleString()]);
+      if (f.wage != null) rows.push([gettext("賃金（1人1ターン）"), f.wage.toLocaleString()]);
       // 土木業者（W-270）: 受けた工事・届けた工事・全力（直営の作業員の人数に直した単位）と単価
       if (f.contract) {
         const c = f.contract;
-        rows.push(["受けた工事", `維持 ${c.upkeep.toLocaleString()}・新しい工事 ${c.build.toLocaleString()}（届けた ${c.delivered.toLocaleString()} / 全力 ${c.full.toLocaleString()}。直営の作業員の人数に直して）`]);
-        rows.push(["工事の単価", c.treasury ? "国庫直轄（代金のやり取りはなく、賃金を公共事業費から払います）"
-          : `${c.price.toLocaleString()}（予定価格 ${c.ceiling.toLocaleString()}。直営の作業員1人・1ターン分あたり）`]);
-        if (c.machines) rows.push(["重機", `${c.machines.toLocaleString()} 台（このターン動いた ${c.machines_working.toLocaleString()} 台）`]);
+        rows.push([gettext("受けた工事"), interpolate(
+          gettext("維持 %(upkeep)s・新しい工事 %(build)s（届けた %(delivered)s / 全力 %(full)s。直営の作業員の人数に直して）"),
+          {
+            upkeep: c.upkeep.toLocaleString(), build: c.build.toLocaleString(),
+            delivered: c.delivered.toLocaleString(), full: c.full.toLocaleString(),
+          },
+          true,
+        )]);
+        rows.push([gettext("工事の単価"), c.treasury ? gettext("国庫直轄（代金のやり取りはなく、賃金を公共事業費から払います）")
+          : interpolate(
+            gettext("%(price)s（予定価格 %(ceiling)s。直営の作業員1人・1ターン分あたり）"),
+            { price: c.price.toLocaleString(), ceiling: c.ceiling.toLocaleString() },
+            true,
+          )]);
+        if (c.machines) rows.push([gettext("重機"), interpolate(
+          ngettext("%(count)s 台（このターン動いた %(working)s 台）", "%(count)s 台（このターン動いた %(working)s 台）", c.machines),
+          { count: c.machines.toLocaleString(), working: c.machines_working.toLocaleString() },
+          true,
+        )]);
       }
       if (f.engineers_needed) {
-        const seats = f.engineers_wanted !== f.engineers_needed ? `（技術者の席 ${f.engineers_wanted.toLocaleString()}）` : "";
-        rows.push(["うち技術者", `${f.engineers.toLocaleString()} / ${f.engineers_needed.toLocaleString()} 人${seats}`]);
+        rows.push([gettext("うち技術者"), f.engineers_wanted !== f.engineers_needed
+          ? interpolate(
+            ngettext("%(workers)s / %(count)s 人（技術者の席 %(seats)s）", "%(workers)s / %(count)s 人（技術者の席 %(seats)s）", f.engineers_needed),
+            { workers: f.engineers.toLocaleString(), count: f.engineers_needed.toLocaleString(), seats: f.engineers_wanted.toLocaleString() },
+            true,
+          )
+          : staffing(f.engineers, f.engineers_needed)]);
       }
-      if (f.engineer_wage != null) rows.push(["技術者の賃金（1人1ターン）", f.engineer_wage.toLocaleString()]);
-      if (f.engineers_general) rows.push(["一般の仕事に就いた技術者", `${f.engineers_general.toLocaleString()} 人`]);
-      if (f.education) rows.push(["教育", f.education]);
-      if (f.inputs?.length) rows.push(["投入（1ターン）", goodsText(f.inputs)]);
+      if (f.engineer_wage != null) rows.push([gettext("技術者の賃金（1人1ターン）"), f.engineer_wage.toLocaleString()]);
+      if (f.engineers_general) rows.push([gettext("一般の仕事に就いた技術者"), people(f.engineers_general)]);
+      if (f.education) rows.push([gettext("教育"), f.education]);
+      if (f.inputs?.length) rows.push([gettext("投入（1ターン）"), goodsText(f.inputs)]);
       // 製鉄所が鉄くずを混ぜているとき（FM-88）: 投入に鉄くずが加わり、ほかの原料と人手が減るわけ
       if (f.mixing) rows.push([f.mixing.label, f.mixing.text]);
-      if (f.outputs?.length) rows.push(["産出（1ターン）", goodsText(f.outputs)]);
+      if (f.outputs?.length) rows.push([gettext("産出（1ターン）"), goodsText(f.outputs)]);
       // 畑を作り替えている途中: 前の作物の畑（要る原料）と、蒔いて育てている畑（収穫の始まる月）
-      if (f.transition) rows.push(["作付けの切り替え", f.transition.text.replace(/^作り替えの途中: /, "")]);
+      if (f.transition) {
+        const prefix = gettext("作り替えの途中: ");
+        const text = f.transition.text;
+        rows.push([gettext("作付けの切り替え"), text.startsWith(prefix) ? text.slice(prefix.length) : text]);
+      }
     }
-    if (f.priority != null) rows.push(["優先度", `${f.priority}${f.priority_changed ? "（変更済み）" : ""}`]);
+    if (f.priority != null) rows.push([gettext("優先度"), f.priority_changed
+      ? interpolate(gettext("%(priority)s（変更済み）"), { priority: f.priority }, true) : f.priority]);
     // 命令で出した切り替えと補助金（命令の欄は施設のページ。UI-78）
     if (f.recipe_next_name) rows.push([recipeWords().change, recipeWords().next.replace("{name}", f.recipe_next_name)]);
-    if (f.subsidies?.length) rows.push(["補助金", f.subsidies.join("、")]);
-    if (f.status_text) rows.push(["状態", f.status_text]);
+    if (f.subsidies?.length) rows.push([gettext("補助金"), f.subsidies.join(gettext("、"))]);
+    if (f.status_text) rows.push([gettext("状態"), f.status_text]);
     // 生産調整中・生産停止中は、わけと一緒に打てる手を下の欄に出す（W-250）
-    if (f.hint && !f.slowdown) rows.push(["できること", f.hint]);
-    if (f.halted_until != null) rows.push(["停止期間", `${turnDate(f.halted_until)}まで`]);
+    if (f.hint && !f.slowdown) rows.push([gettext("できること"), f.hint]);
+    if (f.halted_until != null) rows.push([gettext("停止期間"), interpolate(gettext("%(date)sまで"), { date: turnDate(f.halted_until) }, true)]);
     if (f.closing != null) {
       const c = f.closing_sale;
-      const sale = c ? `居抜きで売りに出しています（売り値 ${c.price}）。${turnDate(c.until)}までに売れなければ借入を返してマスを空けます` : "在庫を売っています";
-      rows.push(["閉鎖", `${turnDate(f.closing)}から閉鎖中。${sale}`]);
+      const date = turnDate(f.closing);
+      rows.push([gettext("閉鎖"), c
+        ? interpolate(gettext("%(date)sから閉鎖中。居抜きで売りに出しています（売り値 %(price)s）。%(until)sまでに売れなければ借入を返してマスを空けます"),
+          { date, price: c.price, until: turnDate(c.until) }, true)
+        : interpolate(gettext("%(date)sから閉鎖中。在庫を売っています"), { date }, true)]);
     }
     if (f.foreclosed) {
       const s = f.foreclosed;
-      const run = s.running ? "管財人として動かしながら売りに出しています" : "止めたまま売りに出しています";
-      const cut = s.next_cut != null ? `売れなければ${turnDate(s.next_cut)}に下げます` : "売り値は下限です";
-      rows.push(["管財人", `${s.bank}が${run}。売り値 ${s.price}（${cut}）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します`]);
+      let message;
+      if (s.running) {
+        message = s.next_cut != null
+          ? gettext("%(bank)sが管財人として動かしながら売りに出しています。売り値 %(price)s（売れなければ%(date)sに下げます）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します")
+          : gettext("%(bank)sが管財人として動かしながら売りに出しています。売り値 %(price)s（売り値は下限です）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します");
+      } else {
+        message = s.next_cut != null
+          ? gettext("%(bank)sが止めたまま売りに出しています。売り値 %(price)s（売れなければ%(date)sに下げます）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します")
+          : gettext("%(bank)sが止めたまま売りに出しています。売り値 %(price)s（売り値は下限です）。売れないまま動かない・赤字・設備の傷みが続けば取り壊します");
+      }
+      rows.push([gettext("管財人"), interpolate(message, { bank: s.bank, price: s.price, date: turnDate(s.next_cut) }, true)]);
       // 期限と取り壊す時（歯止めが入の世界だけ。文はサーバーが作る）
       for (const note of s.notes || []) rows.push([note.label, note.text]);
     }
-    if (f.stock.length) rows.push(["施設在庫", goodsText(f.stock)]);
+    if (f.stock.length) rows.push([gettext("施設在庫"), goodsText(f.stock)]);
     for (const fuel of f.fuel_reserves || []) {
-      const months = fuel.months == null ? "使用量未観測" : `約 ${fuel.months.toFixed(1)} か月分`;
-      rows.push([`${fuel.name}の備え`, `${formatQuantity(fuel.amount)} ${fuel.unit}（${months}）。目標 ${formatQuantity(fuel.target_amount)} ${fuel.unit}（使う見込みの ${fuel.target_months} か月分）`]);
+      const amount = formatQuantity(fuel.amount);
+      const unit = fuel.unit;
+      const months = fuel.months?.toFixed(1);
+      const stock = months == null
+        ? interpolate(
+          gettext("%(amount)s %(unit)s（使用量未観測）"),
+          { amount, unit },
+          true,
+        )
+        : interpolate(
+          ngettext("%(amount)s %(unit)s（約 %(count)s か月分）", "%(amount)s %(unit)s（約 %(count)s か月分）", Number(months)),
+          { amount, unit, count: months },
+          true,
+        );
+      const target = interpolate(
+        ngettext("目標 %(amount)s %(unit)s（使う見込みの %(count)s か月分）", "目標 %(amount)s %(unit)s（使う見込みの %(count)s か月分）", fuel.target_months),
+        { amount: formatQuantity(fuel.target_amount), unit, count: fuel.target_months },
+        true,
+      );
+      rows.push([interpolate(
+        gettext("%(name)sの備え"),
+        { name: fuel.name },
+        true,
+      ), interpolate(gettext("%(stock)s。%(target)s"), { stock, target }, true)]);
     }
     // 回収業者: 都市鉱山の量と集まる見込み（UI-122。文は server/web/urban_mine.py）
     for (const mined of f.urban_mine || []) rows.push(...mined.rows.map((r) => [r.label, r.text]));
@@ -325,7 +425,7 @@ export class TilePanel {
   facilityLink(f) {
     const url = this.facilityUrl(f);
     if (!url) return "";
-    const text = this.orders ? "施設のページで命令を出す" : "施設のページを開く";
+    const text = this.orders ? gettext("施設のページで命令を出す") : gettext("施設のページを開く");
     return `<p class="facility-page-link"><a href="${escapeHtml(url)}">${text}</a></p>`;
   }
 
@@ -333,8 +433,8 @@ export class TilePanel {
   facilityPageNote(f) {
     const url = this.facilityUrl(f);
     if (!url) return "";
-    return `<p class="hint facility-page-note">優先度・生産方式・会計方式・国有化と民営化・補助金・施設名・撤去など、この施設への命令は施設のページで出します。
-      <a href="${escapeHtml(url)}#actions">施設のページで命令を出す</a></p>`;
+    return `<p class="hint facility-page-note">${escapeHtml(gettext("優先度・生産方式・会計方式・国有化と民営化・補助金・施設名・撤去など、この施設への命令は施設のページで出します。"))}
+      <a href="${escapeHtml(url)}#actions">${escapeHtml(gettext("施設のページで命令を出す"))}</a></p>`;
   }
 
   /** 記念碑の碑文（自動の文と、足した文）と、自作の記念碑の絵。 */
@@ -353,7 +453,7 @@ export class TilePanel {
   /** 記念碑を建てるときの、碑文に足す文の入力欄（記念碑でなければ空）。 */
   noteField(facility) {
     if (!this.defs.facilities[facility]?.monument) return "";
-    return `<label>碑文に足す文（2 行まで・1 行 40 字まで。空欄なら自動の碑文だけ）<br>
+    return `<label>${escapeHtml(gettext("碑文に足す文（2 行まで・1 行 40 字まで。空欄なら自動の碑文だけ）"))}<br>
       <textarea name="note" rows="2" maxlength="81" class="wide"></textarea></label>`;
   }
 
@@ -363,47 +463,47 @@ export class TilePanel {
     const rows = b.rows.map((r) => [r.label, r.text]);
     // 売上の無い国の施設（役所・学校など）は損益の代わりにかかった費用（国の予算でまかなう）
     const totalLabel = b.budget
-      ? interpolate(gettext("かかった費用（直近 %(turns)s ターンの合計）"), { turns: b.turns }, true)
-      : `損益（直近 ${b.turns} ターンの合計）`;
+      ? interpolate(ngettext("かかった費用（直近 %(turns)s ターンの合計）", "かかった費用（直近 %(turns)s ターンの合計）", b.turns), { turns: b.turns }, true)
+      : interpolate(ngettext("損益（直近 %(turns)s ターンの合計）", "損益（直近 %(turns)s ターンの合計）", b.turns), { turns: b.turns }, true);
     rows.push([totalLabel, b.profit_total]);
-    if (b.deposit != null) rows.push([b.deposit_label || "預金", b.deposit]);
-    if (b.debt) rows.push(["借入", b.debt]);
-    const result = b.profit < 0 && !b.budget ? "（赤字）" : "";
-    return `<h4>収支${result} <small class="heading-date">${escapeHtml(turnDate(b.turn))}</small></h4>${table(rows)}`;
+    if (b.deposit != null) rows.push([b.deposit_label || gettext("預金"), b.deposit]);
+    if (b.debt) rows.push([gettext("借入"), b.debt]);
+    const heading = b.profit < 0 && !b.budget ? gettext("収支（赤字）") : gettext("収支");
+    return `<h4>${escapeHtml(heading)} <small class="heading-date">${escapeHtml(turnDate(b.turn))}</small></h4>${table(rows)}`;
   }
 
   actionsHtml(t) {
     const placeForm = t.place
       ? `
         <form class="actions" data-form="place">
-          <h4>地名の変更（この区画: ${escapeHtml(t.place)}）</h4>
-          <input name="name" maxlength="16" required placeholder="新しい地名">
-          <button type="submit">命令に追加</button>
+          <h4>${escapeHtml(interpolate(gettext("地名の変更（この区画: %(place)s）"), { place: t.place }, true))}</h4>
+          <input name="name" maxlength="16" required placeholder="${escapeHtml(gettext("新しい地名"))}">
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`
       : "";
     const f = t.facility;
     if (!f) {
       if (!this.defs.terrain[t.terrain]?.land) return this.reclaimForm(t);
       const choices = this.buildChoices(t.terrain);
-      if (!choices.length) return `<p class="muted">この地形に建設できる施設はありません。</p>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${placeForm}`;
+      if (!choices.length) return `<p class="muted">${escapeHtml(gettext("この地形に建設できる施設はありません。"))}</p>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${placeForm}`;
       const options = choices
         .map(([id, d]) => {
           const note = this.facilityNote(id, d);
-          return `<option value="${id}">${escapeHtml(d.name)}${note ? `（${note}）` : ""}</option>`;
+          return `<option value="${id}">${escapeHtml(d.name)}${note ? escapeHtml(interpolate(gettext("（%(note)s）"), { note }, true)) : ""}</option>`;
         })
         .join("");
       return `
         <form class="actions" data-form="build">
-          <h4>建設</h4>
-          <label>施設 <select name="facility">${options}</select></label>
+          <h4>${escapeHtml(gettext("建設"))}</h4>
+          <label>${escapeHtml(gettext("施設"))} <select name="facility">${options}</select></label>
           <div data-slot="recipe">${this.recipeSelect(choices[0][0])}</div>
-          <label>名称（空欄なら自動） <input name="name" maxlength="32"></label>
+          <label>${escapeHtml(gettext("名称（空欄なら自動）"))} <input name="name" maxlength="32"></label>
           <span data-slot="note">${this.noteField(choices[0][0])}</span>
           <div data-slot="hide">${this.hideField(choices[0][0])}</div>
           <p class="hint" data-slot="build-info">${this.buildInfo(choices[0][0])}</p>
           <p class="hint" data-slot="commute"></p>
           <p class="warning" data-slot="check" aria-live="polite"></p>
-          <button type="submit">命令に追加</button>
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>${this.exploreForm(t.terrain)}${this.clearForm(t.terrain)}${this.housingForm(null)}${placeForm}`;
     }
     const isHousing = f.kind === this.defs.housing;
@@ -415,23 +515,27 @@ export class TilePanel {
       const full = (f.shops || 0) >= f.shop_slots;
       parts.push(`
         <form class="actions" data-form="shop">
-          <h4>商店の建設（この町に ${(f.shops || 0).toLocaleString()} / ${f.shop_slots.toLocaleString()} 軒）</h4>
-          <label>名称（空欄なら自動） <input name="name" maxlength="32"></label>
-          ${full ? `<p class="warning">この町には、もう商店が入りません（町が育つと増えます）。</p>` : ""}
-          <button type="submit">命令に追加</button>
+          <h4>${escapeHtml(interpolate(
+            ngettext("商店の建設（この町に %(shops)s / %(count)s 軒）", "商店の建設（この町に %(shops)s / %(count)s 軒）", f.shop_slots),
+            { shops: (f.shops || 0).toLocaleString(), count: f.shop_slots.toLocaleString() },
+            true,
+          ))}</h4>
+          <label>${escapeHtml(gettext("名称（空欄なら自動）"))} <input name="name" maxlength="32"></label>
+          ${full ? `<p class="warning">${escapeHtml(gettext("この町には、もう商店が入りません（町が育つと増えます）。"))}</p>` : ""}
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`);
     }
     if (f.expand) {
       // 同じマスに同じ施設を建てる命令（build）: 農場は次の段階への工事、ほかは規模を上げる建て増し
       const e = f.expand;
-      const cost = `資材 ${goodsText(e.materials)}・${buildTime(e.turns)}`;
+      const cost = interpolate(gettext("資材 %(materials)s・%(time)s"), { materials: goodsText(e.materials), time: buildTime(e.turns) }, true);
       parts.push(`
         <form class="actions" data-form="expand">
           <h4>${escapeHtml(e.label)}</h4>
           <input type="hidden" name="facility" value="${escapeHtml(e.facility)}">
           <p class="hint">${escapeHtml(cost)}</p>
-          ${e.problem ? `<p class="warning">現状では建設できません: ${escapeHtml(e.problem)}</p>` : ""}
-          <button type="submit">命令に追加</button>
+          ${e.problem ? `<p class="warning">${escapeHtml(interpolate(gettext("現状では建設できません: %(reason)s"), { reason: e.problem }, true))}</p>` : ""}
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`);
     }
     if (f.crane && !f.crane.installed) {
@@ -456,7 +560,7 @@ export class TilePanel {
         <p class="hint">${escapeHtml(gettext("人の住む町は、家・店・引っ越しの補償を国庫から払う立ち退きでしか取り壊せません（議会のある国は過半数の賛成が要ります）。"))}</p>`);
     } else if (isHousing && !t.capital) {
       // 町（住宅地）は施設のページを持たないので、撤去は地図に残す（UI-77）
-      parts.push(`<p class="actions"><button type="button" data-action="demolish">撤去（命令に追加）</button></p>`);
+      parts.push(`<p class="actions"><button type="button" data-action="demolish">${escapeHtml(gettext("撤去（命令に追加）"))}</button></p>`);
     }
     if (!isHousing) parts.push(this.facilityPageNote(f));
     parts.push(placeForm);
@@ -465,13 +569,13 @@ export class TilePanel {
 
   /** 国の住宅を建てる（命令 build_housing。W-190・W-202）。町のマスか、町を置ける空いた平地に。 */
   housingForm(f) {
-    const heading = f ? "国の住宅を建てる（床を足す）" : "町を置く（国の住宅）";
+    const heading = f ? gettext("国の住宅を建てる（床を足す）") : gettext("町を置く（国の住宅）");
     return `
       <form class="actions" data-form="housing">
         <h4>${heading}</h4>
-        <p class="hint">国が住宅費の予算で資材を市場で買い、毎月少しずつ床を足します。住む人は国の床の家賃を国庫に払います。通勤圏に空いた平地があっても、高層の段階まで育てられます。</p>
-        <label>足す床（最低の広さで住める人数） <input name="floors" type="number" min="1" step="1" required></label>
-        <button type="submit">命令に追加</button>
+        <p class="hint">${escapeHtml(gettext("国が住宅費の予算で資材を市場で買い、毎月少しずつ床を足します。住む人は国の床の家賃を国庫に払います。通勤圏に空いた平地があっても、高層の段階まで育てられます。"))}</p>
+        <label>${escapeHtml(gettext("足す床（最低の広さで住める人数）"))} <input name="floors" type="number" min="1" step="1" required></label>
+        <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
       </form>`;
   }
 
@@ -479,16 +583,20 @@ export class TilePanel {
   relocateForm(f) {
     const towns = (this.map.facilities || [])
       .filter((g) => g.kind === this.defs.housing && !(g.x === this.tile.x && g.y === this.tile.y))
-      .map((g) => `<option value="${g.x},${g.y}">${escapeHtml(this.defs.settlements?.[g.level]?.name || "町")} (${g.x}, ${g.y})</option>`)
+      .map((g) => `<option value="${g.x},${g.y}">${escapeHtml(this.defs.settlements?.[g.level]?.name || gettext("町"))} (${g.x}, ${g.y})</option>`)
       .join("");
     if (!towns) return "";
     return `
       <form class="actions" data-form="relocate">
-        <h4>強制移住（住める数を超えた ${f.crowded.toLocaleString()} 人まで）</h4>
-        <p class="hint">国が運ぶ費用を国庫から運送業に払い、指した町へ移します。移る月は働かず、1 年のあいだ政情の目標が下がります。着いた町が住める数を超えれば、そこが過密になります。空きのある町へは、命じなくても人が自分で移ります。</p>
-        <label>移す先 <select name="target">${towns}</select></label>
-        <label>人数 <input name="count" type="number" min="1" max="${f.crowded}" step="1" value="${f.crowded}" required></label>
-        <button type="submit">命令に追加</button>
+        <h4>${escapeHtml(interpolate(
+          ngettext("強制移住（住める数を超えた %(count)s 人まで）", "強制移住（住める数を超えた %(count)s 人まで）", f.crowded),
+          { count: f.crowded.toLocaleString() },
+          true,
+        ))}</h4>
+        <p class="hint">${escapeHtml(gettext("国が運ぶ費用を国庫から運送業に払い、指した町へ移します。移る月は働かず、1 年のあいだ政情の目標が下がります。着いた町が住める数を超えれば、そこが過密になります。空きのある町へは、命じなくても人が自分で移ります。"))}</p>
+        <label>${escapeHtml(gettext("移す先"))} <select name="target">${towns}</select></label>
+        <label>${escapeHtml(gettext("人数"))} <input name="count" type="number" min="1" max="${f.crowded}" step="1" value="${f.crowded}" required></label>
+        <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
       </form>`;
   }
 
@@ -508,9 +616,9 @@ export class TilePanel {
   /** この島で生産方式が使えないわけ（使えれば ""）。key は「施設:作り方」。 */
   recipeProblem(recipe, key = "") {
     const resource = recipe.requires_resource;
-    if (resource && !this.resources.has(resource)) return "地下資源なし";
-    if (key && this.climateUnusable?.has(key)) return CLIMATE_NOTE;
-    if (this.producible && Object.keys(recipe.inputs).some((g) => !this.producible.has(g))) return "原料は輸入が必要";
+    if (resource && !this.resources.has(resource)) return gettext("地下資源なし");
+    if (key && this.climateUnusable?.has(key)) return climateNote();
+    if (this.producible && Object.keys(recipe.inputs).some((g) => !this.producible.has(g))) return gettext("原料は輸入が必要");
     return "";
   }
 
@@ -523,11 +631,11 @@ export class TilePanel {
 
   /** 建てられない施設に付ける注記（数の上限に達した、どの生産方式もこの島で使えない。建てられれば ""）。 */
   facilityNote(id, d) {
-    if (d.max_per_island != null && this.facilityCount(id) >= this.islandLimit(d)) return "上限に達しています";
+    if (d.max_per_island != null && this.facilityCount(id) >= this.islandLimit(d)) return gettext("上限に達しています");
     const problems = Object.entries(d.recipes).map(([rid, r]) => this.recipeProblem(r, `${id}:${rid}`));
     if (problems.some((p) => !p)) return "";
-    for (const why of ["原料は輸入が必要", CLIMATE_NOTE]) if (problems.includes(why)) return why;
-    return "地下資源なし";
+    for (const why of [gettext("原料は輸入が必要"), climateNote()]) if (problems.includes(why)) return why;
+    return gettext("地下資源なし");
   }
 
   recipeSelect(facility) {
@@ -539,7 +647,7 @@ export class TilePanel {
       .map(([id, r]) => {
         const problem = this.recipeProblem(r, `${facility}:${id}`);
         const selected = id === chosen ? " selected" : "";
-        return `<option value="${escapeHtml(id)}"${selected}>${escapeHtml(recipeLabel(id, r))}${problem ? `（${problem}）` : ""}</option>`;
+        return `<option value="${escapeHtml(id)}"${selected}>${escapeHtml(recipeLabel(id, r))}${problem ? escapeHtml(interpolate(gettext("（%(note)s）"), { note: problem }, true)) : ""}</option>`;
       })
       .join("");
     return `${this.recipeHint(facility)}<label>${escapeHtml(recipeWords().method)} <select class="recipe-select" name="recipe">${options}</select></label>`;
@@ -560,8 +668,8 @@ export class TilePanel {
     if (!recipe || !this.producible) return "";
     const missing = Object.keys(recipe.inputs).filter((g) => !this.producible.has(g));
     if (!missing.length) return "";
-    const names = missing.map((g) => this.goodName(g)).join("・");
-    return `原料の${names}は国内では作れず、輸入が必要です。貿易での入手先・外貨・船と港を確かめてください。国内で作れないことだけでは、操業できないとは限りません。`;
+    const names = missing.map((g) => this.goodName(g)).join(gettext("・"));
+    return interpolate(gettext("原料の%(names)sは国内では作れず、輸入が必要です。貿易での入手先・外貨・船と港を確かめてください。国内で作れないことだけでは、操業できないとは限りません。"), { names }, true);
   }
 
   buildInfo(facility, recipe) {
@@ -571,14 +679,23 @@ export class TilePanel {
     // 段階の作り方の農場は、その段階までの工事を足した工期と資材（W-257）
     const c = { ...d.construction, ...(r.construction || {}) };
     const bits = [buildTime(c.turns)];
-    if (c.labor) bits.push(`建設労働者 ${c.labor.toLocaleString()} 人`);
-    if (!d.monument) bits.push(`完成後の従業者 ${(r.workers ?? d.workers).toLocaleString()} 人`);
+    if (c.labor) bits.push(interpolate(ngettext("建設労働者 %(count)s 人", "建設労働者 %(count)s 人", c.labor), { count: c.labor.toLocaleString() }, true));
+    if (!d.monument) {
+      const workers = r.workers ?? d.workers;
+      bits.push(interpolate(ngettext("完成後の従業者 %(count)s 人", "完成後の従業者 %(count)s 人", workers), { count: workers.toLocaleString() }, true));
+    }
     const materials = Object.entries(c.materials);
-    if (materials.length) bits.push(`建設資材 ${materials.map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・")}`);
-    if (d.coastal) bits.push("海に面したマスのみ");
-    if (d.near_capital != null) bits.push(`首都から ${d.near_capital} マス以内`);
-    if (d.max_per_island != null) bits.push(`1国 ${this.islandLimit(d)} か所まで`);
-    return escapeHtml(bits.join(" ／ ")) + (r.build_hint ? `<br>${escapeHtml(r.build_hint)}` : "");
+    if (materials.length) {
+      const goods = materials.map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join(gettext("・"));
+      bits.push(interpolate(gettext("建設資材 %(goods)s"), { goods }, true));
+    }
+    if (d.coastal) bits.push(gettext("海に面したマスのみ"));
+    if (d.near_capital != null) bits.push(interpolate(ngettext("首都から %(count)s マス以内", "首都から %(count)s マス以内", d.near_capital), { count: d.near_capital }, true));
+    if (d.max_per_island != null) {
+      const count = this.islandLimit(d);
+      bits.push(interpolate(ngettext("1国 %(count)s か所まで", "1国 %(count)s か所まで", count), { count }, true));
+    }
+    return escapeHtml(bits.join(gettext(" ／ "))) + (r.build_hint ? `<br>${escapeHtml(r.build_hint)}` : "");
   }
 
   /** 探鉱の命令の欄（MI-68）。このマスの地形で探せる資源がなければ空。 */
@@ -587,12 +704,21 @@ export class TilePanel {
     const goods = (this.exploration.explorable || []).filter((c) => c.terrains.includes(terrain));
     if (!goods.length) return "";
     const options = goods.map((c) => `<option value="${escapeHtml(c.good)}">${escapeHtml(c.name)}</option>`).join("");
+    const description = interpolate(
+      ngettext(
+        "このマスに探鉱隊を置き、まだ島にない鉱業資源を探します（国営・1 度に 1 つ）。賃金と機械・燃料は公共事業費から払い、全力で動いて %(turns)s ターンで終わります（人手や物が足りない月は遅れます）。島の地質に鉱床があれば資源に加わり、なければその資源はもう探せません。払ったお金は戻りません。",
+        "このマスに探鉱隊を置き、まだ島にない鉱業資源を探します（国営・1 度に 1 つ）。賃金と機械・燃料は公共事業費から払い、全力で動いて %(turns)s ターンで終わります（人手や物が足りない月は遅れます）。島の地質に鉱床があれば資源に加わり、なければその資源はもう探せません。払ったお金は戻りません。",
+        this.exploration.turns,
+      ),
+      { turns: this.exploration.turns },
+      true,
+    );
     return `
         <form class="actions" data-form="explore">
-          <h4>探鉱</h4>
-          <label>探す資源 <select name="resource">${options}</select></label>
-          <p class="hint">このマスに探鉱隊を置き、まだ島にない鉱業資源を探します（国営・1 度に 1 つ）。賃金と機械・燃料は公共事業費から払い、全力で動いて ${escapeHtml(this.exploration.turns)} ターンで終わります（人手や物が足りない月は遅れます）。島の地質に鉱床があれば資源に加わり、なければその資源はもう探せません。払ったお金は戻りません。</p>
-          <button type="submit">命令に追加</button>
+          <h4>${escapeHtml(gettext("探鉱"))}</h4>
+          <label>${escapeHtml(gettext("探す資源"))} <select name="resource">${options}</select></label>
+          <p class="hint">${escapeHtml(description)}</p>
+          <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`;
   }
 
@@ -604,11 +730,7 @@ export class TilePanel {
     const goods = Object.entries(c.materials || {})
       .map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`)
       .join(gettext("・"));
-    const cost = interpolate(
-      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
-      { turns: c.turns, labor: (c.labor || 0).toLocaleString(), goods },
-      true,
-    );
+    const cost = workCost(c.turns, c.labor || 0, goods);
     return `
         <form class="actions" data-form="clear">
           <h4>${escapeHtml(gettext("森の伐採（平地にする）"))}</h4>
@@ -627,11 +749,7 @@ export class TilePanel {
     const goods = Object.entries(d.construction?.materials || {})
       .map(([g, q]) => `${this.goodName(g)} ${q} ${this.unitName(g)}`)
       .join(gettext("・"));
-    const cost = interpolate(
-      gettext("工期 %(turns)s ターン ／ 作業員 %(labor)s 人 ／ %(goods)s"),
-      { turns: r.turns, labor: (r.labor || 0).toLocaleString(), goods },
-      true,
-    );
+    const cost = workCost(r.turns, r.labor || 0, goods);
     const total = r.gdp_share == null
       ? interpolate(gettext("今の値段と賃金で %(cost)s"), { cost: r.cost }, true)
       : interpolate(
@@ -659,7 +777,7 @@ export class TilePanel {
     if (!hide) return ["missile_base", "nuclear_facility"].includes(kind)
       ? `<p class="hint">${escapeHtml(w.hideUnavailable)}</p>` : "";
     return `<label><input type="checkbox" name="hidden" value="true"> ${escapeHtml(w.hide)}</label>
-      <p class="hint">${escapeHtml(w.hideHint)} ${escapeHtml(w.hideTurns)}: ${escapeHtml(hide.turns)} ／ ${escapeHtml(w.hideMaterials)}: ${escapeHtml(hide.materials_factor)}</p>`;
+      <p class="hint">${escapeHtml(w.hideHint)} ${escapeHtml(w.hideTurns)}: ${escapeHtml(hide.turns)}${gettext(" ／ ")}${escapeHtml(w.hideMaterials)}: ${escapeHtml(hide.materials_factor)}</p>`;
   }
 
   goodName(good) {
@@ -674,26 +792,29 @@ export class TilePanel {
     const buttons = Object.entries(MARK_MODES)
       .map(([id, m]) => `<button type="button" data-mark="${id}">${escapeHtml(this.markLabel(id))}</button>`)
       .join("");
-    return `<div class="mark-buttons"><span class="hint">地図でマスを選択して出す命令:</span> ${buttons}</div>`;
+    return `<div class="mark-buttons"><span class="hint">${escapeHtml(gettext("地図でマスを選択して出す命令:"))}</span> ${buttons}</div>`;
   }
 
   /** 地図でマスを選んで出す命令の名前。インフラの工事は、選べる種類（道路・鉄道・上下水道・送電線など）を添える。 */
   markLabel(id) {
-    const label = MARK_MODES[id].label;
+    const label = MARK_MODES[id].label();
     if (id !== "infrastructure") return label;
     const names = Object.values(this.defs.infrastructure || {}).map((d) => d.name).filter(Boolean);
-    return names.length ? `${label}（${names.join(gettext("・"))}）` : label;
+    return names.length ? interpolate(gettext("%(label)s（%(names)s）"), { label, names: names.join(gettext("・")) }, true) : label;
   }
 
   markingHtml() {
-    const m = MARK_MODES[this.mode];
     return `
       <div class="marking">
-        <p><strong>${escapeHtml(this.markLabel(this.mode))}</strong>: 地図のマスを押して選択してください（再度押すと解除。${MAX_TILES} マスまで）。</p>
+        <p><strong>${escapeHtml(this.markLabel(this.mode))}</strong>: ${escapeHtml(interpolate(
+          ngettext("地図のマスを押して選択してください（再度押すと解除。%(count)s マスまで）。", "地図のマスを押して選択してください（再度押すと解除。%(count)s マスまで）。", MAX_TILES),
+          { count: MAX_TILES },
+          true,
+        ))}</p>
         ${this.mode === "infrastructure" ? this.infraChoiceHtml() : ""}
-        <p>選択したマス: ${this.marked.size}</p>
-        <button type="button" data-action="mark-done"${this.marked.size ? "" : " disabled"}>命令に追加</button>
-        <button type="button" data-action="mark-cancel">取り消し</button>
+        <p>${escapeHtml(interpolate(gettext("選択したマス: %(count)s"), { count: this.marked.size }, true))}</p>
+        <button type="button" data-action="mark-done"${this.marked.size ? "" : " disabled"}>${escapeHtml(gettext("命令に追加"))}</button>
+        <button type="button" data-action="mark-cancel">${escapeHtml(gettext("取り消し"))}</button>
       </div>`;
   }
 
@@ -704,13 +825,20 @@ export class TilePanel {
       .map(([id, d]) => `<option value="${id}"${id === this.infraKind ? " selected" : ""}>${escapeHtml(d.name)}</option>`)
       .join("");
     const d = kinds[this.infraKind];
-    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join("・") : "";
+    const materials = d ? Object.entries(d.materials).map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join(gettext("・")) : "";
     const cost = d
-      ? `1マスを 0% から 100% にするのに 資材 ${materials || "なし"}、作業員 ${d.labor.toLocaleString()} 人・ターン（工期 ${d.turns} ターン以上）。` +
-        "工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。"
+      ? interpolate(
+        ngettext(
+          "1マスを 0% から 100% にするのに 資材 %(materials)s、作業員 %(labor)s 人・ターン（工期 %(turns)s ターン以上）。工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。",
+          "1マスを 0% から 100% にするのに 資材 %(materials)s、作業員 %(labor)s 人・ターン（工期 %(turns)s ターン以上）。工事の列に並び、公共事業費で失業者を雇って順に工事します。海のマスと整備度 100% のマスは並びません。",
+          d.turns,
+        ),
+        { materials: materials || gettext("なし"), labor: d.labor.toLocaleString(), turns: d.turns },
+        true,
+      )
       : "";
     return `
-      <label>種類 <select data-infra-kind>${options}</select></label>
+      <label>${escapeHtml(gettext("種類"))} <select data-infra-kind>${options}</select></label>
       <p class="hint">${escapeHtml(cost)}</p>`;
   }
 
@@ -845,12 +973,16 @@ export class TilePanel {
     const commute = res.ok ? res.data.commute : null;
     if (commuteSlot) {
       commuteSlot.textContent = commute
-        ? `通勤圏（${commute.radius} マス以内）の労働者 ${commute.labor.toLocaleString()} 人` +
-          `（うち就業者 ${commute.employed.toLocaleString()} 人）`
+        ? interpolate(
+          ngettext("通勤圏（%(radius)s マス以内）の労働者 %(labor)s 人（うち就業者 %(employed)s 人）",
+            "通勤圏（%(radius)s マス以内）の労働者 %(labor)s 人（うち就業者 %(employed)s 人）", commute.radius),
+          { radius: commute.radius, labor: commute.labor.toLocaleString(), employed: commute.employed.toLocaleString() },
+          true,
+        )
         : "";
     }
-    if (res.ok && !res.data.ok) slot.textContent = `現状では建設できません: ${res.data.text}`;
-    else if (commute && commute.labor === 0) slot.textContent = "通勤圏に住民がいないため、労働者を雇えず工事も操業も進みません。";
+    if (res.ok && !res.data.ok) slot.textContent = interpolate(gettext("現状では建設できません: %(reason)s"), { reason: res.data.text }, true);
+    else if (commute && commute.labor === 0) slot.textContent = gettext("通勤圏に住民がいないため、労働者を雇えず工事も操業も進みません。");
     else {
       // 建てられても、送電網や働き手で止まりそうなら知らせる（確かめの notes）
       const notes = (res.ok && res.data.notes) || [];
@@ -863,6 +995,15 @@ function idSet(text) {
   return new Set((text || "").split(",").filter(Boolean));
 }
 
+function people(count) {
+  return interpolate(ngettext("%(count)s 人", "%(count)s 人", count), { count: count.toLocaleString() }, true);
+}
+
+function staffing(workers, needed) {
+  return interpolate(ngettext("%(workers)s / %(count)s 人", "%(workers)s / %(count)s 人", needed),
+    { workers: workers.toLocaleString(), count: needed.toLocaleString() }, true);
+}
+
 function table(rows) {
   const body = rows.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`).join("");
   return `<div class="table-scroll"><table class="info wrap-heads">${body}</table></div>`;
@@ -872,39 +1013,57 @@ function table(rows) {
 function bankHtml(b) {
   const rows = [];
   if (b.failed != null) {
-    const why = b.failed_reason === "liquidity" ? "資金繰りに行き詰まり" : "債務超過で";
-    rows.push(["破綻", `${turnDate(b.failed)}に${why}破綻しました（新しい融資と預金の受け入れを止めています）`]);
+    const message = b.failed_reason === "liquidity"
+      ? gettext("%(date)sに資金繰りに行き詰まり破綻しました（新しい融資と預金の受け入れを止めています）")
+      : gettext("%(date)sに債務超過で破綻しました（新しい融資と預金の受け入れを止めています）");
+    rows.push([gettext("破綻"), interpolate(message, { date: turnDate(b.failed) }, true)]);
   }
   if (b.crunch_until != null) {
-    rows.push(["融資の停止", `国債の債務不履行で損をしたため、${turnDate(b.crunch_until)}まで新しい融資を止めています（返す元金の借り換えだけ）`]);
+    rows.push([gettext("融資の停止"), interpolate(
+      gettext("国債の債務不履行で損をしたため、%(date)sまで新しい融資を止めています（返す元金の借り換えだけ）"),
+      { date: turnDate(b.crunch_until) },
+      true,
+    )]);
   }
-  if (b.deposits != null) rows.push(["預金", b.deposits]);
-  if (b.loans != null) rows.push(["融資", b.loans]);
-  if (b.net_worth != null) rows.push(["自己資本", b.net_worth]);
+  if (b.deposits != null) rows.push([gettext("預金"), b.deposits]);
+  if (b.loans != null) rows.push([gettext("融資"), b.loans]);
+  if (b.net_worth != null) rows.push([gettext("自己資本"), b.net_worth]);
   if (b.capital_ratio != null) {
-    rows.push(["自己資本比率", `${b.capital_ratio || "融資なし"}（規制 ${b.regulatory_ratio} 以上）`]);
+    rows.push([gettext("自己資本比率"), b.capital_ratio
+      ? interpolate(gettext("%(ratio)s（規制 %(min)s 以上）"), { ratio: b.capital_ratio, min: b.regulatory_ratio }, true)
+      : interpolate(gettext("融資なし（規制 %(min)s 以上）"), { min: b.regulatory_ratio }, true)]);
   }
-  rows.push(["預金金利（年）", b.deposit_rate]);
-  if (b.emergency) rows.push(["緊急の貸し出しの上限", b.emergency]);
+  rows.push([gettext("預金金利（年）"), b.deposit_rate]);
+  if (b.emergency) rows.push([gettext("緊急の貸し出しの上限"), b.emergency]);
   const turn = b.turn != null ? ` <small class="heading-date">${escapeHtml(turnDate(b.turn))}</small>` : "";
-  return `<h4>銀行の帳簿${turn}</h4>${table(rows)}`;
+  return `<h4>${escapeHtml(gettext("銀行の帳簿"))}${turn}</h4>${table(rows)}`;
 }
 
 /** 施設の借入（融資ごと）。 */
 function loansHtml(loans) {
   const rows = loans.map((l) => {
-    const late = l.arrears ? `・返済の遅れ ${l.arrears} 回` : "";
-    return [`${l.lender}・${l.purpose}`, `${l.balance}（年利 ${l.rate}${late}）`];
+    const label = interpolate(gettext("%(lender)s・%(purpose)s"), { lender: l.lender, purpose: l.purpose }, true);
+    return [label, l.arrears
+      ? interpolate(ngettext("%(balance)s（年利 %(rate)s・返済の遅れ %(count)s 回）", "%(balance)s（年利 %(rate)s・返済の遅れ %(count)s 回）", l.arrears),
+        { balance: l.balance, rate: l.rate, count: l.arrears }, true)
+      : interpolate(gettext("%(balance)s（年利 %(rate)s）"), { balance: l.balance, rate: l.rate }, true)];
   });
-  return `<h4>借入</h4>${table(rows)}`;
+  return `<h4>${escapeHtml(gettext("借入"))}</h4>${table(rows)}`;
 }
 
 /** 工期の書き方。ターン数は、資材と人手がそろったときの長さ（足りない間は工事が進まないので、輸入を待つと
  * ずっと長くなる。掲示板 t/25 #194）。 */
 function buildTime(turns) {
-  return interpolate(gettext("工期 %(turns)s ターン（資材と人手がそろった場合）"), { turns }, true);
+  return interpolate(ngettext("工期 %(turns)s ターン（資材と人手がそろった場合）", "工期 %(turns)s ターン（資材と人手がそろった場合）", turns), { turns }, true);
+}
+
+/** 工期と作業員はそれぞれの数で単複を選ぶ。 */
+function workCost(turns, labor, goods) {
+  const time = interpolate(ngettext("工期 %(turns)s ターン", "工期 %(turns)s ターン", turns), { turns }, true);
+  const workers = interpolate(ngettext("作業員 %(count)s 人", "作業員 %(count)s 人", labor), { count: labor.toLocaleString() }, true);
+  return interpolate(gettext("%(time)s ／ %(workers)s ／ %(goods)s"), { time, workers, goods }, true);
 }
 
 function goodsText(list) {
-  return list.map((g) => `${g.name} ${formatQuantity(g.amount)}${g.unit ? ` ${g.unit}` : ""}`).join("、");
+  return list.map((g) => `${g.name} ${formatQuantity(g.amount)}${g.unit ? ` ${g.unit}` : ""}`).join(gettext("、"));
 }

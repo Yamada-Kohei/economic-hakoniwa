@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { slowdownHtml } from "../../server/static/js/island/slowdown.js";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 import { drawStopped } from "../../server/static/js/map/renderer.js";
+import { catalogStubs } from "./island-catalog.mjs";
+
+Object.assign(globalThis, catalogStubs());
 
 const SLOWDOWN = {
   stopped: false,

@@ -24,14 +24,14 @@ globalThis.document = {
 function server(asks = []) {
   const state = { orders: [], calls: [], next: 1 };
   const view = () => ({ admin_power: 2, ...(state.maxQueue ? { max_queue: state.maxQueue } : {}), orders: state.orders, recent: [{ turn: 3, status: "failed", text: "古い命令", reason: "わけ" }], warnings: [] });
-  const ok = (data) => ({ ok: true, status: 200, json: async () => data });
+  const ok = (data) => Response.json(data);
   globalThis.fetch = async (url, init = {}) => {
     const body = init.body ? JSON.parse(init.body) : null;
     state.calls.push({ url, method: init.method || "GET", body });
     if (!init.method) return ok(view());
     if (init.method === "POST" && url.endsWith("/items")) {
       if (asks.length && !body.confirm) {
-        return { ok: false, status: 428, json: async () => ({ error: "確かめ", confirm: asks }) };
+        return Response.json({ error: "確かめ", confirm: asks }, { status: 428 });
       }
       const id = state.next++;
       state.orders.push({ id, kind: body.kind, payload: body.payload, cost: 1, text: body.kind });
@@ -40,7 +40,7 @@ function server(asks = []) {
     if (init.method === "DELETE") {
       const id = Number(url.split("/").pop());
       if (!state.orders.some((o) => o.id === id)) {
-        return { ok: false, status: 404, json: async () => ({ ...view(), error: "その命令はもうありません" }) };
+        return Response.json({ ...view(), error: "その命令はもうありません" }, { status: 404 });
       }
       state.orders = state.orders.filter((o) => o.id !== id);
       return ok(view());

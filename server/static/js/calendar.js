@@ -40,7 +40,7 @@ export function dateOf(turn) {
 export function turnDate(turn) {
   if (turn == null) return "";
   const c = load();
-  if (!c || !Number.isInteger(turn)) return `ターン ${turn}`;
+  if (!c || !Number.isInteger(turn)) return interpolate(gettext("ターン %(turn)s"), { turn }, true);
   const d = dateOf(turn);
   const date = d
     ? fill(c.date, { calendar: c.name, year: d.year, month: d.month })
@@ -55,6 +55,8 @@ export function turnDate(turn) {
 export function axisLabel(turn, full = false) {
   const d = dateOf(turn);
   if (!d) return String(turn);
-  if (full && d.month !== 1) return `${d.year}年${d.month}月`;
-  return d.month === 1 ? `${d.year}年` : `${d.month}月`;
+  if (full && d.month !== 1) return interpolate(gettext("%(year)s年%(month)s月"), d, true);
+  return d.month === 1
+    ? interpolate(gettext("%(year)s年"), d, true)
+    : interpolate(gettext("%(month)s月"), d, true);
 }

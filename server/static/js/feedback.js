@@ -45,7 +45,7 @@ window.addEventListener("error", (e) => {
 window.addEventListener("unhandledrejection", (e) => {
   const reason = e.reason;
   remember({
-    message: `未処理の失敗: ${reason && reason.message ? reason.message : String(reason)}`,
+    message: interpolate(gettext("未処理の失敗: %(reason)s"), { reason: reason?.message || String(reason) }, true),
     source: "",
     line: "",
     page: here(),
@@ -150,7 +150,7 @@ if (dialog) {
   });
 
   const loadReports = async () => {
-    history.textContent = "読み込んでいます…";
+    history.textContent = gettext("読み込んでいます…");
     try {
       const res = await fetch(dialog.dataset.url, { credentials: "same-origin" });
       if (!res.ok) throw new Error(String(res.status));
@@ -158,14 +158,18 @@ if (dialog) {
       const rows = data.reports.slice(0, 10);
       history.replaceChildren();
       if (!rows.length) {
-        history.textContent = "送った報告はありません";
+        history.textContent = gettext("送った報告はありません");
         return;
       }
       const list = document.createElement("ul");
       for (const report of rows) {
         const item = document.createElement("li");
         const heading = document.createElement("p");
-        heading.textContent = `#${report.id} ・ ${new Date(report.created_at).toLocaleDateString("ja-JP")} ・ ${report.status_name}`;
+        const date = new Date(report.created_at).toLocaleDateString(document.documentElement?.lang || "ja-JP");
+        heading.textContent = interpolate(
+          gettext("#%(id)s ・ %(date)s ・ %(status)s"),
+          { id: report.id, date, status: report.status_name }, true,
+        );
         item.append(heading);
         if (report.reply) {
           const reply = document.createElement("p");
@@ -177,7 +181,7 @@ if (dialog) {
       }
       history.append(list);
     } catch {
-      history.textContent = "送った報告を読み込めませんでした。通信を確かめて、もう一度開いてください。";
+      history.textContent = gettext("送った報告を読み込めませんでした。通信を確かめて、もう一度開いてください。");
     }
   };
 
@@ -205,7 +209,10 @@ if (dialog) {
       kind: form.elements.kind.value,
       url: here(),
       client: {
-        viewport: `${innerWidth}x${innerHeight} (画面 ${screen.width}x${screen.height}, 倍率 ${devicePixelRatio})`,
+        viewport: interpolate(
+          gettext("%(viewport)s (画面 %(screen)s, 倍率 %(ratio)s)"),
+          { viewport: `${innerWidth}x${innerHeight}`, screen: `${screen.width}x${screen.height}`, ratio: devicePixelRatio }, true,
+        ),
         user_agent: navigator.userAgent,
         language: navigator.language,
         js_errors: readErrors(),
@@ -232,16 +239,16 @@ if (dialog) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        status.textContent = data.error || `送れませんでした（${res.status}）`;
+        status.textContent = data.error || interpolate(gettext("送れませんでした（%(status)s）"), { status: res.status }, true);
         return;
       }
-      status.textContent = data.message || "ありがとうございます。";
+      status.textContent = data.message || gettext("ありがとうございます。");
       form.reset();
       clearShot();
       loadReports();
       setTimeout(close, 1800);
     } catch {
-      status.textContent = "送れませんでした。通信を確かめてください。";
+      status.textContent = gettext("送れませんでした。通信を確かめてください。");
     } finally {
       send.disabled = false;
     }
