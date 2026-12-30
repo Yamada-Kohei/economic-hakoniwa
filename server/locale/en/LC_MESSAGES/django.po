@@ -15753,8 +15753,8 @@ msgid "施設が設備の保守に買った企業向けサービス（1ターン
 msgstr "Business Services Bought for Equipment Maintenance (1 turn)"
 
 #: server/templates/web/help_hakoniwa.html:69
-msgid "施設ごとに賃金・仕入れ・売上・借入があります。民営と国営があり、民営の施設は企業に入り、銀行の融資を使って建設や操業をします。"
-msgstr "Each facility has wages, purchases, sales and borrowing. There are private and state facilities; private facilities belong to firms, and use bank loans for construction and operation."
+msgid "施設ごとに賃金・仕入れ・売上・借入があります。民営と国営があり、民営の施設は銀行の融資を使って建設や操業をします。民営の工場や農場などは、企業にまとまって動きます。"
+msgstr "Each facility has wages, purchases, sales and borrowing. There are private and state facilities; private facilities use bank loans for construction and operation. Private factories, farms and the like are grouped into firms."
 
 #: server/templates/web/help_chain.html:41
 msgid "施設ごとの作り方。人手は全力で動かすときの人数（うち技術者）。「場所」は建てられるマス、「建てる」は工期と資材です。品目の名前を押すと上の図でその品目を選びます。"
@@ -15977,8 +15977,8 @@ msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
 #: server/web/mcp.py:320
-msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms）"
-msgstr "Facilities (labor and unemployment by town and the location of the shops people go to, towns; the number of workers by industry, industry_workers. For the owner: the months of fuel stock at thermal plants and the target, fuel_reserves; each facility's state, labor, profit and loss, deposits, and borrowing; the reason the target was lowered and the moves you can make for facilities under production adjustment or production stop, slowdown; the breakdown of farms that are converting fields and the companies' books, table.firms. For other nations: the companies' names, ownership, the number and types of facilities, and the people working, firms)"
+msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms。銀行・商社・運送会社・海運会社などは企業に入らないので、企業の一覧には出ない）"
+msgstr "Facilities (labor and unemployment by town and the location of the shops people go to, towns; the number of workers by industry, industry_workers. For the owner: the months of fuel stock at thermal plants and the target, fuel_reserves; each facility's state, labor, profit and loss, deposits, and borrowing; the reason the target was lowered and the moves you can make for facilities under production adjustment or production stop, slowdown; the breakdown of farms that are converting fields and the companies' books, table.firms. For other nations: the companies' names, ownership, the number and types of facilities, and the people working, firms. Banks, trading companies, transport companies, shipping companies and the like do not belong to a firm, so they are not in the list of firms)"
 
 #: server/country/flag_maker.py:104
 msgid "旗の形は {pattern, colors, emblem, emblem_color, emblem_at} で送ってください"
@@ -17467,6 +17467,10 @@ msgstr "In a democratic country, some orders are voted on in Parliament just bef
 msgid "民主主義は政情が下がる動きが遅い代わりに、大きな決定に議会が要り、報道統制や出国の制限ができません。"
 msgstr "In a Democracy, political stability falls more slowly, but major decisions require Parliament, and press controls and emigration restrictions cannot be imposed."
 
+#: server/templates/web/help.html:1636
+msgid "民営でも、銀行・商社・運送会社・海運会社などは企業に入らず、1 か所ずつが会社として動きます。預金も、法人税も、配当も 1 か所ごとです。商店は、企業が出した店は企業に入り、ほかの店は 1 軒ずつで動きます。"
+msgstr "Banks, trading companies, transport companies, shipping companies and the like do not belong to a firm even when private. Each one runs as a company of its own, with its own deposits, Corporate Tax and dividends. Shops opened by a firm belong to that firm; the other shops each run on their own."
+
 #: server/templates/web/help.html:1217
 msgid "民営と独立採算の農場が肥料に払う値段は、肥料で増える収穫に見合う値段までです。それより高い月は買わず、手元に肥料のない畑は肥料なしで作ります。国庫直轄の農場は、ふだんは今の値段で買い、買い負けて値段を上げるときだけ、この値段で止まります。"
 msgstr "Private farms and farms under independent accounting pay for fertilizer only up to what the extra harvest is worth. In months when it costs more than that they do not buy it, and fields with no fertilizer on hand are grown without it. Farms directly under the treasury normally buy at the current price; this limit applies only when they are outbid and raise their offer."
@@ -17498,6 +17502,14 @@ msgstr "Private Scrap Yards are built or expanded only when the island keeps pro
 #: server/web/overview.py:1132
 msgid "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"
 msgstr "Private factories can only be built on industrial zone tiles. Choose an empty flat tile near the capital on the map and use \"Designate industrial zone\"; private companies will then build factories where they see a profit"
+
+#: server/templates/web/facilities.html:49
+msgid "民営の工場・農場・鉱山などは、企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。"
+msgstr "Private factories, farms, mines and similar facilities are grouped into firms. A firm collects surplus money from facilities and passes it to facilities in need, pays Corporate Tax together, and decides investment in new facilities and which loss-making facilities to close. State facilities are grouped into state firms by industry (the treasury moves money per facility)."
+
+#: server/templates/web/help.html:1635
+msgid "民営の工場・農場・鉱山などは企業に入り、同じ企業の中で資金を回します。不採算の施設が長く支えられていると企業が閉めます。返済に遅れて倒産するのはその施設だけで、同じ企業のほかの施設は、自分の返済が続く限り企業に残ります。"
+msgstr "Private factories, farms, mines and similar facilities belong to a firm and circulate funds within the same firm. If an unprofitable facility is supported for long, the firm closes it. Only a facility that falls behind on its own repayment goes bankrupt; the firm's other facilities stay in the firm as long as they keep repaying."
 
 #: server/templates/web/help.html:1191
 msgid "民営の建て増し"
@@ -17550,14 +17562,6 @@ msgstr "Private facilities repair themselves with their own money only when earn
 #: server/templates/web/help.html:1714
 msgid "民営の施設は、純資産の額で政府が買い取れます（借入も引き継ぎます）。純資産は、資産から借入と未払いの賃金・税を引いた額で、マイナスなら0です。"
 msgstr "Private facilities can be bought by the government at net asset value (loans are also taken over). Net assets are assets minus loans and unpaid wages and taxes, or 0 if negative."
-
-#: server/templates/web/facilities.html:49
-msgid "民営の施設は企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。"
-msgstr "Private facilities are grouped into firms. A firm collects surplus money from facilities and passes it to facilities in need, pays Corporate Tax together, and decides investment in new facilities and which loss-making facilities to close. State facilities are grouped into state firms by industry (the treasury moves money per facility)."
-
-#: server/templates/web/help.html:1628
-msgid "民営の施設は企業に入り、同じ企業の中で資金を回します。不採算の施設が長く支えられていると企業が閉めます。返済に遅れて倒産すると、同じ企業の借入のある施設も倒産することがあります（借入のない施設は企業に残ります）。"
-msgstr "Private facilities belong to a firm and circulate funds within the same firm. If an unprofitable facility is supported for long, the firm closes it. If it falls behind on repayment and goes bankrupt, other facilities of the same firm with loans may also go bankrupt (facilities without loans remain in the firm)."
 
 #: server/templates/web/help.html:1130
 msgid "民営の発電所は、12ターンごとの見直しで、変動費の利益が大きい作り方へ自分で替えます。"
@@ -20629,8 +20633,8 @@ msgid "統計の順位"
 msgstr "Statistical ranking"
 
 #: server/web/mcp.py:1556
-msgid "統計の順位（GDP・1人あたり GDP・人口・幸福度・輸出額）と産業ごとの称号、トップの画面の島の一覧の表（table: GDP の多い順に体制・人口・GDP・1人あたり GDP・失業率・物価上昇率・幸福度・称号と、前のターンからの順位の上下 move・建国したばかりの印 new）、世界の様子（world_summary: 国の数・世界の人口・GDP・輸出額と前のターンからの増え方・貿易圏・契約・船荷の数）、為替の相場表（fx: 各国の通貨 1 が base の通貨でいくらかと前のターンからの上下）、歴代の記録（records）、世界の企業（firms: 動いている施設の多い順に企業の名前・国・民営か国営か・施設の数と種類・働く人）。base はお金の額を直す通貨の島の番号。"
-msgstr "Statistic rankings (GDP, GDP per person, population, happiness, exports) and the titles for each industry; the table of islands on the top screen (table: in order of GDP, regime, population, GDP, GDP per person, unemployment rate, inflation rate, happiness, titles, the rank change from the previous turn, move, and the mark for newly founded nations, new); the state of the world (world_summary: the number of nations, the world's population, GDP, exports and their growth from the previous turn, trade blocs, contracts, and the number of cargoes); the exchange rate table (fx: how much of the base currency each nation's currency 1 is worth, and the change from the previous turn); the all-time records (records); and the world's companies (firms: in order of the number of working facilities, the company's name, nation, whether private or state-owned, the number and types of facilities, and the people working). base is the island number of the currency to convert money amounts into."
+msgid "統計の順位（GDP・1人あたり GDP・人口・幸福度・輸出額）と産業ごとの称号、トップの画面の島の一覧の表（table: GDP の多い順に体制・人口・GDP・1人あたり GDP・失業率・物価上昇率・幸福度・称号と、前のターンからの順位の上下 move・建国したばかりの印 new）、世界の様子（world_summary: 国の数・世界の人口・GDP・輸出額と前のターンからの増え方・貿易圏・契約・船荷の数）、為替の相場表（fx: 各国の通貨 1 が base の通貨でいくらかと前のターンからの上下）、歴代の記録（records）、世界の企業（firms: 動いている施設の多い順に企業の名前・国・民営か国営か・施設の数と種類・働く人。銀行・商社・運送会社・海運会社などは企業に入らないので出ない）。base はお金の額を直す通貨の島の番号。"
+msgstr "Statistic rankings (GDP, GDP per person, population, happiness, exports) and the titles for each industry; the table of islands on the top screen (table: in order of GDP, regime, population, GDP, GDP per person, unemployment rate, inflation rate, happiness, titles, the rank change from the previous turn, move, and the mark for newly founded nations, new); the state of the world (world_summary: the number of nations, the world's population, GDP, exports and their growth from the previous turn, trade blocs, contracts, and the number of cargoes); the exchange rate table (fx: how much of the base currency each nation's currency 1 is worth, and the change from the previous turn); the all-time records (records); and the world's companies (firms: in order of the number of working facilities, the company's name, nation, whether private or state-owned, the number and types of facilities, and the people working; banks, trading companies, transport companies, shipping companies and the like do not belong to a firm, so they are not listed). base is the island number of the currency to convert money amounts into."
 
 #: server/templates/web/economy.html:127
 msgid "統計を選んで表示"
@@ -25288,6 +25292,12 @@ msgstr "Banks pay interest on deposits. Deposit rates differ by bank, with 2 per
 #: server/templates/web/help.html:3049
 msgid "銀行や商社など帳簿を持つ施設は、壊れずに止まるだけです。"
 msgstr "Facilities with ledgers, such as banks and Trading Companies, do not break; they only stop."
+
+#: server/templates/web/facilities.html:49
+#: server/templates/web/facilities.html:120
+#: server/templates/web/rankings.html:82
+msgid "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず、1 か所ずつで動くので、この表には出ません。商店は、企業が持つ店だけが入ります。"
+msgstr "Banks, trading companies, transport companies, shipping companies, government offices, schools and the like do not belong to a firm. Each runs on its own, so they do not appear in this table. Of the shops, only those owned by a firm are included."
 
 #: server/web/display.py:3051
 msgid "銀行間の金利"
