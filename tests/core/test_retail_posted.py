@@ -176,8 +176,10 @@ def test_shop_entry_is_counted_apart_from_factories(monkeypatch, game, sample):
         EntryExit, "_try_enter", lambda self, i, c, b, shops=None: calls.append(shops)
     )
     monkeypatch.setattr(EntryExit, "_sell_on_sale", lambda *a: 0)
-    for name in ("_record_shortages", "_review_recipes", "_exits", "_foreclosures", "_invest"):
+    for name in ("_record_shortages", "_review_recipes", "_exits", "_foreclosures"):
         monkeypatch.setattr(EntryExit, name, lambda *a: None)
+    # 建て増しは、企業向けサービスの事業所だけを先に見る回がある（PS-05）
+    monkeypatch.setattr(EntryExit, "_invest", lambda *a, offices=None: None)
     monkeypatch.setattr(EntryExit, "_raise_grades", lambda *a: None)
     monkeypatch.setattr(EntryExit, "_bank_entry", lambda *a: None)
     entry.run_island(island, ctx)

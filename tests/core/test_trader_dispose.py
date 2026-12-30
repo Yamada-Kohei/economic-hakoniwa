@@ -159,7 +159,8 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
 def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypatch):
     """公開世界の銅と同じ形: 島の買う量の 6 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
     入なら、荷は今の値段で売りに出る。作り手が値上げするターンには、荷が先に売れて上がりが抑えられるが、
-    荷のせいで下がることはない。"""
+    荷のせいで下がることはない。荷を持つ商社が島の作り手から仕入れなくなり、在庫の増えた作り手が自分で
+    下げる分（1% まで）は数えない。"""
     good = "steel"
 
     def prices(on, returned):
@@ -184,8 +185,7 @@ def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypa
     alone = prices(True, False)
 
     def pulled(found):
-        """荷のせいで下がったターン: 荷のない世界の値段より、前のターンの値段より、1% を超えて安い
-        （前は 1 ターンに 1 割ずつ下がった。買い手の少しの違いで、0.01% ほどは動く）。"""
+        """荷のせいで下がったターン: 荷のない世界よりも、前のターンよりも、1% を超えて安い。"""
         return [t for t in range(1, len(found)) if found[t] < min(alone[t], found[t - 1]) * 0.99]
 
     assert pulled(prices(True, True)) == []

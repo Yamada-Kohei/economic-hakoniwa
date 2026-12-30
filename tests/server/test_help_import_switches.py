@@ -1,5 +1,5 @@
-"""手引きの、商社の仕入れ（W-364）と発電所の雇い方（W-254）の説明は、その切り替えが入のときだけ
-出る（どれも 2026-12-30 から既定で入）。"""
+"""手引きの、切り替えのある決まり（商社の仕入れ W-364・発電所の雇い方 W-254・動き出すときの手元の
+資金 W-427。どれも 2026-12-30 から既定で入）の説明は、その切り替えが入のときだけ出る。"""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ from server.game import get_game
         ("power.staffing.engineers", ("技術者が足りない発電所も、同じように",)),
         ("power.fuel_reserve_in_demand", ("商社は、発電所が備えに買い足す分も見て",)),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
+        ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),
     ],
 )
 def test_the_manual_explains_a_switch_only_while_it_is_on(client, world, monkeypatch, path, texts):

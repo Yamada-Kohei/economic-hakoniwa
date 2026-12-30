@@ -163,7 +163,7 @@ msgstr " Uses %(times)s times as much %(good)s as the previous stage."
 msgid "%(good)sを探鉱中（%(percent)s%%）"
 msgstr "Prospecting for %(good)s (%(percent)s%%)"
 
-#: server/templates/web/help.html:2027
+#: server/templates/web/help.html:2028
 msgid "%(goods)sのように、買うのを後に回せる物は、島に作り手がいれば続けません。値段が引き合う月だけ仕入れます（計画経済の島を除く）。"
 msgstr "Goods that people can put off buying (%(goods)s) are not kept up if the island has its own producers. The trader buys them only in months when the price pays (except in planned economies)."
 
@@ -2105,6 +2105,10 @@ msgstr "{name} cannot be made"
 msgid "{name}を{verb}"
 msgstr "{verb} {name}"
 
+#: server/web/display.py:2382
+msgid "{name}を{verb}: {island_name}"
+msgstr "{verb} {name}: {island_name}"
+
 #: server/web/display.py:2356
 msgid "{name}を{verb}: {island_name}（{what}）"
 msgstr "{verb} {name}: {island_name} ({what})"
@@ -2671,6 +2675,10 @@ msgstr "Being told \"There is no island\""
 #: server/web/display.py:1582
 msgid "「工業団地・オフィス街の指定」で地形・資源・通勤圏の合う空き地を工業団地にできます。"
 msgstr "With \"Designate Industrial Park / Office District\" you can make vacant land matching terrain, resources and commuting range into an industrial park."
+
+#: server/templates/web/help.html:2459
+msgid "「市中銀行の国債の購入停止」の命令で国を選ぶと、市中銀行はその国の国債を新しく買わず、残りの国から選びます。持っている国債は満期まで持つので、減り方はゆっくりです。その国との貿易も、政府と中央銀行の売り買いも止まりません。議会の採決は要りません。"
+msgstr "If you choose a country with the \"Bank Bond Purchase Ban\" order, commercial banks stop buying that country's government bonds and choose from the remaining countries. They keep the bonds they hold until maturity, so the amount falls slowly. Trade with that country, and purchases and sales by the government and the central bank, do not stop. No parliamentary vote is needed."
 
 #: server/templates/web/help_start.html:110
 msgid "「市場」で、売りが足りないのか、家計のお金が足りないのかを見ます。売りが足りなければ農場・漁港を建てるか輸入、お金が足りなければ失業手当や働き口を見直します。"
@@ -10469,6 +10477,10 @@ msgstr "Government bonds are only in the issuing country's currency; there are n
 msgid "国債は発行国の通貨建てで、利子もその通貨で受け取ります。"
 msgstr "Government bonds are denominated in the issuing country's currency, and interest is also received in that currency."
 
+#: server/templates/web/fx.html:136
+msgid "国債を出した国"
+msgstr "Issuing Country"
+
 #: server/templates/web/help.html:3703
 msgid "国全体の兵の数と国防費も、誰にでも見えます。兵の数の内訳（志願と徴兵が何人ずつか）は見えません。"
 msgstr "The total number of soldiers and defense spending of the whole country are also visible to everyone. The breakdown of soldier numbers (how many volunteers and how many conscripts) is not visible."
@@ -13211,9 +13223,18 @@ msgstr "Facilities under seizure or closed are not repaired."
 msgid "市中銀行"
 msgstr "Commercial Bank"
 
+#: server/templates/web/fx.html:84
+msgid "市中銀行が国債を新しく買わない国"
+msgstr "Countries Whose Bonds Commercial Banks May Not Buy"
+
 #: server/web/reports.py:362
 msgid "市中銀行が持つ外国の国債（時価）"
 msgstr "Foreign Government Bonds Held by Commercial Banks (Market Value)"
+
+#: server/templates/web/fx.html:135
+#: server/templates/web/help_fx.html:137
+msgid "市中銀行の国債の購入停止"
+msgstr "Bank Bond Purchase Ban"
 
 #: server/templates/web/help.html:2440
 msgid "市中銀行の外国の国債"
@@ -14725,6 +14746,10 @@ msgstr "carried over from {date}, when it was last traded; there were no trades 
 msgid "持っている国"
 msgstr "Countries Holding It"
 
+#: server/templates/web/help_fx.html:137
+msgid "持っている国債は満期まで持つので、減り方はゆっくりです。銀行は、残りの国の国債が割に合えばそちらを買います。"
+msgstr "Banks keep the bonds they hold until maturity, so the amount falls slowly. If the bonds of a remaining country pay well enough, the banks buy those instead."
+
 #: server/templates/web/plan.html:139
 msgid "持っている外貨"
 msgstr "Foreign Currency Held"
@@ -15740,8 +15765,8 @@ msgid "施設が設備の保守に買った企業向けサービス（1ターン
 msgstr "Business Services Bought for Equipment Maintenance (1 turn)"
 
 #: server/templates/web/help_hakoniwa.html:69
-msgid "施設ごとに賃金・仕入れ・売上・借入があります。民営と国営があり、民営の施設は企業に入り、銀行の融資を使って建設や操業をします。"
-msgstr "Each facility has wages, purchases, sales and borrowing. There are private and state facilities; private facilities belong to firms, and use bank loans for construction and operation."
+msgid "施設ごとに賃金・仕入れ・売上・借入があります。民営と国営があり、民営の施設は銀行の融資を使って建設や操業をします。民営の工場や農場などは、企業にまとまって動きます。"
+msgstr "Each facility has wages, purchases, sales and borrowing. There are private and state facilities; private facilities use bank loans for construction and operation. Private factories, farms and the like are grouped into firms."
 
 #: server/templates/web/help_chain.html:41
 msgid "施設ごとの作り方。人手は全力で動かすときの人数（うち技術者）。「場所」は建てられるマス、「建てる」は工期と資材です。品目の名前を押すと上の図でその品目を選びます。"
@@ -15964,8 +15989,8 @@ msgid "施設（{number} 番）"
 msgstr "Facility (No. {number})"
 
 #: server/web/mcp.py:320
-msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms）"
-msgstr "Facilities (labor and unemployment by town and the location of the shops people go to, towns; the number of workers by industry, industry_workers. For the owner: the months of fuel stock at thermal plants and the target, fuel_reserves; each facility's state, labor, profit and loss, deposits, and borrowing; the reason the target was lowered and the moves you can make for facilities under production adjustment or production stop, slowdown; the breakdown of farms that are converting fields and the companies' books, table.firms. For other nations: the companies' names, ownership, the number and types of facilities, and the people working, firms)"
+msgid "施設（町ごとの労働力・失業と買いに行く店の場所 towns、産業ごとの従業者数 industry_workers。持ち主には火力発電所の燃料在庫の月数と目標 fuel_reserves、施設ごとの状態・人手・損益・預金・借入、生産調整中・生産停止中の施設の目標を下げた理由と打てる手 slowdown、畑を作り替えている農場の内訳と企業の帳簿 table.firms、他国には企業の名前・所有・施設の数と種類・働く人 firms。銀行・商社・運送会社・海運会社などは企業に入らないので、企業の一覧には出ない）"
+msgstr "Facilities (labor and unemployment by town and the location of the shops people go to, towns; the number of workers by industry, industry_workers. For the owner: the months of fuel stock at thermal plants and the target, fuel_reserves; each facility's state, labor, profit and loss, deposits, and borrowing; the reason the target was lowered and the moves you can make for facilities under production adjustment or production stop, slowdown; the breakdown of farms that are converting fields and the companies' books, table.firms. For other nations: the companies' names, ownership, the number and types of facilities, and the people working, firms. Banks, trading companies, transport companies, shipping companies and the like do not belong to a firm, so they are not in the list of firms)"
 
 #: server/country/flag_maker.py:104
 msgid "旗の形は {pattern, colors, emblem, emblem_color, emblem_at} で送ってください"
@@ -17454,6 +17479,10 @@ msgstr "In a democratic country, some orders are voted on in Parliament just bef
 msgid "民主主義は政情が下がる動きが遅い代わりに、大きな決定に議会が要り、報道統制や出国の制限ができません。"
 msgstr "In a Democracy, political stability falls more slowly, but major decisions require Parliament, and press controls and emigration restrictions cannot be imposed."
 
+#: server/templates/web/help.html:1636
+msgid "民営でも、銀行・商社・運送会社・海運会社などは企業に入らず、1 か所ずつが会社として動きます。預金も、法人税も、配当も 1 か所ごとです。商店は、企業が出した店は企業に入り、ほかの店は 1 軒ずつで動きます。"
+msgstr "Banks, trading companies, transport companies, shipping companies and the like do not belong to a firm even when private. Each one runs as a company of its own, with its own deposits, Corporate Tax and dividends. Shops opened by a firm belong to that firm; the other shops each run on their own."
+
 #: server/templates/web/help.html:1217
 msgid "民営と独立採算の農場が肥料に払う値段は、肥料で増える収穫に見合う値段までです。それより高い月は買わず、手元に肥料のない畑は肥料なしで作ります。国庫直轄の農場は、ふだんは今の値段で買い、買い負けて値段を上げるときだけ、この値段で止まります。"
 msgstr "Private farms and farms under independent accounting pay for fertilizer only up to what the extra harvest is worth. In months when it costs more than that they do not buy it, and fields with no fertilizer on hand are grown without it. Farms directly under the treasury normally buy at the current price; this limit applies only when they are outbid and raise their offer."
@@ -17485,6 +17514,14 @@ msgstr "Private Scrap Yards are built or expanded only when the island keeps pro
 #: server/web/overview.py:1132
 msgid "民営の工場は工業団地のマスにしか建ちません。地図で首都の近くの空いた平地を選び、「工業団地の指定」をすると、民間の会社が採算を見て工場を建てます"
 msgstr "Private factories can only be built on industrial zone tiles. Choose an empty flat tile near the capital on the map and use \"Designate industrial zone\"; private companies will then build factories where they see a profit"
+
+#: server/templates/web/facilities.html:49
+msgid "民営の工場・農場・鉱山などは、企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。"
+msgstr "Private factories, farms, mines and similar facilities are grouped into firms. A firm collects surplus money from facilities and passes it to facilities in need, pays Corporate Tax together, and decides investment in new facilities and which loss-making facilities to close. State facilities are grouped into state firms by industry (the treasury moves money per facility)."
+
+#: server/templates/web/help.html:1635
+msgid "民営の工場・農場・鉱山などは企業に入り、同じ企業の中で資金を回します。不採算の施設が長く支えられていると企業が閉めます。返済に遅れて倒産するのはその施設だけで、同じ企業のほかの施設は、自分の返済が続く限り企業に残ります。"
+msgstr "Private factories, farms, mines and similar facilities belong to a firm and circulate funds within the same firm. If an unprofitable facility is supported for long, the firm closes it. Only a facility that falls behind on its own repayment goes bankrupt; the firm's other facilities stay in the firm as long as they keep repaying."
 
 #: server/templates/web/help.html:1191
 msgid "民営の建て増し"
@@ -17537,14 +17574,6 @@ msgstr "Private facilities repair themselves with their own money only when earn
 #: server/templates/web/help.html:1714
 msgid "民営の施設は、純資産の額で政府が買い取れます（借入も引き継ぎます）。純資産は、資産から借入と未払いの賃金・税を引いた額で、マイナスなら0です。"
 msgstr "Private facilities can be bought by the government at net asset value (loans are also taken over). Net assets are assets minus loans and unpaid wages and taxes, or 0 if negative."
-
-#: server/templates/web/facilities.html:49
-msgid "民営の施設は企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。"
-msgstr "Private facilities are grouped into firms. A firm collects surplus money from facilities and passes it to facilities in need, pays Corporate Tax together, and decides investment in new facilities and which loss-making facilities to close. State facilities are grouped into state firms by industry (the treasury moves money per facility)."
-
-#: server/templates/web/help.html:1628
-msgid "民営の施設は企業に入り、同じ企業の中で資金を回します。不採算の施設が長く支えられていると企業が閉めます。返済に遅れて倒産すると、同じ企業の借入のある施設も倒産することがあります（借入のない施設は企業に残ります）。"
-msgstr "Private facilities belong to a firm and circulate funds within the same firm. If an unprofitable facility is supported for long, the firm closes it. If it falls behind on repayment and goes bankrupt, other facilities of the same firm with loans may also go bankrupt (facilities without loans remain in the firm)."
 
 #: server/templates/web/help.html:1130
 msgid "民営の発電所は、12ターンごとの見直しで、変動費の利益が大きい作り方へ自分で替えます。"
@@ -18306,8 +18335,8 @@ msgid "為替と国際収支"
 msgstr "Foreign exchange and balance of payments"
 
 #: server/web/mcp.py:385
-msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない。holder が gov:trade の行は、政府の外貨のうち国庫直轄の商社が貿易に使う分で、契約と外国の国債の分は gov の行）と為替の政策と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
-msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds; the row whose holder is gov:trade is the part of the government's foreign currency that trading companies under direct treasury control use for trade, and the part for contracts and foreign bonds is the gov row), and the exchange policy, and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
+msgid "為替と国際収支（レートごとに前のターンに市場で売りと買いに出ていた外貨の量 offered・wanted（中央銀行の注文を除く。介入で買えるのは売りに出ている分だけ）。持ち主には外貨の持ち高 holdings（中央銀行の行の deposits は、うち計画経済の国営の商社の預かり。介入・固定相場・国の契約の支払い・外国の国債の買いには使わない。holder が gov:trade の行は、政府の外貨のうち国庫直轄の商社が貿易に使う分で、契約と外国の国債の分は gov の行）と為替と資本取引の政策 policy（bank_bond_bans は、市中銀行が国債を新しく買わない国。命令 set_bank_bond_ban）と、中央銀行どうしの融通 swaps（借りている額 borrowed・限度額 limit・まだ借りられる額 room・貸している額 lent_total と 1 ターンの増加 borrowed_change・lent_change。owed・lent の行の repay_other が true なら、通貨を発行した国が留守で、ほかの外貨でも返す。その累計は repaid_other_owed・repaid_other_lent）。為替の効き方は guide(which=fx)）"
+msgstr "Exchange rates and the balance of payments (for each rate, the quantity of foreign currency offered for sale and wanted for purchase on the market in the previous turn, offered and wanted (excluding the central bank's orders; only what is offered for sale can be bought by intervention). For the owner, the foreign currency holdings, holdings (in the central bank's rows, deposits is the part held for the state trading companies of a planned economy; it is not used for intervention, a fixed exchange rate, payments for government contracts or purchases of foreign bonds; the row whose holder is gov:trade is the part of the government's foreign currency that trading companies under direct treasury control use for trade, and the part for contracts and foreign bonds is the gov row), and the exchange and capital transaction policy, policy (bank_bond_bans lists the countries whose government bonds your commercial banks make no new purchases of; order set_bank_bond_ban), and swaps between central banks (the amount borrowed, borrowed; the limit, limit; the amount you can still borrow, room; the amount lent, lent_total; and each turn's increase, borrowed_change and lent_change; a row in owed or lent with repay_other true is in a currency whose issuing country is suspended or has no owner, so it is also repaid in other foreign currency, with the running totals in repaid_other_owed and repaid_other_lent). How exchange rates work is in guide(which=fx))"
 
 #: server/templates/web/fx.html:80
 msgid "為替と資本取引の政策"
@@ -18979,9 +19008,9 @@ msgstr "Industrial policy and aid"
 msgid "産業政策と貿易圏の決まり"
 msgstr "Industrial policy and Trade Bloc rules"
 
-#: server/templates/web/help.html:1688
-msgid "用意するお金は、建設費に資材の値上がりへの備えの1割と、動き出すときの支払い（全力で2ターン分）を足した額です。出資の割合はふつう3割で、実績のない新しい会社（できてから36ターンたたない会社も含みます）は借りられるのが半分までなので出資が5割になります。銀行から借りきれない分は資本家階級が多く出し、出資も借入も用意できなければ建ちません。"
-msgstr "The money to prepare is the construction cost plus 10% as a reserve for material price rises, plus payments when starting operation (2 turns at full capacity). The contribution ratio is normally 30%; a new company with no track record (including companies less than 36 turns old) can borrow only up to half, so the contribution is 50%. Amounts that cannot be borrowed from a bank are contributed more by the capitalist class, and if neither contribution nor loans can be prepared, it is not built."
+#: server/templates/web/help.html:1697
+msgid "用意するお金は、建設費に資材の値上がりへの備えの1割と、動き出すときの支払い（全力で%(turns)sターン分）を足した額です。出資の割合はふつう3割で、実績のない新しい会社（できてから36ターンたたない会社も含みます）は借りられるのが半分までなので出資が5割になります。銀行から借りきれない分は資本家階級が多く出し、出資も借入も用意できなければ建ちません。"
+msgstr "The money to prepare is the construction cost plus 10%% as a reserve for material price rises, plus payments when starting operation (%(turns)s turns at full capacity). The contribution ratio is normally 30%%; a new company with no track record (including companies less than 36 turns old) can borrow only up to half, so the contribution is 50%%. Amounts that cannot be borrowed from a bank are contributed more by the capitalist class, and if neither contribution nor loans can be prepared, it is not built."
 
 #: server/templates/web/help_ai.html:14
 msgid "用意するもの"
@@ -20616,8 +20645,8 @@ msgid "統計の順位"
 msgstr "Statistical ranking"
 
 #: server/web/mcp.py:1556
-msgid "統計の順位（GDP・1人あたり GDP・人口・幸福度・輸出額）と産業ごとの称号、トップの画面の島の一覧の表（table: GDP の多い順に体制・人口・GDP・1人あたり GDP・失業率・物価上昇率・幸福度・称号と、前のターンからの順位の上下 move・建国したばかりの印 new）、世界の様子（world_summary: 国の数・世界の人口・GDP・輸出額と前のターンからの増え方・貿易圏・契約・船荷の数）、為替の相場表（fx: 各国の通貨 1 が base の通貨でいくらかと前のターンからの上下）、歴代の記録（records）、世界の企業（firms: 動いている施設の多い順に企業の名前・国・民営か国営か・施設の数と種類・働く人）。base はお金の額を直す通貨の島の番号。"
-msgstr "Statistic rankings (GDP, GDP per person, population, happiness, exports) and the titles for each industry; the table of islands on the top screen (table: in order of GDP, regime, population, GDP, GDP per person, unemployment rate, inflation rate, happiness, titles, the rank change from the previous turn, move, and the mark for newly founded nations, new); the state of the world (world_summary: the number of nations, the world's population, GDP, exports and their growth from the previous turn, trade blocs, contracts, and the number of cargoes); the exchange rate table (fx: how much of the base currency each nation's currency 1 is worth, and the change from the previous turn); the all-time records (records); and the world's companies (firms: in order of the number of working facilities, the company's name, nation, whether private or state-owned, the number and types of facilities, and the people working). base is the island number of the currency to convert money amounts into."
+msgid "統計の順位（GDP・1人あたり GDP・人口・幸福度・輸出額）と産業ごとの称号、トップの画面の島の一覧の表（table: GDP の多い順に体制・人口・GDP・1人あたり GDP・失業率・物価上昇率・幸福度・称号と、前のターンからの順位の上下 move・建国したばかりの印 new）、世界の様子（world_summary: 国の数・世界の人口・GDP・輸出額と前のターンからの増え方・貿易圏・契約・船荷の数）、為替の相場表（fx: 各国の通貨 1 が base の通貨でいくらかと前のターンからの上下）、歴代の記録（records）、世界の企業（firms: 動いている施設の多い順に企業の名前・国・民営か国営か・施設の数と種類・働く人。銀行・商社・運送会社・海運会社などは企業に入らないので出ない）。base はお金の額を直す通貨の島の番号。"
+msgstr "Statistic rankings (GDP, GDP per person, population, happiness, exports) and the titles for each industry; the table of islands on the top screen (table: in order of GDP, regime, population, GDP, GDP per person, unemployment rate, inflation rate, happiness, titles, the rank change from the previous turn, move, and the mark for newly founded nations, new); the state of the world (world_summary: the number of nations, the world's population, GDP, exports and their growth from the previous turn, trade blocs, contracts, and the number of cargoes); the exchange rate table (fx: how much of the base currency each nation's currency 1 is worth, and the change from the previous turn); the all-time records (records); and the world's companies (firms: in order of the number of working facilities, the company's name, nation, whether private or state-owned, the number and types of facilities, and the people working; banks, trading companies, transport companies, shipping companies and the like do not belong to a firm, so they are not listed). base is the island number of the currency to convert money amounts into."
 
 #: server/templates/web/economy.html:127
 msgid "統計を選んで表示"
@@ -23256,6 +23285,10 @@ msgstr "Wages (Civil Servants, Workers, Teachers, etc.)"
 msgid "資本取引"
 msgstr "Capital Transactions"
 
+#: server/web/order_notes.py:208
+msgid "資本取引が「自由」でないので、市中銀行は今、外国の国債を新しく買いません。この命令は、資本取引を「自由」にした後で効きます。"
+msgstr "Because capital transactions are not \"Free\", commercial banks currently make no new purchases of foreign government bonds. This order takes effect after you set capital transactions to \"Free\"."
+
 #: server/templates/web/help.html:2443
 msgid "資本取引が「自由」な国の市中銀行は、自分で判断して外国の国債を買うことがあります。"
 msgstr "Commercial banks in a country where capital transactions are \"Free\" may buy foreign Government Bonds on their own judgment."
@@ -23487,6 +23520,10 @@ msgstr "Quality"
 #: server/board/models.py:25
 msgid "質問"
 msgstr "Questions"
+
+#: server/templates/web/fx.html:137
+msgid "購入停止を"
+msgstr "Purchase ban"
 
 #: server/country/flag_maker.py:60
 msgid "赤"
@@ -24761,6 +24798,14 @@ msgstr "If none is chosen, it becomes a takeover (if there is no bank that, even
 msgid "選ぶのをやめる"
 msgstr "Cancel Selection"
 
+#: server/templates/web/fx.html:138
+msgid "選んだ国の国債だけ、市中銀行が新しく買わなくなり、残りの国から選びます。持っている国債は満期まで持ちます。その国との貿易も、政府と中央銀行の国債の売り買いも止まりません。資本取引が「自由」のときに効きます。"
+msgstr "Commercial banks stop buying the government bonds of the country you choose, and pick from the remaining countries. They keep the bonds they hold until maturity. Trade with that country, and purchases and sales of its bonds by the government and the central bank, do not stop. This works when capital transactions are \"Free\"."
+
+#: server/templates/web/help_fx.html:137
+msgid "選んだ国の国債だけ、市中銀行が新しく買わなくなります。1つの国に貸しすぎるのを、貿易を止めずに抑えられます。"
+msgstr "Commercial banks stop buying the government bonds of the country you choose. This keeps them from lending too much to one country without stopping trade."
+
 #: server/web/order_confirm.py:661
 msgid "選んだ財（選ばなければ、命令で決めた値段のない財すべて）の公定価格を今の原価に改めます。選んだ据え置く財は小売の値段も改めます。値上げは支持率と政情に響きます。"
 msgstr "Revise the Official Price of the chosen goods (or, if none is chosen, all goods with no price set by order) to the current cost. For chosen goods held fixed, also revise the retail price. Price rises affect approval and political stability."
@@ -25259,6 +25304,12 @@ msgstr "Banks pay interest on deposits. Deposit rates differ by bank, with 2 per
 #: server/templates/web/help.html:3049
 msgid "銀行や商社など帳簿を持つ施設は、壊れずに止まるだけです。"
 msgstr "Facilities with ledgers, such as banks and Trading Companies, do not break; they only stop."
+
+#: server/templates/web/facilities.html:49
+#: server/templates/web/facilities.html:120
+#: server/templates/web/rankings.html:82
+msgid "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず、1 か所ずつで動くので、この表には出ません。商店は、企業が持つ店だけが入ります。"
+msgstr "Banks, trading companies, transport companies, shipping companies, government offices, schools and the like do not belong to a firm. Each runs on its own, so they do not appear in this table. Of the shops, only those owned by a firm are included."
 
 #: server/web/display.py:3051
 msgid "銀行間の金利"

@@ -276,8 +276,8 @@ labor:
   furlough_pay: 0.6
   # 工事が仕上がるターンの作業員（LB-51。modules/labor の pay_crew）: true なら、残りの工事の分だけを雇い（土木業者に
   # 頼む分も）、仕上げる直前にそのターンの賃金を工事の持ち主が払う。民営の工事が集める、動き出すときの手元の資金も
-  # firms.opening_turns ターン分にする（FM-98）
-  pay_finishing_crew: false
+  # firms.opening_turns ターン分にする（FM-98）。2026-12-30 に既定で入（測り finishing-crew-1228）
+  pay_finishing_crew: true
   # 解雇の決まり（LB-43。2026-11-10、W-251。hakoniwa_core/economy/dismissal.py）: 雇いたい人数が減っても、施設が
   # 1か月に減らせるのは前のターンの人数の rate と自然に辞める分（attrition）まで。余った人は雇ったまま賃金を
   # 払う。解雇した人には月の賃金の months か月分の手当。段は国の政策（命令 set_labor_policy の dismissal。
@@ -957,12 +957,13 @@ equipment:
   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
 
-# 企業向けサービスの事業所（W-341。設計書 17、hakoniwa_core/economy/producer_services.py）。既定は切。
+# 企業向けサービスの事業所（W-341。設計書 17、hakoniwa_core/economy/producer_services.py）。2026-12-30 に既定を入にした
+# （本人 12-21「適切なタイミングでオンにしてください」）。
 # 入のとき、オフィス街の事業所が技術者と一般の働き手を雇って企業向けのサービス（人月）を定価で売り、設備を持つ
 # 施設が、料金より多く直し代の浮く分だけ設備の保守を頼む（国の施設の分は公共事業費から）。定義を読み込むときに
 # 効く（変えたらサーバーを再起動する。入で動かした世界を切に戻すと、財と施設が定義から消えるので戻さない）
 producer_services:
-  enabled: false
+  enabled: true
   good: business_services    # 企業向けサービス（持ち越せず、島の外へ運べず、荷としても運ばない）
   facility: service_office   # サービス事業所
   # 定価 = 1 人月の費用（ほとんどが人件費。島の事業所の平均で、技術者の賃金は島の相場まで）×（1 ＋ これ）。
@@ -1681,9 +1682,10 @@ records:
   history_turns: 24     # 値段・物価指数・平均賃金の履歴を状態に残すターン数
   cpi_weight_turns: 12  # 物価指数の重み（家計が買った量）を数えるターン数
   # FX-118（W-426）: 初めの値段に掛ける物価の高さ（海外の商人・外国の船・物がないときの食料商人の値段と、
-  # 新しい財に置く値段）を、家計が直近この数のターンに払った代金 ÷ 同じ物を初めの値段で買う代金にする。
-  # 0 なら切（物価指数を使う）。入にする時は 3
+  # 新しい財に置く値段。物価指数を使う）に、上限を付ける。上限は、家計が直近この数のターンに払った代金 ÷
+  # 同じ物を初めの値段で買う代金 の paid_level_cap 倍。0 なら切（上限なし）。入にする時は 3
   paid_level_turns: 0
+  paid_level_cap: 1.1
   journal_turns: 24     # 仕訳を残すターン数
   trades_turns: 24      # 約定を残すターン数
   books_turns: 2400     # 施設の帳簿を残すターン数（200年）

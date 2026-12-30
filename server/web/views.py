@@ -15,6 +15,7 @@ from django.utils.translation import gettext, gettext_lazy
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import needs, producer_services, receivership
+from hakoniwa_core.economy import start as economy_start
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade import orders as ship_orders
@@ -1185,6 +1186,8 @@ def _help_context() -> dict:
         "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
         if "petrochemical" in defs.facilities["refinery"]["recipes"]
         else "",
+        # 民営の工事が、動き出すときの支払いとして集めるターン数（FM-98）
+        "opening_turns": economy_start.opening_turns(game.config),
         "site_turns": game.config.get("firms.site_work")["turns"],
         # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
         "small_unit": _small_unit(game.config),
