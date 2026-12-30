@@ -178,19 +178,20 @@ def test_line_lengths_match_the_line_search(game, warmed):  # noqa: F811
         assert lengths.get((tile.x, tile.y)) == (None if line is None else len(line))
 
 
-def test_the_farm_opens_where_it_pays(by_return, warmed, monkeypatch):  # noqa: F811
-    """運賃の一番安いマスがやせた土でも、採算の合うマスがほかにあれば、入なら建つ。切なら、そのマスでは
-    採算が合わないとして止まる（次のターンも同じマスを見るので、いつまでも建たない）。"""
-    game = by_return
+@pytest.fixture
+def farm_gate(game, warmed, monkeypatch):  # noqa: F811
+    """運賃の一番安いマスだけがやせた土（0.7 倍）で、ほかは良い土（1.3 倍）の島。農場だけに参入の
+    合図があり、原料と資材がそろっている。値段と 2 つの切り替え（場所の選び方・下見）を渡すと、
+    農場が建たないわけを返す（工事を始める所まで来たら reached）。"""
     world, island = _free(warmed)
     ctx = context(game, world)
     firms = game.config.raw["firms"]
+    before = {name: firms[name] for name in ("site_by_return", "entry_at_site")}
     firms["site_by_return"] = False
     near, _ = EntryExit()._site(island, ctx, "farm", "default")
     for tile in island.tiles:
         tile.ext[nature.FERTILITY] = 1300
     island.tile(*near).ext[nature.FERTILITY] = 700
-    # 農場だけに参入の合図があり、原料と資材がそろっている。工事を始める所まで来たら reached を残す
     farm = game.defs.facilities["farm"]["recipes"]["default"]
     [good] = farm["outputs"]
     for name, func in {
@@ -203,24 +204,44 @@ def test_the_farm_opens_where_it_pays(by_return, warmed, monkeypatch):  # noqa: 
         monkeypatch.setattr(EntryExit, name, staticmethod(func))
     monkeypatch.setattr(EntryExit, "_build", lambda *_, **__: ("reached", {}))
 
-    def reason(price: int, on: bool) -> str:
-        firms["site_by_return"] = on
+    def reason(price: int, by_return: bool, at_site: bool = False) -> str:
+        firms["site_by_return"], firms["entry_at_site"] = by_return, at_site
         island.economy.prices[good] = price
         island.economy.price_history[good] = [price] * 12
         blocks: list = []
         EntryExit()._try_enter(island, ctx, blocks, shops=False)
         return next(why for _, kind, why, _ in blocks if kind == "farm")
 
-    def lowest(on: bool) -> int:
-        """工事まで進む一番安い値段。"""
-        low, high = 1, 10**7
-        assert reason(high, on) == "reached"
-        while high - low > 1:
-            mid = (low + high) // 2
-            low, high = (low, mid) if reason(mid, on) == "reached" else (mid, high)
-        return high
+    yield reason
+    firms.update(before)
 
-    off, on = lowest(False), lowest(True)
+
+def _lowest(reason, *switches: bool) -> int:
+    """工事まで進む一番安い値段。"""
+    low, high = 1, 10**7
+    assert reason(high, *switches) == "reached"
+    while high - low > 1:
+        mid = (low + high) // 2
+        low, high = (low, mid) if reason(mid, *switches) == "reached" else (mid, high)
+    return high
+
+
+def test_the_farm_opens_where_it_pays(farm_gate):
+    """運賃の一番安いマスがやせた土でも、採算の合うマスがほかにあれば、入なら建つ。切なら、そのマスでは
+    採算が合わないとして止まる（次のターンも同じマスを見るので、いつまでも建たない）。"""
+    off, on = _lowest(farm_gate, False), _lowest(farm_gate, True)
     assert on < off
-    assert reason((on + off) // 2, False) == "unprofitable_site"
-    assert reason((on + off) // 2, True) == "reached"
+    assert farm_gate((on + off) // 2, False) == "unprofitable_site"
+    assert farm_gate((on + off) // 2, True) == "reached"
+
+
+def test_good_soil_counts_before_the_site_is_chosen(farm_gate):
+    """参入の下見もその場所で見れば（FM-93 firms.entry_at_site と一緒に入）、平均の土では採算が
+    合わない値段でも、良い土のマスが空いていれば建つ。場所の選び方だけでは、場所を選ぶ前の下見で落ちる。
+    下見だけを入にしても、見るのは運賃の一番安い、やせた土のマスなので、建たない。"""
+    alone, together = _lowest(farm_gate, True), _lowest(farm_gate, True, True)
+    assert together < alone
+    price = (together + alone) // 2
+    assert farm_gate(price, True) == "unprofitable"
+    assert farm_gate(price, False, True) == "unprofitable"
+    assert farm_gate(price, True, True) == "reached"
