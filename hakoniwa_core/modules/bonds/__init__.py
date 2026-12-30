@@ -317,7 +317,13 @@ class Bonds(WorldStage):
         buffer = ctx.config.get("bonds.buffer_turns")
         # 計画経済の価格の補助で払いきれなかった国の未払い（PL-60。次のターンに先に払う）
         owed = planning.owed_total(island)
-        return spending * (1 + buffer) + debt.due(island, ctx.turn + 1, redemptions=False) + owed
+        need = spending * (1 + buffer) + debt.due(island, ctx.turn + 1, redemptions=False) + owed
+        if ctx.config.get("bonds").get("inside_once", False):
+            # 国庫が国庫直営の施設に払った分は、次のターンの初めに取り置く分（1 ＋
+            # fiscal.reserve_margin ターン分）だけ残す（FS-33）
+            spare = max(0.0, buffer - ctx.config.get("fiscal.reserve_margin"))
+            need -= part(min(spending, funds.paid_inside(island)), to_basis(spare))
+        return need
 
     # --- 利回り -----------------------------------------------------------------------
 

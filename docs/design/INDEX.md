@@ -365,7 +365,7 @@
 
 ## [6 国の財政と政策](06-finance.md)
 
-決まり 32 個、うち仮の決まりの表にあるもの 0 個。
+決まり 33 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -401,6 +401,7 @@
 | FS-30 | 閉じた施設から国が引き取った在庫（FM-22 の後）は、国が持つと決めた分を倉庫に残し、残りだけ… | 決定（2026-11-08 実装） | tests/core/test_report9_warehouse_contract.py |
 | FS-31 | 輸出の上限（2026-12-19、W-348 | 決定 | tests/core/test_export_plan.py、tests/core/test_phase3_3.py |
 | FS-32 | 国が自分で決めた値段の売りと、市場に出す荷（2026-12-30、台帳 W-455）: 国が自分… | 決定（2026-12-30 実装） | tests/core/test_own_price_sale.py |
+| FS-33 | 国庫が、国庫直営の施設と国の倉庫に払った代金は、払い手も受け取り手も国庫なので、国庫から出ていか… | 決定（切のまま足した | tests/core/test_gdp_at_cost.py |
 
 ## [7 お金と銀行](07-banking.md)
 
@@ -718,7 +719,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 133 個、うち仮の決まりの表にあるもの 0 個。
+決まり 134 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -855,6 +856,7 @@
 | UI-131 | 通貨をほかの欄で選ぶ額（契約の値段、お金の援助の額、条約の賠償・契約の値段・固定相場のレート・援… | 決定 | tests/server/test_amount_note.py |
 | UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
 | UI-133 | 「足りない」と知らせるのは品不足の財だけにし、どの画面も同じ数え方にそろえる（公開の世界の Co… | 決定 | tests/server/test_home_todo.py、tests/server/test_short_supply_notices.py、tests/server/test_shortage_advice.py |
+| UI-136 | 国が値段を決めている財は、GDP に、その値段と原価（原価＋1割 | 実装済み | tests/core/test_gdp_at_cost.py |
 
 ## [12 確かめ方](12-checks.md)
 

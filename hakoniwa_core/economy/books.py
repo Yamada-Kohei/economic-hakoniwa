@@ -80,6 +80,9 @@ ROUTE_CONTRACT = "contract"
 ROUTE_MERCHANT = "merchant"
 FREIGHT_ITEM = "freight"
 FX_REALIZED = "fx_realized"  # 施設の外貨を売った損益（為替の実現損益。フェーズ3-1）
+# 国と国営の施設どうしの売り買いで、国の決めた値段が原価を超えた分（UI-136。GDP だけから引く）。
+# 項目: facility:<施設の番号>（付加価値に足す額）と spend:<GDP の支出の項目>（支出に足す額）
+OVER_COST = "over_cost"
 
 
 def _flows(island: IslandState) -> dict:
@@ -141,6 +144,21 @@ def sector(island: IslandState, name: str) -> dict[str, int]:
 def stock_flows(island: IslandState) -> dict[int, dict[str, int]]:
     """施設ごと・財ごとの在庫の出入りの量（入れば正）。"""
     return _flows(island)["stock"]
+
+
+def note_over_cost(island: IslandState, seller: int | None, buyer: int | str, amount: int) -> None:
+    """UI-136: 国と国営の施設どうしの売り買いで原価を超えた分 amount を、GDP から引くために残す。
+    seller は売った施設の番号（国の倉庫が売ったなら None）、buyer は買った施設の番号か、GDP の支出の
+    項目（construction・government・warehouse）。施設どうしなら足し引き 0 で、産業の分けだけが
+    動く。"""
+    if amount <= 0:
+        return
+    sold = "spend:warehouse" if seller is None else f"facility:{seller}"
+    add_sector(island, OVER_COST, sold, amount if seller is None else -amount)
+    if isinstance(buyer, int):
+        add_sector(island, OVER_COST, f"facility:{buyer}", amount)
+    else:
+        add_sector(island, OVER_COST, f"spend:{buyer}", -amount)
 
 
 def inventory_changes(island: IslandState, prices: Mapping[str, int]) -> dict[int, int]:
@@ -252,6 +270,14 @@ def gdp(
         "exports": trade.get("exports", 0),
         "imports": -trade.get("imports", 0),
     }
+    for key, change in sector(
+        island, OVER_COST
+    ).items():  # 国の決めた値段が原価を超えた分（UI-136）
+        side, name = key.split(":")
+        if side == "facility":
+            production[by_id.get(int(name), "other")] += change
+        else:
+            spending[name] += change
     if defs is not None:
         island.stats.update((f"gdp.prod.{key}", amount) for key, amount in production.items())
         island.stats.update((f"gdp.spend.{key}", amount) for key, amount in spending.items())
