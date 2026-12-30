@@ -9979,6 +9979,10 @@ msgstr "One trading company can handle up to %(capacity)s tons by weight per tur
 msgid "商社が1つもなくなった島には、12ターン後に新しい商社が開きます。民営で開く資金がなければ、さらに12ターン後に国が開きます。"
 msgstr "On an island where all trading companies are gone, a new trading company opens 12 turns later. If there are no funds to open one privately, the state opens one another 12 turns later."
 
+#: server/templates/web/help.html:3337
+msgid "商社が1ターンに扱える重さのうち、輸出で使うのは、圏で売れて船に積んだ荷の分だけです。売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります。"
+msgstr "Of the weight a trading company can handle per turn, exports use up only the part for cargo that is sold in the trade bloc and loaded onto ships. The weight of unsold cargo goes to exporting or importing other goods in the same turn."
+
 #: server/templates/web/bloc_reach.html:3
 msgid "商社が売り買いするのは、加盟している貿易圏だけです。"
 msgstr "Trading companies buy and sell only in the trade blocs you belong to."
@@ -13395,6 +13399,10 @@ msgstr "See food and clothing shortages and prices on the market"
 #: server/templates/web/help.html:2145
 msgid "市場に出した物が売れ残るときは、国の倉庫の売り（1回の売り・決まった売り・備蓄の放出）を、島の今の値段より安い指値で出します（1回の売りと決まった売りは、指値なしでもかまいません）。倉庫のほかの分で足りなければ、市場に出した物からもその値段で売ります。傷みやすい物は除きます。"
 msgstr "If goods put on the market stay unsold, place a state warehouse sale (a one-time sale, a standing sale, or a reserve release) with a limit price below the island's current price (a one-time or standing sale can also go without a limit). If the rest of the warehouse is not enough, goods put on the market are also sold at that price. Perishable goods are excluded."
+
+#: server/templates/web/help.html:2147
+msgid "市場に出した物（傷みやすい物を除く）が余り、売れ残りがふだん持っておく量（売れ行きの見込みから決めます）の %(ratio)s 倍を超えたまま %(turns)s ターン続くと、超えた分だけを値引きして売ります。買えるのは、作り手と商社の<a href=\"#clearance\">売れ残りの値引き</a>の後でも、まだ買えていない島の中の買い手（家計・施設・政府）だけです。外へ売る商社や海外の商人には売りません（外へも売りたいときは、国の倉庫の売りを、島の今の値段より安い指値で出します）。値引きの値段は、国が払った額（契約の代金と運賃）から始まり（今の値段の値幅の下端のほうが高いときは、そこから）、売れ残るターンごとに下がって、国が払った額の %(floor)s%% で止まります。島の値段は下がりません。計画経済の島と、上限価格か下限価格のある品目は値引きしません。"
+msgstr "If goods put on the market (other than perishables) pile up and the unsold amount stays above %(ratio)s times the stock usually kept (set from expected sales) for %(turns)s turns, only the excess portion is sold at a discount. The only buyers are those on the island (households, facilities and the government) who still could not buy after the makers' and trading companies' <a href=\"#clearance\">Unsold Stock Discount</a>. It is not sold to trading companies that export or to foreign merchants (to sell abroad as well, place a state warehouse sale with a limit price below the island's current price). The discount price starts from what the state paid (the contract price and the freight), or from the bottom of the current price band if that is higher, falls every turn some of it stays unsold, and stops at %(floor)s%% of what the state paid. The island price does not fall. Islands with a Planned Economy and items with a price cap or a price floor are not discounted."
 
 #: server/web/trade.py:125
 #: server/templates/web/trade_contracts.html:158

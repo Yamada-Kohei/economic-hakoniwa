@@ -1220,6 +1220,7 @@ def _help_context() -> dict:
         "site_by_return": game.config.get("firms.site_by_return"),  # FM-100
         "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
+        "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
@@ -1359,6 +1360,7 @@ def _goods_help(game) -> dict:
             "ratio": f"{config.get('market.clearance_ratio'):g}",
             "turns": config.get("market.clearance_turns"),
             "floor": percent(config.get("market.clearance_floor")),
+            "contracts": config.get("market.contract_clearance"),  # 契約の荷の値引き（MK-66）
         },
         "power_staffing": _staffing_help(config),
         # 技術者の賃金の目安（LB-52）: 平均賃金の何倍か。席の空き率を足すので、上は 2 倍まで
