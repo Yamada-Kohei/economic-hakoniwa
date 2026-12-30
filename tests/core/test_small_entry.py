@@ -395,7 +395,7 @@ def test_small_entry_pays_the_whole_hookup_line(monkeypatch, game, sample):
     def entry_return(*a):
         if a[2] != MILL:
             return 0
-        if len(a) == 8:  # 場所を決めた後の見込み（建設費は全力の 1 つ分に直した額）
+        if len(a) == 8:  # 場所で見る見込み（下見と本決め。建設費は全力の 1 つ分に直した額）
             seen.append(a[6])
         return 10
 
@@ -411,7 +411,7 @@ def test_small_entry_pays_the_whole_hookup_line(monkeypatch, game, sample):
     assert EntryExit()._try_enter(island, ctx, [])
     ((kind, plain, portion, hookup),) = calls
     assert (kind, portion, hookup) == (MILL, 250, None)
-    assert seen == [pytest.approx(plain * fac.FULL / 250)]
+    assert seen and seen == [pytest.approx(plain * fac.FULL / 250)] * len(seen)
     island.facilities = [f for f in island.facilities if f.id in before]
     calls.clear()
     seen.clear()
@@ -420,7 +420,7 @@ def test_small_entry_pays_the_whole_hookup_line(monkeypatch, game, sample):
     ((kind, capital, portion, hookup),) = calls
     assert (kind, portion, hookup) == (MILL, 250, line)
     assert capital == plain + 1_000_000  # 線は大きさで割らない
-    assert seen == [pytest.approx((plain + 1_000_000) * fac.FULL / 250)]
+    assert seen and seen == [pytest.approx((plain + 1_000_000) * fac.FULL / 250)] * len(seen)
 
 
 def test_entry_price_counts_the_line_at_the_full_unit(monkeypatch, game, sample):
@@ -622,62 +622,77 @@ def test_maker_better_in_its_group_is_built_for_the_group(monkeypatch, game, sam
     assert island.facilities[-1].ext[GROUP_FOR]["kind"] == AUTO
 
 
+@pytest.mark.parametrize(("at_site", "share"), [(False, 0.3), (True, 0.6)])
 def test_maker_ranked_on_its_own_but_losing_at_its_site_is_built_for_the_group(
-    monkeypatch, game, sample
+    monkeypatch, game, sample, at_site, share
 ):
     """並べたときは単体の見込み（島の普通の運賃で 0.50）が高くても、選んだ場所で単体が赤字（-1.0）
     なら、場所で組の採算（0.20 × 0.6 = 0.12）を採って組で建てる（並べたときの根拠のまま運ぶと、
-    組なら合う原料の工場を断る。12 島 90 ターンの短い回しで全力の綿の農場が 11 回）。"""
+    組なら合う原料の工場を断る。12 島 90 ターンの短い回しで全力の綿の農場が 11 回）。下見も場所で
+    見る（firms.entry_at_site、FM-93）なら、並べる時から組で並ぶ。"""
     monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    monkeypatch.setitem(game.config.raw["firms"], "entry_at_site", at_site)
     island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.50)
     monkeypatch.setitem(
         ctx.formulas,
         "entry_return",
         lambda *a: (0.50 if len(a) == 7 else -1.0) if a[2] == PARTS else 0.0,
     )
+    ranked = ranked_shares(monkeypatch)
     blocks = []
     assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert ranked == [share]
     assert built == [(PARTS, 125, 4321)]
     assert earnings == [AUTO]
     assert island.facilities[-1].ext[GROUP_FOR]["kind"] == AUTO
 
 
+def ranked_shares(monkeypatch):
+    """参入の候補を並べるたびに、部品工場の売れる見込みの割合（単体 0.3、組 0.6）を足す表。"""
+    shares = []
+    original = firms.rank_entries
+
+    def rank(candidates, found):
+        out = original(candidates, found)
+        shares.extend(c[4] for c in out if c[1] == PARTS)
+        return out
+
+    monkeypatch.setattr(firms, "rank_entries", rank)
+    return shares
+
+
+@pytest.mark.parametrize(("at_site", "share"), [(False, 0.6), (True, 0.3)])
 def test_maker_ranked_by_its_group_but_better_alone_at_its_site_is_built_alone(
-    monkeypatch, game, sample
+    monkeypatch, game, sample, at_site, share
 ):
     """並べたときは組の点（0.20 × 0.6 = 0.12）が単体（0.30 × 0.3 = 0.09）より高くて組の見込みで
     順位が上がった候補でも、選んだ場所で単体の点（0.50 × 0.3 = 0.15）が組より高ければ、単体で
     建て、組の稼ぎの見込みも組の印も使わない（Codex の 3 回目の見直し #9454 の足してほしい試験の
-    1）。"""
+    1）。下見も場所で見る（firms.entry_at_site、FM-93）なら、並べる時から単体で並ぶ。"""
     monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    monkeypatch.setitem(game.config.raw["firms"], "entry_at_site", at_site)
     island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.30)
     monkeypatch.setitem(
         ctx.formulas,
         "entry_return",
         lambda *a: (0.30 if len(a) == 7 else 0.50) if a[2] == PARTS else 0.0,
     )
-    ranked = []
-    original = firms.rank_entries
-
-    def rank(candidates, found):
-        ranked.extend(original(candidates, found))
-        return ranked
-
-    monkeypatch.setattr(firms, "rank_entries", rank)
+    ranked = ranked_shares(monkeypatch)
     blocks = []
     assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
-    # 並べたときは組の見込みで並んでいた（組の売れる見込みの割合 0.6。単体なら 0.3）
-    assert [c[4] for c in ranked if c[1] == PARTS] == [0.6]
+    assert ranked == [share]  # 下見が場所を見なければ、組の見込みで並んでいた
     assert built == [(PARTS, 125, None)]
     assert earnings == []
     assert GROUP_FOR not in island.facilities[-1].ext
 
 
-def test_maker_tied_at_its_site_is_built_alone(monkeypatch, game, sample):
+@pytest.mark.parametrize(("at_site", "share"), [(False, 0.6), (True, 0.3)])
+def test_maker_tied_at_its_site_is_built_alone(monkeypatch, game, sample, at_site, share):
     """場所で単体の点と組の点が同じ（単体 0.50 × 0.3 = 組 0.25 × 0.6 = 0.15）なら単体で建てる（組の
     使う工場が建つかに頼らない形を先に採る。Codex の 3 回目の見直し #9454 の足してほしい試験の 2）。
-    並べたときは単体 0.30 × 0.3 = 0.09 で、組の見込みで並んでいた。"""
+    下見が場所を見なければ、並べたときは単体 0.30 × 0.3 = 0.09 で、組の見込みで並んでいた。"""
     monkeypatch.setitem(game.config.raw["firms"]["small_entry"], "enabled", True)
+    monkeypatch.setitem(game.config.raw["firms"], "entry_at_site", at_site)
     island, ctx, built, earnings = basis_setup(monkeypatch, game, sample, 0.30)
     monkeypatch.setattr(firms, "group_return", lambda *a, **k: 0.25)
     monkeypatch.setitem(
@@ -686,8 +701,10 @@ def test_maker_tied_at_its_site_is_built_alone(monkeypatch, game, sample):
         lambda *a: (0.30 if len(a) == 7 else 0.50) if a[2] == PARTS else 0.0,
     )
     assert 0.50 * 0.3 == 0.25 * 0.6  # 浮動小数点でも同じ点
+    ranked = ranked_shares(monkeypatch)
     blocks = []
     assert EntryExit()._try_enter(island, ctx, blocks, False), blocks
+    assert ranked == [share]
     assert built == [(PARTS, 125, None)]
     assert earnings == []
     assert GROUP_FOR not in island.facilities[-1].ext
