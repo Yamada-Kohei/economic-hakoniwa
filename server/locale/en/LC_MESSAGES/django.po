@@ -10057,6 +10057,10 @@ msgstr "A trading company holds import cargo up to the \"hold amount\" (the trad
 msgid "商社は補助を見込んで、島では高く買い、圏では安く売れます。"
 msgstr "Anticipating subsidies, a trading company can buy high on the island and sell low in the bloc."
 
+#: server/templates/web/help.html:2034
+msgid "商社は財ごとに、輸入か輸出の片方だけを扱い、荷が残っている間は向きを変えません。引き合う向きが入れ替わると、残った荷は、次のターンに、島の買い手が買いたい量の %(share)s%% までを島の市場で値段を付けずに売り切り、それを超える分や売れ残った分は貿易圏に出してから、向きを変えます（計画経済の島を除く）。"
+msgstr "A trading company handles each good in one direction only, import or export, and does not switch while it still holds cargo. When the direction that pays is reversed, it sells off the remaining cargo on the island market on the next turn with no price limit (up to %(share)s%% of what island buyers want), sends anything beyond that or left unsold to the trade bloc, and then switches (except on islands with a planned economy)."
+
 #: server/templates/web/help.html:2238
 msgid "商社は関税を見込んで買い値を下げるので、関税を上げると輸入の儲けが細ります。商社のお金が足りなければ、払える分だけ払います。"
 msgstr "A trading company lowers its buying price anticipating tariffs, so raising tariffs thins import profit. If the trading company lacks money, it pays only what it can pay."
