@@ -126,7 +126,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 65 個、うち仮の決まりの表にあるもの 2 個。
+決まり 66 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -168,7 +168,7 @@
 | MK-36 | 消費財の指値に物価の見通しを足す | 決定（回5 で作る） | （未確認） |
 | MK-37 | 家計は電気と町の資材を除く品物に、量に見合う小売り（量 × 島の初めの値段から数える | 決定 | tests/core/test_balance_round7.py |
 | MK-38 | 国営の施設（学校と大学も）は、市場で買いきれなかった次のターンの投入財を国の倉庫から使う | 決定 | tests/core/test_state_inputs_from_warehouse.py |
-| MK-39 | 備蓄の放出の決まり: 島のどの施設も作っていない物を、前のターンに市場で買えなかった施設があれば… | 決定 | tests/core/test_state_inputs_from_warehouse.py、tests/core/test_warehouse_standing.py |
+| MK-39 | 備蓄の放出の決まり: 島のどの施設も作っていない物（`market.release_by_sup`… | 決定 | tests/core/test_state_inputs_from_warehouse.py、tests/core/test_warehouse_standing.py |
 | MK-40 | 混合経済で値段の上限を付けた財は、施設の在庫を上限の値段で売る（作った費用は払い済み） | 決定（2026-11-07） | tests/core/test_phase3_4.py |
 | MK-41 | 売れ残りの値引き（2026-11-10、W-245、2026-11-11 にアウトレット形に作り… | 決定（2026-11-10、アウトレット形は 2026-11-11） | tests/core/test_clothing_clearance.py、tests/core/test_perishable_markdown.py |
 | MK-42 | 店の付け値（2026-11-12、W-261）: 市場経済と混合経済の島の店（商店・百貨店 | 決定（2026-11-12、本人のカード「推しの全部」 | tests/core/test_retail_posted.py |
@@ -195,10 +195,11 @@
 | MK-64 | 国の倉庫に残す、国の工事の備え（2026-12-27、台帳 W-420）: `market.wo`… | 実装済み・既定で入（2026-12-30 | tests/core/test_state_inputs_from_warehouse.py |
 | MK-65 | 積算し直した後の国の工事の資材の買い値は、1 か月に決めた割合までの値上がりに付いていく（202… | 実装済み・既定で入（2026-12-28 | tests/core/test_works_slide.py |
 | MK-66 | 契約で届いて市場に出した荷の、持ちすぎの分の値引き（2026-12-30、台帳 W-443 | 実装済み・既定で切 | tests/core/test_contract_clearance.py |
+| MK-67 | 備蓄の放出を、作り手の売りで足りない分だけにする（2026-12-31、台帳 W-467 | 実装済み・既定は切 | tests/core/test_release_by_supply.py |
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 53 個、うち仮の決まりの表にあるもの 3 個。
+決まり 53 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -206,7 +207,7 @@
 | LB-02 | 雇用の段は、前のターンの人を雇い続け（多ければ遠いマスから減らす）、賃金の高い施設から通勤圏の失… | 決定 | tests/core/test_rules.py |
 | LB-03 | 雇いたい人数は操業目標（工事中は資材で進められる分）で決め、払える賃金の分までに抑える | 決定 | tests/core/test_playtest_fixes.py |
 | LB-04 | 技術者の席は定義の技術者数に雇いたい人数の割合を掛けた分 | 決定 | tests/core/test_playtest3_fixes.py |
-| LB-05 | 賃金は施設ごと・労働者の種類ごとに毎ターン見直す（式 `wage_update`） | 決定（仮の決まりの表あり） | tests/core/test_recession_round2.py |
+| LB-05 | 賃金は施設ごと・労働者の種類ごとに毎ターン見直す（式 `wage_update`） | 決定 | tests/core/test_recession_round2.py |
 | LB-06 | 独立採算の施設は、今の値段で変動費の利益が 0 になる賃金より上げない | 決定 | tests/core/test_balance_round4.py |
 | LB-07 | 技術者の賃金は初め一般の決めた倍率で、同じ式で動く | 決定 | （未確認） |
 | LB-08 | 工事の作業員・公務員・教員・警察官は前のターンの島の平均賃金で雇う | 決定 | tests/core/test_rules.py |

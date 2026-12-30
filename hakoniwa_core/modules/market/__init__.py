@@ -6062,6 +6062,8 @@ class Market(IslandStage):
         """備蓄の放出の決まり（2026-10-31）: 島のどの施設も作っていない物を、前のターンに市場で
         買えなかった施設があれば、国の倉庫の余りを、施設がいま要る量までいつもの値段で売りに出す
         （現実の国の石油の備蓄の放出と同じ。民営の発電所も、建国のときに倉庫にあった石炭を買える）。
+        market.release_by_supply が入なら、作り手のいる財も、作り手の手元の分で足りない量だけ出す
+        （MK-67。作り手が建っているだけで放出が止まり、炭鉱も発電所も動けないままになるため）。
         命令 set_warehouse_release で止められる。工事・インフラ・設備の直しの資材、軍の備蓄、国の
         穀物の備蓄（economy/reserve.py が別に放出する）、このターンに命令で売り買いする物は
         出さない。market.works_keep_needed が入なら、軍の施設と現場だけの資材（電子機器・燃料）は、
@@ -6072,9 +6074,16 @@ class Market(IslandStage):
         if not island.policy.warehouse_release or not island.warehouse:
             return
         defs, config = ctx.defs, ctx.config
-        made = {g for f in island.facilities if f.built for g in fac.recipe_of(defs, f)["outputs"]}
+        # 島で作っている財と、作り手がいま売りに出せる量
+        made: dict[str, int] = {}
+        for f in island.facilities:
+            for g in fac.recipe_of(defs, f)["outputs"] if f.built else ():
+                made[g] = made.get(g, 0) + stock.total(f.stock, g)
+        by_supply = bool(config.get("market").get("release_by_supply", False))
         building = self._construction_goods(defs, config)
-        skip = building | made | ordered | set(standing.settings(island))
+        skip = building | ordered | set(standing.settings(island))
+        if not by_supply:
+            skip |= set(made)
         skip.add(config.get("food_reserve")["good"])
         # 前のターンに原料を買えなかった施設（_record_shortages の short）が、いま要る量。放出を
         # 始めた物は、買えた施設にも続けて出す（出すのをやめると、次のターンにまた買えなくなる）
@@ -6086,7 +6095,10 @@ class Market(IslandStage):
             if not f.built or not (short or released):
                 continue
             for good, qty in self._input_needs(ctx, f, power):
-                wanted = good in short or good in released
+                # 作り手のいる財（MK-67）は、売りに出た量が足りなかったときだけ。値段で買えなかった
+                # 施設の分は、作り手の売りを横取りしないように出さない
+                lack = good in short and (good not in made or short[good] == "supply")
+                wanted = lack or good in released
                 if wanted and good in island.warehouse and good not in skip:
                     unmet[good] = unmet.get(good, 0) + qty
         now = []
@@ -6095,13 +6107,17 @@ class Market(IslandStage):
             for good, qty in self._works_keep(island, defs, config).items():
                 keep[good] = keep.get(good, 0) + qty
             turns = config.get("household.usual_price_turns")
+            margin = 1 + (config.get("market").get("release_margin", 0) if by_supply else 0)
             for good, qty in sorted(unmet.items()):
                 left = stock.total(island.warehouse, good) - offered.get(good, 0)
                 spare = left - keep.get(good, 0)
                 usual = usual_price(island, good, turns) or island.economy.prices.get(good, 0)
-                if spare <= 0 or usual <= 0:
+                # 作り手の手元にある分は、作り手が売る。余分（release_margin）も並べるのは、要る量と
+                # 同じだけだと、値段が買い手の指値で決まり、放出を続ける間ずっと上がるため
+                want = math.ceil((qty - made.get(good, 0)) * margin)
+                if want <= 0 or spare <= 0 or usual <= 0:
                     continue
-                if sell(good, min(qty, spare), usual) is not None:
+                if sell(good, min(want, spare), usual) is not None:
                     now.append(good)
                     if good not in released:  # 放出を始めた物だけログに出す
                         island.log.append(LogEntry("warehouse_released", {"good": good}))
