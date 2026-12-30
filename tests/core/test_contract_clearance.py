@@ -295,20 +295,26 @@ def test_the_cost_is_the_average_of_what_is_left_and_what_arrived(game, switched
     assert trade.market_book(other)[GOOD]["cost"] == (PRICE + 600) // 2
 
 
-@pytest.mark.parametrize("enabled", [False, True])
-def test_the_unsold_contract_goods_hold_the_quote_down(game, switched, enabled):  # noqa: F811
+@pytest.mark.parametrize(("enabled", "paid"), [(False, False), (True, False), (True, True)])
+def test_the_unsold_contract_goods_hold_the_quote_down(
+    game,  # noqa: F811
+    switched,
+    enabled,
+    paid,
+):
     """買い手が 1 人もいないターンの片側だけの気配（W-290）は、ほかの売り手の高い値札へ向けて値段を
-    上げる。入なら、島の今の値段で売れ残っている契約の荷も数え、上げない。"""
+    上げる。入なら、島の今の値段で売れ残っている契約の荷も数え、上げない。契約の荷の無い財（閉じた
+    施設から引き取った在庫だけ）は、入でも切と同じ（二国間の契約の無い世界の計算を変えない）。"""
     switched(enabled)
     island = _island(game)
-    _land(game, island, 1000, cost=COST if enabled else None)
+    _land(game, island, 1000, cost=COST if paid else None)
     ctx, books = _open(game, island)
     maker = Party(FACILITY, "fac:9", Payer("fac:9"))
     books[GOOD].sells.append((Order(100 * Q, PRICE * 2), maker))
     result = auction.Result(PRICE, 0, 0, 1100 * Q, 1, 10**12, [], [0, 0])
     quote, _ = Market._one_sided_quote(island, ctx, GOOD, books[GOOD], result, 0)
     _, high = auction.band(PRICE, to_basis(game.config.get("market.band")))
-    assert quote == (PRICE if enabled else high)
+    assert quote == (PRICE if paid else high)
 
 
 def _run(game, world, monkeypatch, delivery=contracts.MARKET, good="steel", turns=10):  # noqa: F811

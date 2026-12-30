@@ -5660,7 +5660,11 @@ class Market(IslandStage):
         （先に並べると、差し引きで線の内に収まった荷まで値引きで売る）。"""
         for good in sorted(trade.market_book(island)):
             sells = books_by_good[good].sells if good in books_by_good else []
-            left = sum(o.quantity for o, p in sells if p.kind == STORE and p.layer == IMPORTED)
+            left = sum(
+                o.quantity
+                for o, p in sells
+                if p.kind == STORE and p.layer == IMPORTED and not p.clearance
+            )
             cut = contract_clearance(island, ctx, good, left)
             if cut is not None:
                 payer = Payer(ledger.GOV, WAREHOUSE)
@@ -7298,7 +7302,8 @@ class Market(IslandStage):
         （W-333。_record が market.quote_without_state_firms で上げ過ぎを止める）。売りだけの月も
         国の売りは数えないが、契約で届いて市場に出している荷は、国が値札を決めた売りでなく島の今の
         値段の売りなので、MK-66 が入なら数える（数えないと、今の値段で売れ残っているのに、ほかの
-        売り手の高い値札へ向けて値段が上がる）。"""
+        売り手の高い値札へ向けて値段が上がる）。契約の荷の控え（trade.market_book）の無い財は、
+        今どおり数えない（閉じた施設から引き取った在庫だけのとき）。"""
         if result.volume > 0 or any(Market._controls(island, ctx, good)):
             return None, None
         private = None
@@ -7318,7 +7323,7 @@ class Market(IslandStage):
             target = max((lim for lim, _ in limits), default=None)
             private = max((lim for lim, state in limits if not state), default=None)
         elif demand <= 0 and result.supply > 0:
-            landed = contract_clearance_on(island, ctx)
+            landed = contract_clearance_on(island, ctx) and good in trade.market_book(island)
             target = min(
                 (
                     order.limit
