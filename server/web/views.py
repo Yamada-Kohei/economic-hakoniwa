@@ -1467,10 +1467,13 @@ def _trade_help(game) -> dict:
     config, defs = game.config, game.defs
     settings = config.get("foreign_merchant")
     least = float(config.get("trade").get("min_shipment", 0) or 0)
-    # 仕入れを続ける形（FX-111）で、島に作り手がいれば続けない、買うのを後に回せる物（W-430）
+    # 仕入れを続ける形（FX-111）で、島に作り手がいれば続けない、買うのを後に回せる物（W-430）。
+    # 続ける財を絞る設定（trade.steady_goods）なら、その中の物だけ
     can_wait = [*needs.goods_of(defs, needs.LUXURY), *needs.goods_of(defs, needs.DURABLE)]
     if not (config.get("trade.steady_import") and config.get("trade.steady_luxury_cover")):
         can_wait = []
+    if listed := config.get("trade.steady_goods"):
+        can_wait = [g for g in can_wait if g in listed]
     return {
         "ship_speed": config.get("trade.ship_speed"),
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
