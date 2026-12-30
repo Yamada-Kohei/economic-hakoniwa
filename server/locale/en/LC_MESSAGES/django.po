@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-30 07:01+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-30 09:47+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:2120
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -690,11 +690,11 @@ msgstr "Price per unit"
 msgid "1回の額"
 msgstr "Amount per time"
 
-#: server/web/views.py:1605
+#: server/web/views.py:1606
 msgid "1国 {max} か所まで"
 msgstr "Up to {max} per country"
 
-#: server/web/views.py:1600
+#: server/web/views.py:1601
 msgid "1国 {max} か所まで（掘れる鉱業資源が多ければその数まで）"
 msgstr "Up to {max} per country (up to the number of minable mineral resources, if there are more)"
 
@@ -1404,7 +1404,7 @@ msgstr "id is the order number (the id in summary's orders.pending)"
 msgid "identity は anon・country・staff のどれかです"
 msgstr "identity must be anon, country or staff"
 
-#: server/web/api.py:1500
+#: server/web/api.py:1507
 msgid "ids に命令の番号の一覧を JSON で送ってください"
 msgstr "Send the list of order IDs as JSON in ids"
 
@@ -1424,7 +1424,7 @@ msgstr "Send intro, era or new_era"
 msgid "kind は word・ident・person のどれかです"
 msgstr "kind must be word, ident or person"
 
-#: server/web/api.py:1851
+#: server/web/api.py:1858
 msgid "last は更新履歴の番号（整数）にしてください"
 msgstr "Make last an update history number (an integer)"
 
@@ -1432,7 +1432,7 @@ msgstr "Make last an update history number (an integer)"
 msgid "letters・board で公電と掲示板を読み、要るなら返事を書きます。"
 msgstr "Read official messages and the board with letters / board, and write replies if needed."
 
-#: server/web/api.py:1207
+#: server/web/api.py:1213
 msgid "orders の一覧を JSON で送ってください"
 msgstr "Send the list of orders as JSON in orders"
 
@@ -1799,7 +1799,7 @@ msgstr "{island} State-owned Company {number}"
 msgid "{key} は文字で送ってください"
 msgstr "Send {key} as text"
 
-#: server/web/api.py:1225
+#: server/web/api.py:1231
 msgid "{kind, payload} の形で送ってください"
 msgstr "Send in the form {kind, payload}"
 
@@ -2048,7 +2048,7 @@ msgstr "{name} has failed and awaits a decision. Choose bailout, takeover, or li
 msgid "{name}と{state}です"
 msgstr "{name}: {state}"
 
-#: hakoniwa_core/trade/__init__.py:96
+#: hakoniwa_core/trade/__init__.py:126
 msgid "{name}の{currency}"
 msgstr "{currency} of {name}"
 
@@ -2148,7 +2148,7 @@ msgstr "{name} ({recipe})"
 msgid "{name}（{x},{y}）の「生産方式の変更」で「{recipe}」に替えれば作れます"
 msgstr "It can be made by switching {name} ({x},{y}) to \"{recipe}\" with \"Change production method\""
 
-#: hakoniwa_core/modules/firms/__init__.py:4158
+#: hakoniwa_core/modules/firms/__init__.py:4354
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
 
@@ -2172,7 +2172,7 @@ msgstr "{name} (island {island_id}) turn {turn} overlay: {overlay_name}"
 msgid "{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}"
 msgstr "{now} (to match the current operating target). To make it like new: {full}"
 
-#: server/web/views.py:1436
+#: server/web/views.py:1437
 msgid "{n} 万"
 msgstr "{n}0 thousand"
 
@@ -2388,7 +2388,7 @@ msgstr "{workers} / {needed} people"
 msgid "{workers} 人（運ぶ荷の量に合わせて雇います）"
 msgstr "{workers} people (hired to match the cargo carried)"
 
-#: server/web/views.py:1572
+#: server/web/views.py:1573
 msgid "{zone}に指定したマスのみ"
 msgstr "Only tiles designated as {zone}"
 
@@ -2476,7 +2476,7 @@ msgstr ". {count} people died this turn"
 msgid "。企業向けサービスの行には、買えなくても足りない財に数えないわけ note が付く"
 msgstr ". The Business Services row carries note, which explains why going without it does not count as a shortage"
 
-#: server/web/views.py:1587
+#: server/web/views.py:1588
 msgid "。住む人 {per} 人ごとに1つまで増える"
 msgstr ". Up to one more for every {per} residents"
 
@@ -2524,7 +2524,7 @@ msgstr "Open \"Request headers\", select authorization as the name, and enter th
 msgid "「{text}」"
 msgstr "\"{text}\""
 
-#: server/web/api.py:1385
+#: server/web/api.py:1392
 msgid "「{text}」は、もう命令の列に入っています"
 msgstr "\"{text}\" is already in the order queue"
 
@@ -2964,7 +2964,7 @@ msgstr "They are eating now, but their bodies have not yet recovered"
 msgid "いま出せない命令"
 msgstr "Orders you cannot issue now"
 
-#: server/web/api.py:1315
+#: server/web/api.py:1321
 msgid "いま更新中か、別の書き換えと重なりました。数秒おいてもう一度送ってください"
 msgstr "It is being updated now, or overlapped with another write. Wait a few seconds and send again"
 
@@ -3226,7 +3226,7 @@ msgstr "Amount used this turn"
 msgid "このターンに国の倉庫の売り買いの命令があったので休みました"
 msgstr "Paused because there was a state warehouse buy or sell order this turn"
 
-#: server/web/producer_services.py:136
+#: server/web/producer_services.py:138
 msgid "このターンは売りに出した手間がありません。"
 msgstr "No person-months were offered for sale this turn."
 
@@ -3404,12 +3404,12 @@ msgstr "This island has no ships, so the cargo will not arrive unless idle ships
 msgid "この島には船がないので、貿易圏や条約で空いた船を借りられなければ外国の船で運び、運賃は自分の船のおよそ {rate} 倍を外貨で払います（外貨が足りないと届きません）。"
 msgstr "This island has no ships, so if no idle ships can be borrowed through the trade bloc or a treaty, foreign ships carry the cargo, and freight of about {rate} times your own ships' rate is paid in foreign currency (it will not arrive if foreign currency runs short)."
 
-#: server/web/api.py:1346
-#: server/web/api.py:1200
+#: server/web/api.py:1352
+#: server/web/api.py:1206
 msgid "この島の命令は持ち主だけが変えられます"
 msgstr "Only the owner can change this island's orders"
 
-#: server/web/api.py:1560
+#: server/web/api.py:1567
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
 
@@ -3685,7 +3685,7 @@ msgstr "Check whether the connector is on in that conversation (for Claude, \"+\
 msgid "その分、働き口が減り、失業が増えることがあります。"
 msgstr "In exchange, jobs decrease and unemployment may increase."
 
-#: server/web/api.py:1322
+#: server/web/api.py:1328
 msgid "その命令はもうありません（実行されたか、ほかの画面で消されました）"
 msgstr "That order no longer exists (it was executed, or was deleted on another screen)"
 
@@ -3752,6 +3752,10 @@ msgstr "If still short, it poaches workers from facilities paying wages at least
 #: server/templates/web/military_text.html:15
 msgid "そろった"
 msgstr "Complete"
+
+#: server/templates/web/help.html:2206
+msgid "ただし、ここで掛ける物価には上限があります。家計が直近 %(turns)s ターンに買った物に払った代金が、同じ物を初めの値段で買う代金の何倍かを出し、その %(cap)s 倍までです。"
+msgstr "However, the price level used here has a cap. It is worked out from what households paid for their purchases over the last %(turns)s turns, divided by what the same goods would cost at the starting prices: the price level goes no higher than %(cap)s times that figure."
 
 #: server/templates/web/help.html:1061
 msgid "ただし、安くても買うのは傷んだ分と目安との差までで、目安を超えて買いだめることはありません。"
@@ -4615,7 +4619,7 @@ msgstr "Service sales (per turn)"
 msgid "サービスの販売量（1ターン）"
 msgstr "Service sales volume (per turn)"
 
-#: server/web/producer_services.py:96
+#: server/web/producer_services.py:97
 msgid "サービス事業所の人月が足りない（{hours}）"
 msgstr "the business services offices were short of person-months ({hours})"
 
@@ -7822,7 +7826,7 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
 
-#: server/web/producer_services.py:94
+#: server/web/producer_services.py:95
 msgid "公共事業費が足りない（{hours}）"
 msgstr "public works funds were short ({hours})"
 
@@ -8336,7 +8340,7 @@ msgstr "When it runs out, coal in the state warehouse is used (state-run directl
 msgid "列には、行政力の %(months)s か月分（少なくとも %(base)s 件。行政力 %(power)s なら %(most)s 件）まで前もって並べられます。行政力が上がれば並べられる数も増えます。行政力が下がって上限を超えても、並べてある命令は消えず、上限を下回るまで新しく足せないだけです。"
 msgstr "The queue can hold orders lined up in advance up to %(months)s months' worth of your Administrative Power (at least %(base)s orders; %(most)s orders at Administrative Power %(power)s). As your Administrative Power rises, you can line up more. If it falls and the queue goes over the limit, the orders already lined up are not removed; you just cannot add new ones until the queue is below the limit."
 
-#: server/web/api.py:352
+#: server/web/api.py:353
 msgid "初めから{name}の段階で建ちます。手作業の{facility}の工事に、{name}までの工事の工期と資材（機械など）を足した分がかかります。"
 msgstr "It is built at the {name} stage from the start. On top of the works for a manual {facility}, it takes the construction period and materials (machinery and the like) of the works up to {name}."
 
@@ -9498,7 +9502,7 @@ msgstr "JavaScript is required to enter orders."
 msgid "命令の列"
 msgstr "Order Queue"
 
-#: server/web/api.py:1318
+#: server/web/api.py:1324
 msgid "命令の列が、読んだ後にほかの画面か道具で変わりました。読み直してから送ってください（version は今の版）"
 msgstr "The order list changed on another screen or tool after you read it. Reload and send again (version is the current version)"
 
@@ -9572,8 +9576,8 @@ msgstr "The order type (id in defs section=orders)"
 msgid "命令の重さ"
 msgstr "Order Weight"
 
-#: server/web/api.py:1414
-#: server/web/api.py:1566
+#: server/web/api.py:1421
+#: server/web/api.py:1573
 msgid "命令は1つずつ {kind, payload} の形で送ってください"
 msgstr "Send orders one at a time in the form {kind, payload}"
 
@@ -9893,7 +9897,7 @@ msgstr "Trading companies buy and sell in the trade blocs you belong to. Only re
 msgid "商社が持っている荷（運ぶ途中の荷を含みます）の在庫の増減は、島の値段ではなく、買うのにかかった額（代金・運賃・港の使用料・関税）で数えます。売った値段との差は、荷が売れたターンの GDP に入ります。長く売れ残った荷を値下げして処分した損と、廃棄した損は、GDP からは引かず、商社のもうけからだけ引きます。"
 msgstr "Changes in the stock of cargo that Trading Companies hold (including cargo in transit) are counted at what it cost to buy (price, freight, Port Fee, and tariff), not at the island price. The difference from the selling price enters GDP in the turn the cargo is sold. Losses from clearing long-unsold cargo at marked-down prices or from scrapping it are not deducted from GDP, only from the Trading Company's profit."
 
-#: server/web/api.py:863
+#: server/web/api.py:864
 msgid "商社が貿易圏で売り買いする財ではありません"
 msgstr "This is not a good that trading companies buy and sell in trade blocs"
 
@@ -11572,7 +11576,7 @@ msgstr "Only up to the foreign currency held can be sold. If the underlying defi
 msgid "売れ残った企業向けサービス（1ターン）"
 msgstr "Unsold Business Services (1 turn)"
 
-#: server/web/producer_services.py:59
+#: server/web/producer_services.py:60
 msgid "売れ残った手間は {unused}です。"
 msgstr " {unused} went unsold."
 
@@ -12562,7 +12566,7 @@ msgstr "There are no household records yet. They will be kept from the next turn
 msgid "家計の買い物の中身は、島の持ち主だけが見られます。"
 msgstr "Only the island's owner can see what households buy."
 
-#: server/web/api.py:1026
+#: server/web/api.py:1027
 msgid "家計の買い物の中身は島の持ち主だけが見られます"
 msgstr "Only the island's owner can see what households buy"
 
@@ -12895,7 +12899,7 @@ msgstr "Mining resources not on the island (excluding uranium ore) can be search
 msgid "島にない鉱業資源（ウラン鉱石を除く）は、国が探鉱で探せます。一度に探せるのは1つだけです。"
 msgstr "Mining resources not on the island (excluding uranium ore) can be searched for by the state with prospecting. Only one can be searched for at a time."
 
-#: server/web/producer_services.py:98
+#: server/web/producer_services.py:99
 msgid "島にサービス事業所がない（{hours}）"
 msgstr "the island has no business services office ({hours})"
 
@@ -12961,7 +12965,7 @@ msgstr "Island price %(currency)s%(p)s"
 msgid "島の値段（画面と統計の値段）は、値引きを除いたふだんの市場の値段です。値引きで売れた分は、売れ行きの見込みにも数えません。"
 msgstr "The island price (the price on screens and in statistics) is the usual market price excluding discounts. Amounts sold at a discount are not counted in sales outlooks either."
 
-#: server/web/api.py:860
+#: server/web/api.py:861
 msgid "島の入っていない貿易圏の番号ではありません（番号は other_blocs の id）"
 msgstr "This is not the number of a trade bloc the island has not joined (the number is id in other_blocs)"
 
@@ -13676,6 +13680,10 @@ msgstr "The conditions for building are as in the following table. Except for th
 #: server/templates/web/help.html:1431
 msgid "建てるかどうかの判断も、補助を引いた建設費で見るため、補助があると建ちやすくなります。"
 msgstr "The decision whether to build is also judged on the construction cost after subtracting subsidies, so subsidies make building more likely."
+
+#: server/templates/web/help.html:1690
+msgid "建てるマスは、地形の合う空いた工業団地のマスのうち、通勤の範囲に要る人数の半分以上の雇える人がいて、見込みの利益率が一番高いマスです。土の肥え方、まわりの道路や鉄道、川の水、汚染の少なさ、近くの同じ産業などの条件が良いマスや、運賃の安いマスほど高くなり、送電線の工事や、工業団地の外での造成が要るマスは、その費用の分だけ低くなります。"
+msgstr "The tile to build on is, among empty industrial park tiles with suitable terrain where at least half the needed number of people can be hired within commuting range, the one with the highest expected return. Better conditions, such as fertile soil, nearby roads and railways, river water, low pollution and nearby firms of the same industry, and low freight raise the return; the cost of a connecting power line, or of site preparation outside industrial parks, lowers it."
 
 #: server/templates/web/help.html:1690
 msgid "建てるマスは、地形の合う空いた工業団地のマスのうち、通勤の範囲に要る人数の半分以上の雇える人がいて、運賃の率が一番低いマスです。"
@@ -14429,7 +14437,7 @@ msgstr "Move"
 msgid "手に入れたときの値打ち"
 msgstr "Value When Acquired"
 
-#: server/web/producer_services.py:92
+#: server/web/producer_services.py:93
 msgid "手元のお金が足りない（{hours}）"
 msgstr "the facility was short of money ({hours})"
 
@@ -14459,7 +14467,7 @@ msgstr "\"Stock Market\" in the guide"
 msgid "手引きの一覧"
 msgstr "List of Guides"
 
-#: server/web/api.py:945
+#: server/web/api.py:946
 msgid "手引きの名前が違います"
 msgstr "Unknown guide name"
 
@@ -15610,7 +15618,7 @@ msgstr "A tile where the enemy has been driven out and only your own units remai
 msgid "文の説明は"
 msgstr "For the explanation in words, see"
 
-#: server/web/producer_services.py:137
+#: server/web/producer_services.py:139
 msgid "料金は 1 {unit} {price}。売りに出した {offered}のうち {sold}が売れました。"
 msgstr "The fee is {price} per unit ({unit}). Of the {offered} offered, {sold} sold."
 
@@ -15853,7 +15861,7 @@ msgstr "Change in Facility Stock"
 msgid "施設の帳簿には、払えなかった分も賃金として載ります。"
 msgstr "Wages that could not be paid also appear as wages in a facility's ledger."
 
-#: server/web/api.py:789
+#: server/web/api.py:790
 msgid "施設の帳簿は島の持ち主だけが見られます"
 msgstr "Only the island's owner can view a facility's books"
 
@@ -17944,7 +17952,7 @@ msgstr "Orders are placed in tiers of multipliers of the usual price, and if hig
 msgid "海に戻す"
 msgstr "Return to the sea"
 
-#: server/web/views.py:1595
+#: server/web/views.py:1596
 msgid "海に面したマスのみ"
 msgstr "Only tiles facing the sea"
 
@@ -18104,7 +18112,7 @@ msgstr "A facility in liquidation stays up for sale, and is demolished if it is 
 msgid "清算は、融資のすべてを額面の7割で健全な銀行に売ったとして損失を数え、同じように移します。安く買えた分は、買った銀行の得になります。"
 msgstr "Liquidation counts losses as if all loans were sold to a sound bank at 70% of face value, and transfers them in the same way. The discount gained becomes the buying bank's profit."
 
-#: server/web/producer_services.py:102
+#: server/web/producer_services.py:103
 msgid "減る傷みの値打ちより料金が高い（{hours}）"
 msgstr "the fee is higher than the value of the wear it would prevent ({hours})"
 
@@ -19094,7 +19102,7 @@ msgstr "\"Shops\" in towns and \"Department Stores\" in commercial districts han
 msgid "町の6つの段階"
 msgstr "The Six Stages of Towns"
 
-#: server/web/views.py:1590
+#: server/web/views.py:1591
 msgid "町のマスに入る（1つの町に{shops}まで{more}）"
 msgstr "Enter a town tile (up to {shops} per town{more})"
 
@@ -19159,7 +19167,7 @@ msgstr "All facilities except towns (including private and under construction). 
 msgid "町・人口・暮らし"
 msgstr "Towns, Population and Living"
 
-#: server/web/api.py:823
+#: server/web/api.py:824
 msgid "町（住まい）には施設のページがありません。マスの API で読んでください"
 msgstr "Towns (housing) have no facility page. Read them through the tile API."
 
@@ -21933,11 +21941,11 @@ msgstr "Not Needed"
 msgid "要る外貨（1ターン）"
 msgstr "Foreign Currency Needed (1 Turn)"
 
-#: server/web/producer_services.py:79
+#: server/web/producer_services.py:80
 msgid "要る手間 {need}のうち {hours}を {paid} で買い、設備の傷みを {pct}% 減らしました（防いだ分 {spared}）。"
 msgstr "Bought {hours} of the {need} needed for {paid}, cutting equipment wear by {pct}% ({spared} of wear avoided)."
 
-#: server/web/producer_services.py:90
+#: server/web/producer_services.py:91
 msgid "要る手間 {need}を買っていません。"
 msgstr "Bought none of the {need} needed."
 
@@ -22355,11 +22363,11 @@ msgstr "Wear Avoided by Equipment Maintenance (value in 1 turn)"
 msgid "設備の保守（企業向けサービス）"
 msgstr "Equipment Maintenance (Business Services)"
 
-#: server/web/producer_services.py:57
+#: server/web/producer_services.py:58
 msgid "設備の保守（企業向けサービス）: このターンはどの施設も買っていません。"
 msgstr "Equipment maintenance (Business Services): no facility bought any this turn."
 
-#: server/web/producer_services.py:52
+#: server/web/producer_services.py:53
 msgid "設備の保守（企業向けサービス）: 国全体で {hours}を {paid} で買い、設備の傷みを {pct}% 減らしました（防いだ分 {spared}）。"
 msgstr "Equipment maintenance (Business Services): country-wide, {hours} were bought for {paid}, cutting equipment wear by {pct}% ({spared} of wear avoided)."
 
@@ -22708,7 +22716,7 @@ msgstr "Market for Each Good"
 msgid "財と1ターンの量と、続けるターン数を決めます。"
 msgstr "Set the good, the quantity per turn, and the number of turns to continue."
 
-#: server/web/api.py:199
+#: server/web/api.py:200
 msgid "財の量と 1 単位あたりの値段は、画面・国の要約と同じ見せる単位（重さの財は実物のトン）で書きます"
 msgstr "Write quantities of goods and prices per unit in the same display units as the screens and country summary (for goods by weight, actual tons)"
 
@@ -22969,7 +22977,7 @@ msgstr "A coloured quantity that could not be bought marks a resource in short s
 msgid "買った代金は島の外から入り、貿易収支では輸出に数えます。"
 msgstr "Payment for purchases comes in from outside the island and counts as exports in the trade balance."
 
-#: server/web/producer_services.py:109
+#: server/web/producer_services.py:110
 msgid "買わなかったわけ: {reasons}。"
 msgstr " Reasons for the rest: {reasons}."
 
@@ -26364,7 +26372,7 @@ msgstr "Deaths from starvation (1 turn)"
 msgid "首都"
 msgstr "Capital"
 
-#: server/web/views.py:1597
+#: server/web/views.py:1598
 msgid "首都から {cells} マス以内"
 msgstr "Within {cells} tiles of the capital"
 

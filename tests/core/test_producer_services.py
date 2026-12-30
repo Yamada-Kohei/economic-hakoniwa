@@ -1010,7 +1010,11 @@ def test_a_short_public_works_budget_is_shared_the_same_way(game, world, monkeyp
     money = sum(cost for _, cost in group.values()) // 2  # 一番先の組の半分だけ
     monkeypatch.setattr(funds, "available", lambda island, payer: money)
     _, buys = upkeep_orders(game, world, island, hours=10**7)
-    assert {p.facility.id for _, p in buys} == set(group)  # 同じ順の施設が、みな半分ずつ
+    # 同じ順の施設が、みな半分ずつ（量の刻みは 1000 分の 1 人月。刻み 2 までの小さな施設は、半分の
+    # 端数が 1 に届かない事がある）
+    big = {i for i, (whole, _) in group.items() if whole > 2}
+    assert len(big) > 5
+    assert big <= {p.facility.id for _, p in buys} <= set(group)
     assert sum(p.reserved for _, p in buys) <= money
     unpaid = island.scratch[ps.BOUGHT]
     for order, p in buys:

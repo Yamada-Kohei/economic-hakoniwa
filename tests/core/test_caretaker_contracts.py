@@ -77,7 +77,7 @@ def _note(c):
 def test_buys_what_is_short_and_tells_the_partner_why(game, warmed):  # noqa: F811
     world = _fresh(warmed)
     _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
-    c = _offer(world, OTHER, "sell", "wood", 5.0)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)  # 国の予算の線の内の量
     world.islands[OTHER].log.clear()
     assert _reply(game, world) == 1
     assert c["state"] == contracts.ACTIVE and c["start"] == world.turn + 2
@@ -495,7 +495,7 @@ def test_a_vanished_proposer_is_left_alone(game, warmed):  # noqa: F811
 def test_the_ownerless_mark_works_like_the_inactive_mark(game, warmed):  # noqa: F811
     world = _fresh(warmed, mark=caretaker.UNATTENDED)
     _market(world.islands[AWAY], "wood", demand=10_000, volume=4_000, supply=4_000)
-    c = _offer(world, OTHER, "sell", "wood", 5.0)
+    c = _offer(world, OTHER, "sell", "wood", 2.0)
     assert _reply(game, world) == 1
     assert c["state"] == contracts.ACTIVE and c["caretaker"] == AWAY
 

@@ -158,7 +158,7 @@
 | MK-27 | 運送業は島に1つ（マスを持たない施設） | 決定 | tests/core/test_rules.py |
 | MK-28 | 運送業は自動車をトラックとして買い、1台を運転手の決めた人数分と数える | 決定 | tests/core/test_phase3_2.py |
 | MK-29 | 初めの値段は、建国と移し替えのときに定義データのレシピから「原価＋上乗せ」で解く | 決定 | tests/core/test_recession_round1.py、tests/core/test_rules.py |
-| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価（物価指数か、タブ… | 決定 | tests/core/test_phase3_2.py |
+| MK-30 | 前のフェーズから移し替えた島で値段のない新しい財には、島の初めの値段に今の物価（タブ 9 FX-… | 決定 | tests/core/test_phase3_2.py |
 | MK-31 | 財は 24 品目（23 品目とサービス） | 決定 | （未確認） |
 | MK-32 | 計算の量は島の大きさに合わせて縮め、重さの1トンは実物のおよそ 25 トン分とする | 仮（仮の決まりの表あり） | tests/server/test_display_units.py |
 | MK-33 | 市場の記録に財ごとの値段・売買の量・買いたかった量・売りたかった量と、施設ごとに買えなかったわけ… | 決定 | tests/core/test_phase3_2.py、tests/core/test_rules.py |
@@ -350,13 +350,13 @@
 | FM-89 | 閉める施設の借入を企業が返す（2026-12-20、W-80 の下調べ | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_closing_repay.py |
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
 | FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
-| FM-93 | 参入の見込みを、建てる場所で見る（2026-12-30、台帳 W-408 | 実装済み・既定は切（FM-100 と一緒に測る） | tests/core/test_entry_at_site.py、tests/core/test_site_by_return.py |
+| FM-93 | 参入の見込みを、建てる場所で見る（2026-12-30、台帳 W-408 | 実装済み・既定で入（2026-12-30 | tests/core/test_entry_at_site.py、tests/core/test_site_by_return.py |
 | FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
 | FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定で入（2026-12-30 | tests/core/test_entry_counts_imports.py |
 | FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定で入（2026-12-30 | tests/core/test_fuel_reserve_demand.py |
 | FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
 | FM-99 | 民営の農場・牧場・漁港・林業場が段階を上げる工事（W-390、FM-52・FM-86） | 実装済み・既定は切（判定の測り w390-judge-1230 は、線 7 本のうち魚の値段だけ… | tests/core/test_grade_expected_sales.py |
-| FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定は切（測りの後に決める） | tests/core/test_site_by_return.py |
+| FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定で入（2026-12-30 | tests/core/test_site_by_return.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -631,7 +631,7 @@
 | FX-115 | 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（2026-12-27、台帳 W-405 | 実装済み・既定で入（2026-12-28 | tests/core/test_treasury_trade_fx.py |
 | FX-116 | 口座を閉じた施設に残る外貨は、売れた代金を、残った請求、持ち主の順に渡す（2026-12-27、… | 決定（2026-12-27 実装、不具合の直しなので切り替えなし） | tests/core/test_closed_accounts.py、tests/core/test_contract_reserve.py、tests/core/test_phase3_4.py、tests/core/test_playtest_round1_trade.py、tests/core/test_ship_exit.py、tests/core/test_ship_orders.py |
 | FX-117 | 造船所は、頼まれた値段で採算を見る | 実装済み・既定は入（2026-12-28 から、契約の荷の船〔タブ 19 の段 1〕と一緒に、測… | tests/core/test_order_price.py |
-| FX-118 | 初めの値段に掛ける物価の高さに、家計が払った代金で上限を付ける（2026-12-27、台帳 W-… | 実装済み・既定は切（上限の形のネオンの見直しは済み | tests/core/test_paid_price_level.py |
+| FX-118 | 初めの値段に掛ける物価の高さに、家計が払った代金で上限を付ける（2026-12-27、台帳 W-… | 実装済み・既定は入（切り替え `records.paid_level_turns` 3、2026… | tests/core/test_paid_price_level.py |
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
 | FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定は切（2026-12-30 | tests/core/test_trader_leftover.py |

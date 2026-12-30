@@ -415,7 +415,8 @@ def test_a_leftover_below_the_demand_does_not_pull_the_price_down():
 
 def stranded(world, game):
     """回した世界で、商社が島の売れ残りを輸出している財を 1 つ選び（引き合いの一番大きい物）、荷を
-    わずかな輸入の残りに替える。"""
+    わずかな輸入の残りに替える。傷む財（魚・肉など）は選ばない。切でも、残りが数ターンで傷んで
+    捨てられ、輸出に戻るため。"""
     best = None
     for island in world.islands.values():
         if traders.is_planned(island):
@@ -427,7 +428,8 @@ def stranded(world, game):
                 p, record = found.get(good), records.get(good)
                 home = traders.home_price(island, game.config, good)
                 if (
-                    item.get("dir") != traders.EXPORT
+                    "shelf_life" in game.defs.goods[good]
+                    or item.get("dir") != traders.EXPORT
                     or record is None
                     or not traders.exportable(p, home)
                     or traders.importable(p)

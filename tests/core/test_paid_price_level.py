@@ -56,13 +56,26 @@ def household(game):  # noqa: F811
     return Household(game)
 
 
-def test_the_switch_is_off_by_default(game, warmed):  # noqa: F811
-    """既定は切で、記録も残さない。物価の高さは物価指数 ÷ 100（指数のない島は 1）。"""
-    assert game.config.get("records.paid_level_turns") == 0
-    economy = island_of(warmed, "market").economy
-    assert stats.SPENDING not in economy.ext
-    assert stats.price_level(economy, game.config) == economy.cpi_history[-1] / 100
+def test_the_cap_is_on_by_default(game, warmed):  # noqa: F811
+    """既定は、直近 3 ターンの代金で上限を付ける。ふだんの島は上限に届かず、物価の高さは
+    物価指数 ÷ 100（指数のない島は 1）。"""
+    assert game.config.get("records.paid_level_turns") == 3
+    for island in warmed.islands.values():
+        economy = island.economy
+        assert len(economy.ext[stats.SPENDING]) == 3
+        assert stats.price_level(economy, game.config) == economy.cpi_history[-1] / 100
     assert stats.price_level(EconomyState(), game.config) == 1.0
+
+
+def test_no_records_are_kept_with_the_switch_off(game, warmed, switch):  # noqa: F811
+    """切（0）なら上限はなく、物価指数 ÷ 100 のまま。残っていた記録も消す。"""
+    switch(0)
+    world = copy.deepcopy(warmed)
+    economy = island_of(world, "market").economy
+    economy.cpi_history[-1] = 500.0
+    assert stats.price_level(economy, game.config) == 5.0
+    run(game, world, 1)
+    assert all(stats.SPENDING not in x.economy.ext for x in world.islands.values())
 
 
 def cap_of(household) -> float:
@@ -157,9 +170,11 @@ def test_prices_from_abroad_use_the_level(game, warmed, switch):  # noqa: F811
 
 def test_islands_run_with_the_switch_on(game, warmed, switch):  # noqa: F811
     """途中から入にした世界も、計画経済の島を含めて続く。ふだんの島は上限に届かず、物価指数のまま。
-    物がないときの食料商人も同じ物価の高さを覚える。切に戻すと記録を消す。"""
+    物がないときの食料商人も同じ物価の高さを覚える。"""
     switch(3)
     world = copy.deepcopy(warmed)
+    for island in world.islands.values():
+        del island.economy.ext[stats.SPENDING]
     run(game, world, 1)
     levels = {i: stats.price_level(x.economy, game.config) for i, x in world.islands.items()}
     run(game, world, 1)
@@ -169,6 +184,3 @@ def test_islands_run_with_the_switch_on(game, warmed, switch):  # noqa: F811
         assert len(rows) == 2 and all(paid > 0 and first > 0 for paid, first in rows)
         assert levels[i] == economy.cpi_history[-2] / 100
         assert food_merchant.state_of(island)["seen"]["cpi"] == levels[i]
-    switch(0)
-    run(game, world, 1)
-    assert all(stats.SPENDING not in x.economy.ext for x in world.islands.values())

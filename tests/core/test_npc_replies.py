@@ -101,7 +101,8 @@ def test_buys_what_is_short_at_a_fair_price(game, warmed):  # noqa: F811
     world = _fresh(warmed)
     island = world.islands[NPC]
     _market(island, "wood", demand=10_000, volume=4_000, supply=4_000)
-    v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 5_000), _memory())
+    # 量は、国の予算の線（_budget_limit）よりずっと小さくする（ここで見るのは、足りなさと値段）
+    v = replies.judge(_ctx(game, world), island, _terms(world, "buy", "wood", 2_000), _memory())
     assert v.answer == replies.ACCEPT and "木材" in v.reason
 
 
