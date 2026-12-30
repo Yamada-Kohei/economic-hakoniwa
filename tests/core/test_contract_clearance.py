@@ -528,8 +528,16 @@ def test_the_unsold_contract_goods_hold_the_quote_down(
     assert quote == (PRICE if paid else high)
 
 
-def _run(game, world, monkeypatch, delivery=contracts.MARKET, good="steel", turns=10):  # noqa: F811
-    """島 2 が、島の欲しい量よりずっと多い good を、島の値段の 6 割の契約で毎ターン買う。"""
+def _run(
+    game,  # noqa: F811
+    world,
+    monkeypatch,
+    delivery=contracts.MARKET,
+    good="steel",
+    turns=10,
+    times=2,
+):
+    """島 2 が、欲しい量（25 以上とみる）の times 倍を、島の値段の 6 割の契約で毎ターン買う。"""
     _no_warehouse_sales(monkeypatch)
     world = copy.deepcopy(world)
     seller, buyer = world.islands[1], world.islands[2]
@@ -541,7 +549,7 @@ def _run(game, world, monkeypatch, delivery=contracts.MARKET, good="steel", turn
         "partner": seller.id,
         "side": "buy",
         "good": good,
-        "quantity": max(50, 2 * wanted // Q),
+        "quantity": times * max(25, wanted // Q),
         "price": price,
         "currency": buyer.id,
         "turns": turns,
@@ -615,14 +623,20 @@ def test_a_whole_run_sells_off_the_excess_only_at_home(
     sells,
 ):
     """ターンを通して回す: 入なら、持ちすぎの分が、島の値段では買えなかった島の人に値引きで売れる
-    （消費財）。安ければ買うのが海外の商人だけの財（建材）は、切と同じ。"""
+    （消費財）。安ければ買うのが海外の商人だけの財（建材）は、切と同じ。
+
+    荷は 4 倍ずつ: 値札の近い売り手で分け合う（MK-68）と荷も毎ターン売れるので、2 倍では 10 ターンの
+    うちに持ちすぎの線を超えない。"""
     switched(True)
-    rows, _ = _run(game, traded[0], monkeypatch, good=good, turns=10)
+    rows, _ = _run(game, traded[0], monkeypatch, good=good, turns=10, times=4)
     switched(False)
-    plain, _ = _run(game, traded[0], monkeypatch, good=good, turns=10)
+    plain, _ = _run(game, traded[0], monkeypatch, good=good, turns=10, times=4)
     sold, usual = (sum(r.cut for r in seen) for seen in (rows, plain))
     if sells:
-        assert sold > usual and rows[-1].left < plain[-1].left
+        # 初めて値引きで売れた月は、2 つの世界の違いがその売りだけなので、売れた分だけ残りが少ない。
+        # その後は島の値段の進み方も替わり、残りの大小は揺れる（値引きで売れるのは荷のごく一部）
+        first = next(k for k, r in enumerate(rows) if r.cut != plain[k].cut)
+        assert sold > usual and rows[first].left < plain[first].left
     else:
         assert sold == usual and rows[-1].left == plain[-1].left
 
