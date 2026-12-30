@@ -58,12 +58,13 @@ def used(island) -> int:
     return funds.fiscal_state(island)["used"].get(CONSTRUCTION, 0)
 
 
-def test_the_switch_is_off_by_default(game):
-    assert game.config.get("labor.pay_finishing_crew") is False
+def test_the_switch_is_on_by_default(game):
+    assert game.config.get("labor.pay_finishing_crew") is True
 
 
-def test_switched_off_the_last_month_is_not_paid(game):
-    # 切なら今までどおり（測りの後に入にするまで、計算を変えない）
+def test_switched_off_the_last_month_is_not_paid(game, monkeypatch):
+    # 切なら前の計算のまま
+    monkeypatch.setitem(game.config.raw["labor"], "pay_finishing_crew", False)
     island = market_island(game)
     site = last_turn(island)
     run(game, island, STAGES)
