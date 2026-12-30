@@ -269,7 +269,8 @@ class Bonds(WorldStage):
         short = debt.due(island, ctx.turn) - funds.available(island, payer)
         if short > 0:
             self.raise_funds(island, ctx, short, "bonds_refinanced")
-        self._make_up(island, ctx, debt.due(island, ctx.turn) - funds.available(island, payer))
+            # 借り換えをしたときだけ、発行後の銘柄と手元で不足額を数え直す。
+            self._make_up(island, ctx, debt.due(island, ctx.turn) - funds.available(island, payer))
         self._pay(island, ctx, payer)
         self._ordered(island, ctx)
         self._secondary(island, ctx)
@@ -389,7 +390,7 @@ class Bonds(WorldStage):
             interest = debt.interest_due(island, bond, ctx.turn)
             mature = ctx.turn >= bond.maturity
             due = sum(interest.values()) + (debt.outstanding(island, bond) if mature else 0)
-            if due > funds.available(island, payer):
+            if due > 0 and due > funds.available(island, payer):
                 unpaid.append(bond)
                 continue
             for holder, amount in sorted(interest.items()):

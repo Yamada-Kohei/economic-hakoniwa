@@ -151,9 +151,13 @@ def check(
         return contracts.currency_reason(clause["currency"], a, b, settled)
     if kind == cl.PEG and world.islands[clause["pegger"]].policy.cb_independent:
         return "reason_peg_independent"
-    if kind == cl.BLOC and clause["bloc"] is not None:
+    if kind == cl.BLOC:
         from hakoniwa_core.trade import blocs
 
+        if clause["bloc"] is None:  # 新しく作る圏の名前（作る命令 create_bloc と同じ見方。FX-12）
+            if blocs.find_by_name(blocs.blocs(world), clause["name"]) is not None:
+                return "reason_bloc_name_taken"
+            return None
         bloc = blocs.find(world, clause["bloc"])
         if bloc is None or bloc["rep"] != a or b in bloc["members"]:
             return "reason_clause_bloc"

@@ -32,6 +32,7 @@ from hakoniwa_core.state import OWNER_STATE, TradeRecord
 from hakoniwa_core.trade import blocs, port_of, shipping_of, traders, traders_of, world_state
 from hakoniwa_core.units import money_of, part
 from tests.core.test_trade import _context, game, run, traded  # noqa: F401
+from tests.core.trader_helpers import ensure_trader
 
 SHIP = "transport_ship"  # 重さが 0 なので、運賃も港の使用料もかからない
 CARGO = "coal"
@@ -65,14 +66,11 @@ class Scene:
         self.world = copy.deepcopy(base)
         [self.bloc] = blocs.blocs(self.world)
         self.buyer = self.world.islands[self.bloc["currency"]]
-        self.seller = next(  # 商社のつぶれた島は選ばない
-            self.world.islands[i]
-            for i in self.bloc["members"]
-            if i != self.buyer.id and traders_of(self.world.islands[i], game.config)
-        )
-        self.trader = traders_of(self.buyer, game.config)[0]
-        self.exporter = traders_of(self.seller, game.config)[0]
-        # 回した世界の荷が残っていると、試験で買う荷の仕入れ値と混ざるので、荷を空にして始める
+        other = next(i for i in self.bloc["members"] if i != self.buyer.id)
+        self.seller = self.world.islands[other]
+        self.trader = ensure_trader(game, self.buyer)
+        self.exporter = ensure_trader(game, self.seller)
+        # 前の月の荷が残ると、新しい荷の仕入れ値と混ざる。手元と海上の荷を空にして始める。
         world_state(self.world)["shipments"] = []
         for f in (self.trader, self.exporter):
             f.stock.clear()
@@ -300,17 +298,20 @@ def test_lost_cargo_leaves_at_its_average_cost(game, traded, switches):  # noqa:
 
     scene = Scene(game, traded[0])  # 沈む: 運ぶ途中の荷が消える
     scene.buyer.economy.prices[CARGO] = 10**9
+    # 手元に同量の安い荷を置く。沈んだ便の代金と運賃だけでなく、全体の平均で減る。
+    stock.add(scene.trader.stock, CARGO, 4 * ONE, scene.world.turn, game.defs.goods)
+    traders.entry(scene.trader, CARGO)["held"] = [4 * ONE, 800_000]
     held = scene.buy(CARGO, 4 * ONE, 1_000_000)
+    assert held > 800_000
     scene.open()
     scene.round._sink_cargo(scene.buyer, scene.shipment())
-    assert traders.cargo_changes(scene.buyer, game.config)[scene.trader.id] == -held
+    loss = (800_000 + held) // 2
+    assert traders.cargo_changes(scene.buyer, game.config)[scene.trader.id] == -loss
 
     def month(good, batches, qty, value, transit=0):
         """商社に 1 つの財だけを持たせた月。"""
         scene = Scene(game, traded[0])
         scene.buyer.economy.prices[good] = 10**9
-        scene.trader.stock.clear()
-        traders.goods_of(scene.trader).clear()
         scene.trader.stock[good] = batches
         traders.entry(scene.trader, good).update(held=[qty, value], transit=transit)
         scene.open()
@@ -428,8 +429,6 @@ def test_costs_of_landed_cargo_do_not_leak_into_the_lost_cargo(
     差し押さえられた商社（貿易の段の終わりに記録を見直さない）でも、次の月に着く便でも同じ。"""
     switches(True, True)
     scene = Scene(game, traded[0])
-    scene.trader.stock.clear()
-    traders.goods_of(scene.trader).clear()
     scene.bloc["no_tariff"] = False
     good = "fuel"  # 占領軍が取り立てる財
     scene.buyer.policy.tariffs[good] = 1000
@@ -480,7 +479,6 @@ def test_costs_of_cargo_without_a_record_are_spent_when_paid(game, traded, switc
     switches(True, True)
     monkeypatch.setitem(game.config.raw["firms"], "receiver_awaits_cargo", False)
     scene = Scene(game, traded[0])
-    scene.trader.stock.clear()
     scene.buy(CARGO, 10 * ONE, 1_000_000)
     shipment = scene.shipment()
     firms.restart(scene.buyer, _context(game, scene.world), scene.trader, OWNER_STATE, 1, False)

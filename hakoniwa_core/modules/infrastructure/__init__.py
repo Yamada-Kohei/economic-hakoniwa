@@ -186,8 +186,18 @@ class Works:
                 if amount > 0:
                     items.append(Item(kind, tile.x, tile.y, amount, True))
         items.sort(key=lambda i: ((i.x, i.y) not in near, i.y, i.x, i.kind))
-        cache[ahead] = [self.cost(i) for i in items]
-        return cache[ahead]
+        # 同じ種類を同じだけ直すマスは費用も同じ。この一覧を作る間だけ見積もりを使い回す。
+        costs: dict[tuple[str, int], Item] = {}
+        for item in items:
+            key = (item.kind, item.amount)
+            sample = costs.get(key)
+            if sample is None:
+                costs[key] = self.cost(item)
+            else:
+                item.labor = sample.labor
+                item.materials = sample.materials.copy()
+        cache[ahead] = items
+        return items
 
     def build(self, ahead: bool = False, ordered_only: bool = False) -> list[Item]:
         """新しい工事の仕事（工事の列の順。役所が並べた工事は、命令で並べた工事の後）。
@@ -251,6 +261,8 @@ def _fit(item: Item, have: dict[str, int]) -> int:
 
 
 def _scale(works: Works, item: Item, amount: int) -> Item:
+    if amount == item.amount:
+        return item
     return works.cost(Item(item.kind, item.x, item.y, amount, item.upkeep))
 
 

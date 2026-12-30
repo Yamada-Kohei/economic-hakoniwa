@@ -43,7 +43,10 @@ def _committed(island: IslandState) -> dict[str, int]:
 
 def fiscal_state(island: IslandState) -> dict[str, Any]:
     """このターンの国庫の取り置き（reserved）・使った額（used）・予算の月割り（caps）。"""
-    return island.scratch.setdefault("fiscal", {"reserved": {}, "used": {}, "caps": {}})
+    state = island.scratch.get("fiscal")
+    if state is None:
+        state = island.scratch["fiscal"] = {"reserved": {}, "used": {}, "caps": {}}
+    return state
 
 
 def groups(order: Sequence[str | Sequence[str]]) -> list[list[str]]:
@@ -107,9 +110,15 @@ def available(island: IslandState, payer: Payer, capped: bool = True, extra: int
     reserved, used = state["reserved"], state["used"]
     item = payer.item or ""
     own = max(0, reserved.get(item, 0) - used.get(item, 0))
-    held = sum(max(0, r - used.get(i, 0)) for i, r in reserved.items())
-    free = max(0, unclaimed - held)
-    amount = min(unclaimed, own + free)
+    # 自分の取り置きだけで残金に届くなら、ほかの項目を数える必要はない。
+    amount = unclaimed
+    if own < unclaimed:
+        held = 0
+        for i, r in reserved.items():
+            left = r - used.get(i, 0)
+            if left > 0:
+                held += left
+        amount = min(unclaimed, own + max(0, unclaimed - held))
     if capped and item in state["caps"]:
         amount = min(amount, state["caps"][item] - used.get(item, 0))
     return max(0, amount)
@@ -220,10 +229,13 @@ def _withdrawable(island: IslandState, owed: bool = False) -> dict[str, int]:
     銀行の準備預金をマイナスにしない分まで（足りない分は国債で集める）。owed なら預けた分の全部。"""
     from hakoniwa_core.economy import banks
 
+    deposits = deposited(island)
+    if not deposits:
+        return {}
     active = set(banks.active_banks(island))
     return {
         b: v if owed else min(v, max(0, banks.reserves_of(island, b)))
-        for b, v in deposited(island).items()
+        for b, v in deposits.items()
         if b in active
     }
 

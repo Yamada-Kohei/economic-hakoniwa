@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext, gettext_lazy
 
 
@@ -87,10 +88,16 @@ class SiteUpdate(models.Model):
         blank=True,
         editable=False,
     )
+    # 同じ日の中を新しい順に並べるための時刻。コミットから写した行はコミットの時刻、管理画面で足した
+    # 行は足した時刻。この欄のなかった版で写した行は空で、次の反映で埋める（top.sync_updates）
+    written = models.DateTimeField(
+        gettext_lazy("書いた時刻"), null=True, blank=True, editable=False, default=timezone.now
+    )
 
     class Meta:
         verbose_name = verbose_name_plural = gettext_lazy("更新履歴")
-        ordering = ["-date", "-id"]
+        # 同じコミットの行は、書いた順（写した順の番号）
+        ordering = ["-date", models.F("written").desc(nulls_first=True), "id"]
 
     def __str__(self) -> str:
         return f"{self.date} {self.text}"

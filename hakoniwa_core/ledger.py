@@ -95,12 +95,19 @@ def parse(name: str) -> tuple[str, str, str]:
 # 勘定の名前を分けた結果（ターンの中で何百万回も分けるので覚えておく。名前は変わらない）
 _PARSED: dict[str, tuple[str, str, str]] = {}
 _PARSED_MAX = 1 << 16  # 返し終わった貸付などの名前が残り続けないよう、ここで全部捨てる
+# 仕訳を付けるときと確かめるときに使う組も、勘定の名前だけで決まる。
+_INSTRUMENTS: dict[str, tuple[str, str]] = {}
 
 
 def instrument(name: str) -> tuple[str, str]:
     """勘定の持ち物（持ち物, 出し手）。"""
-    a, b, c = parse(name)
-    return (c, a) if b == ISSUED else (b, c)
+    found = _INSTRUMENTS.get(name)
+    if found is None:
+        a, b, c = parse(name)
+        if len(_INSTRUMENTS) >= _PARSED_MAX:
+            _INSTRUMENTS.clear()
+        found = _INSTRUMENTS[name] = (c, a) if b == ISSUED else (b, c)
+    return found
 
 
 def is_issued(name: str) -> bool:
@@ -216,7 +223,11 @@ def money(island: IslandState, entity: str) -> int:
     if entity == CB:
         raise LedgerError("中央銀行はお金を作れるので、残高はありません")
     accounts, prefix = island.accounts, f"{entity}/{DEPOSIT}/"
-    return sum(accounts[k] for k in names_of_item(island, entity, DEPOSIT) if k.startswith(prefix))
+    total = 0
+    for name in names_of_item(island, entity, DEPOSIT):
+        if name.startswith(prefix):
+            total += accounts[name]
+    return total
 
 
 def holdings(island: IslandState, holder: str, item_prefix: str) -> dict[str, int]:
@@ -239,12 +250,13 @@ def post(island: IslandState, debit: str, credit: str, amount: int, kind: str) -
     if instrument(debit) != instrument(credit):
         raise LedgerError(f"持ち物の違う勘定の間の仕訳です: {kind} {debit} / {credit}")
     accounts = island.accounts
-    accounts[debit] = accounts.get(debit, 0) + amount
-    accounts[credit] = accounts.get(credit, 0) - amount
-    for name in (debit, credit):
-        if accounts[name] == 0:
-            del accounts[name]
-    island.journal.append(JournalEntry(kind=kind, debit=debit, credit=credit, amount=amount))
+    accounts[debit] = after_debit = accounts.get(debit, 0) + amount
+    accounts[credit] = after_credit = accounts.get(credit, 0) - amount
+    if after_debit == 0:
+        del accounts[debit]
+    if after_credit == 0:
+        del accounts[credit]
+    island.journal.append(JournalEntry(kind, debit, credit, amount))
 
 
 def create(island: IslandState, holder: str, item: str, issuer: str, amount: int, kind: str):
@@ -277,18 +289,19 @@ def pay(island: IslandState, payer: str, payee: str, amount: int, kind: str) -> 
     if amount <= 0 or payer == payee:
         return
     payee_bank = bank_of(island, payee) if is_depositor(payee) else None
+    target = account(payee, DEPOSIT, payee_bank) if payee_bank is not None else None
     if not is_depositor(payer):
-        if payee_bank is not None:
-            post(island, deposit(island, payee), issued(payee_bank, DEPOSIT), amount, kind)
+        if target is not None:
+            post(island, target, issued(payee_bank, DEPOSIT), amount, kind)
         _settle(island, payer, payee_bank or payee, amount, kind)
         return
     for source, take in _draw(island, payer, amount):
         bank = parse(source)[2]
-        if bank == payee_bank:
-            post(island, deposit(island, payee), source, take, kind)
-            continue
-        if payee_bank is not None:
-            post(island, deposit(island, payee), issued(payee_bank, DEPOSIT), take, kind)
+        if target is not None:
+            if bank == payee_bank:
+                post(island, target, source, take, kind)
+                continue
+            post(island, target, issued(payee_bank, DEPOSIT), take, kind)
         post(island, issued(bank, DEPOSIT), source, take, kind)
         _settle(island, bank, payee_bank or payee, take, kind)
 

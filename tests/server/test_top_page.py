@@ -6,7 +6,7 @@ from __future__ import annotations
 import copy
 import json
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -388,7 +388,8 @@ def test_ai_reads_what_the_top_shows(client, world):
         assert data[name] == value, name
     world_data = client.get("/api/world").json()
     assert world_data["recent"] == json.loads(json.dumps(context["recent"]))
-    assert [u["text"] for u in world_data["updates"]] == [u["text"] for u in context["updates"]]
+    updates = [*context["updates"], *context["older_updates"]][: top.UPDATES]
+    assert [u["text"] for u in world_data["updates"]] == [u["text"] for u in updates]
     assert world_data["message"] == context["message"]
     assert world_data["links"] == context["links"]
     assert set(mcp.SCREENS["top"]) == {"world", "rankings"}
@@ -416,6 +417,8 @@ def test_updates_come_from_commit_lines():
         "\x1eccc\x1f2026-10-17T12:00:00+09:00\x1f試験だけ\n\n更新履歴:\n"
     )
     rows = top.parse_git_updates(log)
+    times = [r.pop("at").isoformat() for r in rows]
+    assert times == ["2026-10-19T02:30:00+09:00", "2026-10-19T01:00:00+09:00"]
     assert rows == [
         {"key": "git:aaa:2", "date": "2026-10-19", "text": "トップを島の一覧の表にしました。"},
         # UTC の 16 時は JST の翌日
@@ -435,10 +438,11 @@ def test_sync_copies_once_and_keeps_admin_edits(client, world, monkeypatch):
     assert top.sync_updates() == 0  # 直した行を作り直さない
     SiteUpdate.objects.create(date=date(2099, 10, 20), text="管理画面で足したお知らせ")
     SiteUpdate.objects.create(date=date(2099, 10, 21), text="隠した行", hidden=True)
-    texts = [u["text"] for u in client.get("/").context["updates"]]
+    page = client.get("/").context
+    texts = [u["text"] for u in [*page["updates"], *page["older_updates"]]]
     assert texts[:2] == ["管理画面で足したお知らせ", "トップを表にしました。"]
     assert "隠した行" not in texts and "表にしました。" not in texts
-    assert [u["text"] for u in client.get("/api/world").json()["updates"]] == texts
+    assert [u["text"] for u in client.get("/api/world").json()["updates"]] == texts[: top.UPDATES]
 
 
 def test_new_lines_after_the_first_sync_are_dated_the_deploy_day(monkeypatch):
@@ -452,6 +456,74 @@ def test_new_lines_after_the_first_sync_are_dated_the_deploy_day(monkeypatch):
     found.append({"key": "git:bbb:2", "date": "2026-11-02", "text": "後から入った行です。"})
     assert top.sync_updates() == 1
     assert SiteUpdate.objects.get(key="git:bbb:2").date == timezone.localdate()
+
+
+def _commit(key: str, hour: int, text: str) -> dict:
+    """2026-11-01 の hour 時のコミットの「更新履歴:」の行（git_updates の 1 行）。"""
+    at = datetime(2026, 11, 1, hour, tzinfo=timezone.get_current_timezone())
+    return {"key": key, "at": at, "date": "2026-11-01", "text": text}
+
+
+def _shown() -> list[str]:
+    return [u["text"] for u in top.updates()]
+
+
+def test_updates_of_one_day_are_listed_from_the_newest_commit(monkeypatch):
+    """同じ日の中も、新しいコミットの行が先。1 つのコミットの行は書いた順。管理画面で足した行は、
+    足した時刻の所に並ぶ（前は、古いコミットの行が先だった。W-436）。"""
+    SiteUpdate.objects.all().delete()
+    monkeypatch.setattr(top, "_yaml", lambda: {})
+    # git log の順（新しいコミットから。1 つのコミットの中は書いた順）
+    found = [
+        _commit("git:ccc:2", 12, "昼の 1 行目"),
+        _commit("git:ccc:3", 12, "昼の 2 行目"),
+        _commit("git:bbb:2", 9, "朝の行"),
+    ]
+    monkeypatch.setattr(top, "git_updates", lambda: list(found))
+    assert top.sync_updates() == 3
+    assert _shown() == ["昼の 1 行目", "昼の 2 行目", "朝の行"]
+    SiteUpdate.objects.create(date=date(2026, 11, 1), text="管理画面で足した行")
+    assert _shown()[0] == "管理画面で足した行"
+
+
+def test_rows_copied_by_the_older_version_are_put_in_order(monkeypatch):
+    """書いた時刻の欄のない版で写した行も、次の写しでコミットの時刻を持ち、新しい順に並ぶ。
+    管理画面で直した文と隠した印はそのまま。"""
+    SiteUpdate.objects.all().delete()
+    monkeypatch.setattr(top, "_yaml", lambda: {})
+    found = [_commit("git:ddd:2", 20, "夜の行"), _commit("git:aaa:2", 8, "朝の行")]
+    monkeypatch.setattr(top, "git_updates", lambda: list(found))
+    day = date(2026, 11, 1)
+    # 朝の本番と夜の本番で 1 行ずつ写した形
+    SiteUpdate.objects.create(key="git:aaa:2", date=day, text="直した朝の行", written=None)
+    SiteUpdate.objects.create(key="git:ddd:2", date=day, text="夜の行", written=None)
+    SiteUpdate.objects.create(date=day, text="前に管理画面で足した行", written=None)
+    assert top.sync_updates() == 0
+    assert _shown() == ["前に管理画面で足した行", "夜の行", "直した朝の行"]
+    assert SiteUpdate.objects.get(key="git:aaa:2").written == found[1]["at"]
+
+
+def test_top_page_folds_the_updates_after_the_first_ones(client, world):
+    """トップの画面は、初めの件数だけを見せ、残りはたたんだ欄に入れる（W-436）。"""
+    SiteUpdate.objects.all().delete()
+    today = timezone.localdate()
+    for n in range(top.UPDATES_OPEN):
+        SiteUpdate.objects.create(date=today - timedelta(days=30 + n), text=f"前の行 {n}")
+    html = client.get("/").content.decode()
+    assert "updates-older" not in html and "前の行 9" in html
+    for n in range(4):
+        SiteUpdate.objects.create(date=today, text=f"今日の行 {n}")
+    html = client.get("/").content.decode()
+    shown, folded = html.split('<details class="updates-older">')
+    folded = folded.split("</details>")[0]
+    assert "残りの 4 件を見る" in folded and "NEW!" not in folded
+    assert [f"今日の行 {n}" in shown for n in range(4)] == [True] * 4 and "前の行 5" in shown
+    assert "前の行 6" in folded and "前の行 9" in folded and "前の行 6" not in shown
+    # たたんだ欄にも新しい行があれば、見出しに印を出す
+    for n in range(4, 14):
+        SiteUpdate.objects.create(date=today, text=f"今日の行 {n}")
+    folded = client.get("/").content.decode().split('<details class="updates-older">')[1]
+    assert "NEW!" in folded.split("</summary>")[0]
 
 
 def test_updates_without_git(monkeypatch):

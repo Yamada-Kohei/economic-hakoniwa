@@ -708,7 +708,7 @@ def prospects(
         # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
         best: tuple[bool, bool, bool, float] | None = None
         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
-        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
+        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −自国通貨に直した圏の値段）
         plan_best: tuple[bool, bool, int] = (False, False, 0)
         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
         seen = [(key, view, False) for key, view in home_views]
@@ -788,7 +788,8 @@ def prospects(
                 p.import_floor = landed
             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
-                plan_rank = (is_open, can_pay, -import_price)
+                # 決済通貨の違う圏は今のレートで比べる（1 単位に満たない差も見分けるよう、割らずに）
+                plan_rank = (is_open, can_pay, -import_price * e)
                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
                     plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency
@@ -885,7 +886,7 @@ def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
     for entity, held in fxmoney.holdings(island).items():
         if entity in names:
             out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
-    seen = {**far_views(island), **views(island)}
+    seen = views(island)  # 輸出で稼げるのは入っている圏だけ（FX-89）
     for f in traders_of(island, config):
         for item in goods_of(f).values():
             if (

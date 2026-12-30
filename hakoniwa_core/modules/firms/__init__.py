@@ -1913,7 +1913,7 @@ class EntryExit(IslandStage):
         増える収穫の売上は、市場が引き取れる分だけ見込む。直近の買いたい量の平均から、今ある施設の
         全力の産出と、上げている途中の農場（や今ターン上げると決めた農場）の増える分を引いた余地
         が、増える収穫に足りなければ、足りない割合の売上は見込まない（みなが同じ値段を見て一斉に
-        上げ、売れ残りで潰れるのを避ける。賃金や燃料で浮く分は需要によらない）。"""
+        上げ、売れ残りで潰れるのを避ける）。FM-99 が入なら、浮く賃金も売れる分だけ見込む。"""
         defs, config = ctx.defs, ctx.config
         threshold = self._threshold(island, ctx)
         if threshold == float("inf"):
@@ -2004,15 +2004,32 @@ class EntryExit(IslandStage):
         """段階を上げたときの年のもうけ率: (増える変動費の利益の1年分 − 足す資材の傷みの1年分) ÷
         工事の費用と、上げた後の変動費の利益（銀行の審査に使う）。上げた後の農場は、機械が新品で、
         畑がみな上の段階の同じ作物の作り方で動く。room（財ごとの市場の余地。_market_room）を渡すと、
-        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。firms.grade_checks が
-        入なら、もうけ率は法人税を引いた後（FM-92）。"""
+        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。FM-99 が入なら、
+        工事の前後とも売れる量に応じた利益で採算と返済を見る。firms.grade_checks が入なら、
+        もうけ率は法人税を引いた後（FM-92）。"""
         defs, config = ctx.defs, ctx.config
         wage = f.economy.get("wage", island.economy.average_wage)
         now = variable_profit(defs, config, f, prices, wage, rate)
         after = self._graded(f, upper, step)
         later = variable_profit(defs, config, after, prices, wage, rate)
+        expected_sales = config.get("firms.grade_expected_sales")
+        if expected_sales:
+            current = fac.outputs_of(defs, fac.steady(f))
+            future = fac.outputs_of(defs, after)
+            expected = f.economy.get("expected", {})
+            target = f.economy.get("target", fac.FULL)
+            sales = {}
+            for g, full in current.items():
+                qty = expected.get(g, fac.scale(full, target))
+                qty += offtake.committed_extra(island, f, g) + trade_traders.contract_taken(f, g)
+                sales[g] = max(0, min(full, qty))
+            now = self._profit_at_sales(now, current, sales)
+            for g, extra in self._extra_outputs(defs, f, upper, step).items():
+                accepted = extra if room is None else max(0, min(extra, room.get(g, 0)))
+                sales[g] = sales.get(g, 0) + accepted
+            later = self._profit_at_sales(later, future, sales)
         gain = later - now
-        if room is not None:
+        if not expected_sales and room is not None:
             for g, extra in self._extra_outputs(defs, f, upper, step).items():
                 unsold = extra - max(0, min(extra, room.get(g, 0)))
                 value = money_of(prices.get(g, 0), unsold)
@@ -2030,6 +2047,16 @@ class EntryExit(IslandStage):
         ):  # 参入の見込み（entry_return）と同じく税引き後（FM-92）
             keep -= island.policy.corporate_tax / BASIS
         return (gain * YEAR - worn) * keep / cost, later
+
+    @staticmethod
+    def _profit_at_sales(profit: int, outputs: dict[str, int], sales: dict[str, int]) -> int:
+        """操業目標と同じく、売れる割合が最大の財に合わせる。割合は丸めず、利益で切り捨てる。"""
+        sold, full = 0, 1
+        for g, qty in outputs.items():
+            amount = min(qty, sales.get(g, 0))
+            if qty > 0 and amount * full > sold * qty:
+                sold, full = amount, qty
+        return profit * sold // full
 
     @staticmethod
     def _graded(f: Facility, upper: str, step: dict[str, Any]) -> Facility:
@@ -2054,7 +2081,8 @@ class EntryExit(IslandStage):
         defs = ctx.defs
         demand = island.economy.finance.get("demand", {})
         room = {g: sum(h) // len(h) for g, h in demand.items() if h}
-        for g, q in self._capacity(island, ctx).items():
+        productivity = ctx.config.get("firms.grade_expected_sales")
+        for g, q in self._capacity(island, ctx, with_productivity=productivity).items():
             room[g] = room.get(g, 0) - q
         for site in island.facilities:
             target_id = fac.expansion_of(site)
@@ -2172,7 +2200,13 @@ class EntryExit(IslandStage):
         return small, portion
 
     @staticmethod
-    def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
+    def _capacity(
+        island: IslandState,
+        ctx: StageContext,
+        side: str = "outputs",
+        *,
+        with_productivity: bool = False,
+    ) -> dict[str, int]:
         """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
         使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、続けて集められる
         くずで動ける割合の分だけ数える（FM-88。recycling.outlook。全力で数えると、くずが集まらないの
@@ -2185,7 +2219,13 @@ class EntryExit(IslandStage):
             worn = fac.equipment_cap(f)
             if recycling.is_yard(ctx.defs, f):
                 worn = min(worn, recycling.outlook(island, ctx.defs, ctx.config, f))
-            for g, qty in fac.recipe_of(ctx.defs, f).get(side, {}).items():
+            # 段階工事の余地だけ、増産分と同じく施設の生産性を含める（FM-99）。
+            amounts = (
+                fac.outputs_of(ctx.defs, f)
+                if with_productivity and side == "outputs"
+                else fac.recipe_of(ctx.defs, f).get(side, {})
+            )
+            for g, qty in amounts.items():
                 total[g] = total.get(g, 0) + fac.scale(qty, worn)
         return total
 

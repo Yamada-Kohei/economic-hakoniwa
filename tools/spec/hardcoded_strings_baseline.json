@@ -15,14 +15,14 @@
    "server/orders": 26,
    "server/settings.py": 7,
    "server/turns": 105,
-   "server/web": 33,
+   "server/web": 37,
    "server/world": 147
   },
   "template": {
    "admin": 51
   }
  },
- "base_commit": "33d4f44cb73471918cf0abb9d977800b1da72c41",
+ "base_commit": "1d8662c5855eb225823388548bfbe5da1126f57b",
  "files": {
   "js": {
    "server/static/js/map/preview.js": 11,
@@ -129,6 +129,7 @@
    "server/web/mcp.py": 1,
    "server/web/migrations/0001_access_counter_and_updates.py": 24,
    "server/web/migrations/0002_updatemark.py": 3,
+   "server/web/migrations/0003_siteupdate_written.py": 4,
    "server/web/todo.py": 1,
    "server/web/top.py": 3,
    "server/world/admin.py": 18,
@@ -149,9 +150,9 @@
   }
  },
  "totals": {
-  "all": 1326,
+  "all": 1330,
   "js": 13,
-  "python": 1262,
+  "python": 1266,
   "template": 51
  },
  "version": 1

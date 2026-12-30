@@ -225,6 +225,19 @@ def test_an_office_that_offered_nothing_says_so():
     assert text == "このターンは売りに出した手間がありません。"
 
 
+def test_an_office_at_the_official_price_shows_its_sales():
+    """公定価格の国は指値を付けずに出すので、売れ行きは late_sales に残る（計算の側は、
+    tests/core/test_producer_services.py の test_a_state_office_sells_at_the_official_price）。"""
+    island, _, _, office = _island("planned", "official-price")
+    state, f = _state(island), facility_from_row(office)
+    f.economy["late_sales"] = {GOOD: f.economy.pop("sales")[GOOD][:2]}
+    shown = producer_services.facility_info(state, f, "¤")["office"]
+    assert (shown["offered"], shown["sold"]) == (200, 140)
+    assert shown["text"] == (
+        "料金は 1 人月 ¤1,700。売りに出した 200 人月のうち 140 人月が売れました。"
+    )
+
+
 def test_going_without_is_never_shown_as_a_shortage():
     island, public, private, office = _island("market", "no-alarm")
     owner = _browser("no-alarm")

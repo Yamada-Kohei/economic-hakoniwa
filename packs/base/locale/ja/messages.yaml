@@ -238,6 +238,7 @@ reason_carriage_off: "この世界では、売る国の船で運ぶ契約はま�
 reason_contract_change_unknown: "その番号の条件の変更の申し込みは、もうありません（取り下げ・出し直し・返事済み・時間切れなど）"
 reason_contract_change_own: "自分の出した条件の変更の申し込みは断れません（取り下げるには、変える項目を何も書かずに変更を申し込みます）"
 reason_bloc_unknown: "その番号の貿易圏はありません"
+reason_bloc_name_taken: "同じ名前の貿易圏がもうあります。別の名前を付けてください"
 reason_bloc_member: "既にその貿易圏に加盟しています"
 reason_bloc_no_application: "その国からの加盟の申し込みはありません"
 reason_bloc_not_member: "その貿易圏に加盟していません"
