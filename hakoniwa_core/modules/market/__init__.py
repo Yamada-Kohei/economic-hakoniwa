@@ -1126,6 +1126,23 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
     )
 
 
+def retail_keep(island: IslandState, ctx: StageContext, layer: str, planned: int, tax: int) -> int:
+    """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額。前のターンまでに
+    小売りに払った額の割合（層の状態 retail_share）で、なければ値段から見込む。状態は変えない
+    （電気代を先に払う生産の段も、同じ残りから必需品の予算を出す。LB-47）。"""
+    config = ctx.config
+    good = retail.good_of(config)
+    if good not in ctx.defs.goods:
+        return 0
+    share = island.economy.households[layer].get(retail.SHARE)
+    if share is not None:
+        return part(planned, share)
+    settings = config.get("household")
+    price = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
+    rate = retail.margin(island, config, price or island.economy.prices.get(good, 0), tax)
+    return planned - planned * BASIS // (BASIS + rate) if rate > 0 else 0
+
+
 # --- 名前付きの式 -----------------------------------------------------------------
 
 
@@ -2575,20 +2592,11 @@ class Market(IslandStage):
     def _retail_keep(
         island: IslandState, ctx: StageContext, layer: str, planned: int, tax: int
     ) -> int:
-        """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額。前のターンまでに
-        小売りに払った額の割合（層の状態 retail_share）で、なければ値段から見込む。"""
-        config = ctx.config
-        good = retail.good_of(config)
-        if good not in ctx.defs.goods:
-            return 0
-        island.scratch.setdefault(retail.PLANNED, {})[layer] = planned
-        share = island.economy.households[layer].get(retail.SHARE)
-        if share is not None:
-            return part(planned, share)
-        settings = config.get("household")
-        price = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
-        rate = retail.margin(island, config, price or island.economy.prices.get(good, 0), tax)
-        return planned - planned * BASIS // (BASIS + rate) if rate > 0 else 0
+        """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額（retail_keep）。
+        使う額の見込みを、小売りの段（_retail）のために残す。"""
+        if retail.good_of(ctx.config) in ctx.defs.goods:
+            island.scratch.setdefault(retail.PLANNED, {})[layer] = planned
+        return retail_keep(island, ctx, layer, planned, tax)
 
     def _retail(
         self,
@@ -4691,7 +4699,7 @@ class Market(IslandStage):
             stats[HOUSEHOLDS_BUDGET] = stats.get(HOUSEHOLDS_BUDGET, 0) + budget
             share = persons[layer] / total_persons
             income = needs.real_income(island, config, planned, persons[layer])
-            cap = round_money(planned * needs.necessity_share(config, income))
+            cap = needs.necessity_budget(config, planned, income)
             # 1. 衣料（必需品。持ち物、LB-44）: 傷んだ分と目安との差の一部を、真ん中の値段
             #    （needs.centre_price）から高いほど少なく買う曲線の段で、必需品の上限の衣料の分まで
             #    注文する（指値は値幅の上端まで）。食料の後に注文するが、食料の質を上げる予算からは
