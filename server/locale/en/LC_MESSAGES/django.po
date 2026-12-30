@@ -2612,9 +2612,9 @@ msgstr "\"From warehouse to state facilities\" is the amount state facilities dr
 msgid "「値段の上限（公共料金など）の変更」で{good}の上限を外すか費用より上げる"
 msgstr "remove the cap on {good}, or raise it above cost, via \"Change Price Caps (Utilities etc.)\""
 
-#: server/templates/web/help.html:185
-msgid "「備蓄の放出の決まり」は初めから有効で、命令で止められます。島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかった場合、国の倉庫の余りを、施設が要る量まで通常の市場価格で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。"
-msgstr "\"Reserve Release Rules\" (running at first, can be stopped by order) — if no facility on the island makes an item (such as coal on an island with no coal), and a facility could not buy it on the market, it offers the state warehouse surplus for sale at the usual price, up to the amount the facility needs. It does not release materials for construction, infrastructure and equipment repair, military reserves, or grain reserves."
+#: server/templates/web/help.html:186
+msgid "「備蓄の放出の決まり」は初めから有効で、命令で止められます。島のどの施設も作っていない物（石炭の出ない島の石炭など）を施設が市場で買えなかった場合、国の倉庫の余りを、施設が要る量まで通常の市場価格で売りに出します。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は出しません。電子機器と石油燃料は、国の工事が使う分だけを残して、余りを出します。"
+msgstr "\"Reserve Release Rules\" (running at first, can be stopped by order) — if no facility on the island makes an item (such as coal on an island with no coal), and a facility could not buy it on the market, it offers the state warehouse surplus for sale at the usual price, up to the amount the facility needs. It does not release materials for construction, infrastructure and equipment repair, military reserves, or grain reserves. For electronics and petroleum fuel, it keeps only the amount state works will use and releases the rest."
 
 #: server/templates/web/help.html:3252
 msgid "「公定価格の変更」で卸の値段を、「小売の値段の変更」で小売の値段を個別に上書きでき、上書きした財は定期の確かめでは変えません。"
@@ -10589,9 +10589,9 @@ msgstr "The state repairs state facilities by buying worn materials with the ann
 msgid "国営の施設は、地図の施設の欄から切り替えを命令に追加します。"
 msgstr "State facilities are switched by adding a switch to orders from the facility field on the map."
 
-#: server/templates/web/help.html:183
-msgid "国営の施設は、市場で買いきれなかった原料を、次のターンに要る分まで、国の倉庫から今の値段で使います（運賃はかかりません）。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は残します。石炭の出ない国でも、建国のときの石炭で国営の発電所が動きます。"
-msgstr "State facilities use raw materials they could not buy out on the market from the state warehouse at the current price, up to the amount needed next turn (no freight). Materials for works, infrastructure and equipment repairs, military reserves, and grain reserves are kept. Even in a country with no coal, state power plants run on the coal from founding."
+#: server/templates/web/help.html:184
+msgid "国営の施設は、市場で買いきれなかった原料を、次のターンに要る分まで、国の倉庫から今の値段で使います（運賃はかかりません）。工事とインフラと設備の直しの資材・軍の備蓄・穀物の備蓄は残します。電子機器と石油燃料は、国の工事が使う分だけを残します。石炭の出ない国でも、建国のときの石炭で国営の発電所が動きます。"
+msgstr "State facilities use raw materials they could not buy out on the market from the state warehouse at the current price, up to the amount needed next turn (no freight). Materials for works, infrastructure and equipment repairs, military reserves, and grain reserves are kept. For electronics and petroleum fuel, only the amount state works will use is kept. Even in a country with no coal, state power plants run on the coal from founding."
 
 #: server/templates/web/help.html:1723
 msgid "国営の施設は、経済体制で民間が持てる施設なら、純資産の額で資本家階級に売れます。"
