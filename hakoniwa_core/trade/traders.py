@@ -2725,12 +2725,13 @@ def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
     """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
     まで）の代金を、商社ごとに、今の値段（公定価格）と島の中の運賃で書き残す（FX-127）。市場の段が
     取り置く額と同じ数え方。貿易の段の終わり、輸出の計画を商社に分け、蓄えを超えた外貨を預けた
-    後（次のターンの市場の段で見る外貨の残りと同じ）に呼ぶ。
+    後（次のターンの市場の段で見る外貨の残りと同じ）に呼ぶ。運賃の率は、このターンの市場の段で
+    数えて残してある表（facility_rates）でなく、運ぶ財を書き直した今の様子から数え直す。
 
     前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
     に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
     prices = island.economy.prices
-    rates = freight_rates.facility_rates(island, defs, config)
+    rates = freight_rates.rates_of(island, defs, config, traders_of(island, config))
     want: dict[int, int] = {}
     for order in home_orders(island, defs, config, turn):
         if order.side == "buy":

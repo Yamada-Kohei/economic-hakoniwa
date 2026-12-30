@@ -19,6 +19,7 @@ from hakoniwa_core.economy import (
     books,
     export_plan,
     facility_entity,
+    freight,
     receivership,
 )
 from hakoniwa_core.economy import plan as planning
@@ -57,9 +58,9 @@ def scene(game, base):  # noqa: F811
     return world, island, f, entity
 
 
-def _wants(monkeypatch, f, qty: int) -> None:
-    """商社 f が島の市場で GOOD を qty だけ買いたい（払える上限は公定価格よりずっと上）。"""
-    order = traders.HomeOrder(f, GOOD, "buy", qty, 10**9)
+def _wants(monkeypatch, f, qty: int, good: str = GOOD) -> None:
+    """商社 f が島の市場で good を qty だけ買いたい（払える上限は公定価格よりずっと上）。"""
+    order = traders.HomeOrder(f, good, "buy", qty, 10**9)
     monkeypatch.setattr(traders, "home_orders", lambda *_: [order])
 
 
@@ -128,7 +129,7 @@ def test_the_estimate_is_the_money_the_market_sets_aside(game, scene, monkeypatc
     qty = 20 * QUANTITY_SCALE
     _wants(monkeypatch, f, qty)
     rates = {f.id: rate}
-    monkeypatch.setitem(island.scratch, "freight_rates", rates)
+    monkeypatch.setattr(freight, "rates_of", lambda *_: rates)
     traders.note_buying(island, game.defs, game.config, 31)
     cost = money_of(planning.official(island)[GOOD], qty)
     noted = traders.state_of(f)[traders.BUYING]
@@ -137,6 +138,28 @@ def test_the_estimate_is_the_money_the_market_sets_aside(game, scene, monkeypatc
     assert _ordered(game, world, island, f, rates) == qty
     ledger.pay(island, entity, ledger.CB, ledger.money(island, entity) - noted + 1, "test")
     assert 0 < _ordered(game, world, island, f, rates) < qty
+
+
+def test_the_estimate_uses_the_freight_after_the_goods_are_renewed(game, scene, monkeypatch):  # noqa: F811
+    """見込みの運賃は、このターンの市場の段で数えて残してある率でなく、運ぶ財を書き直した後の率で
+    見る（次のターンの市場の段が、初めに数える率と同じ）。前は、輸出の計画でこのターンに加わった財を、
+    残してある表に無いので、荷を売る側の率で数えていた（ネオン #10381）。"""
+    world, island, f, _ = scene
+    _switch(game, monkeypatch, True)
+    good, qty = "grain", 700 * QUANTITY_SCALE
+    _wants(monkeypatch, f, qty, good)
+    f.economy["freight_goods"] = []  # 前のターンには運ぶ物が無かった
+    freight.forget(island)
+    kept = freight.facility_rates(island, game.defs, game.config)[f.id]
+    traders.goods_of(f)[good] = {"dir": traders.EXPORT, "x": 0, traders.PLAN_X: qty, "m": 0}
+    trade_stage._Round(world, _context(game, world))._site(island)
+    traders.note_buying(island, game.defs, game.config, 31)
+    cost = money_of(island.economy.prices[good], qty)
+    noted = traders.state_of(f)[traders.BUYING]
+    freight.forget(island)  # 次のターン
+    fresh = freight.facility_rates(island, game.defs, game.config)[f.id]
+    assert 0 < freight.on(fresh, good) < freight.on(kept, good)
+    assert noted == cost + freight.fee(cost, fresh, good)
 
 
 def _ordered(game, world, island, f, rates) -> int:  # noqa: F811
