@@ -3997,10 +3997,12 @@ class Market(IslandStage):
         燃料が切れて止まる。船の燃料（SH-08）と同じく、約定の値段の記録も需要の数えも動かさない。
         ふだんの注文で買い負けた印は残すので、次のターンの指値は今までどおり上がる。
         払うのは採算の上限（変動費の利益が 0 になる値段）までで、お金は次のターンの賃金と返済の分を
-        残した余りから出す。"""
+        残した余りから出す。管財人が動かしている発電所（FM-59）も、ふだんの注文と同じく次のターンに
+        使う分は買う（備えの積み増しだけをしない。FM-63）。"""
         defs, config = ctx.defs, ctx.config
         prices = island.economy.prices
         width = to_basis(config.get("market.band"))
+        late: dict[str, int] = {}
         plants = [
             f
             for f in island.facilities
@@ -4040,7 +4042,7 @@ class Market(IslandStage):
                         break
                     money = funds.available(island, payer)
                     if is_self_supporting(f):  # 次のターンの賃金と返済の分を残す
-                        money -= f.economy.get("wanted", 0) * f.economy.get("wage", 0)
+                        money -= self._next_wages(config, f)
                         money -= banks.debt_service(island, payer.entity, ctx.turn)
                     qty, cost = self._within_money(max(0, money), want, ask, freight, 0)
                     if qty <= 0:
@@ -4057,16 +4059,25 @@ class Market(IslandStage):
                     self._second_round(
                         island, ctx, good, second, books_by_good, results, official, persons, at=ask
                     )
-                    got = stock.total(f.stock, good) - before
-                    if got > 0:
-                        key = f"power.fuel_late.{good}"
-                        island.stats[key] = island.stats.get(key, 0) + from_milli(got)
+                    late[good] = late.get(good, 0) + stock.total(f.stock, good) - before
                 # 備えを買えなかったわけ（発電所の知らせが読む）は、備えの買い足しの分のまま。言い値
                 # ごとに注文を出すので、1 つ目の言い値では足りないことがある
                 if why:
                     f.economy["fuel_restock_short"] = why
                 else:
                     f.economy.pop("fuel_restock_short", None)
+        for good, qty in late.items():
+            if qty > 0:
+                island.stats[f"power.fuel_late.{good}"] = from_milli(qty)
+
+    @staticmethod
+    def _next_wages(config: GameConfig, f: Facility) -> int:
+        """次のターンの賃金の見込み。今雇いたい人数の分に、技術者の席の上乗せと、解雇の決まりで
+        抱えている人（LB-43）の分を足す。"""
+        wage = f.economy.get("wage", 0)
+        staff = f.economy.get("wanted", 0) + f.economy.get("held", 0)
+        extra = max(0, fac.engineer_wage_of(config, f, wage) - wage)
+        return staff * wage + f.economy.get("engineers_wanted", 0) * extra
 
     def _ship_fuel_after_clearing(
         self,

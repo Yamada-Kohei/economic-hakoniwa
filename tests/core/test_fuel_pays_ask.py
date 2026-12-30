@@ -7,7 +7,7 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import Payer, facility_entity, funds, payer_of, power_fuel
+from hakoniwa_core.economy import SEIZED, Payer, facility_entity, funds, payer_of, power_fuel
 from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.economy.prices import input_limit
 from hakoniwa_core.market import auction
@@ -26,7 +26,7 @@ from hakoniwa_core.state import (
     OWNER_PRIVATE,
     OWNER_STATE,
 )
-from hakoniwa_core.units import money_of
+from hakoniwa_core.units import from_milli, money_of
 from tests.core.test_recession_round1 import context
 from tests.core.test_rules import add, make_island, with_economy
 from tests.core.test_rules import game as game  # noqa: F401
@@ -97,6 +97,7 @@ def test_short_plant_buys_next_turns_fuel_at_the_ask(game, on, treasury):
     assert before - funds.available(island, payer) == gross_cost(160, use, 0, 0)
     assert result.price == PRICE  # 約定の値段の記録は動かさない（払うのは言い値）
     assert island.trades[-1].amount == money_of(160, use)
+    assert island.stats["power.fuel_late.coal"] == from_milli(use)
 
 
 def test_short_reason_is_kept_so_the_next_bid_still_rises(game, on):
@@ -137,6 +138,31 @@ def test_keeps_the_next_wages(game, on):
     _late(game, island, [(160, 10 * use)])
     assert 0 < stock.total(plant.stock, "coal") <= use // 4
     assert funds.available(island, payer) >= wages
+
+
+def test_keeps_the_wages_of_engineers_and_held_staff_too(game, on):
+    """残す賃金は、技術者の席の上乗せと、解雇の決まりで抱えている人（LB-43）の分も含む。"""
+    island, plant, use = _plant(game)
+    payer = payer_of(game.defs, game.config, plant)
+    plant.economy.update(wage=1000, engineers_wanted=50, engineer_wage=3000, held=100)
+    wages = (plant.economy["wanted"] + 100) * 1000 + 50 * 2000
+    spare = gross_cost(160, use // 4, 0, 0)
+    ledger.pay(
+        island, payer.entity, ledger.GOV, funds.available(island, payer) - wages - spare, "test"
+    )
+    island.economy.prices["electricity"] = 10**6  # 賃金を払っても採算は合う
+    _late(game, island, [(160, 10 * use)])
+    assert 0 < stock.total(plant.stock, "coal") <= use // 4
+    assert funds.available(island, payer) >= wages
+
+
+@pytest.mark.parametrize("run", [False, True])
+def test_seized_plant_buys_only_while_the_receiver_runs_it(game, on, run):
+    """管財人が動かしている発電所（FM-59）は買う。差し押さえで止まっている発電所は買わない。"""
+    island, plant, use = _plant(game)
+    plant.economy[SEIZED] = {"run": run}
+    _late(game, island, [(160, 10 * use)])
+    assert stock.total(plant.stock, "coal") == (use if run else 0)
 
 
 def test_plant_with_enough_fuel_does_not_buy_at_the_ask(game, on):
