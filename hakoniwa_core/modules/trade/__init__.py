@@ -416,6 +416,10 @@ class _Round:
         bloc_unmet, bloc_sellers = self._blocs()
         if self.carriage is not None:  # 自分の船に載らなかった契約の荷を、空いた船に載せる
             self.carriage.finish()
+        # 借りた船の運賃の記録は、抜ける国の片付けより先に書く（決済通貨の国が抜けると圏の通貨が
+        # 替わり、記録も新しい通貨に直す。W-370）
+        for i in self.ids:
+            self._keep_charter(self.world.islands[i], self.islands[i])
         blocs.settle_leaves(self.world)
         contracts.close(self.world, self.turn)
         self.tenders.close()
@@ -832,7 +836,12 @@ class _Round:
                 elif kind == "send_aid":
                     reason = self._aid(island, req)
                 elif kind == "create_bloc":
-                    blocs.create(self.world, island, req["name"], req.get("open", True), self.turn)
+                    if blocs.find_by_name(blocs.blocs(self.world), req["name"]) is not None:
+                        reason = "reason_bloc_name_taken"
+                    else:
+                        blocs.create(
+                            self.world, island, req["name"], req.get("open", True), self.turn
+                        )
                 elif kind in ("propose_contract",):
                     if not tradable(self.defs, req["good"]):
                         reason = "reason_not_tradable"
@@ -3782,7 +3791,6 @@ class _Round:
                 island, self.defs, self.config, bloc_unmet, bloc_sellers, self.turn
             )
             fxrates.keep_turnover(island, self.config, here.turnover)
-            self._keep_charter(island, here)
             state = island_state(island)
             before = set(traders.views(island))
             state["blocs"] = {

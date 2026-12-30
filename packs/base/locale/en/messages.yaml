@@ -238,6 +238,7 @@ reason_carriage_off: "Contracts carried by the selling country's ships cannot be
 reason_contract_change_unknown: "There is no longer a proposal with that number to change the terms (withdrawn, replaced, already answered, expired, etc.)"
 reason_contract_change_own: "You cannot refuse your own proposal to change the terms (to withdraw it, propose a change without filling in any item)"
 reason_bloc_unknown: "There is no trade bloc with that number"
+reason_bloc_name_taken: "A trade bloc with this name already exists. Choose another name."
 reason_bloc_member: "Already a member of that trade bloc"
 reason_bloc_no_application: "That country has not applied for membership"
 reason_bloc_not_member: "Not a member of that trade bloc"

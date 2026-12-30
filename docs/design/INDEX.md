@@ -523,7 +523,7 @@
 | FX-09 | 船は燃料か石炭の、今の値段で安い方で動き、船出のときに往復の分（実際に走る時間の分の船の数で）を… | 決定 | tests/core/test_trade.py |
 | FX-10 | 運賃は「荷1トン×区画1つ」あたりで、直近の費用（船員の賃金・燃料・船の傷み）÷ 運んだ量 ×（… | 決定（割り方は 2026-11-12 に FX-74 で置き換えた） | tests/core/test_trade.py |
 | FX-11 | 船は決めたターン数使ったら解体する（代わりの船が届くまで使い続ける形 FX-79 は作っていない… | 決定 | tests/core/test_balance_round6.py、tests/core/test_trade.py |
-| FX-12 | 国は命令で貿易圏を作り、作った国が代表 | 決定 | tests/core/test_trade.py、tests/server/test_phase3_3.py |
+| FX-12 | 貿易圏を作る命令では世界に同名の圏があれば断り、作った国が代表になる | 決定 | tests/core/test_bloc_changes.py、tests/core/test_diplomacy_economic.py、tests/core/test_trade.py、tests/server/test_phase3_3.py、tests/server/test_trade.py |
 | FX-13 | 代表は別の加盟国に譲れ、代表の島が休止中ならほかの加盟国が引き継げる | 決定（持ち主のいない国の分は 2026-12-21 から既定で入・一人用は切） | tests/core/test_trade.py、tests/server/test_trade.py |
 | FX-14 | 圏の市場は圏×財ごとに貿易の段で板寄せ（値段は決済通貨） | 決定 | tests/core/test_trade.py |
 | FX-15 | 圏内の固定価格のある財は値幅0で板寄せし、余った側を量に比例して分ける | 決定 | tests/core/test_phase3_3.py |
@@ -600,7 +600,7 @@
 | FX-88 | 外国の船の受け皿（2026-11-29、船の市場の設計 D | 決定（2026-11-30 | tests/core/test_foreign_carrier.py |
 | FX-89 | 圏の外から買う道（2026-12-02、W-324 | 入（2026-12-03 に既定を入にした | tests/core/test_far_import.py |
 | FX-90 | 港が 2 つあるときの島の中の運賃（2026-12-02、W-317 | 決定 | tests/core/test_two_port_freight.py |
-| FX-91 | 商社は決済通貨の手持ちか稼ぎのある圏を先に選ぶ（2026-12-03、W-273 | 決定 | tests/core/test_w273_payable.py |
+| FX-91 | 商社は決済通貨の手持ちか稼ぎのある圏を先に選ぶ（2026-12-03、W-273 | 決定 | tests/core/test_bloc_changes.py、tests/core/test_w273_payable.py |
 | FX-92 | 融通の借りの再編（2026-12-03、W-62・C8 | 決定 | tests/core/test_phase3_3.py |
 | FX-93 | 中央銀行の受け身の売りを民間の買いまで広げる（2026-12-03、W-273・C8 | 決定 | tests/core/test_phase3_3.py |
 | FX-94 | 売りのない財の圏の値段を上げない（2026-12-03、W-273・C8 | 決定 | tests/core/test_phase3_3.py |

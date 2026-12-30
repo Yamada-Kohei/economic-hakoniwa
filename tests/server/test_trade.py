@@ -849,6 +849,31 @@ def test_currencies_with_the_same_name_show_the_country(world):
     assert entries[third.id]["currency"] == "ドル"
 
 
+@pytest.mark.parametrize("path", ["check", "items", "replace"])
+def test_duplicate_bloc_name_is_refused_before_queueing(client, world, path):
+    island = _own_island(client)
+    run_turn(force=True)
+    world.refresh_from_db()
+    world.ext["trade"]["blocs"] = [{"id": 1, "name": "Sea A"}]
+    world.save()
+    url = f"/api/islands/{island.id}/orders"
+    order = {"kind": "create_bloc", "payload": {"name": "　ＳＥＡ  a "}}
+    reason = display.message("reason_bloc_name_taken")
+    if path == "replace":
+        response = client.put(url, {"orders": [order]}, content_type="application/json")
+        assert response.status_code == 400
+        assert response.json()["errors"][0]["text"] == reason
+    else:
+        response = client.post(f"{url}/{path}", order, content_type="application/json")
+        if path == "check":
+            assert response.status_code == 200
+            assert not response.json()["ok"] and response.json()["text"] == reason
+        else:
+            assert response.status_code == 400
+            assert response.json()["error"] == reason
+    assert not island.orders.filter(kind="create_bloc").exists()
+
+
 def test_trade_orders_are_accepted(client, world):
     """貿易の命令はどれも並べられる（決められるかは貿易の段で決まり、ログに出る）。"""
     island = _own_island(client)
