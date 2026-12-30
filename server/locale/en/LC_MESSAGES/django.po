@@ -10192,7 +10192,7 @@ msgstr "Fixed Exchange Rate (Foreign Exchange)"
 msgid "国"
 msgstr "Country"
 
-#: server/templates/web/help.html:4292
+#: server/templates/web/help.html:4293
 msgid "国が値段を決めている品物（計画経済の公定価格と、混合経済で原価より高い下限に張り付いた値段）の在庫の増減と、国と国営の施設どうしの売り買いは、その値段と原価（原価＋1割）の安い方で数えます。値段を高く決めるだけでは GDP は増えません。"
 msgstr "For goods whose price is set by the state (official prices in a planned economy, and prices held at a floor above cost in a mixed economy), changes in stock and trades between the state and state-run facilities are counted at that price or at cost (cost plus 10%), whichever is lower. Setting a high price does not by itself raise GDP."
 
@@ -22070,6 +22070,10 @@ msgstr "Load Supplies"
 #: server/templates/web/help.html:758
 msgid "製油所には、石油燃料を減らして化学品を増やす作り方「%(name)s」もあります。電力を少し多く使います。民営の製油所は、もうかるほうへ自分で替えます。"
 msgstr "Refineries also have a recipe that makes less fuel oil and more chemicals, \"%(name)s\". It uses a little more power. Private refineries switch to whichever pays better on their own."
+
+#: server/templates/web/help.html:820
+msgid "製油所の化学品を増やす作り方も、電子機器で自動化できます（「%(name)s」）。電子機器が手に入らないまま続くと、自動化しない、化学品を増やす作り方に戻ります。"
+msgstr "Refineries can also automate the recipe that makes more chemicals with electronics (\"%(name)s\"). If electronics remain unavailable, they return to the same recipe without automation."
 
 #: server/templates/web/help.html:757
 msgid "製油所は原油から石油燃料と化学品を同時に作ります。"

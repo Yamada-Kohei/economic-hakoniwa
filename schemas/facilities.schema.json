@@ -219,7 +219,7 @@
           "factors": {"$ref": "#/$defs/factors", "description": "この作り方の生産性の係数の重み（書かなければ施設の factors）"},
           "labor": {"type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "全力で動くのに要る一般の労働者の割合（書かなければ 1。技術者の数は変えない。電子機器を使う作り方、フェーズ4-4）"},
           "education_scale": {"type": "number", "minimum": 1, "description": "学校と大学の定員・育てる技術者の数の倍率（書かなければ 1。教材に電子機器を使う作り方、フェーズ4-4）"},
-          "automates": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "この作り方は、名前の作り方を電子機器で自動化した物（MI-70。例 アルミ版の自動化 aluminium_automated）。投入と産出は元の作り方に、一般の労働者の割合と電子機器は施設の automation に従って、定義の読み込みで作る。一緒に書けるのは requires_setting だけ"}
+          "automates": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "この作り方は、名前の作り方を電子機器で自動化した物（MI-70・MI-71。例 アルミ版の自動化 aluminium_automated）。投入と産出は元の作り方に、一般の労働者の割合と電子機器は施設の automation に従って、定義の読み込みで作る。一緒に書けるのは requires_setting だけ"}
         },
         "dependentSchemas": {
           "automates": {
