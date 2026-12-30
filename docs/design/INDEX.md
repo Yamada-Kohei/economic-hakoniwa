@@ -198,7 +198,7 @@
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 53 個、うち仮の決まりの表にあるもの 3 個。
+決まり 53 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -206,7 +206,7 @@
 | LB-02 | 雇用の段は、前のターンの人を雇い続け（多ければ遠いマスから減らす）、賃金の高い施設から通勤圏の失… | 決定 | tests/core/test_rules.py |
 | LB-03 | 雇いたい人数は操業目標（工事中は資材で進められる分）で決め、払える賃金の分までに抑える | 決定 | tests/core/test_playtest_fixes.py |
 | LB-04 | 技術者の席は定義の技術者数に雇いたい人数の割合を掛けた分 | 決定 | tests/core/test_playtest3_fixes.py |
-| LB-05 | 賃金は施設ごと・労働者の種類ごとに毎ターン見直す（式 `wage_update`） | 決定（仮の決まりの表あり） | tests/core/test_recession_round2.py |
+| LB-05 | 賃金は施設ごと・労働者の種類ごとに毎ターン見直す（式 `wage_update`） | 決定 | tests/core/test_recession_round2.py |
 | LB-06 | 独立採算の施設は、今の値段で変動費の利益が 0 になる賃金より上げない | 決定 | tests/core/test_balance_round4.py |
 | LB-07 | 技術者の賃金は初め一般の決めた倍率で、同じ式で動く | 決定 | （未確認） |
 | LB-08 | 工事の作業員・公務員・教員・警察官は前のターンの島の平均賃金で雇う | 決定 | tests/core/test_rules.py |
@@ -258,7 +258,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 101 個、うち仮の決まりの表にあるもの 0 個。
+決まり 102 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -363,6 +363,7 @@
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 | FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定で入（2026-12-31 | tests/core/test_fuel_pays_ask.py |
 | FM-105 | 計画経済の島でも、発電所の燃料の備えの買いを、国営の商社に見せる（2026-12-31、台帳 W… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_fuel_reserve.py |
+| FM-106 | 燃料を作る施設の自家発電（2026-12-31、台帳 W-468 | 実装済み・既定は切 | tests/core/test_own_fuel_power.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
