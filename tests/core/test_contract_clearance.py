@@ -633,7 +633,10 @@ def test_a_whole_run_sells_off_the_excess_only_at_home(
     plain, _ = _run(game, traded[0], monkeypatch, good=good, turns=10, times=4)
     sold, usual = (sum(r.cut for r in seen) for seen in (rows, plain))
     if sells:
-        assert sold > usual and rows[-1].left < plain[-1].left
+        # 初めて値引きで売れた月は、2 つの世界の違いがその売りだけなので、売れた分だけ残りが少ない。
+        # その後は島の値段の進み方も替わり、残りの大小は揺れる（値引きで売れるのは荷のごく一部）
+        first = next(k for k, r in enumerate(rows) if r.cut != plain[k].cut)
+        assert sold > usual and rows[first].left < plain[first].left
     else:
         assert sold == usual and rows[-1].left == plain[-1].left
 
