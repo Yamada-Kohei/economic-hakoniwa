@@ -272,9 +272,10 @@ def sync_updates() -> int:
 
 def _fill_written(found: list[dict[str, Any]]) -> None:
     """コミットから写した行のうち、書いた時刻が空の行（この欄のなかった版で写した行）を、コミットの
-    時刻で埋める。"""
+    時刻で埋める。時刻の空の行だけを読むので、埋め終わった後は、コミットが増えても重くならない。"""
+    empty = SiteUpdate.objects.filter(written__isnull=True, key__startswith="git:")
     when = {r["key"]: r.get("at") for r in found}
-    rows = list(SiteUpdate.objects.filter(written__isnull=True, key__in=when))
+    rows = [row for row in empty if when.get(row.key)]
     for row in rows:
         row.written = when[row.key]
     SiteUpdate.objects.bulk_update(rows, ["written"], batch_size=500)

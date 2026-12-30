@@ -155,8 +155,10 @@ def test_update_popup_skips_updates_before_signing_up_and_guests(client):
 
 def test_update_popup_more_rows_go_to_the_top_page(client):
     alice = _old_user("alice")
+    now = timezone.now()
     for i in range(top.NEWS_LIMIT + 3):
-        SiteUpdate.objects.create(date=timezone.localdate(), text=f"更新 {i}")
+        written = now + timedelta(seconds=i)  # 続けて作ると同じ時刻になりうる
+        SiteUpdate.objects.create(date=timezone.localdate(), text=f"更新 {i}", written=written)
     client.force_login(alice)
     page = client.get("/help/").content.decode()
     assert "ほかに 3 件あります。" in page and 'href="/#updates"' in page
