@@ -85,6 +85,7 @@ from hakoniwa_core.economy import (
     stocks,
 )
 from hakoniwa_core.economy import freight as freight_rates
+from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.households import add_income
 from hakoniwa_core.economy.prices import unit_floor
 from hakoniwa_core.economy.start import fund_facility, next_payments
@@ -112,7 +113,10 @@ class Accounts(IslandStage):
             return
         config = ctx.config
         prices = ships.stock_prices(island, ctx.defs, config)
-        changes = books.inventory_changes(island, prices)
+        # GDP の在庫の増減: 国が値段を決めている財は、その値段と原価の安い方で数える（UI-136）
+        changes = books.inventory_changes(
+            island, planning.at_cost(island, ctx.defs, config, prices)
+        )
         inventory = self._book_inventory(island, ctx)
         # 商社の荷は買った値段で数える。売れ残りの処分の損は、損益だけに出す（FX-106）
         if config.get("trade.cargo_at_cost.gdp"):

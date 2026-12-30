@@ -10192,6 +10192,10 @@ msgstr "Fixed Exchange Rate (Foreign Exchange)"
 msgid "国"
 msgstr "Country"
 
+#: server/templates/web/help.html:4294
+msgid "国が値段を決めている品物（計画経済の公定価格と、混合経済で原価より高い下限に張り付いた値段）の在庫の増減と、国と国営の施設どうしの売り買いは、その値段と原価（原価＋1割）の安い方で数えます。値段を高く決めるだけでは GDP は増えません。"
+msgstr "For goods whose price is set by the state (official prices in a planned economy, and prices held at a floor above cost in a mixed economy), changes in stock and trades between the state and state-run facilities are counted at that price or at cost (cost plus 10%), whichever is lower. Setting a high price does not by itself raise GDP."
+
 #: server/web/views.py:902
 msgid "国が命令で休止にしています。見回りの人だけを残し、再開の命令を出すまで動きません。"
 msgstr "The state has suspended it by order. Only a watch crew stays, and it does not run until it is ordered to resume."

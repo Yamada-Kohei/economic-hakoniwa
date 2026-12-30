@@ -27,7 +27,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import Payer
+from hakoniwa_core.economy import BONDS, Payer
 from hakoniwa_core.state import IslandState
 
 UNLIMITED = sys.maxsize  # 銀行と中央銀行（お金を作れる）
@@ -199,12 +199,21 @@ def pay(
         _claim(island, payer, amount)
     if payer.entity == ledger.GOV:  # 国庫で足りない分は、市中銀行の政府の預金から戻して払う
         recall(island, amount - ledger.money(island, ledger.GOV), owed=True)
+        if payee == ledger.GOV:  # 国庫直営の施設どうしの払い（FS-33。お金は国庫から出ない）
+            inside = fiscal_state(island).setdefault("inside", {})
+            inside[payer.item or ""] = inside.get(payer.item or "", 0) + amount
     ledger.pay(island, payer.entity, payee, amount, kind)
 
 
 def spent(island: IslandState) -> dict[str, int]:
     """このターンに政府が項目ごとに使った額。"""
     return {k: v for k, v in fiscal_state(island)["used"].items() if v}
+
+
+def paid_inside(island: IslandState) -> int:
+    """このターンの政府の支出（国債を除く）のうち、国庫が国庫直営の施設と国の倉庫に払った額
+    （FS-33）。払う間だけ国庫のお金を取り置き、払い終えると国庫に残る。"""
+    return sum(v for k, v in fiscal_state(island).get("inside", {}).items() if k != BONDS)
 
 
 # --- 政府の預金（回5） --------------------------------------------------------------

@@ -96,6 +96,42 @@ def official(island: IslandState) -> dict[str, int]:
     return island.ext.get(KEY, {}).get("prices", {})
 
 
+def at_cost(
+    island: IslandState, defs: Defs, config: GameConfig, prices: Mapping[str, int]
+) -> Mapping[str, int]:
+    """UI-136: GDP の在庫の増減と、国と国営の施設どうしの売り買いに使う値段の表。国が値段を決めて
+    いる財（計画経済の島の公定価格、混合経済の島で原価より高い下限に張り付いている財）は、その値段と
+    原価（原価＋1割。solve_costs）の安い方。国が好きに決められる値段で数えると、売れない物や国が自分で買う物の
+    値段を上げるだけで GDP がふくらむ（施設の損益の在庫は、前から原価と値段の安い方）。ほかの財と、
+    切り替え planning.gdp_at_cost が切のときは、渡した表のまま。"""
+    if not config.get("planning").get("gdp_at_cost", False):
+        return prices
+    if is_planned(island, defs):
+        costs = island.ext.get(KEY, {}).get("costs", {})
+    else:  # 値段が下限より上なら、決めているのは売り買いなので、値段のまま
+        floors = island.policy.price_floor
+        costs = _floor_costs(island, defs, config)
+        costs = {g: c for g, c in costs.items() if prices.get(g, 0) <= floors[g]}
+    if not costs:
+        return prices
+    return {g: min(p, costs[g]) if costs.get(g) else p for g, p in prices.items()}
+
+
+def _floor_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+    """混合経済の島で、原価（原価＋1割）より高い値段の下限（policy.price_floor）を決めた財の原価。
+    原価までの下限（支えの値段）の財と、島で作れない財は入れない。1 ターンに 1 度だけ解く。"""
+    floors = island.policy.price_floor
+    if not floors or not politics.trait(island, defs, "price_controls", False):
+        return {}
+    kept = island.scratch.get("floor_costs")
+    if kept is None:
+        wage = island.economy.average_wage or config.get("labor.initial_wage")
+        solved = cost_prices(defs, config, base_resources(island), wage, {})
+        kept = {g: solved[g] for g in sorted(floors) if 0 < solved.get(g, 0) < floors[g]}
+        island.scratch["floor_costs"] = kept
+    return kept
+
+
 def priority_industries(island: IslandState) -> list[str]:
     return list(island.ext.get(KEY, {}).get("priority", []))
 

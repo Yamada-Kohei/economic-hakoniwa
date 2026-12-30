@@ -3464,6 +3464,11 @@ class Market(IslandStage):
                 power_fuel.acquire(defs, f, good, taken, price, ctx.turn)
                 self._give_to_buyer(island, good, party, batches, amount, 0, 0, {}, ctx)
                 books.add_sector(island, books.WAREHOUSE, "sales", amount)
+                worth = planning.at_cost(island, defs, config, {good: price})[good]
+                if worth < price:  # GDP では国の決めた値段と原価の安い方で数える（UI-136）
+                    store = Party(STORE, ledger.GOV, payer)
+                    over = amount - money_of(worth, taken)
+                    self._note_over_cost(island, ctx, party, store, over)
                 if taken >= want:
                     f.economy.get("short", {}).pop(good, None)
                 stats = island.stats
@@ -6928,6 +6933,8 @@ class Market(IslandStage):
         """約定を買い手と売り手の組ごとに払い、物を移す。在庫に置く買い手が今夜捨てられる分を
         買った量を、買い注文の番号ごとに返す（ほかに売りがなく、それしか買えなかったとき）。"""
         price = result.price
+        # 国と国営の施設どうしの売り買いは、GDP では国の決めた値段と原価の安い方で数える（UI-136）
+        worth = planning.at_cost(island, ctx.defs, ctx.config, {good: price})[good]
         carrier, carrier_id = transport
         life = ctx.defs.goods[good].get("shelf_life")
         expiry = None if life is None else ctx.turn - life  # この組まで、このターンの終わりに捨てる
@@ -6988,6 +6995,8 @@ class Market(IslandStage):
             self._give_to_buyer(
                 island, good, buyer, batches, amount, buyer_freight, tax, bought, ctx
             )
+            if worth < price:
+                self._note_over_cost(island, ctx, buyer, seller, amount - money_of(worth, qty))
             if seller.facility is not None:
                 books.add(island, seller.facility.id, books.SALES, amount)
                 books.add(island, seller.facility.id, books.FREIGHT, seller_freight)
@@ -7115,6 +7124,33 @@ class Market(IslandStage):
             books.stock_moved(island, seller.facility.id, good, -qty)
             return batches
         return stock.take_batches(island.warehouse, good, qty, last_until)
+
+    @staticmethod
+    def _note_over_cost(
+        island: IslandState, ctx: StageContext, buyer: Party, seller: Party, amount: int
+    ) -> None:
+        """UI-136: 国と国営の施設どうしの売り買いで、国が決めた値段が原価を超えた分 amount を、GDP
+        から引くために残す。家計・民営の会社・海外の商人・自給の農家が払った分や受け取った分と、国営の
+        商社が輸出のために買った荷（買った値段で数える。FX-106）は、払った額のまま。"""
+        if buyer.kind in (HOUSEHOLD, MERCHANT) or seller.kind in (MERCHANT, SUBSISTENCE):
+            return
+        for party in (buyer, seller):
+            if party.facility is not None and party.facility.owner == OWNER_PRIVATE:
+                return
+        if buyer.facility is not None and trade.is_trader(ctx.config, buyer.facility):
+            return
+        if buyer.kind == UPKEEP or (buyer.kind == FACILITY and not buyer.public):
+            assert buyer.facility is not None  # 分け方は _give_to_buyer と同じ
+            goes: int | str = buyer.facility.id
+        elif buyer.kind == FACILITY:
+            goes = "government"
+        elif buyer.kind == STORE:
+            goes = "warehouse"
+        else:
+            goes = "construction"
+        books.note_over_cost(
+            island, seller.facility.id if seller.facility is not None else None, goes, amount
+        )
 
     @staticmethod
     def _unretailed(island: IslandState) -> tuple[str, ...]:
