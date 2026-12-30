@@ -150,6 +150,7 @@ def test_prices_that_follow_the_index_have_a_limit(game, warmed):
     island = island_of(world, "market")
     turn = world.turn + 1
     config, defs = game.config, game.defs
+    island.economy.ext.pop(stats.SPENDING, None)  # 払った代金での上限（FX-118）は、ここでは見ない
 
     def prices(cpi):
         island.economy.cpi_history[-1] = cpi

@@ -3785,6 +3785,10 @@ msgstr "If still short, it poaches workers from facilities paying wages at least
 msgid "そろった"
 msgstr "Complete"
 
+#: server/templates/web/help.html:2206
+msgid "ただし、ここで掛ける物価には上限があります。家計が直近 %(turns)s ターンに買った物に払った代金が、同じ物を初めの値段で買う代金の何倍かを出し、その %(cap)s 倍までです。"
+msgstr "However, the price level used here has a cap. It is worked out from what households paid for their purchases over the last %(turns)s turns, divided by what the same goods would cost at the starting prices: the price level goes no higher than %(cap)s times that figure."
+
 #: server/templates/web/help.html:1061
 msgid "ただし、安くても買うのは傷んだ分と目安との差までで、目安を超えて買いだめることはありません。"
 msgstr "However, even if cheap, it buys only up to the difference between the damaged amount and the guideline, and does not stockpile beyond the guideline."
