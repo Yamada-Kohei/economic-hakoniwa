@@ -1360,6 +1360,7 @@ def _goods_help(game) -> dict:
             "ratio": f"{config.get('market.clearance_ratio'):g}",
             "turns": config.get("market.clearance_turns"),
             "floor": percent(config.get("market.clearance_floor")),
+            "contracts": config.get("market.contract_clearance"),  # 契約の荷の値引き（MK-66）
         },
         "power_staffing": _staffing_help(config),
         # 技術者の賃金の目安（LB-52）: 平均賃金の何倍か。席の空き率を足すので、上は 2 倍まで
