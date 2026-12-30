@@ -222,6 +222,7 @@ def bankrupt(island: IslandState, ctx: StageContext, f: Facility, run: bool | No
         "run": run,
     }
     companies.leave(island, f)
+    f.ext.pop(fac.PAUSED, None)  # 国の休止（FM-102）は終わり、管財人が動かしながら売る
     # 撤退の数え（動かない・赤字）は管財人のもとで数え直す。融資の審査と買い手の値踏みに使う稼ぎの
     # 記録も、管財人のもとの稼ぎから取り直す
     for key in ("unpaid", "arrears_months", "closing", receivership.SALE_BOOK, "idle_turns"):

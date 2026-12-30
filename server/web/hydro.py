@@ -15,7 +15,7 @@ from django.utils.translation import gettext
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature
 from hakoniwa_core.dates import is_year_end
-from hakoniwa_core.economy import is_stopped
+from hakoniwa_core.economy import is_shut
 from hakoniwa_core.state import Facility
 from server.game import get_game
 from server.web import display
@@ -124,7 +124,7 @@ def shortage_note(row: m.Island) -> str:
     plants = [
         f
         for f in map(facility_from_row, row.facilities.filter(built=True))
-        if _storage(f) is not None and not is_stopped(f)
+        if _storage(f) is not None and not is_shut(f)
     ]
     if all(f.ext[nature.FLOW]["release"] >= nature.FULL for f in plants):
         return ""

@@ -309,8 +309,11 @@ def facility_state(
             )
             continue
         why = slowdown.explain(facts, f) if facts is not None else None
-        # 地図の止まった印（赤い点）と同じ（理由の表 stops。準備中・荷や客に合わせた操業は除く）
-        marked = stops.stopped_mark(game.config, row.status, row.operating_rate, f.ext)
+        # 地図の止まった印（赤い点）と同じ（理由の表 stops。準備中・荷や客に合わせた操業は除く）。
+        # 国が休止にした施設（FM-102）は、国が決めた事なので、直す物の一覧には入れない
+        marked = not fac.is_paused(f) and stops.stopped_mark(
+            game.config, row.status, row.operating_rate, f.ext
+        )
         fuel = fuel_in_hand(f) if mine and not marked else None
         if fuel is not None:  # 燃料が足りず、畑の一部を手作業で動かしている農場（FM-51）
             fuel_short.append(
@@ -346,7 +349,7 @@ def facility_state(
                     **({"slowdown": why} if why is not None else {}),
                 }
             )
-        elif row.operating_rate < fac.FULL and text:
+        elif row.operating_rate < fac.FULL and text and not fac.is_paused(f):
             reasons[text] += 1
             if why is not None:  # 生産調整中（作り続けている）のわけ
                 slowed.append(

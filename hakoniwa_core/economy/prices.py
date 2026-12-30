@@ -816,7 +816,7 @@ def _input_need(island: IslandState, defs: Defs, config: GameConfig, good: str) 
     power = config.get("power.good")
     total = 0.0
     for f in island.facilities:
-        if not f.built or not fac.located(f):
+        if not f.built or not fac.located(f) or fac.is_paused(f):  # 休止の間は買わない（FM-102）
             continue
         qty = fac.recipe_of(defs, f, fuelled=False)["inputs"].get(good, 0)
         if qty <= 0:

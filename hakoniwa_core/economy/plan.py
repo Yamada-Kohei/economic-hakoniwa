@@ -654,7 +654,8 @@ def allocator(tiers: Sequence[int], layers: Sequence[str | None], persons: Mappi
 
 def capacities(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
     """財ごとの、動いている国営施設の全力の産出の合計（このターンの値を scratch に置く）。設備が
-    傷んだ施設は、傷んだ分を除いて数える（回6。ほかの施設が多めに動く）。"""
+    傷んだ施設は、傷んだ分を除いて数える（回6。ほかの施設が多めに動く）。休止にした施設は数えない
+    （FM-102）。"""
     found = island.scratch.get("plan_capacity")
     if found is not None:
         return found
@@ -662,6 +663,8 @@ def capacities(island: IslandState, defs: Defs, config: GameConfig) -> dict[str,
     found = {}
     for f in island.facilities:
         if not f.built or f.owner != OWNER_STATE or fac.is_housing(config, f):
+            continue
+        if fac.is_paused(f):
             continue
         for good, qty in fac.outputs_of(defs, f).items():
             if good != power and qty > 0:
@@ -698,6 +701,8 @@ def fill_share(island: IslandState, defs: Defs, config: GameConfig, good: str) -
     units = []
     for f in island.facilities:
         if not f.built or f.owner != OWNER_STATE or fac.is_housing(config, f):
+            continue
+        if fac.is_paused(f):  # 休止にした分は、ほかの施設に割り振る（FM-102）
             continue
         qty = fac.outputs_of(defs, f).get(good, 0)
         if good == power or qty <= 0:

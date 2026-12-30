@@ -418,6 +418,12 @@ class Payroll(IslandStage):
                     office = producer_services.at_going_pay(island, config, f)
                     pay = fac.engineer_wage_of(config, office, f.economy["wage"])
                     f.economy["engineer_wage"] = max(pay, f.economy["wage"])
+                elif fac.is_paused(f):
+                    # 国が休止にした施設は、技術者の席が無いので動かさない。一般の賃金より下げない
+                    # のは、ほかの施設と同じ（FM-102）
+                    if "engineer_wage" in f.economy:
+                        pay = max(f.economy["engineer_wage"], f.economy["wage"])
+                        f.economy["engineer_wage"] = pay
                 elif "engineer_wage" in f.economy or (
                     capped
                     and fac.engineers_of(defs, f)
@@ -522,6 +528,8 @@ class Payroll(IslandStage):
         raised = []
         for f in island.facilities:
             if not is_plant(ctx.defs, f) or f.workers <= 0 or not has_own_wage(ctx.defs, f):
+                continue
+            if fac.is_paused(f):  # 休止にした発電所は、見回りの人だけでよい（FM-102）
                 continue
             wage, skilled = paid[f.id]
             need = min(scale_price(wage, up), wage_to_fill(island, ctx, f))

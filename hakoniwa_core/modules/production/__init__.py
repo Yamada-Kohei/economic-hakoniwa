@@ -43,6 +43,7 @@ from hakoniwa_core.dates import is_year_end, month_of
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
 from hakoniwa_core.economy import (
+    STATE_FACILITIES,
     Payer,
     banks,
     books,
@@ -53,8 +54,10 @@ from hakoniwa_core.economy import (
     household,
     is_bank,
     is_contractor,
+    is_on_sale,
     is_public_service,
     is_self_supporting,
+    is_shut,
     is_stopped,
     needs,
     payer_of,
@@ -67,6 +70,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
+from hakoniwa_core.economy.start import fund_resume
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, within
 from hakoniwa_core.market import auction
@@ -103,6 +107,10 @@ from hakoniwa_core.units import (
 # 指値（採算の合う値段）より高い、取り置けるお金が足りない
 # 理由の名前は表（hakoniwa_core/stops.py）の定数で書き、ここで文字を直書きしない（W-34）
 SHORT_STATUS = {"supply": stops.INPUT, "price": stops.INPUT_PRICE, "funds": stops.FUNDS}
+
+# 国が休止にできる施設の分け（facilities.yaml の category。FM-102）。住宅・記念碑・銀行・店と
+# サービス・運ぶ仕事・土木業者・商社・軍の施設は入らない
+PAUSABLE = frozenset({"primary", "industry", "power", "admin", "security", "education"})
 
 
 @dataclass
@@ -421,6 +429,8 @@ class Production(IslandStage):
         recipe = fdef["recipes"].get(f.recipe, {})
         if (f.recipe not in OPTIONAL_RECIPES and AUTOMATES not in recipe) or not f.built:
             return
+        if fac.is_paused(f):  # 休止の間は電子機器を買わないので、作り方は戻さない（FM-102）
+            return
         never = -(10**9)
         started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
         if ctx.turn - started < ctx.config.get("automation.grace_turns"):
@@ -448,7 +458,9 @@ class Production(IslandStage):
     @staticmethod
     def _prepare(island: IslandState, f: Facility, ctx: StageContext, power: str) -> _Run:
         recipe = fac.recipe_of(ctx.defs, f)
-        if fac.is_halted(f, ctx.turn):  # 災害か暴動（フェーズ3-4）で止まっている
+        if fac.is_paused(f):  # 国が休止にしている（FM-102）
+            return _Run(f, recipe, 0, stops.PAUSED)
+        if fac.is_struck(f, ctx.turn):  # 災害か暴動（フェーズ3-4）で止まっている
             return _Run(
                 f, recipe, 0, stops.RIOT if f.ext.get("halt_reason") == stops.RIOT else stops.HALTED
             )
@@ -813,6 +825,7 @@ class Production(IslandStage):
                     )
                     for run, o in sellers
                     if not stops.short_of_inputs(ctx.config, run.cause)
+                    and run.cause != stops.PAUSED  # 国が休止にしている（FM-102）
                     and not (skip_halted and run.cause in (stops.HALTED, stops.RIOT))
                     and not (staffed and is_stopped(run.f))
                 ]
@@ -822,7 +835,7 @@ class Production(IslandStage):
                     able = sum(fac.scale(o, cap) for o, cap in counted)
                     target = ctx.formula("power_target")(demand, able, ctx)
                 for run, _ in sellers:
-                    if "target" in run.f.economy and not is_stopped(run.f):
+                    if "target" in run.f.economy and not is_shut(run.f):
                         run.f.economy["target"] = target
             totals["capacity"] += result.supply
             totals["demand"] += sum(b.need for b in buyers)
@@ -1259,10 +1272,46 @@ def change_recipe(island: IslandState, payload: dict[str, Any], ctx: StageContex
         f.ext[fac.RECIPE_NEXT] = payload["recipe"]
 
 
+def check_pause_facility(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
+    """国営の施設の休止と再開（FM-102）。再開（resume）は、休止にした施設ならいつでも出せる。"""
+    f = island.facility_at(payload["x"], payload["y"])
+    if f is None:
+        raise OrderFailed("reason_no_facility")
+    if f.owner != OWNER_STATE:
+        raise OrderFailed("reason_not_state_owned", facility=f.kind)
+    if payload.get("resume"):
+        if not fac.is_paused(f):
+            raise OrderFailed("reason_not_paused", facility=f.kind)
+        return
+    fdef = defs.facilities[f.kind]
+    if fdef.get("category") not in PAUSABLE or fdef.get("buildable") is False or is_on_sale(f):
+        raise OrderFailed("reason_not_pausable", facility=f.kind)
+    if fac.is_paused(f):
+        raise OrderFailed("reason_already_paused", facility=f.kind)
+    if not f.built:
+        raise OrderFailed("reason_under_construction", facility=f.kind)
+    if ship_orders.backlog(f) > 0:
+        raise OrderFailed("reason_pause_ship_orders", facility=f.kind)
+
+
+def pause_facility(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
+    """施設を休止にする・再開する。このターンの雇用の段から効く。"""
+    f = island.facility_at(payload["x"], payload["y"])
+    assert f is not None
+    if payload.get("resume"):
+        f.ext.pop(fac.PAUSED, None)
+        fund_resume(island, ctx.defs, ctx.config, f, Payer(ledger.GOV, STATE_FACILITIES))
+    else:
+        f.ext[fac.PAUSED] = {"turn": ctx.turn, "crew": fac.pause_share(ctx.config)}
+
+
 def register(registry: Registry) -> None:
     registry.add_stage(Production())
     registry.add_order(
         OrderHandler("change_recipe", execute=change_recipe, check=check_change_recipe)
+    )
+    registry.add_order(
+        OrderHandler("pause_facility", execute=pause_facility, check=check_pause_facility)
     )
     registry.add_formula("output_rate", output_rate)
     registry.add_formula("power_target", power_target)

@@ -42,7 +42,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import is_recycled
-from hakoniwa_core.economy import is_contractor, is_stopped, is_transport
+from hakoniwa_core.economy import is_contractor, is_shut, is_transport
 from hakoniwa_core.state import Facility, IslandState
 from hakoniwa_core.units import from_milli
 
@@ -117,11 +117,11 @@ def is_yard(defs: Defs, f: Facility) -> bool:
 
 
 def _yards(island: IslandState, defs: Defs) -> list[Facility]:
-    """島で動ける回収業者（建ち終わり、閉鎖の途中でも差し押さえで止まってもいない）。"""
+    """島で動ける回収業者（建ち終わり、閉鎖の途中でも差し押さえで止まっても休止でもない）。"""
     return [
         y
         for y in island.facilities
-        if y.built and fac.located(y) and is_yard(defs, y) and not is_stopped(y)
+        if y.built and fac.located(y) and is_yard(defs, y) and not is_shut(y)
     ]
 
 
@@ -256,7 +256,7 @@ def in_use(island: IslandState, defs: Defs, good: str) -> int:
     1）。くずを混ぜるだけの施設（製鉄所）は、くずがなくても鉄鉱石で動くので、今使っている分だけ。"""
     total = 0
     for f in island.facilities:
-        if not f.built or is_stopped(f):
+        if not f.built or is_shut(f):
             continue
         qty = fac.recipe_of(defs, f)["inputs"].get(good, 0)
         if qty and fac.is_charge(defs, f.kind, good):
@@ -275,7 +275,7 @@ def needed(island: IslandState, defs: Defs, good: str) -> int:
     for f in island.facilities:
         user = fac.with_charge(f, FULL) if fac.is_charge(defs, f.kind, good) else f
         qty = fac.recipe_of(defs, user)["inputs"].get(good, 0)
-        if not qty or not f.built or is_stopped(f):
+        if not qty or not f.built or is_shut(f):
             continue
         head, tail = stops.split(f.status)
         starved = head in (stops.INPUT, stops.INPUT_PRICE) and tail == good

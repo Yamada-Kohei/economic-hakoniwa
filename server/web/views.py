@@ -898,6 +898,12 @@ STATUS_HELP = (
         gettext_lazy("災害のほか、戦争・ミサイル・占領でも一時止まります。時間がたつと戻ります。"),
     ),
     (
+        "paused",
+        gettext_lazy(
+            "国が命令で休止にしています。見回りの人だけを残し、再開の命令を出すまで動きません。"
+        ),
+    ),
+    (
         "public_price",
         gettext_lazy("学校・大学の教材が高く、教育費で買えません。教育費を見直します。"),
     ),
@@ -1196,6 +1202,8 @@ def _help_context() -> dict:
         "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
         if "petrochemical" in defs.facilities["refinery"]["recipes"]
         else "",
+        # 国営の施設の休止（FM-102）の間に残す見回りの人の、定員に対する割合（%）
+        "pause_crew": f"{game.config.get('firms.pause_crew') * 100:g}",
         # 民営の工事が、動き出すときの支払いとして集めるターン数（FM-98）
         "opening_turns": economy_start.opening_turns(game.config),
         "site_turns": game.config.get("firms.site_work")["turns"],

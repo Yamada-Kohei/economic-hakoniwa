@@ -61,6 +61,7 @@
 |---|---|
 | `basics` | `rename_island`・`rename_place`・`rename_facility`（名前の変更） |
 | `construction` | `build`・`demolish`（建設・取り壊し） |
+| `production` | `change_recipe`（国営の施設の作り方の変更）・`pause_facility`（国営の施設の休止と再開。FM-102） |
 | `exploration` | `explore`（探鉱。MI-68） |
 | `clearing` | `clear_forest`（森の伐採。IN-44） |
 | `reclamation` | `reclaim`（浅瀬の埋め立て。IN-45） |
