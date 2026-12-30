@@ -412,6 +412,7 @@ port_not_placed: "There was no vacant plain by the sea for a Port, so none could
 trader_not_placed: "There was no vacant Office District tile for a Trading Company, so none could be opened"
 trader_opened: "A private Trading Company opened at ({x}, {y})"
 trader_opened_state: "A state Trading Company opened at ({x}, {y})"
+trader_refunded: "The Trading Company at ({x}, {y}) had run out of money, so its owner put in new capital"
 ships_commissioned: "The shipping business put {count:g} transport ship(s) into service"
 ships_scrapped: "The shipping business scrapped {count:g} old transport ship(s)"
 ships_exited: "There were too many ships, so the shipping business broke up {count:g} old transport ship(s) (the state bought the steel, {steel:g}, for {price:,})"

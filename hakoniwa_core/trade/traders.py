@@ -105,6 +105,8 @@ from hakoniwa_core.economy import (
     entity_of,
     facility_entity,
     funds,
+    is_seized,
+    is_self_supporting,
     needs,
     owner_entity,
     power_fuel,
@@ -502,6 +504,33 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
 def cargo_in_transit(f: Facility) -> int:
     """商社が圏の市場で買って、まだ着いていない荷の量（財をまたいだ 1000 分の 1 単位の和）。"""
     return sum(max(0, item.get("transit", 0)) for item in goods_of(f).values())
+
+
+def capital_floor(island: IslandState, config: GameConfig, f: Facility) -> int:
+    """商社が配当・納付で割り込まない元手（FX-124）: 持ち主が出した額と、開業のときに出す額の目安
+    （今の平均賃金 × trade.trader_capital）の小さい方。出した額には建て増しの工事に使った分
+    （W-308）も入っていて、それは設備に替わっているので、目安で頭を打つ。"""
+    paid = -ledger.balance(island, ledger.issued(facility_entity(f.id), ledger.EQUITY))
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    return max(0, min(paid, wage * config.get("trade.trader_capital")))
+
+
+def out_of_money(island: IslandState, f: Facility) -> bool:
+    """お金が尽きて動けない商社か（FX-124）: 独立採算の商社で、働く人がいなくて、手元のお金に、荷
+    （運ぶ途中を含む）と外貨を売った分を足しても、1 人分の賃金に届かず、借入もない（借入があれば、
+    返せずに倒産する道に任せる）。国庫直轄の商社は国庫のお金で動くので、自分の口座が空でも数えない。
+    銀行が差し押さえた商社（管財人が動かしている物も）は、元の持ち主の手を離れているので数えない
+    （売り出しと片付けに任せる）。"""
+    from hakoniwa_core.economy import banks
+
+    entity = facility_entity(f.id)
+    if not is_self_supporting(f) or is_seized(f) or f.workers > 0:
+        return False
+    if banks.loans_by_borrower(island, entity):
+        return False
+    _, transit, abroad = trade_collateral(island, f)
+    worth = ledger.money(island, entity) + banks.inventory_value(island, f) + transit + abroad
+    return worth < max(1, f.economy.get("wage") or island.economy.average_wage)
 
 
 def awaiting_cargo(f: Facility) -> bool:

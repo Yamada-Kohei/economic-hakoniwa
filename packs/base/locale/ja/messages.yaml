@@ -412,6 +412,7 @@ port_not_placed: "港を置ける海辺の空いた平地がなく、港を開�
 trader_not_placed: "商社を置ける空いたオフィス街がなく、商社を開けませんでした"
 trader_opened: "({x}, {y}) に民営の商社が開業しました"
 trader_opened_state: "({x}, {y}) に国営の商社が開業しました"
+trader_refunded: "({x}, {y}) の商社のお金が尽きたため、持ち主が元手を出し直しました"
 ships_commissioned: "海運業が輸送船を {count:g} 隻就航させました"
 ships_scrapped: "海運業が古くなった輸送船を {count:g} 隻廃船にしました"
 ships_exited: "船が余っているため、海運業が古い輸送船を {count:g} 隻解体しました（鋼 {steel:g} を国が {price:,} で買い取りました）"

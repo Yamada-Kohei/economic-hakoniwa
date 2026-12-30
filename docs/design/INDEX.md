@@ -197,7 +197,7 @@
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 51 個、うち仮の決まりの表にあるもの 3 個。
+決まり 52 個、うち仮の決まりの表にあるもの 3 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -252,6 +252,7 @@
 | LB-50 | 資本家階級は食べ物の額を残して電気代を払う（2026-12-20、W-238 の残りの 2 回目 | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_owners_keep_food_power.py |
 | LB-49 | 食料の取り分の余りを次の層へ回す（2026-12-20、W-279 の 2 回目）: 入にすると… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_share_pass.py |
 | LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
+| LB-53 | 所得が途切れた家計は、貯金で食べる（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `household.food_from_savings`） | tests/core/test_food_from_savings.py |
 
 ## [5 施設と企業](05-firms.md)
 
@@ -354,7 +355,7 @@
 | FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定で入（2026-12-30 | tests/core/test_entry_counts_imports.py |
 | FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定で入（2026-12-30 | tests/core/test_fuel_reserve_demand.py |
 | FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
-| FM-99 | 民営の農場・牧場・漁港・林業場が段階を上げる工事（W-390、FM-52・FM-86） | 実装済み・既定は切（判定の測り w390-judge-1230 の前 | tests/core/test_grade_expected_sales.py |
+| FM-99 | 民営の農場・牧場・漁港・林業場が段階を上げる工事（W-390、FM-52・FM-86） | 実装済み・既定は切（判定の測り w390-judge-1230 は、線 7 本のうち魚の値段だけ… | tests/core/test_grade_expected_sales.py |
 | FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定は切（測りの後に決める） | tests/core/test_site_by_return.py |
 
 ## [6 国の財政と政策](06-finance.md)
@@ -512,7 +513,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 119 個、うち仮の決まりの表にあるもの 6 個。
+決まり 121 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -635,6 +636,8 @@
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
 | FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定は切（2026-12-30 | tests/core/test_trader_leftover.py |
 | FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定は切（短い試しだけ | tests/core/test_plan_import_hold.py |
+| FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_capital`） | tests/core/test_trader_capital.py |
+| FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_payments`） | tests/core/test_trader_payments.py |
 
 ## [10 政治と体制](10-politics.md)
 
