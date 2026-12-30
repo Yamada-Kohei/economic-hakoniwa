@@ -7769,6 +7769,8 @@ class Market(IslandStage):
         施設だけを見たので、島で最後の穀物の農場が綿に替えると、穀物を作る施設がなくなって値段が
         上がらず、どの農場も穀物に戻らないまま島が飢えた）。
         """
+        from hakoniwa_core.economy import engineer_pay
+
         defs, config = ctx.defs, ctx.config
         margin = to_basis(config.get("firms.recipe_margin"))
         floors = []
@@ -7793,6 +7795,7 @@ class Market(IslandStage):
                 probe = productivity.probe(
                     island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f), fac.part_of(f)
                 )
+                engineer_pay.copy_pay(island, defs, config, f, probe)
                 floor = unit_floor(defs, config, probe, good, prices, wage, rate)
                 if f.owner == OWNER_PRIVATE and is_self_supporting(f):
                     if now is None:

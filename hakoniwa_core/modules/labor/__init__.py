@@ -36,6 +36,7 @@ from hakoniwa_core.economy import (
     arrears,
     books,
     dismissal,
+    engineer_pay,
     freight,
     funds,
     household,
@@ -77,6 +78,7 @@ from hakoniwa_core.turn.context import StageContext
 from hakoniwa_core.units import (
     BASIS,
     part,
+    round_money,
     scale_price,
     to_basis,
     to_milli,
@@ -231,30 +233,64 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
         gap = min(0.0, (natural - engineer_unemployment(island)) / natural)
     speed = settings["wage_speed"] if gap > 0 else settings["slack_speed"]
     change = settings["indexation"] * max(0.0, inflation(island.economy)) / YEAR + speed * gap
-    change = max(-settings["max_cut"], min(settings["max_raise"], change))
-    if planned_wages(island, ctx):
+    planned = planned_wages(island, ctx)
+    capped = settings["engineer_pay_cap"] and not planned
+    falls = capped and settings["engineer_pay_falls"] and hired > 0
+    general = f.economy["wage"]
+    usual = fac.engineer_wage_of(ctx.config, None, general)
+    # LB-52 イ。席が埋まり、島に余りがある月だけ、従来の式の下げ幅を広げる（物価の分を足して上げに
+    # なる月は、ふつうの上げの月と同じに扱う）。
+    surplus = falls and gap < 0 and change < 0 and wage > usual
+    cut = settings["max_raise"] if surplus else settings["max_cut"]
+    change = max(-cut, min(settings["max_raise"], change))
+    if planned:
         change = 0.0
     growth = productivity_growth(f, ctx.turn)  # 施設の月の生産性の分は一般の賃金と同じ
-    new = max(scale_price(wage, (1 + change) * (1 + growth)), f.economy["wage"])
-    if follows_average(island, f, ctx):
+    if surplus:
+        # イの下限は島の目安でなく施設の倍率。物価の分を含め、生産性は乗せない。
+        new = max(usual, scale_price(wage, 1 + change))
+    else:
+        new = max(scale_price(wage, (1 + change) * (1 + growth)), general)
+    office = follows_average(island, f, ctx)
+    if office and not surplus:
         # 席の足りない月も、相場より上げない。技術者は席のある限り勤め先を替えないので、上げても
         # 集まらず、足りない間は上がり続ける。相場より高い分は、料金にも載らない（設計書 17 PS-06）
         average = producer_services.elsewhere_pay(island)
         new = match_average(new, wage, average, False, settings["max_raise"])
-        new = max(new, f.economy["wage"])
-    return new
+        new = max(new, general)
+    if not capped:
+        return new
+
+    target = engineer_pay.reference(island, ctx.config)
+    if not hired:
+        # 誰にも払っていない募集額はすぐに置き直す。事業所は PS-15 の相場まで。
+        if office:
+            offer = producer_services.going_pay(island) or usual
+            target = min(target, offer)
+        return max(general, target)
+
+    new = min(new, max(wage, target))
+    if falls and wage > target:
+        # LB-52 ア。入れ替わる人の分だけ平均が下がる。イと重なる月は低い方。
+        turnover = wage - (wage - target) * settings["attrition"]
+        new = min(new, max(target, round_money(turnover)))
+    if new > wage and not office:
+        new = affordable_engineer_wage(island, f, ctx, new)
+    return max(new, general)
 
 
 def affordable_engineer_wage(island: IslandState, f: Facility, ctx: StageContext, new: int) -> int:
     """技術者の賃金を new に上げたいときに、独立採算の施設が払える所まで（今の賃金より下げない）:
     今の値段で変動費の利益が 0 になる賃金まで。ほかの施設は new のまま。"""
     defs, config = ctx.defs, ctx.config
-    wage = f.economy["engineer_wage"]
+    wage = fac.engineer_wage_of(config, f, f.economy["wage"])
     engineers = fac.engineers_of(defs, f)
     if new <= wage or engineers <= 0 or not is_self_supporting(f):
         return new
+    if not fac.recipe_of(defs, fac.steady(f))["outputs"]:
+        return new
     rate = freight.facility_rates(island, defs, config).get(f.id, 0)
-    prices = island.economy.prices
+    prices = ship_orders.prices_for(defs, config, f, island.economy.prices)
     profit = variable_profit(defs, config, f, prices, f.economy["wage"], rate)
     return min(new, wage + max(0, profit) // engineers)
 
@@ -365,17 +401,29 @@ class Payroll(IslandStage):
             f.id: (f.economy.get("wage", 0), f.economy.get("engineer_wage", 0))
             for f in island.facilities
         }
+        capped = config.get("labor.engineer_pay_cap") and not planned_wages(island, ctx)
+        if capped:
+            engineer_pay.refresh(island, config)
         for f in island.facilities:
             if has_own_wage(defs, f):
                 f.economy["wage"] = ctx.formula("wage_update")(island, f, ctx)
-                if follows_average(island, f, ctx) and not f.economy.get("engineers"):
+                if (
+                    not capped
+                    and follows_average(island, f, ctx)
+                    and not f.economy.get("engineers")
+                ):
                     # 技術者のいない事業所（建ったばかりか、席が空いた）は、建てる前の見積もりと同じ
                     # 賃金で募集する（PS-15。ほかの施設は、初めて雇う月に一般の賃金の決まった倍で
                     # 始まる）
                     office = producer_services.at_going_pay(island, config, f)
                     pay = fac.engineer_wage_of(config, office, f.economy["wage"])
                     f.economy["engineer_wage"] = max(pay, f.economy["wage"])
-                elif "engineer_wage" in f.economy:
+                elif "engineer_wage" in f.economy or (
+                    capped
+                    and fac.engineers_of(defs, f)
+                    # 完成は雇用の後。初めての募集は従来の倍率（事業所は PS-15）。
+                    and (f.ext.get(fac.FINISHED) != ctx.turn or follows_average(island, f, ctx))
+                ):
                     f.economy["engineer_wage"] = ctx.formula("engineer_wage_update")(island, f, ctx)
                 if wage_month(f, ctx.turn):
                     now = fac.productivity_of(f)
@@ -383,6 +431,8 @@ class Payroll(IslandStage):
         self._fill_plants(island, ctx, paid_wage)
         if workers:
             island.economy.average_wage = paid // workers
+        if capped or (config.get("firms.entry_engineer_pay") and not planned_wages(island, ctx)):
+            engineer_pay.refresh(island, config)
         keep = config.get("records.history_turns")
         history = [*island.economy.wage_history, island.economy.average_wage]
         island.economy.wage_history = history[-keep:]

@@ -975,6 +975,7 @@ def labor_cost(
     wage: Any,
     f: Facility | None = None,
     labor: float | None = None,
+    engineer_wage: int | None = None,
 ) -> Any:
     """全力で動いたときの1ターンの賃金: 一般の賃金 wage × 一般の人数 ＋ 技術者の賃金 × 技術者の人数
     （施設 f があれば、その技術者の賃金と作り方で。labor を渡すと、その一般の労働者の割合で）。"""
@@ -988,6 +989,8 @@ def labor_cost(
                 else recipe_labor(defs, kind, f.recipe)
             )
     general = scaled_workers(defs, kind, labor) - engineers
+    if engineers and engineer_wage is None:
+        engineer_wage = engineer_wage_of(config, f, wage)
     if f is not None and PART in f.ext:
         # 小さく建てた施設（FM-85）: 雇う人数の分。雇う人数は全体と技術者をそれぞれ切り上げ、一般は
         # その差（workers_of − engineers_of）。職種ごとに切り上げて足すと、雇う人数より 1 人多く
@@ -995,12 +998,12 @@ def labor_cost(
         crew = scaled(f, engineers)
         pay = (scaled(f, general + engineers) - crew) * wage
         if engineers:
-            pay += crew * engineer_wage_of(config, f, wage)
+            pay += crew * engineer_wage
         return pay
     size = size_of(f) if f is not None else 1
     if not engineers:
         return general * wage * size
-    return (general * wage + engineers * engineer_wage_of(config, f, wage)) * size
+    return (general * wage + engineers * engineer_wage) * size
 
 
 def engineer_cap(config: GameConfig, f: Facility) -> int:
