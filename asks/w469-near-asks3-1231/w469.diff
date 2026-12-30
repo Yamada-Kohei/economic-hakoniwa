@@ -1,0 +1,203 @@
+diff --git a/game.yaml b/game.yaml
+index c12fa5267..3fe9a0a1c 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -307,6 +307,10 @@ market:
+   state_bid_match: true  # 12-01 入（#25/99。値段で原料を買えなかった回数 −38〜47%）
+   state_bid_anchor_turns: 36  # 上げる上限の錨（いつもの値段の平均を取るターン数。長いほど買い上げ値に引きずられない）
+   price_speed: 0.2      # 希望価格の動きやすさ k
++  # MK-68（台帳 W-469、既定は切）: 売りが余った市場で、一番安い値札との差が width までの売り手は、同じ
++  # 値札とみて、出した量に比例して分け合う。切なら、値札の安い順に全部売り切るので、1% 高いだけの工場は
++  # 1 か月まるごと売れない
++  share_near_asks: {enabled: false, width: 0.05}
+   # MK-52: goods.yaml に lot を書いた 1 つずつ数える財（輸送船・自動車・自動車部品）を 1 単位ずつ売り買いする。
+   # 施設は作りかけを持ち越して仕上がった 1 単位ずつ在庫に入れ、市場・圏の市場・契約の量を 1 単位の倍に
+   # そろえる。1 単位に満たない買いは買い手ごとに持ち越す（12-08 本人「小数点以下で売られるって意味わかんなくない」）
+diff --git a/hakoniwa_core/market/auction.py b/hakoniwa_core/market/auction.py
+index 5b3227154..1a6f3e49b 100644
+--- a/hakoniwa_core/market/auction.py
++++ b/hakoniwa_core/market/auction.py
+@@ -17,17 +17,20 @@
+ 片側が余っているとき）は、多い側の注文をまとめて割当ルールで分けます。割当ルールの既定は
+ 「優先順位の高い順、同じ優先順位の中は量に比例」（hakoniwa_core/allocation.py の by_priority）。
+ 
++財の市場では、売りが余ったとき、約定価格の近くの売り手で分け合う形も選べます（clear の near。
++MK-68）。値札の差がわずかな売り手は、買い手から見て同じ値札とみなします。
++
+ 約定価格は指値より不利にならないので、「量 × 指値」のお金を取り置いて出した注文は、
+ 払えない約定にはなりません。
+ """
+ 
+ from __future__ import annotations
+ 
+-from collections.abc import Callable, Sequence
++from collections.abc import Callable, Iterable, Sequence
+ from dataclasses import dataclass, field
+ 
+ from hakoniwa_core.allocation import by_priority
+-from hakoniwa_core.units import BASIS
++from hakoniwa_core.units import BASIS, part
+ 
+ Allocate = Callable[[int, Sequence[tuple[int, int, int]]], dict[int, int]]
+ 
+@@ -96,6 +99,7 @@ def clear(
+     bounds: tuple[int, int] | None = None,
+     allocate_buys: Allocate | None = None,
+     lot: int = 1,
++    near: int = 0,
+ ) -> Result:
+     """板寄せで約定価格と注文ごとの約定量を決める。
+ 
+@@ -106,9 +110,16 @@ def clear(
+     lot（1 より大きいとき。1 つずつ数える財、MK-52）を渡すと、注文の量を lot の倍に切り捨て、
+     約定量も lot の倍で配る（0.041 隻のような端を約定させない）。量が 0 になった注文は値段と気配を
+     決めるのに使わない。
++    near（BASIS 分の割合。MK-68）を渡すと、売りが余ったとき、値札の近い売り手で分け合う。安い方から
++    順に、差が near までの値札を 1 つの組にし（ask_groups）、組の中は同じ値札とみて割当ルールで
++    分ける。約定価格は、余りが出る組の中の一番高い値札まで上げる（自分の値札より安く売らせない）。
++    ただし、買い手が 1 人でも買えなくなる手前で止める: 買い手ごとの約定量は、near が 0 のときと
++    同じで、変わるのは「誰から買うか」と、組の幅の内の値段だけ。
+     """
+     if lot > 1:
+-        return _clear_lots(buys, sells, reference, width, cap, allocate, bounds, allocate_buys, lot)
++        return _clear_lots(
++            buys, sells, reference, width, cap, allocate, bounds, allocate_buys, lot, near
++        )
+     low, high = bounds if bounds is not None else band(reference, width, cap)
+     demand = sum(o.quantity for o in buys)
+     supply = sum(o.quantity for o in sells)
+@@ -148,6 +159,17 @@ def clear(
+     if volume <= 0:
+         result.price = min(max((min(asks) + max(bids)) // 2, low), high)
+         return result
++    floor = price
++    groups: dict[int, int] = {}
++    if near > 0 and s >= d and price > low:
++        placed = (a for o, a in zip(sells, asks, strict=True) if o.quantity > 0)
++        groups = ask_groups((a for a in placed if low < a <= high), near)
++        above = (a for a, base in groups.items() if a > price and base == groups.get(price))
++        for ask in sorted(above):
++            if sum(o.quantity for o, b in zip(buys, bids, strict=True) if b >= ask) < d:
++                break  # ここまで上げると、買えなくなる買い手がいる
++            price = ask
++        s = sum(o.quantity for o, a in zip(sells, asks, strict=True) if a <= price)
+     result.price = price
+     result.volume = volume
+     buy_side = [
+@@ -156,6 +178,10 @@ def clear(
+     sell_side = [
+         (i, o.quantity, o.priority, -asks[i]) for i, o in enumerate(sells) if asks[i] <= price
+     ]
++    if groups:
++        # 組の中は同じ値札とみる。並びは値札の安い順（割り切れない端は、安い売り手から 1 つずつ）
++        sell_side.sort(key=lambda row: -row[3])
++        sell_side = [(i, qty, rank, -groups.get(-ask, -ask)) for i, qty, rank, ask in sell_side]
+     if d >= s:
+         result.sold = _fill_all(len(sells), sell_side)
+         result.bought = _fill_long(
+@@ -164,9 +190,23 @@ def clear(
+     else:
+         result.bought = _fill_all(len(buys), buy_side)
+         result.sold = _fill_long(len(sells), sell_side, volume, price == low, allocate)
++        if groups:  # 約定価格は、実際に売れた売り手の一番高い値札まで
++            result.price = max(floor, *(asks[i] for i, qty in enumerate(result.sold) if qty > 0))
+     return result
+ 
+ 
++def ask_groups(asks: Iterable[int], near: int) -> dict[int, int]:
++    """値札 → その組の一番安い値札。安い方から順に、一番安い値札との差が near（BASIS 分の割合）
++    までの値札を 1 つの組にする（MK-68）。"""
++    groups: dict[int, int] = {}
++    base = 0
++    for ask in sorted(set(asks)):
++        if not groups or ask > base + part(base, near):
++            base = ask
++        groups[ask] = base
++    return groups
++
++
+ def _clear_lots(
+     buys: Sequence[Order],
+     sells: Sequence[Order],
+@@ -177,6 +217,7 @@ def _clear_lots(
+     bounds: tuple[int, int] | None,
+     allocate_buys: Allocate | None,
+     lot: int,
++    near: int = 0,
+ ) -> Result:
+     """lot 単位の板寄せ: 量を lot で割った数（1 単位 = 1）で板寄せし、量を lot 倍に戻す。値段は
+     そのまま。量が 0 の注文は外して板寄せし、約定量 0 で元の並びに戻す。"""
+@@ -205,6 +246,7 @@ def _clear_lots(
+         mapped(allocate, s_keep),
+         bounds,
+         mapped(allocate_buys or allocate, b_keep),
++        near=near,
+     )
+     bought = [0] * len(buys)
+     sold = [0] * len(sells)
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 64eda0348..d267479d1 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1242,6 +1242,13 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
+     return scale_price(price, 1 + max(-width, min(width, change)))
+ 
+ 
++def near_ask_width(config: GameConfig) -> int:
++    """売りが余ったとき、同じ値札とみて分け合う値札の差（BASIS 分の割合。MK-68・W-469、
++    market.share_near_asks）。切と古い設定では 0。"""
++    settings = config.get("market").get("share_near_asks") or {}
++    return to_basis(settings["width"]) if settings.get("enabled", False) else 0
++
++
+ def landed_ask_by_demand_on(config: GameConfig) -> bool:
+     """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
+     W-359、market.landed_ask_by_demand）。古い設定では切。"""
+@@ -2372,6 +2379,13 @@ class Market(IslandStage):
+         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
+         for k, order in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
+             sells[k] = order
++        # 公定価格の財（値幅なし）は、だれの値札も同じなので効かせない（売る順も変えない）
++        near = near_ask_width(ctx.config) if bounds[0] < bounds[1] else 0
++        if near:
++            # 値段を問わない売り（今夜傷む物・倉庫から出す物）は、同じ組の中でも先に売れる（MK-68）
++            for k, (placed, _) in enumerate(first.sells):
++                if placed.limit is None:
++                    sells[k] = replace(sells[k], priority=sells[k].priority + 1)
+         if sells and ctx.config.get("market").get("state_bid_match", False):
+             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
+             if ask is not None and bounds[0] <= ask <= bounds[1]:
+@@ -2393,6 +2407,7 @@ class Market(IslandStage):
+             bounds=bounds,
+             allocate_buys=allocate,
+             lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
++            near=near,
+         )
+         if any(result.bought[i] > 0 for i in raised):
+             island.scratch.setdefault(WORKS_PAID, {})[good] = result.price
+@@ -7930,7 +7945,11 @@ class Market(IslandStage):
+         前は、品薄の建材を民営の工事が上げた指値で毎ターン少し買い、商社の安い輸入が約定価格で
+         売り切れていたので、役所の工事の指値（12 ターンの平均 × 1.05）が相場をわずかに下回ったまま
+         7 ターン積算し直されず、買い手のいない建材工場が作る量を 71% から 26% まで下げた（公開の
+-        世界の島 2、T217〜T224）。"""
++        世界の島 2、T217〜T224）。
++
++        値札の近い売り手で分け合う形（MK-68）では、安い売り手にも売れ残りが出るが、その値札で買えた
++        買い手はいない（みな約定価格で払った）ので、約定価格より低くは積算しない。低く積算すると、
++        工事の指値が相場に届かないまま、ほかの買い手だけが買い続ける。"""
+         bought = island.scratch.get(SITE_BOUGHT, {})
+         available = reprice_by_estimate_on(ctx.config)
+         asks = {}
+@@ -7945,8 +7964,11 @@ class Market(IslandStage):
+             ]
+             limits = [limit for limit, _ in offers]
+             if result is not None and offers:
++                paid = result.price if result.volume > 0 else 0
+                 left = [limit for limit, unsold in offers if unsold]
+-                limits = left or ([result.price] if result.volume > 0 else limits)
++                if near_ask_width(ctx.config) > 0:
++                    left = [max(limit, paid) for limit in left]
++                limits = left or ([paid] if paid else limits)
+             asks[good] = min(limits) if limits else 0
+         width = to_basis(ctx.config.get("market.band"))
+         adapt_materials(island, ctx.config, width, asks, bought, island.scratch.get(WORKS_PAID, {}))
