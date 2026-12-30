@@ -1590,7 +1590,7 @@ class EntryExit(IslandStage):
             if unavailable:  # 工事の資材が島で作られておらず、売りに出てもいない
                 blocks.append((estimate, kind, "materials", {"goods": unavailable}))
                 continue
-            site = self._site(island, ctx, kind, rname, portion)
+            site = self._site(island, ctx, kind, rname, portion, supplied | on_sale)
             if isinstance(site, str):
                 blocks.append((estimate, kind, site, {}))
                 continue
@@ -2623,7 +2623,13 @@ class EntryExit(IslandStage):
         return banks.entry_rate(island, ctx.defs, ctx.config)
 
     def _site(
-        self, island: IslandState, ctx: StageContext, kind: str, rname: str, portion: int = fac.FULL
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        kind: str,
+        rname: str,
+        portion: int = fac.FULL,
+        goods: set[str] | None = None,
     ) -> tuple[tuple[int, int], int] | str:
         """建てる場所: 空いた工業団地のマスのうち、通勤圏の失業者と商業・サービス業の店で働く人
         （ほかの施設は店から引き抜ける。回4）が要る人数の半分以上いて、運賃の率が最も低いマス。
@@ -2641,7 +2647,11 @@ class EntryExit(IslandStage):
         穀物が増えてもその先が作られなかった（X870 の quick で島×ターン 5,436 と 1,387）。
 
         portion は小さく建てるとき（FM-85）の大きさ（全力の 1 つ分に対する 1000 分の 1）。要る人数は
-        その大きさの分で、ほかの施設の建て増しの場所には建てない（小さな新しい工場として建つ）。"""
+        その大きさの分で、ほかの施設の建て増しの場所には建てない（小さな新しい工場として建つ）。
+
+        firms.site_by_return が入なら、運賃の率でなく見込みの利益率が一番高いマス（_best_spot。
+        FM-100）。goods（島で作られているか売りに出ている財）は、そのときに引き込みの送電線の資材が
+        そろうマスかを見るのに使う。"""
         defs, config = ctx.defs, ctx.config
         need = fac.by_part(fac.workers_needed(defs, kind), portion)
         radius = fac.commute_radius(defs, config, kind)
@@ -2705,7 +2715,7 @@ class EntryExit(IslandStage):
             return best, 0
         rates = freight_rates.candidate_rates(island, defs, config, kind, rname, spots)
         if config.get("firms.site_by_return"):
-            best = self._best_spot(island, ctx, kind, rname, rates, portion)
+            best = self._best_spot(island, ctx, kind, rname, rates, portion, goods)
         else:
             best = min(spots, key=lambda p: (rates[p], p[1], p[0]))
         return best, rates[best]
@@ -2718,11 +2728,14 @@ class EntryExit(IslandStage):
         rname: str,
         rates: dict[tuple[int, int], int],
         portion: int,
+        goods: set[str] | None = None,
     ) -> tuple[int, int]:
         """建てられるマス（rates: マス → 運賃の率）のうち、そこに建てたときの見込みの年の利益率
         （entry_return）が一番高いマス（FM-100）。場所で変わるのは、生産性（道路・肥沃度・汚染・水・
         近くの同じ産業）と運賃と、造成（FM-61）と引き込みの送電線（FM-84）の費用。同じ見込みなら
-        運賃の安い順、上と左のマスから。"""
+        運賃の安い順、上と左のマスから。線をつなげないマスと、線の資材が goods にそろわないマスは
+        選ばない。そういうマスだけなら運賃の一番安いマスを返す（わけは呼ぶ側の grid_hookup が
+        残す）。"""
         defs, config = ctx.defs, ctx.config
         prices = average_prices(island, config.get("firms.price_turns"))
         wage = island.economy.average_wage
@@ -2744,17 +2757,19 @@ class EntryExit(IslandStage):
             spot = (rate, y, x)
             if key not in groups or spot < groups[key]:
                 groups[key] = spot
-        if not groups:  # どのマスもつなげない: わけは引き込みの判定（呼ぶ側）が残す
-            return min(rates, key=lambda p: (rates[p], p[1], p[0]))
         best = []
         for (_, clearing, n), (rate, y, x) in groups.items():
             capital = plain + (works if clearing else 0)
             if n:
-                line = grid_hookup(island, ctx, kind, rname, (x, y))
+                line = grid_hookup(island, ctx, kind, rname, (x, y), goods)
+                if isinstance(line, tuple):
+                    continue  # 線の資材がそろわない
                 cost = round_money(hookup_cost(line, prices, wage))
                 capital += round_money(full_equivalent(cost, portion))
             r = ctx.formula("entry_return")(island, ctx, kind, rname, prices, rate, capital, (x, y))
             best.append((-r, rate, y, x))
+        if not best:
+            return min(rates, key=lambda p: (rates[p], p[1], p[0]))
         _, _, y, x = min(best)
         return x, y
 

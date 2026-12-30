@@ -51,10 +51,11 @@ def _free(warmed):  # noqa: F811
     return world, island
 
 
-def _spots(game, island, kind):  # noqa: F811
-    """施設 kind を新しく建てられるマス（工業団地と、土地で営む施設なら空き地。人手は見ない）。"""
+def _spots(game, island, kind, open_land=False):  # noqa: F811
+    """施設 kind を新しく建てられるマス（工業団地と、土地で営む施設か open_land なら空き地。人手は
+    見ない）。"""
     taken = island.facilities_by_tile()
-    land = kind in game.config.get("firms.open_land")
+    land = open_land or kind in game.config.get("firms.open_land")
     return [
         (t.x, t.y)
         for t in island.tiles
@@ -137,11 +138,34 @@ def test_off_grid_tile_pays_for_the_line(by_return, warmed):  # noqa: F811
         pytest.skip("引き込みの送電線が切")
     world, island = _free(warmed)
     ctx = context(game, world)
-    spots = _spots(game, island, "food_factory")
+    spots = _spots(game, island, "food_factory", open_land=True)
+    lengths = hookup_lengths(island, game.defs, game.config)
+    assert len({lengths.get(p) for p in spots}) > 2  # 線の長さの違うマスが並んでいる
     rates = dict.fromkeys(spots, 0)  # 運賃の差をなくす
     pos = EntryExit._best_spot(island, ctx, "food_factory", "default", rates, fac.FULL)
     every = _returns(game, ctx, island, "food_factory", rates)
     assert every[pos] == max(every.values())
+
+
+def test_a_tile_whose_line_cannot_be_laid_is_left_out(by_return, warmed):  # noqa: F811
+    """引き込みの送電線の資材が島にそろわなければ、線の要らないマスから選ぶ（選んで止まり続けない）。"""
+    game = by_return
+    world, island = _free(warmed)
+    ctx = context(game, world)
+    lengths = hookup_lengths(island, game.defs, game.config)
+    spots = _spots(game, island, "food_factory", open_land=True)
+    far = [p for p in spots if lengths.get(p)]
+    near = [p for p in spots if lengths.get(p) == 0]
+    assert far and near
+    # 線の要るマスは運賃なし、要らないマスは運賃が高いことにする
+    rates = {**dict.fromkeys(far, 0), **dict.fromkeys(near, 3000)}
+    pick = EntryExit._best_spot
+    args = (island, ctx, "food_factory", "default", rates, fac.FULL)
+    assert pick(*args, set(game.defs.goods)) in far
+    assert pick(*args, set()) in near
+    # 線の要るマスしかなければ、運賃の一番安いマス（止まったわけは、呼ぶ側の grid_hookup が残す）
+    only = (island, ctx, "food_factory", "default", dict.fromkeys(far, 0), fac.FULL)
+    assert pick(*only, set()) == min(far, key=lambda p: (p[1], p[0]))
 
 
 def test_line_lengths_match_the_line_search(game, warmed):  # noqa: F811
