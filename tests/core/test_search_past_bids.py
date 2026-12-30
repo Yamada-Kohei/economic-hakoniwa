@@ -90,6 +90,41 @@ def test_state_bids_still_stop_without_a_seller_to_come(game, monkeypatch, islan
 
 
 @pytest.mark.parametrize("enabled", [False, True])
+def test_the_ceiling_of_state_bids_is_unchanged(game, monkeypatch, island, enabled):
+    """国営の施設の買いが上げてよい所（一番高い候補の値段の 3 倍）は、1 割増しで数えない。"""
+    monkeypatch.setitem(game.config.raw["market"], "search_past_bids", enabled)
+    monkeypatch.setitem(game.config.raw["market"], "quote_without_state_firms", True)
+    monkeypatch.setattr(firms, "entry_price", lambda *_: 400)
+    island.economy.prices[GOOD] = 1210  # 400 の 3 倍と、440 の 3 倍の間
+    _month(game, island, 5000, 500, owner="state")
+    assert island.economy.prices[GOOD] == 1210
+
+
+@pytest.mark.parametrize(("cap", "expected"), [(0, 1100), (3000, 1000)])
+def test_prices_the_state_controls_are_left_as_before(game, monkeypatch, island, cap, expected):
+    """国が上限を決めた財は、入でも、参入に見合う値段ちょうど（950）で探り終わる。"""
+    monkeypatch.setitem(game.config.raw["market"], "search_past_bids", True)
+    monkeypatch.setattr(firms, "entry_price", lambda *_: 950)
+    island.regime["economy"] = "mixed"
+    if cap:
+        island.policy.price_cap[GOOD] = cap
+    _month(game, island, 950, 500)
+    assert island.economy.prices[GOOD] == expected
+
+
+@pytest.mark.parametrize(("cap", "seen"), [(0, [GOOD]), (3000, [])])
+def test_controlled_goods_keep_the_usual_average(game, monkeypatch, island, cap, seen):
+    monkeypatch.setitem(game.config.raw["market"], "search_past_bids", True)
+    island.regime["economy"] = "mixed"
+    if cap:
+        island.policy.price_cap[GOOD] = cap
+    for _ in range(3):
+        island.markets = [MarketRecord(GOOD, 1000, 0, 500, 0)]
+        EntryExit._record_shortages(island, context(game))
+    assert island.economy.finance[ABSENT] == seen
+
+
+@pytest.mark.parametrize("enabled", [False, True])
 def test_goods_nobody_offers_are_seen_at_the_price_of_today(game, monkeypatch, enabled):
     """3 か月続けて売りに出なかった財は、前の売り手がいた頃の値段との平均でなく今の値段で見る。"""
     monkeypatch.setitem(game.config.raw["market"], "search_past_bids", enabled)
