@@ -130,7 +130,8 @@ def test_sold_out_with_unmet_buyers_says_it_is_raising(slowed):
     row.stocks.all().delete()
     why = slowdown.explain(slowdown.Facts(island), facility_from_row(row))
     assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
-    assert "全部売れ" in why["text"] and "26% から 46% へ増やします" in why["text"]
+    assert "全部売れ" in why["text"]
+    assert "26% から 46% へ増やします（1 ターンに変えるのは全力の 20% まで）" in why["text"]
     assert "減らしています" not in why["text"]
 
 
@@ -154,7 +155,8 @@ def test_a_leftover_held_back_households_wanted_is_not_called_unsold(slowed, lef
     assert [r["kind"] for r in why["reasons"]] == ["sold_out"]
     rest = slowdown._qty(good, left)
     assert f"のうち {rest}が残りました" in why["text"] and not rest.startswith("0 ")
-    assert "26% から 46% へ増やします" in why["text"]
+    # 取り分の見方で上げるのは 1 段（市場の target_step）までなので、全体の上限（20%）は書かない
+    assert "26% から 46% へ増やします。" in why["text"]
     assert "売れ残りました" not in why["text"] and "減らしています" not in why["text"]
 
 

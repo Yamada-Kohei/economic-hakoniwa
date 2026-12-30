@@ -4,8 +4,8 @@
 そのため、書かない理由のメモ（「〜のため足さない」）や、PR・コミット・試験といった
 内側の言葉がその行に入っていると、そのまま遊ぶ人に出てしまいます（2026-11-26 に実際に起きた）。
 この道具は、指定した範囲のコミット（マージは除く）の「更新履歴:」の行を集め、
-禁止語が入っているか、文が 200 字（お知らせに写す上限）を超えていたら、並べて
-終わりの値 1 を返します。
+禁止語が入っているか、「なし」で始まるか、文が 200 字（お知らせに写す上限）を超えて
+いたら、並べて終わりの値 1 を返します。
 
     python tools/spec/check_changelog.py origin/main..HEAD   # 範囲を渡す
     python tools/spec/check_changelog.py                      # 既定は origin/main..HEAD
@@ -29,6 +29,10 @@ FORBIDDEN = ("足さない", "足しません", "PR", "コミット", "試験", 
 
 PREFIXES = ("更新履歴:", "更新履歴：")
 
+# 書かないときは行そのものを書かない。「更新履歴: なし（〜）」と書くと、「なし（〜）」という
+# お知らせが出る（「なし（試験だけ）」が一度出て、2026-12-30 にもう一度書いてしまった）
+NOTHING = "なし"
+
 # 「更新履歴:」の後ろの文の長さの上限。本番の「更新のお知らせ」はこの字数で切って写す
 # （server/web/models.py の SiteUpdate.text）。長い文は途中で切れて出る（2026-12-07 に実際に起きた）
 MAX_LENGTH = 200
@@ -51,8 +55,10 @@ def problems_in_message(message: str, fixes: str = "") -> list[tuple[str, str]]:
     """（問題の行, 入っていた禁止語か長さ）の組の一覧。問題がなければ空。
 
     fixes は server/web/top.yaml の中身。長すぎる文でも、切れて写った形（先頭の MAX_LENGTH 字）が
-    そこの update_fixes に書いてあれば（短くした文に直してあれば）通す。"""
+    そこの update_fixes に書いてあれば（短くした文に直してあれば）通す。「なし」で始まる文も、
+    その文がそのまま update_fixes に書いてあれば（隠してあれば）通す。"""
     found = []
+    fixed = {row.strip().removeprefix("- text: ") for row in fixes.splitlines()}
     for line in changelog_lines(message):
         checked = line
         for ok in ALLOWED:
@@ -61,6 +67,8 @@ def problems_in_message(message: str, fixes: str = "") -> list[tuple[str, str]]:
             if word in checked:
                 found.append((line, word))
         text = next(line[len(p) :].strip() for p in PREFIXES if line.startswith(p))
+        if text.startswith(NOTHING) and text not in fixed:
+            found.append((line, NOTHING))
         if len(text) > MAX_LENGTH and text[:MAX_LENGTH] not in fixes:
             found.append((line, f"{len(text)} 字（上限 {MAX_LENGTH} 字）"))
     return found
@@ -103,15 +111,15 @@ def main(argv: list[str] | None = None) -> int:
             bad += 1
     if bad:
         print(
-            f"「更新履歴:」の行に、禁止語か長すぎる文が {bad} 件あります。"
+            f"「更新履歴:」の行に、禁止語か「なし」か長すぎる文が {bad} 件あります。"
             "遊ぶ人の言葉に直すか、書かない場合は行そのものを消してください"
             f"（理由のメモは「更新履歴」の語を使わずに本文へ）。文は {MAX_LENGTH} 字までです"
-            "（もう入ったコミットの長い文は、server/web/top.yaml の update_fixes で"
-            "短い文に直します）。",
+            "（もう入ったコミットの行は、server/web/top.yaml の update_fixes で、長い文は"
+            "短い文に直し、「なし」の行は隠します）。",
             file=sys.stderr,
         )
         return 1
-    print("「更新履歴:」の行に、禁止語も長すぎる文もありません。")
+    print("「更新履歴:」の行に、禁止語も「なし」も長すぎる文もありません。")
     return 0
 
 

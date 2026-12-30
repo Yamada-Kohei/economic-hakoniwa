@@ -43,7 +43,10 @@ def _committed(island: IslandState) -> dict[str, int]:
 
 def fiscal_state(island: IslandState) -> dict[str, Any]:
     """このターンの国庫の取り置き（reserved）・使った額（used）・予算の月割り（caps）。"""
-    return island.scratch.setdefault("fiscal", {"reserved": {}, "used": {}, "caps": {}})
+    state = island.scratch.get("fiscal")
+    if state is None:
+        state = island.scratch["fiscal"] = {"reserved": {}, "used": {}, "caps": {}}
+    return state
 
 
 def groups(order: Sequence[str | Sequence[str]]) -> list[list[str]]:
@@ -107,9 +110,15 @@ def available(island: IslandState, payer: Payer, capped: bool = True, extra: int
     reserved, used = state["reserved"], state["used"]
     item = payer.item or ""
     own = max(0, reserved.get(item, 0) - used.get(item, 0))
-    held = sum(max(0, r - used.get(i, 0)) for i, r in reserved.items())
-    free = max(0, unclaimed - held)
-    amount = min(unclaimed, own + free)
+    # 自分の取り置きだけで残金に届くなら、ほかの項目を数える必要はない。
+    amount = unclaimed
+    if own < unclaimed:
+        held = 0
+        for i, r in reserved.items():
+            left = r - used.get(i, 0)
+            if left > 0:
+                held += left
+        amount = min(unclaimed, own + max(0, unclaimed - held))
     if capped and item in state["caps"]:
         amount = min(amount, state["caps"][item] - used.get(item, 0))
     return max(0, amount)
@@ -189,7 +198,7 @@ def pay(
     else:
         _claim(island, payer, amount)
     if payer.entity == ledger.GOV:  # 国庫で足りない分は、市中銀行の政府の預金から戻して払う
-        recall(island, amount - ledger.money(island, ledger.GOV))
+        recall(island, amount - ledger.money(island, ledger.GOV), owed=True)
     ledger.pay(island, payer.entity, payee, amount, kind)
 
 
@@ -215,15 +224,18 @@ def government_money(island: IslandState) -> int:
     return ledger.money(island, ledger.GOV) + sum(deposited(island).values())
 
 
-def _withdrawable(island: IslandState) -> dict[str, int]:
+def _withdrawable(island: IslandState, owed: bool = False) -> dict[str, int]:
     """いま引き出せる政府の預金（銀行 → 額）。破綻した銀行からは引き出さず（処理で引き継ぐ）、
-    銀行の準備預金をマイナスにしない分まで（足りない分は国債で集める）。"""
+    銀行の準備預金をマイナスにしない分まで（足りない分は国債で集める）。owed なら預けた分の全部。"""
     from hakoniwa_core.economy import banks
 
+    deposits = deposited(island)
+    if not deposits:
+        return {}
     active = set(banks.active_banks(island))
     return {
-        b: min(v, max(0, banks.reserves_of(island, b)))
-        for b, v in deposited(island).items()
+        b: v if owed else min(v, max(0, banks.reserves_of(island, b)))
+        for b, v in deposits.items()
         if b in active
     }
 
@@ -233,17 +245,30 @@ def spendable(island: IslandState) -> int:
     return ledger.money(island, ledger.GOV) + sum(_withdrawable(island).values())
 
 
-def recall(island: IslandState, amount: int) -> int:
-    """政府の預金から amount まで国庫に戻す（引き出せる額の多い銀行から）。戻した額を返す。"""
+def recall(island: IslandState, amount: int, owed: bool = False) -> int:
+    """政府の預金から amount まで国庫に戻す（引き出せる額の多い銀行から）。戻した額を返す。
+
+    owed（もう払うと決めたお金）なら、引き出せる額で足りない分も、預けた銀行から引き出す。取り置いた
+    後に銀行の準備預金が減っても、国は約束どおりに払い、銀行は、預金者へ払うときと同じく、次の
+    中央銀行の段で借りて埋める。"""
+    if amount <= 0:
+        return 0
+    left = _draw(island, _withdrawable(island), amount)
+    if owed and left > 0:
+        left = _draw(island, _withdrawable(island, owed=True), left)
+    return amount - left
+
+
+def _draw(island: IslandState, limits: Mapping[str, int], amount: int) -> int:
+    """limits（銀行 → 額）までを、額の多い銀行から順に引き出す。まだ足りない額を返す。"""
     left = amount
-    held = _withdrawable(island)
-    for bank in sorted(held, key=lambda b: (-held[b], b)):
+    for bank in sorted(limits, key=lambda b: (-limits[b], b)):
         if left <= 0:
             break
-        take = min(left, held[bank])
+        take = min(left, limits[bank])
         ledger.bank_to_treasury(island, bank, take, TREASURY_RECALL)
         left -= take
-    return amount - max(0, left)
+    return left
 
 
 def deposit_surplus(island: IslandState, keep: int, weights: Mapping[str, int]) -> int:

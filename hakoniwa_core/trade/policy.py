@@ -23,6 +23,9 @@
 - 資本取引（capital_controls）: free（自由）・official（政府と中央銀行だけ）・closed（禁止）。
   "" は経済体制の既定（regimes.yaml の capital_controls）。外国の国債を持てる者と、自国の国債を
   外国の誰が買えるかを決める（modules/bonds）。
+- 市中銀行が国債を新しく買わない国（bank_bond_bans。島の番号。W-439・FX-120）: 資本取引が自由な
+  国でも、一覧の国の国債だけは市中銀行が新しく買わず、残りの国から選ぶ（abroad.may_buy・bank_pick）。
+  持っている国債は満期まで持つ。政府と中央銀行の売り買い、貿易、相手の国の銀行の買いは止めない。
 - 外国の国債（foreign_bonds。持ち手 gov・cb → 発行した島 → 毎ターン買う額面、マイナスは売る）。
 """
 
@@ -73,6 +76,11 @@ def may_hold_foreign(island: IslandState, defs: Defs, entity: str) -> bool:
     if entity in HOLDERS:
         return True
     return mode == FREE
+
+
+def bank_bonds_banned(island: IslandState, issuer: int) -> bool:
+    """国 issuer の国債を、島の市中銀行が新しく買わないと決めているか（W-439・FX-120）。"""
+    return issuer in island.policy.bank_bond_bans
 
 
 def tariff_rate(island: IslandState, good: str) -> int:
@@ -277,6 +285,29 @@ def set_capital_controls(island: IslandState, payload: dict[str, Any], ctx: Stag
     island.log.append(LogEntry("capital_controls_set", {"mode": f"capital_{payload['mode']}"}))
 
 
+def check_bank_bond_ban(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
+    _check_economy(island)
+    issuer = payload.get("issuer")
+    if issuer == island.id:
+        raise OrderFailed("reason_contract_partner")
+    if issuer is not None and bank_bonds_banned(island, issuer) != bool(payload.get("lift")):
+        raise OrderFailed("reason_already_done")
+
+
+def set_bank_bond_ban(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
+    """市中銀行が国 issuer の国債を新しく買わないようにする・また買えるようにする（lift: true）。
+    銀行の監督の指示なので、資本取引の制限（FX-40）と違って議会の採決は要らない。"""
+    issuer = int(payload["issuer"])
+    bans = set(island.policy.bank_bond_bans)
+    if payload.get("lift"):
+        bans.discard(issuer)
+    else:
+        bans.add(issuer)
+    island.policy.bank_bond_bans = sorted(bans)
+    kind = "bank_bond_ban_lifted" if payload.get("lift") else "bank_bond_ban_set"
+    note(island, kind, {"issuer": issuer})
+
+
 def _check_cb(island: IslandState, payload: dict[str, Any]) -> None:
     _check_economy(island)
     if island.policy.cb_independent:
@@ -373,6 +404,7 @@ ORDERS = {
     "set_export_cap": (set_export_cap, check_export_cap),
     "set_embargo": (set_embargo, check_embargo),
     "set_capital_controls": (set_capital_controls, check_capital_controls),
+    "set_bank_bond_ban": (set_bank_bond_ban, check_bank_bond_ban),
     "set_fx_intervention": (set_fx_intervention, check_fx_intervention),
     "set_fx_peg": (set_fx_peg, check_fx_peg),
     "set_foreign_bonds": (set_foreign_bonds, check_foreign_bonds),

@@ -13,18 +13,20 @@ export async function getJson(url) {
   return res.json();
 }
 
-/** JSON を送り、{ ok, status, data } を返す（400 のときも data を読む）。 */
+/**
+ * JSON を送り、{ ok, status, data } を返す（400 のときも data を読む）。サーバーの答えはいつも JSON の
+ * オブジェクトなので、ほかの物（中継サーバーのエラーページなど）が返ったら、200 でも失敗とする。
+ * その本文は画面に出さず、HTTP の状態だけを返す。
+ */
 export async function sendJson(url, method, body) {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
     body: JSON.stringify(body),
   });
-  let data = {};
-  try {
-    data = await res.json();
-  } catch {
-    data = { error: await res.text().catch(() => "") };
+  const data = await res.json().catch(() => null);
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, status: res.status, data: { error: `HTTP ${res.status}` } };
   }
   return { ok: res.ok, status: res.status, data };
 }
@@ -35,8 +37,19 @@ export async function sendJson(url, method, body) {
  * が持ち、画面・API・MCP で同じ文を出す。
  */
 export function confirmOrders(asks) {
-  const lines = asks.map((a) => [`・${a.text}`, ...a.notes.map((n) => `　${n}`)].join("\n"));
-  return confirm(`次の命令を確かめてください。\n\n${lines.join("\n\n")}\n\nこのまま命令に追加しますか？`);
+  const lines = asks.map((a) => [
+    interpolate(gettext("・%(order)s"), { order: a.text }, true),
+    ...a.notes.map((note) => interpolate(gettext("　%(note)s"), { note }, true)),
+  ].join("\n"));
+  return confirm(interpolate(
+    ngettext(
+      "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？",
+      "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？",
+      asks.length,
+    ),
+    { orders: lines.join("\n\n") },
+    true,
+  ));
 }
 
 /** 文字を HTML に入れても安全な形にする。 */

@@ -31,12 +31,13 @@ trade.bloc_take_over_unowned が入なら代表の島が持ち主のいない島
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Collection
 from typing import Any
 
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.state import IslandState, LogEntry, WorldState
-from hakoniwa_core.trade import cells, currency_label, distance, next_id, world_state
+from hakoniwa_core.trade import KEY, cells, currency_label, distance, next_id, world_state
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade.caretaker import UNATTENDED
 from hakoniwa_core.units import BASIS, part
@@ -94,6 +95,23 @@ def _new_rep(world: WorldState, bloc: dict[str, Any], rep: int) -> None:
         return
     island.log.append(LogEntry("bloc_rep_received", {"bloc": bloc["name"]}))
     _tell(world, bloc, "bloc_rep_changed", {"country": island.name}, skip=rep)
+
+
+def _name_key(name: str) -> str:
+    """貿易圏の名前を照合するときだけ表記をそろえる。"""
+    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
+
+
+def find_by_name(existing: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
+    """既存の圏が重なるときは、標準の計画がこれまで選んでいた最後の完全一致を優先する。"""
+    key = _name_key(name)
+    match = None
+    for bloc in reversed(existing):
+        if bloc["name"] == name:
+            return bloc
+        if match is None and _name_key(bloc["name"]) == key:
+            match = bloc
+    return match
 
 
 def create(world: WorldState, island: IslandState, name: str, open_: bool, turn: int) -> None:
@@ -191,21 +209,53 @@ def settle_leaves(world: WorldState) -> None:
 
 
 def change_currency(world: WorldState, bloc: dict[str, Any], currency: int) -> None:
-    """決済通貨を変える。圏の値段は今のレートで新しい通貨に直す。"""
+    """決済通貨を変える。圏の値段と、各島が次の計算に使う額を同じレートで直す。"""
     old = bloc["currency"]
     if old == currency:
         return
     holder = world.islands[currency]
     fxrates.ensure(world, holder, old)
     e = fxrates.rate(holder, old)  # 古い通貨 1 単位が新しい通貨でいくらか
-    bloc["prices"] = {g: max(1, p * e // BASIS) for g, p in bloc["prices"].items()}
-    if bloc.get("fixed"):
-        bloc["fixed"] = {g: max(1, p * e // BASIS) for g, p in bloc["fixed"].items()}
+    _convert_prices(bloc, e)
     bloc["history"] = {}
     bloc["currency"] = currency
     for member in bloc["members"]:
         fxrates.ensure(world, world.islands[member], currency)
+    _convert_observations(world, str(bloc["id"]), currency, e)
     _tell(world, bloc, "bloc_currency_changed", {"currency": currency_label(world, currency)})
+
+
+def _convert_amount(amount: int, e: int) -> int:
+    """圏の値段と同じく正の額は最低 1。運賃のない月の 0 は残す。"""
+    return max(1, amount * e // BASIS) if amount else 0
+
+
+def _convert_prices(record: dict[str, Any], e: int) -> None:
+    # 計画経済の輸入の目安は複数の島で同じ辞書を参照する。元の辞書は書き換えない。
+    for field in ("prices", "fixed", PLANNED_IMPORT_REFERENCES, "charter"):
+        if amounts := record.get(field):
+            record[field] = {g: _convert_amount(p, e) for g, p in amounts.items()}
+
+
+def _convert_observations(world: WorldState, key: str, currency: int, e: int) -> None:
+    from hakoniwa_core.trade import traders
+
+    # 圏外から買う島や、今は買っていなくても運賃の記録が残っている島も見る。
+    for island in world.islands.values():
+        state = island.ext.get(KEY, {})
+        for field in ("blocs", traders.FAR):
+            view = state.get(field, {}).get(key)
+            if view is not None:
+                fxrates.ensure(world, island, currency)
+                view["currency"] = currency
+                _convert_prices(view, e)
+        averages = state.get(traders.PRICE_AVERAGE, {})
+        if key in averages:
+            averages[key] = {g: _convert_amount(p, e) for g, p in averages[key].items()}
+        for name, history in state.get(traders.CHARTER, {}).items():
+            if name.startswith(f"{key}:"):
+                for row in history:
+                    row[0] = _convert_amount(row[0], e)
 
 
 def settings(

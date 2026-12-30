@@ -86,11 +86,7 @@ def reach(island: IslandState, qty: int) -> int:
 
 def cap_of(defs: Defs, good: str) -> int:
     """1ターンに売る上限: その財を作る施設の作り方のうち、一番多く作るものの全力の産出。"""
-    best = 0
-    for fdef in defs.facilities.values():
-        for recipe in fdef["recipes"].values():
-            best = max(best, recipe["outputs"].get(good, 0))
-    return best
+    return defs.max_output(good)
 
 
 def offers(

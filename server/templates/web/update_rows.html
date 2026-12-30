@@ -1,0 +1,3 @@
+{% load i18n %}<dl class="updates">
+  {% for u in rows %}{% ifchanged u.date %}<dt>{{ u.date }}</dt>{% endifchanged %}<dd>{{ u.text }}{% if u.new %} <span class="new-mark">NEW!</span>{% endif %}</dd>{% empty %}<dd class="muted">{% translate "まだありません。" %}</dd>{% endfor %}
+</dl>

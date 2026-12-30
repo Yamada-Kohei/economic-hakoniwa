@@ -298,6 +298,16 @@ class Book:
     sells: list[tuple[Order, Party]] = field(default_factory=list)
 
 
+def unsold_stock(book: Book, sold: list[int]) -> dict[str, int]:
+    """売り手ごとの、板寄せの後の売れ残り。値引きの売り（MK-41）は、ふだんの売りに出した在庫の
+    出し直しなので、出した量は数えず、売れた量だけ引く。"""
+    left: dict[str, int] = {}
+    for i, (order, party) in enumerate(book.sells):
+        offered = 0 if party.clearance else order.quantity
+        left[party.name] = left.get(party.name, 0) + offered - sold[i]
+    return left
+
+
 # 市場の記録に残す、注文を出した者の別（W-72・W-258。画面の品目のページで、誰が買えなかったかを
 # 見せる。計算には使わない）。施設は国営と民営に分け、商社と海外の商人は輸出入として分ける
 GROUP_STATE = "state"  # 国営の施設（その工事・修理の資材を含む）
@@ -1124,6 +1134,23 @@ def owners_food_keep(island: IslandState, ctx: StageContext) -> int:
         gross_cost(auction.band(prices[g], width)[1], q, rates[g], taxes[g])
         for g, q in sorted(cheap.items())
     )
+
+
+def retail_keep(island: IslandState, ctx: StageContext, layer: str, planned: int, tax: int) -> int:
+    """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額。前のターンまでに
+    小売りに払った額の割合（層の状態 retail_share）で、なければ値段から見込む。状態は変えない
+    （電気代を先に払う生産の段も、同じ残りから必需品の予算を出す。LB-47）。"""
+    config = ctx.config
+    good = retail.good_of(config)
+    if good not in ctx.defs.goods:
+        return 0
+    share = island.economy.households[layer].get(retail.SHARE)
+    if share is not None:
+        return part(planned, share)
+    settings = config.get("household")
+    price = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
+    rate = retail.margin(island, config, price or island.economy.prices.get(good, 0), tax)
+    return planned - planned * BASIS // (BASIS + rate) if rate > 0 else 0
 
 
 # --- 名前付きの式 -----------------------------------------------------------------
@@ -2157,10 +2184,18 @@ class Market(IslandStage):
         first = results[good]
         reference = island.economy.prices.get(good, 1)
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
+        # 値引きの売りは、ふだんの売りと在庫を分け合う。両方の残りをそのまま足すと、無い荷まで買う
+        remaining = unsold_stock(book, first.sold)
+        rest: dict[int, int] = {}
+        for j, (o, p) in sorted(
+            enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0])
+        ):
+            rest[j] = max(0, min(o.quantity - first.sold[j], remaining[p.name]))
+            remaining[p.name] -= rest[j]
         left = [
-            (j, replace(o, quantity=o.quantity - first.sold[j]), p)
+            (j, replace(o, quantity=rest[j]), p)
             for j, (o, p) in enumerate(book.sells)
-            if o.quantity > first.sold[j]
+            if rest[j] > 0
         ]
         second = Book([book.buys[k] for k in held], [(o, p) for _, o, p in left])
         top = max(auction.buy_limit(o, first.high) for o, _ in second.buys)
@@ -2575,20 +2610,11 @@ class Market(IslandStage):
     def _retail_keep(
         island: IslandState, ctx: StageContext, layer: str, planned: int, tax: int
     ) -> int:
-        """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額。前のターンまでに
-        小売りに払った額の割合（層の状態 retail_share）で、なければ値段から見込む。"""
-        config = ctx.config
-        good = retail.good_of(config)
-        if good not in ctx.defs.goods:
-            return 0
-        island.scratch.setdefault(retail.PLANNED, {})[layer] = planned
-        share = island.economy.households[layer].get(retail.SHARE)
-        if share is not None:
-            return part(planned, share)
-        settings = config.get("household")
-        price = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
-        rate = retail.margin(island, config, price or island.economy.prices.get(good, 0), tax)
-        return planned - planned * BASIS // (BASIS + rate) if rate > 0 else 0
+        """家計の層の使う額 planned のうち、品物に付く小売りの代金に取り分ける額（retail_keep）。
+        使う額の見込みを、小売りの段（_retail）のために残す。"""
+        if retail.good_of(ctx.config) in ctx.defs.goods:
+            island.scratch.setdefault(retail.PLANNED, {})[layer] = planned
+        return retail_keep(island, ctx, layer, planned, tax)
 
     def _retail(
         self,
@@ -3800,10 +3826,7 @@ class Market(IslandStage):
         first = results.get(good)
         sold = first.sold if first is not None else [0] * len(book.sells)
         # アウトレットの売りは通常の売りと在庫を共有するので、売り手ごとの残量で止める。
-        remaining: dict[str, int] = {}
-        for i, (order, party) in enumerate(book.sells):
-            before = 0 if party.clearance else order.quantity
-            remaining[party.name] = remaining.get(party.name, 0) + before - sold[i]
+        remaining = unsold_stock(book, sold)
         for _, party in book.sells:
             if party.kind not in (MERCHANT, SUBSISTENCE):
                 # MK-38 が1巡目の後に倉庫から取り出した分も、2巡目では売れない。
@@ -4691,7 +4714,7 @@ class Market(IslandStage):
             stats[HOUSEHOLDS_BUDGET] = stats.get(HOUSEHOLDS_BUDGET, 0) + budget
             share = persons[layer] / total_persons
             income = needs.real_income(island, config, planned, persons[layer])
-            cap = round_money(planned * needs.necessity_share(config, income))
+            cap = needs.necessity_budget(config, planned, income)
             # 1. 衣料（必需品。持ち物、LB-44）: 傷んだ分と目安との差の一部を、真ん中の値段
             #    （needs.centre_price）から高いほど少なく買う曲線の段で、必需品の上限の衣料の分まで
             #    注文する（指値は値幅の上端まで）。食料の後に注文するが、食料の質を上げる予算からは
@@ -6647,8 +6670,11 @@ class Market(IslandStage):
                     spent = island.scratch.setdefault(HOUSEHOLD_SPENT, {})
                     spent[good] = spent.get(good, 0) + paid
             (buyer.pool or buyer).reserved -= paid
-            # 売り手の運賃は、いま受け取った代金から払う
-            ledger.pay(island, seller.payer.entity, carrier, seller_freight, "freight")
+            # 売り手の運賃は、いま受け取った代金から払う。国が、卸より安く据え置いた財を家計に売った
+            # ときは、代金が運賃に足りないことがある（足りない分は政府の預金から戻す）
+            if entity == ledger.GOV:
+                funds.recall(island, seller_freight - ledger.money(island, ledger.GOV), owed=True)
+            ledger.pay(island, entity, carrier, seller_freight, "freight")
             if carrier_id is not None:
                 books.add(island, carrier_id, books.SALES, buyer_freight + seller_freight)
             island.economy.freight["paid"] = (

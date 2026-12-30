@@ -5,13 +5,14 @@ const G=D.goods, F=D.facs, S=D.sinks;
 // 作り方の量は書いてあるとおりに（量の刻みは小数第 3 位まで。chain_map の _amounts）
 const fmt=v=>Number(v).toLocaleString('ja-JP',{maximumFractionDigits:3});
 const tierCls=g=>({1:'raw',2:'mid',3:'fin'})[G[g].tier]||'fin';
-const tierName={raw:'原料',mid:'中間財',fin:'最終財'};
+const tierName={raw:gettext('原料'),mid:gettext('中間財'),fin:gettext('最終財')};
+const dot=gettext('・');
 const gname=g=>G[g]?G[g].n:g;
 const isArms=g=>G[g]&&G[g].arms;
 
 // 図の列（並べ方だけ。中身はデータから）
 const COLS=D.cols;
-const COLHEAD=['原料','一次加工','加工','組み立て','完成品','使い道'];
+const COLHEAD=[gettext('原料'),gettext('一次加工'),gettext('加工'),gettext('組み立て'),gettext('完成品'),gettext('使い道')];
 const colOf={}; COLS.forEach((c,i)=>c.forEach(g=>colOf[g]=i));
 
 // 線: 施設の作り方の「使う物 → 作る物」
@@ -73,7 +74,7 @@ function draw(){
   const H=PADT+rows*(NH+GAPY)+12, W=PADX*2+5*COLW+NW;
   POS={};
   const chart=document.getElementById('chain-chart'); chart.innerHTML='';
-  svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'品目どうしのつながりの図'},chart);
+  svg=el('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':gettext('品目どうしのつながりの図')},chart);
   COLHEAD.forEach((h,i)=>el('text',{x:PADX+i*COLW+NW/2,y:20,'text-anchor':'middle',class:'colhead'},svg).textContent=h);
   const place=(list,ci,key)=>{
     const off=PADT+(rows-list.length)*(NH+GAPY)/2;
@@ -152,17 +153,37 @@ function applySel(){
 }
 function select(s){sel=s;applySel();}
 
-const gspan=(g,q)=>`<span class="g${g==='electricity'?' e':''}">${gname(g)}${q!==undefined?` <span class="num">${fmt(q)}</span>${G[g]?G[g].u:''}`:''}</span>`;
+// chain_data の単位は表示名（英語では複数形）。表では統計と違って日本語の数と単位の間を空けない。
+const unitFormats=new Map([
+  [gettext(' トン').trim(),n=>ngettext('%(count)sトン','%(count)sトン',n)],
+  [gettext(' 台').trim(),n=>ngettext('%(count)s台','%(count)s台',n)],
+  [gettext(' 個').trim(),n=>ngettext('%(count)s個','%(count)s個',n)],
+  [gettext(' 隻').trim(),n=>ngettext('%(count)s隻','%(count)s隻',n)],
+  [gettext(' 組').trim(),n=>ngettext('%(count)s組','%(count)s組',n)],
+  [gettext(' ガロン').trim(),n=>ngettext('%(count)sガロン','%(count)sガロン',n)],
+  [gettext(' バレル').trim(),n=>ngettext('%(count)sバレル','%(count)sバレル',n)],
+  [gettext(' 人月').trim(),n=>ngettext('%(count)s人月','%(count)s人月',n)],
+]);
+function quantity(amount,unit,value){
+  if(!unit)return amount;
+  const format=unitFormats.get(unit);
+  return format?interpolate(format(value),{count:amount},true)
+    :interpolate(gettext('%(amount)s%(unit)s'),{amount,unit},true);
+}
+const goodLabel=(g,q)=>q===undefined?gname(g):interpolate(gettext('%(name)s %(quantity)s'),{
+  name:gname(g),quantity:quantity(`<span class="num">${fmt(q)}</span>`,G[g]?.u,q)
+},true);
+const gspan=(g,q)=>`<span class="g${g==='electricity'?' e':''}">${goodLabel(g,q)}</span>`;
 const chip=g=>`<button type="button" class="chip ${tierCls(g)}" data-g="${g}">${gname(g)}</button>`;
 const recName=(f,r)=>r.rn||(f.r.length>1?r.id:'');
 // 作り方の並び rs で作る物の名前（同じ名前は 1 つに。物を作らない学校などは ''）
-const outNames=rs=>[...new Set(rs.flatMap(r=>r.out.map(x=>gname(x[0]))))].join('・');
+const outNames=rs=>[...new Set(rs.flatMap(r=>r.out.map(x=>gname(x[0]))))].join(dot);
 function renderPanel(up,down){
   const P=document.getElementById('chain-panel');
-  if(!sel){P.innerHTML='<p class="hint">図の品目か使い道を押すと、ここに作る施設・使う施設・さかのぼると要る原料が出ます。下の表の品目名からも選べます。</p>';return;}
+  if(!sel){P.innerHTML=`<p class="hint">${gettext('図の品目か使い道を押すと、ここに作る施設・使う施設・さかのぼると要る原料が出ます。下の表の品目名からも選べます。')}</p>`;return;}
   if(sel.type==='s'){
     const s=S.find(x=>x.id===sel.id);
-    P.innerHTML=`<div class="title"><b>${s.n}</b><span class="tag sink">使い道</span></div><p class="small">${s.note}</p><div class="chips">${s.g.filter(g=>opt.arms||!isArms(g)).map(chip).join('')}</div>`;
+    P.innerHTML=`<div class="title"><b>${s.n}</b><span class="tag sink">${gettext('使い道')}</span></div><p class="small">${s.note}</p><div class="chips">${s.g.filter(g=>opt.arms||!isArms(g)).map(chip).join('')}</div>`;
     bindChips(P);return;
   }
   const g=sel.id, info=G[g], cls=tierCls(g);
@@ -171,29 +192,40 @@ function renderPanel(up,down){
     const o=r.out.find(x=>x[0]===g); if(o)makers.push({f,r});
     const i=r.in.find(x=>x[0]===g); if(i)users.push({f,r,q:i[1]});
   }
-  const mk=makers.map(({f,r})=>`<li><b>${f.n}</b>${recName(f,r)?`（${recName(f,r)}）`:''}: ${r.in.length?r.in.map(x=>gspan(x[0],x[1])).join('・'):'材料なし'} → ${r.out.map(x=>gspan(x[0],x[1])).join('・')}${r.res?' ・鉱脈が要る':''}</li>`)
-    .concat(F.filter(f=>f.mix&&f.r.some(r=>has(r.out,g))).map(f=>`<li><b>${f.n}</b>: ${gspan(f.mix[0])}${interpolate(gettext('（%(note)s）'),{note:mixNote(f)},true)}</li>`))
-    .join('')||'<li>どの施設も作らない</li>';
+  const item=(name,detail)=>`<li>${interpolate(gettext('%(name)s: %(detail)s'),{name,detail},true)}</li>`;
+  const mk=makers.map(({f,r})=>{
+    const name=`<b>${f.n}</b>`, recipe=recName(f,r);
+    const label=recipe?interpolate(gettext('%(name)s（%(recipe)s）'),{name,recipe},true):name;
+    const inputs=r.in.length?r.in.map(x=>gspan(x[0],x[1])).join(dot):gettext('材料なし');
+    const outputs=r.out.map(x=>gspan(x[0],x[1])).join(dot);
+    return item(label,interpolate(r.res?gettext('%(inputs)s → %(outputs)s ・鉱脈が要る'):gettext('%(inputs)s → %(outputs)s'),{inputs,outputs},true));
+  }).concat(F.filter(f=>f.mix&&f.r.some(r=>has(r.out,g))).map(f=>item(`<b>${f.n}</b>`,
+    interpolate(gettext('%(good)s（%(note)s）'),{good:gspan(f.mix[0]),note:mixNote(f)},true))))
+    .join('')||`<li>${gettext('どの施設も作らない')}</li>`;
   const byFac=new Map();
   users.forEach(u=>{const k=u.f.n;const cur=byFac.get(k)||[];cur.push(u);byFac.set(k,cur);});
   const us=[...byFac.entries()].map(([n,list])=>{
     const outs=outNames(list.map(u=>u.r));
     const qs=[...new Set(list.map(u=>fmt(u.q)))];
-    return `<li><b>${n}</b>: ${qs.join(' / ')}${info.u}${outs?` → ${outs}`:'（教材として使う）'}</li>`;})
+    const amount=quantity(qs.join(gettext(' / ')),info.u,qs.length===1?list[0].q:qs.length);
+    return item(`<b>${n}</b>`,outs
+      ?interpolate(gettext('%(inputs)s → %(outputs)s'),{inputs:amount,outputs:outs},true)
+      :interpolate(gettext('%(amount)s（教材として使う）'),{amount},true));})
     // 混ぜて使う施設（混ぜる量はそのときの値段と手元しだいなので、量でなく割合の上限を書く）
-    .concat(F.filter(f=>f.mix&&f.mix[0]===g).map(f=>`<li><b>${f.n}</b>: ${mixNote(f)} → ${outNames(f.r)}</li>`))
-    .join('')||'<li>工場の材料には使わない</li>';
-  const sk=S.filter(s=>s.g.includes(g)).map(s=>s.n).join('、')||'なし';
+    .concat(F.filter(f=>f.mix&&f.mix[0]===g).map(f=>item(`<b>${f.n}</b>`,
+      interpolate(gettext('%(inputs)s → %(outputs)s'),{inputs:mixNote(f),outputs:outNames(f.r)},true))))
+    .join('')||`<li>${gettext('工場の材料には使わない')}</li>`;
+  const sk=S.filter(s=>s.g.includes(g)).map(s=>s.n).join(gettext('、'))||gettext('なし');
   const raws=[...(up||[])].filter(x=>G[x]&&G[x].tier===1);
-  P.innerHTML=`<div class="title"><b>${info.n}</b><span class="tag ${cls}">${tierName[cls]}</span><span class="small">単位 ${info.u||'—'}</span></div>
+  P.innerHTML=`<div class="title"><b>${info.n}</b><span class="tag ${cls}">${tierName[cls]}</span><span class="small">${interpolate(gettext('単位 %(unit)s'),{unit:info.u||'—'},true)}</span></div>
   <div class="kv">
-    <div>作る施設</div><div><ul>${mk}</ul></div>
-    <div>材料に使う施設</div><div><ul>${us}</ul></div>
-    <div>最後に使う所</div><div>${sk}</div>
-    <div>さかのぼると要る原料</div><div class="chips">${raws.length?raws.map(chip).join(''):'<span class="small">なし（これ自体が原料、または材料なしで作る）</span>'}</div>
-    <div>これを使って作る物</div><div class="chips">${down&&down.size?[...down].map(chip).join(''):'<span class="small">なし</span>'}</div>
+    <div>${gettext('作る施設')}</div><div><ul>${mk}</ul></div>
+    <div>${gettext('材料に使う施設')}</div><div><ul>${us}</ul></div>
+    <div>${gettext('最後に使う所')}</div><div>${sk}</div>
+    <div>${gettext('さかのぼると要る原料')}</div><div class="chips">${raws.length?raws.map(chip).join(''):`<span class="small">${gettext('なし（これ自体が原料、または材料なしで作る）')}</span>`}</div>
+    <div>${gettext('これを使って作る物')}</div><div class="chips">${down&&down.size?[...down].map(chip).join(''):`<span class="small">${gettext('なし')}</span>`}</div>
   </div>
-  <p class="small">今の図に出している線（兵器・電力・自動化の切り替え）でたどっています。</p>`;
+  <p class="small">${gettext('今の図に出している線（兵器・電力・自動化の切り替え）でたどっています。')}</p>`;
   bindChips(P);
 }
 function bindChips(root){root.querySelectorAll('.chip[data-g],.g-link').forEach(b=>b.addEventListener('click',()=>{
@@ -202,28 +234,42 @@ function bindChips(root){root.querySelectorAll('.chip[data-g],.g-link').forEach(
 }));}
 
 // 産業ごとの表
-const ORDER=['農業','鉱業','エネルギー','鉄鋼業','非鉄','石油','食品','繊維','消費財','機械','電子機器','自動車','造船','兵器','商業','教育'];
-const groupOf=f=>f.ind||({commerce:'商業',education:'教育'})[f.cat]||'その他';
+// chain_data の ind は産業の識別子でなく表示名。品目名と区別して packs の industries.yaml と訳をそろえる。
+const categories={commerce:gettext('商業'),education:gettext('教育')};
+const ORDER=[
+  pgettext('産業の分類','農業'),pgettext('産業の分類','鉱業'),pgettext('産業の分類','エネルギー'),
+  pgettext('産業の分類','鉄鋼業'),pgettext('産業の分類','非鉄'),pgettext('産業の分類','石油'),
+  pgettext('産業の分類','食品'),pgettext('産業の分類','繊維'),pgettext('産業の分類','消費財'),
+  pgettext('産業の分類','機械'),pgettext('産業の分類','電子機器'),pgettext('産業の分類','自動車'),
+  pgettext('産業の分類','造船'),pgettext('産業の分類','兵器'),categories.commerce,categories.education
+];
+const groupOf=f=>f.ind||categories[f.cat]||gettext('その他');
 function renderTable(){
   const groups=new Map();
   F.forEach(f=>{const k=groupOf(f);(groups.get(k)||groups.set(k,[]).get(k)).push(f);});
   const keys=[...groups.keys()].sort((a,b)=>(ORDER.indexOf(a)+99)%99-(ORDER.indexOf(b)+99)%99);
-  const link=(g,q)=>`<button type="button" class="chip ${tierCls(g)} g-link" data-g="${g}" style="padding:0 6px">${gname(g)}${q!==undefined?` <span class="num">${fmt(q)}</span>${G[g].u}`:''}</button>`;
+  const link=(g,q)=>`<button type="button" class="chip ${tierCls(g)} g-link" data-g="${g}" style="padding:0 6px">${goodLabel(g,q)}</button>`;
   const recHtml=(f,r)=>{
     const lab=recName(f,r);
-    const lab2=r.labor<1?`人手 ${Math.round(r.labor*100)}%`:'';
-    return `<div class="rec">${lab||lab2||r.grow?`<span class="rn">${[lab,lab2,r.grow?`収穫まで ${r.grow} か月`:''].filter(Boolean).join(' ・ ')}</span>`:''}
-      <div class="flow">${r.in.length?r.in.map(x=>link(x[0],x[1])).join(''):'<span class="small">材料なし</span>'}<span class="arrow">→</span>${r.out.length?r.out.map(x=>link(x[0],x[1])).join(''):'<span class="small">教育の水準</span>'}</div></div>`;
+    const labor=r.labor<1?interpolate(gettext('人手 %(percent)s%'),{percent:Math.round(r.labor*100)},true):'';
+    const harvest=r.grow?interpolate(ngettext('収穫まで %(count)s か月','収穫まで %(count)s か月',r.grow),{count:r.grow},true):'';
+    return `<div class="rec">${lab||labor||harvest?`<span class="rn">${[lab,labor,harvest].filter(Boolean).join(gettext(' ・ '))}</span>`:''}
+      <div class="flow">${r.in.length?r.in.map(x=>link(x[0],x[1])).join(''):`<span class="small">${gettext('材料なし')}</span>`}<span class="arrow">→</span>${r.out.length?r.out.map(x=>link(x[0],x[1])).join(''):`<span class="small">${gettext('教育の水準')}</span>`}</div></div>`;
   };
   document.getElementById('chain-table').innerHTML=keys.map(k=>`<div class="ind"><h3>${k}</h3>${groups.get(k).map(f=>{
     const st=f.staff||{}; const total=Object.values(st).reduce((a,b)=>a+b,0);
-    const place=[f.terrain.join('・'),f.coastal?'海に面する':'',f.water?'水が集まる所':'',f.zone==='commercial'?'商業地':'',f.r.some(r=>r.res)?'鉱脈が要る':''].filter(Boolean).join('・');
+    const place=[f.terrain.join(dot),f.coastal?gettext('海に面する'):'',f.water?gettext('水が集まる所'):'',f.zone==='commercial'?gettext('商業地'):'',f.r.some(r=>r.res)?gettext('鉱脈が要る'):''].filter(Boolean).join(dot);
     const main=f.r.filter(r=>!r.grade), grades=f.r.filter(r=>r.grade);
-    return `<div class="card"><div class="head"><b>${f.n}</b><span class="small num">人手 ${fmt(total)}${st.engineer?`（技術者 ${fmt(st.engineer)}）`:''}</span></div>
-      <div class="meta"><span>場所: ${place||'—'}</span><span>建てる: ${f.turns||'—'} か月${f.mat.length?'・'+f.mat.map(x=>`${gname(x[0])} ${fmt(x[1])}${G[x[0]].u}`).join('・'):''}</span></div>
+    const workers=st.engineer
+      ?interpolate(gettext('人手 %(total)s（技術者 %(engineers)s）'),{total:fmt(total),engineers:fmt(st.engineer)},true)
+      :interpolate(gettext('人手 %(total)s'),{total:fmt(total)},true);
+    const build=interpolate(ngettext('建てる: %(count)s か月','建てる: %(count)s か月',f.turns),{count:f.turns||'—'},true);
+    const materials=f.mat.map(([g,q])=>interpolate(gettext('%(name)s %(quantity)s'),{name:gname(g),quantity:quantity(fmt(q),G[g].u,q)},true));
+    return `<div class="card"><div class="head"><b>${f.n}</b><span class="small num">${workers}</span></div>
+      <div class="meta"><span>${interpolate(gettext('場所: %(place)s'),{place:place||'—'},true)}</span><span>${[build,...materials].join(dot)}</span></div>
       ${main.map(r=>recHtml(f,r)).join('')}
       ${f.mix?`<div class="rec"><span class="rn">${mixNote(f)}</span><div class="flow">${link(f.mix[0])}</div></div>`:''}
-      ${grades.length?`<details><summary>機械化・近代化した作り方（${grades.length}）</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
+      ${grades.length?`<details><summary>${interpolate(ngettext('機械化・近代化した作り方（%(count)s）','機械化・近代化した作り方（%(count)s）',grades.length),{count:grades.length},true)}</summary>${grades.map(r=>recHtml(f,r)).join('')}</details>`:''}
     </div>`;}).join('')}</div>`).join('');
   bindChips(document.getElementById('chain-table'));
 }
@@ -236,8 +282,8 @@ document.getElementById('chain-arms').addEventListener('change',e=>{opt.arms=e.t
 document.getElementById('chain-power').addEventListener('change',e=>{opt.power=e.target.checked;draw();});
 document.getElementById('chain-auto').addEventListener('change',e=>{opt.auto=e.target.checked;draw();});
 const chartEl=document.getElementById('chain-chart'), fitBtn=document.getElementById('chain-fit');
-fitBtn.addEventListener('click',()=>{const on=chartEl.classList.toggle('fit');fitBtn.textContent=on?'元の大きさで見る':'画面の幅に合わせる';});
+fitBtn.addEventListener('click',()=>{const on=chartEl.classList.toggle('fit');fitBtn.textContent=on?gettext('元の大きさで見る'):gettext('画面の幅に合わせる');});
 document.getElementById('chain-clear').addEventListener('click',()=>select(null));
-if(window.innerWidth>=900){chartEl.classList.add('fit');fitBtn.textContent='元の大きさで見る';}
+if(window.innerWidth>=900){chartEl.classList.add('fit');fitBtn.textContent=gettext('元の大きさで見る');}
 draw(); renderTable(); renderSinks();
 })();

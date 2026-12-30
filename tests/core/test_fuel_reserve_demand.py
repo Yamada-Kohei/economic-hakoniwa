@@ -63,9 +63,12 @@ def _cleared(game: Game, left: int) -> tuple[IslandState, int, MarketRecord]:
     return island, use, next(m for m in island.markets if m.good == "coal")
 
 
-def test_the_switches_are_off_by_default(game: Game) -> None:
-    assert game.config.get("power.fuel_reserve_in_demand") is False
-    assert game.config.get("power.fuel_reserve_prepay") is False
+def test_switched_off_the_reserve_buys_stay_out_of_the_demand(
+    game: Game, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert game.config.get("power.fuel_reserve_in_demand") is True  # 既定は入（2026-12-30 から）
+    assert game.config.get("power.fuel_reserve_prepay") is True
+    monkeypatch.setitem(game.config.raw["power"], "fuel_reserve_in_demand", False)
     island, _, record = _cleared(game, 0)
     assert power_fuel.RESERVES not in island.scratch
     assert power_fuel.wanted(island, record) == record.demand

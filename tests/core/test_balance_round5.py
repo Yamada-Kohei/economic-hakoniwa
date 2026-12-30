@@ -250,6 +250,86 @@ def test_treasury_surplus_is_deposited_at_banks_and_drawn_back(game, warmed):
     assert ledger.money(island, ledger.GOV) == 5_000_000
 
 
+def test_treasury_keeps_its_promises_when_the_bank_runs_short_of_reserves(game, warmed):
+    """国が払うと決めて取り置いたお金は、その後に銀行の準備預金が減っても、預けた分から引き出して
+    払う。銀行は、預金者へ払うときと同じく、中央銀行の段で借りて埋める。新しく使える額は増えない。"""
+    from hakoniwa_core.economy import banks
+    from hakoniwa_core.modules.central_bank import CentralBank
+
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    bank = banks.active_banks(island)[0]
+    _treasury(island, 10_000_000)
+    assert funds.deposit_surplus(island, 4_000_000, {bank: 1}) == 6_000_000
+    funds.open_treasury(island, {}, game.config.get("fiscal.payment_order"), {})
+    payer = Payer(ledger.GOV)
+    open_books(island)
+    funds.commit(island, payer, 7_000_000)
+    ledger.pay(island, bank, ledger.CB, banks.reserves_of(island, bank) - 1_000_000, "cb_loan")
+    assert funds.spendable(island) == 5_000_000 and funds.available(island, payer) == 0
+
+    funds.pay(island, payer, ledger.CB, 7_000_000, "bond_interest", committed=True)
+    assert ledger.money(island, ledger.GOV) == 0 and funds.deposited(island)[bank] == 3_000_000
+    assert banks.reserves_of(island, bank) == -2_000_000
+    assert funds.available(island, payer) == 0  # 準備を超えて引き出すのは、決めた払いだけ
+    assert funds.recall(island, 1_000_000) == 0
+
+    borrowed = banks.cb_borrowed(island, bank)
+    CentralBank().run_island(island, context(game, world))
+    assert banks.cb_borrowed(island, bank) - borrowed >= 2_000_000
+    assert banks.excess_reserves(island, game.config, bank) == 0
+    f = banks.facility_of(island, bank)
+    assert "liquidity_failure" not in f.economy  # 担保があれば、引き出しで破綻しない
+    books_ok(game, island)
+
+
+def test_recall_returns_nothing_when_the_treasury_is_enough(game, warmed):
+    """国庫だけで足りる額（0 以下）なら、政府の預金は引き出さず、0 を返す。"""
+    from hakoniwa_core.economy import banks
+
+    island = copy.deepcopy(island_of(warmed, "market"))
+    _treasury(island, 10_000_000)
+    funds.deposit_surplus(island, 4_000_000, {banks.active_banks(island)[0]: 1})
+    for amount in (0, -1_000):
+        assert funds.recall(island, amount) == funds.recall(island, amount, owed=True) == 0
+    assert ledger.money(island, ledger.GOV) == 4_000_000
+
+
+def test_state_seller_pays_its_freight_from_the_deposits(game, warmed):
+    """計画経済の国が、卸より安く据え置いた財を家計に売り、受け取った代金が売り手の運賃に足りない
+    ときは、政府の預金から戻して払う。"""
+    from hakoniwa_core import stock
+    from hakoniwa_core.economy import WAREHOUSE, banks, facility_entity
+    from hakoniwa_core.economy.freight import Routes
+    from hakoniwa_core.market import auction
+    from hakoniwa_core.modules.market import HOUSEHOLD, STORE, Book, Market, Party
+    from hakoniwa_core.units import money_of
+
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "planned")
+    ctx = context(game, world)
+    kind = game.config.get("freight.facility")
+    carrier = facility_entity(next(f.id for f in island.facilities if f.kind == kind))
+    _treasury(island, 10_000_000)
+    funds.deposit_surplus(island, 0, {banks.active_banks(island)[0]: 1})
+    stock.add(island.warehouse, "grain", 10_000, ctx.turn, game.defs.goods)
+    # 小売は卸の 1 割、売り手の運賃は 2 割
+    buyer = Party(HOUSEHOLD, "hh:general", Payer("hh:general"), tax=-9000, layer="general")
+    seller = Party(STORE, ledger.GOV, Payer(ledger.GOV, WAREHOUSE), freight=2000)
+    order = auction.Order(10_000, 1000)
+    book = Book([(order, buyer)], [(order, seller)])
+    result = auction.clear([order], [order], 1000)
+    amount = money_of(result.price, result.volume)
+    buyer.reserved = amount // 10
+    funds.commit(island, buyer.payer, buyer.reserved)
+    before = ledger.money(island, carrier)
+    routes = Routes(island, game.defs)
+    Market()._settle(island, ctx, "grain", book, result, (carrier, None), {}, routes)
+    assert ledger.money(island, carrier) - before == amount // 5 > 0
+    assert ledger.money(island, ledger.GOV) == 0
+    assert sum(funds.deposited(island).values()) == 10_000_000 - amount // 10
+
+
 def test_government_invest_recalls_deposits_when_treasury_is_empty(game, warmed):
     """国庫が 0 でも政府の預金があれば、国の出資（資本注入）は預金を取り崩して払え、国庫は
     マイナスにならず帳簿が通る（島23 の国庫マイナス: 参入の段で国営の商社を開く出資が、

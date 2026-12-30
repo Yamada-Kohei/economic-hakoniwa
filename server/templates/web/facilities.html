@@ -46,7 +46,7 @@
 {% if table.firms %}
 <section class="panel">
   <h2>{% translate "企業" %}</h2>
-  <p class="hint">{% translate "民営の施設は企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。" %}</p>
+  <p class="hint">{% translate "民営の工場・農場・鉱山などは、企業にまとまっています。企業は施設の余ったお金を集めて足りない施設に回し、法人税をまとめて払い、新しい施設への出資と、赤字の続くときに閉める施設を決めます。国の施設は業種ごとの国営企業にまとまります（お金は国庫が施設ごとに出し入れします）。" %} {% translate "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず、1 か所ずつで動くので、この表には出ません。商店は、企業が持つ店だけが入ります。" %}</p>
   <div class="table-scroll">
     <table class="report-table">
       <thead><tr>
@@ -117,7 +117,7 @@
 {% if firms %}
 <section class="panel">
   <h2>{% translate "企業" %}</h2>
-  <p class="hint">{% translate "この国の企業と、動いている施設の数と種類、働く人です。お金の数字は持ち主の国だけが見られます。世界の大きい企業は「統計の順位」にあります。" %} <a class="go" href="{% url 'rankings' %}#firms">{% translate "世界の企業へ" %} →</a></p>
+  <p class="hint">{% translate "この国の企業と、動いている施設の数と種類、働く人です。お金の数字は持ち主の国だけが見られます。世界の大きい企業は「統計の順位」にあります。" %} {% translate "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず、1 か所ずつで動くので、この表には出ません。商店は、企業が持つ店だけが入ります。" %} <a class="go" href="{% url 'rankings' %}#firms">{% translate "世界の企業へ" %} →</a></p>
   <div class="table-scroll">
     <table class="report-table">
       <thead><tr>

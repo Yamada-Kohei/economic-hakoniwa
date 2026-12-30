@@ -416,6 +416,10 @@ class _Round:
         bloc_unmet, bloc_sellers = self._blocs()
         if self.carriage is not None:  # 自分の船に載らなかった契約の荷を、空いた船に載せる
             self.carriage.finish()
+        # 借りた船の運賃の記録は、抜ける国の片付けより先に書く（決済通貨の国が抜けると圏の通貨が
+        # 替わり、記録も新しい通貨に直す。W-370）
+        for i in self.ids:
+            self._keep_charter(self.world.islands[i], self.islands[i])
         blocs.settle_leaves(self.world)
         contracts.close(self.world, self.turn)
         self.tenders.close()
@@ -832,7 +836,12 @@ class _Round:
                 elif kind == "send_aid":
                     reason = self._aid(island, req)
                 elif kind == "create_bloc":
-                    blocs.create(self.world, island, req["name"], req.get("open", True), self.turn)
+                    if blocs.find_by_name(blocs.blocs(self.world), req["name"]) is not None:
+                        reason = "reason_bloc_name_taken"
+                    else:
+                        blocs.create(
+                            self.world, island, req["name"], req.get("open", True), self.turn
+                        )
                 elif kind in ("propose_contract",):
                     if not tradable(self.defs, req["good"]):
                         reason = "reason_not_tradable"
@@ -1059,7 +1068,10 @@ class _Round:
         resting = self.ctx.relief.resting
         ids = sorted(self.ids)
         for i in ids:
-            self._split_treasury(self.world.islands[i], dues.get(i, {}), monthly.get(i, {}))
+            island = self.world.islands[i]
+            # 国庫直轄への付け替え（FX-115）や為替の売りより先に、閉じた商社の融通を返す。
+            closed.repay_loans(self.world, island)
+            self._split_treasury(island, dues.get(i, {}), monthly.get(i, {}))
         # 全島で契約の支払いに使う外貨を先に確保し、残りから板寄せ中の融通の枠を決める。
         for i in ids:
             for currency, amount in sorted(dues.get(i, {}).items()):
@@ -1608,18 +1620,20 @@ class _Round:
         monthly は、計算し直しで外した国との契約も入れた 1 ターン分の払い（_fx。前もって持つ分は
         こちらで数える）。
         国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
+        国庫直轄の商社が 1 つもない島（取り壊した、壊れて直している、独立採算や民営に替えた）では、
+        政府が余りとして売る前に、商社のために中央銀行から借りた分を返し、返しきれない分のメモは
+        消す（FX-86。切り替えが切でも同じ）。
         独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨は、貿易の分に入れる。ただし、
         代金を国庫より先に渡す相手（口座を閉じたときに払いきれなかった請求など）がいる間は、今までどおり
         商社の名前のまま売って、代金をその相手に渡す（closed.owes・closed.settle。FX-116）。"""
         state = island_state(island)
-        direct = []
-        if self.config.get("fx.split_treasury_trade"):
-            direct = [
-                f
-                for f in traders_of(island, self.config)
-                if entity_of(self.config, f) == ledger.GOV
-            ]
+        direct = [
+            f for f in traders_of(island, self.config) if entity_of(self.config, f) == ledger.GOV
+        ]
         if not direct:
+            for entity in (fxmoney.GOV_POCKET, ledger.GOV):
+                export_plan.close_loan(self.world, island, entity)
+        if not direct or not self.config.get("fx.split_treasury_trade"):
             marked = state.pop(fxmoney.SPLIT, None) is not None
             if marked or fxmoney.GOV_POCKET in fxmoney.holdings(island):
                 self._move_fx(island, fxmoney.GOV_POCKET, ledger.GOV, {})
@@ -3176,6 +3190,9 @@ class _Round:
         view = traders.view_for(island, bloc["id"])
         if view is None:
             return None, None
+        # 買う圏を選び直さなかった商社も、圏の外から買えるのは様子に値段のある財だけ（FX-89）。
+        if good not in view.get("prices", {}) and traders.is_far(island, bloc["id"]):
+            return None, WHY_NO_PRICE
         currency = bloc["currency"]
         price = bloc["prices"].get(good) or view.get("prices", {}).get(good)
         if not price:
@@ -3776,7 +3793,6 @@ class _Round:
                 island, self.defs, self.config, bloc_unmet, bloc_sellers, self.turn
             )
             fxrates.keep_turnover(island, self.config, here.turnover)
-            self._keep_charter(island, here)
             state = island_state(island)
             before = set(traders.views(island))
             state["blocs"] = {

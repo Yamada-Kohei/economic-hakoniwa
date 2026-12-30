@@ -2030,7 +2030,7 @@ def plan_trade(
     # 北と南に分けず、貿易の始まった島ぜんぶで1つの誰でも入れる圏（作るのは人口の一番多い島）。
     # 圏が2つだと、同じ財の売りと買いが別の圏に分かれて約定しなかった
     sides = (ready,)
-    existing = {b["name"]: b for b in trade_blocs.blocs(world)}
+    existing = trade_blocs.blocs(world)
     waiting = {  # 前の加盟の命令がまだ済んでいない島（行政力が足りず繰り越したときなど）
         i
         for i in ready
@@ -2040,7 +2040,7 @@ def plan_trade(
     for name, members in zip(BLOC_NAMES, sides, strict=True):
         if len(members) < 2:
             continue
-        bloc = existing.get(name)
+        bloc = trade_blocs.find_by_name(existing, name)
         if bloc is None:
             if any(
                 o.kind == "create_bloc"

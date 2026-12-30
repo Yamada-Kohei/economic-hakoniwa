@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { catalogStubs } from "./island-catalog.mjs";
 
 const SCRIPT = readFileSync(new URL("../../server/static/js/help-chain.js", import.meta.url), "utf8");
 
@@ -23,7 +24,7 @@ const DATA = {
 };
 
 /** 図と説明を描くのに要る所だけの document のまね（SVG の部品は木のまま持ち、クラスか data-key で探す）。 */
-function fakePage(data) {
+function fakePage(data, catalog = {}) {
   const byId = new Map();
   const element = () => {
     const node = {
@@ -59,11 +60,11 @@ function fakePage(data) {
   vm.runInNewContext(SCRIPT, {
     document,
     window: { innerWidth: 400 },
-    gettext: (msgid) => msgid,
-    interpolate: (fmt, obj) => fmt.replace(/%\((\w+)\)s/g, (_m, k) => obj[k]),
+    ...catalogStubs(catalog),
   });
   return {
     chart: document.getElementById("chain-chart"),
+    table: document.getElementById("chain-table").innerHTML,
     press(good) {
       document.getElementById("chain-chart").querySelector(`[data-key="g:${good}"]`).listeners.click();
       return document.getElementById("chain-panel").innerHTML;
@@ -93,4 +94,54 @@ test("混ぜるだけの物からも、作る物へ点線を引く。混ぜな�
   assert.deepEqual(edges([{ ...mill, mix: null }]), []);
   const users = row(fakePage({ ...DATA, facs: [{ ...mill, mix: null }, furnace] }).press("iron_scrap"), "材料に使う施設");
   assert.doesNotMatch(users, /製鉄所/);
+});
+
+test("英語の図・表・品目の説明は訳と月数の形を使い、産業の順を保つ", () => {
+  const farm = {
+    ...plant("farm", "Farm", { ...recipe("default", [], [["grain", 12]]), grow: 1 }),
+    ind: "Agriculture", terrain: ["Plains", "Hills"], turns: 1,
+  };
+  const page = fakePage({
+    goods: {
+      grain: { ...good("Grain", 1), u: "tons" }, coal: { ...good("Coal", 1), u: "tons" },
+      retail: { ...good("Retail", 3), u: "units" },
+    },
+    facs: [
+      { ...farm, ind: null, cat: "commerce", id: "market", n: "Market", r: [recipe("default", [], [["retail", 5]])] },
+      { ...farm, ind: "Mining", id: "mine", n: "Mine", turns: 2, r: [recipe("default", [], [["coal", 1]])] },
+      farm,
+    ],
+    cols: [["grain", "coal"], [], [], ["retail"], []],
+    sinks: [{ id: "house", n: "Households", g: ["grain"] }, { id: "town", n: "Towns", g: ["grain"] }],
+  }, {
+    "原料": "Raw materials", "一次加工": "Primary processing", "加工": "Processing",
+    "組み立て": "Assembly", "完成品": "Finished goods", "使い道": "Use",
+    "品目どうしのつながりの図": "Diagram of links between goods",
+    "産業の分類|農業": "Agriculture", "産業の分類|鉱業": "Mining", "商業": "Commerce",
+    "人手 %(total)s": "Workers: %(total)s", "場所: %(place)s": "Place: %(place)s",
+    "収穫まで %(count)s か月": ["Harvest in %(count)s month", "Harvest in %(count)s months"],
+    "建てる: %(count)s か月": ["Build: %(count)s month", "Build: %(count)s months"],
+    "材料なし": "No inputs", "・": ", ", "、": ", ", "%(amount)s%(unit)s": "%(amount)s %(unit)s",
+    " トン": " tons", "%(count)sトン": ["%(count)s ton", "%(count)s tons"],
+    "単位 %(unit)s": "Unit: %(unit)s", "作る施設": "Producers", "材料に使う施設": "Users",
+    "工場の材料には使わない": "No factory uses this good", "最後に使う所": "Final uses",
+    "さかのぼると要る原料": "Raw materials needed", "これを使って作る物": "Goods made from this",
+    "なし（これ自体が原料、または材料なしで作る）": "No raw materials needed", "なし": "None",
+    "今の図に出している線（兵器・電力・自動化の切り替え）でたどっています。": "Only visible links are traced.",
+  });
+  const svg = page.chart.children[0];
+  const heads = svg.querySelectorAll(".colhead").map((n) => n.textContent);
+  const panel = page.press("grain");
+  assert.equal(heads[0], "Raw materials");
+  assert.deepEqual([...page.table.matchAll(/<h3>(.*?)<\/h3>/g)].map((m) => m[1]), ["Agriculture", "Mining", "Commerce"]);
+  assert.match(page.table, /Plains, Hills/);
+  assert.match(page.table, /Build: 1 month<\/span>/);
+  assert.match(page.table, /Build: 2 months<\/span>/);
+  assert.match(page.table, /Harvest in 1 month<\/span>/);
+  assert.match(page.table, /1<\/span> ton<\/button>/);
+  assert.match(panel, /Households, Towns/);
+  assert.match(panel, /12<\/span> tons/);
+  for (const text of [svg.attributes["aria-label"], ...heads, page.table, panel]) {
+    assert.doesNotMatch(text, /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}、。・（）「」／：]/u);
+  }
 });

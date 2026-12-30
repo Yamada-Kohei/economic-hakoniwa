@@ -1,14 +1,7 @@
 {
  "areas": {
   "js": {
-   "chart": 2,
-   "founding": 19,
-   "island": 216,
-   "map": 34,
-   "military": 4,
-   "reports": 55,
-   "world": 15,
-   "（直下）": 91
+   "map": 13
   },
   "python": {
    "hakoniwa_core": 393,
@@ -22,57 +15,18 @@
    "server/orders": 26,
    "server/settings.py": 7,
    "server/turns": 105,
-   "server/web": 33,
+   "server/web": 37,
    "server/world": 147
   },
   "template": {
    "admin": 51
   }
  },
- "base_commit": "388604888",
+ "base_commit": "1d8662c5855eb225823388548bfbe5da1126f57b",
  "files": {
   "js": {
-   "server/static/js/board.js": 10,
-   "server/static/js/calendar.js": 4,
-   "server/static/js/chart/pie.js": 2,
-   "server/static/js/copy-code.js": 3,
-   "server/static/js/feedback.js": 9,
-   "server/static/js/founding/main.js": 19,
-   "server/static/js/help-chain.js": 64,
-   "server/static/js/island/api.js": 2,
-   "server/static/js/island/missiles.js": 1,
-   "server/static/js/island/panel.js": 204,
-   "server/static/js/island/recent-changes.js": 3,
-   "server/static/js/island/recipes.js": 1,
-   "server/static/js/island/slowdown.js": 5,
-   "server/static/js/map/main.js": 2,
-   "server/static/js/map/overlays/bars.js": 1,
-   "server/static/js/map/overlays/freight.js": 3,
-   "server/static/js/map/overlays/happiness.js": 2,
-   "server/static/js/map/overlays/infra.js": 4,
-   "server/static/js/map/overlays/pollution.js": 2,
-   "server/static/js/map/overlays/population.js": 2,
-   "server/static/js/map/overlays/power.js": 2,
-   "server/static/js/map/overlays/works.js": 2,
-   "server/static/js/map/overlays/zone.js": 1,
    "server/static/js/map/preview.js": 11,
-   "server/static/js/map/sprites.js": 2,
-   "server/static/js/military/common.js": 4,
-   "server/static/js/reports/common.js": 2,
-   "server/static/js/reports/diplomacy.js": 5,
-   "server/static/js/reports/facilities.js": 13,
-   "server/static/js/reports/fx-check.js": 2,
-   "server/static/js/reports/good.js": 17,
-   "server/static/js/reports/log.js": 7,
-   "server/static/js/reports/military.js": 1,
-   "server/static/js/reports/orders-page.js": 1,
-   "server/static/js/reports/orders.js": 1,
-   "server/static/js/reports/politics.js": 1,
-   "server/static/js/reports/rankings.js": 1,
-   "server/static/js/reports/trade.js": 4,
-   "server/static/js/top-table.js": 1,
-   "server/static/js/world/fleets.js": 1,
-   "server/static/js/world/trade.js": 14
+   "server/static/js/map/sprites.js": 2
   },
   "python": {
    "hakoniwa_core/config.py": 3,
@@ -175,6 +129,7 @@
    "server/web/mcp.py": 1,
    "server/web/migrations/0001_access_counter_and_updates.py": 24,
    "server/web/migrations/0002_updatemark.py": 3,
+   "server/web/migrations/0003_siteupdate_written.py": 4,
    "server/web/todo.py": 1,
    "server/web/top.py": 3,
    "server/world/admin.py": 18,
@@ -195,9 +150,9 @@
   }
  },
  "totals": {
-  "all": 1749,
-  "js": 436,
-  "python": 1262,
+  "all": 1330,
+  "js": 13,
+  "python": 1266,
   "template": 51
  },
  "version": 1

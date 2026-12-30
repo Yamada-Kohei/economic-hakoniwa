@@ -103,9 +103,12 @@ def recent_events(world: m.World, limit: int = RECENT) -> list[dict[str, Any]]:
 
 # 更新履歴は SiteUpdate（管理画面で足す・直す・隠す）。コミットの文に「更新履歴: 〜」の行を
 # 書くと、反映（migrate）のたびに sync_updates がその行を写す。top.yaml の updates も同じく写す
-# （git の記録より前の分）。画面には新しい順に UPDATES 件まで。
+# （git の記録より前の分）。並びは SiteUpdate の ordering（日付の新しい順。同じ日の中は、書いた
+# 時刻の新しい順）。
 UPDATE_MARKS = ("更新履歴:", "更新履歴：")  # 半角と全角のコロン
-UPDATES = 30
+UPDATES = 30  # /api/world に出す件数
+UPDATES_OPEN = 10  # トップの画面にすぐ見せる件数。残りは、たたんだ欄の中に出す
+UPDATES_PAGE = 200  # トップの画面に置く件数（たたんだ欄の分も入れて）
 UPDATE_NEW_DAYS = 7  # この日数のうちの更新履歴に NEW! の印を付ける
 
 
@@ -150,8 +153,8 @@ def _in_language(row: dict[str, Any], key: str) -> str:
     return str(row.get(f"{key}_{lang}") or row.get(key) or "")
 
 
-def site_notes() -> dict[str, Any]:
-    """管理人の書く欄: 更新履歴（管理画面）・管理人より・リンク集（top.yaml）。"""
+def site_notes(limit: int = UPDATES) -> dict[str, Any]:
+    """管理人の書く欄: 更新履歴（管理画面。新しい limit 件）・管理人より・リンク集（top.yaml）。"""
     data = _yaml()
     links = []
     for row in data.get("links") or []:
@@ -159,12 +162,20 @@ def site_notes() -> dict[str, Any]:
         if row.get("note"):
             link["note"] = _in_language(row, "note")
         links.append(link)
-    return {"updates": updates(), "message": _in_language(data, "message"), "links": links}
+    return {"updates": updates(limit), "message": _in_language(data, "message"), "links": links}
 
 
-def updates() -> list[dict[str, Any]]:
+def page_notes() -> dict[str, Any]:
+    """トップの画面の、管理人の書く欄。更新履歴は、すぐ見せる updates と、たたんだ欄に入れる
+    older_updates に分ける。"""
+    notes = site_notes(UPDATES_PAGE)
+    rows = notes["updates"]
+    return {**notes, "updates": rows[:UPDATES_OPEN], "older_updates": rows[UPDATES_OPEN:]}
+
+
+def updates(limit: int = UPDATES) -> list[dict[str, Any]]:
     today = timezone.localdate()
-    rows = SiteUpdate.objects.filter(hidden=False).order_by("-date", "-id")[:UPDATES]
+    rows = SiteUpdate.objects.filter(hidden=False)[:limit]
     return [
         {
             "date": row.date.isoformat(),
@@ -201,7 +212,7 @@ def unseen_updates(user) -> dict[str, Any] | None:
     total = rows.count()
     if not total:
         return None
-    shown = rows.order_by("-date", "-id")[:NEWS_LIMIT]
+    shown = rows[:NEWS_LIMIT]
     newest = SiteUpdate.objects.aggregate(m=Max("id"))["m"] or 0
     return {
         "rows": [{"date": r.date.isoformat(), "text": r.text} for r in shown],
@@ -225,6 +236,7 @@ def sync_updates() -> int:
     """git の記録の「更新履歴:」の行と top.yaml の updates を、まだ写していなければ写す。
     写した数を返す。管理画面で直した・隠した行はそのまま（key で見分ける）。"""
     found = git_updates()
+    _fill_written(found)
     for row in _yaml().get("updates") or []:
         text = str(row["text"])
         digest = hashlib.sha1(f"{row['date']}|{text}".encode()).hexdigest()
@@ -251,11 +263,22 @@ def sync_updates() -> int:
         day = date.fromisoformat(r["date"])
         if not first_sync and r["key"].startswith("git:"):
             day = max(day, today)
-        new.append(SiteUpdate(key=r["key"], date=day, text=r["text"][:200]))
+        new.append(SiteUpdate(key=r["key"], date=day, text=r["text"][:200], written=r.get("at")))
     SiteUpdate.objects.bulk_create(new, ignore_conflicts=True)
     _apply_update_fixes()
     _hide_repeated_texts()
     return len(new)
+
+
+def _fill_written(found: list[dict[str, Any]]) -> None:
+    """コミットから写した行のうち、書いた時刻が空の行（この欄のなかった版で写した行）を、コミットの
+    時刻で埋める。時刻の空の行だけを読むので、埋め終わった後は、コミットが増えても重くならない。"""
+    empty = SiteUpdate.objects.filter(written__isnull=True, key__startswith="git:")
+    when = {r["key"]: r.get("at") for r in found}
+    rows = [row for row in empty if when.get(row.key)]
+    for row in rows:
+        row.written = when[row.key]
+    SiteUpdate.objects.bulk_update(rows, ["written"], batch_size=500)
 
 
 def _rewordings() -> dict[str, str]:
@@ -294,7 +317,7 @@ def _apply_update_fixes() -> None:
             rows.update(text=str(fix["to"])[:200])
 
 
-def git_updates() -> list[dict[str, str]]:
+def git_updates() -> list[dict[str, Any]]:
     """git の記録から、「更新履歴:」の行を持つコミットを読む（git がない・記録がないときは空）。"""
     root = Path(__file__).resolve().parents[2]
     try:
@@ -313,9 +336,9 @@ def git_updates() -> list[dict[str, str]]:
     return parse_git_updates(out)
 
 
-def parse_git_updates(log: str) -> list[dict[str, str]]:
-    """git log（%x1e%H%x1f%cI%x1f%B）の出力から、コミットと行の番号（key）・日付（JST の日）・
-    「更新履歴:」の行の文を取り出す。"""
+def parse_git_updates(log: str) -> list[dict[str, Any]]:
+    """git log（%x1e%H%x1f%cI%x1f%B）の出力から、コミットと行の番号（key）・コミットの時刻（at）・
+    その日付（JST の日）・「更新履歴:」の行の文を取り出す。"""
     out = []
     for record in log.split("\x1e"):
         parts = record.split("\x1f", 2)
@@ -332,5 +355,5 @@ def parse_git_updates(log: str) -> list[dict[str, str]]:
             text = line[len(mark) :].strip() if mark else ""
             if text:
                 key = f"git:{sha.strip()}:{i}"
-                out.append({"key": key, "date": day.date().isoformat(), "text": text})
+                out.append({"key": key, "at": day, "date": day.date().isoformat(), "text": text})
     return out

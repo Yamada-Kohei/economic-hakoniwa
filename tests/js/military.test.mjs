@@ -12,6 +12,9 @@ import { mountFleetCommands } from "../../server/static/js/world/military.js";
 import { MissileTarget } from "../../server/static/js/island/missiles.js";
 import { TilePanel } from "../../server/static/js/island/panel.js";
 import { drawIsland, falloutOpacity } from "../../server/static/js/map/renderer.js";
+import { catalogStubs } from "./island-catalog.mjs";
+
+Object.assign(globalThis, catalogStubs());
 
 const labels = new Proxy({}, { get: (_, key) => String(key) });
 globalThis.document = { getElementById: () => ({ dataset: labels }), querySelector: () => null, cookie: "" };
@@ -189,9 +192,9 @@ test("ミサイルの地図選択は自国の基地だけを使い、確認後�
   globalThis.fetch = async (url, init) => {
     urls.push(url);
     if (init?.method === "POST") sent.push(init.body);
-    return { ok: true, json: async () => url === "/own-orders/items" ? { added: 3, warning: "", orders: [] }
+    return Response.json(url === "/own-orders/items" ? { added: 3, warning: "", orders: [] }
       : url === "/own-military" ? { military: { bases: [base] } }
-      : { islands: [{ id: 1, mine: true }, { id: 2, name: "相手", mine: false }] } };
+      : { islands: [{ id: 1, mine: true }, { id: 2, name: "相手", mine: false }] });
   };
   const listeners = {};
   const button = { disabled: true };
@@ -378,7 +381,7 @@ test("世界マップの追加は 1 件ずつ足す API に送り、今の列を
   const calls = [];
   globalThis.fetch = async (url, init) => {
     calls.push({ url, init });
-    return { ok: true, json: async () => ({ added: 7, warning: "燃料が足りません", orders: [] }) };
+    return Response.json({ added: 7, warning: "燃料が足りません", orders: [] });
   };
   const message = await appendOrder("/orders", "sail_fleet", { fleet: 10, x: 0, y: 4 });
   assert.equal(calls.length, 1);
@@ -395,8 +398,8 @@ test("確かめの要る命令は、サーバーの文で聞き、はいなら c
   globalThis.fetch = async (url, init) => {
     const body = JSON.parse(init.body);
     puts.push(body);
-    if (body.confirm) return { ok: true, status: 200, json: async () => ({ added: 1, warning: "" }) };
-    return { ok: false, status: 428, json: async () => ({ error: "確かめ", confirm: asks }) };
+    if (body.confirm) return Response.json({ added: 1, warning: "" });
+    return Response.json({ error: "確かめ", confirm: asks }, { status: 428 });
   };
   const shown = [];
   try {
@@ -417,7 +420,7 @@ test("確かめの要る命令は、サーバーの文で聞き、はいなら c
 });
 
 test("拒否された命令を成功と表示しない", async () => {
-  globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error: "艦隊がありません" }) });
+  globalThis.fetch = async () => Response.json({ error: "艦隊がありません" }, { status: 400 });
   assert.equal(await appendOrder("/orders", "sail_fleet", { fleet: 10, x: 0, y: 0 }), "艦隊がありません");
 });
 
@@ -468,7 +471,7 @@ test("世界マップで選ぶ間だけ島への遷移を止め、海の座標�
     const data = url === "/military" ? { military }
       : init.method === "POST" ? { added: 1, warning: "" } : { orders: [] };
     if (init.method === "POST") sent.push(JSON.parse(init.body));
-    return { ok: true, json: async () => data };
+    return Response.json(data);
   };
   try {
     const fleet = { ...military.fleets[0], army: "sea_a", ships: 1, x: 1, y: 2,

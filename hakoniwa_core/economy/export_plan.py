@@ -230,6 +230,30 @@ def _pay_loan(
     return pay
 
 
+def close_loan(world: WorldState, island: IslandState, entity: str) -> None:
+    """FX-86・FX-116: 閉じた商社（国庫直轄の商社のなくなった島では、貿易の分と政府）の手元から
+    通貨ごとに融通を返し、返しきれない分のメモも消す。中央銀行どうしの融通の残高と、預けた外貨の
+    請求は変えない。"""
+    loans = island.ext.get(planning.KEY, {}).get(KEY, {}).get(LOAN, {})
+    for key in sorted(loans.get(entity, {})):
+        currency = int(key)
+        if currency == island.id or currency not in world.islands:
+            continue
+        held = fxmoney.holding(island, entity, currency)
+        _pay_loan(world, island, entity, currency, held)
+    forget_loan(island, entity)
+
+
+def forget_loan(island: IslandState, entity: str) -> None:
+    """FX-86・FX-116: 閉じた商社の、もう返せない融通のメモを消す（外貨を 1 つも残さずに閉じた
+    商社は、閉じたときにここだけを通る）。"""
+    state = island.ext.get(planning.KEY, {}).get(KEY, {})
+    loans = state.get(LOAN, {})
+    loans.pop(entity, None)
+    if not loans:
+        state.pop(LOAN, None)
+
+
 def pay_to_central_bank(
     world: WorldState, island: IslandState, entity: str, currency: int, amount: int
 ) -> int:

@@ -831,6 +831,17 @@ set_capital_controls:
     properties:
       mode: {enum: [free, official, closed]}  # 自由・政府と中央銀行だけ・禁止
 
+set_bank_bond_ban:                            # 市中銀行が国債を新しく買わない国（資本取引が自由な国で効く。W-439・FX-120）
+  admin_cost: 1
+  secret: true
+  payload:
+    type: object
+    required: [issuer]
+    additionalProperties: false
+    properties:
+      issuer: {type: integer, minimum: 1}     # 国債を出した国（島の番号）
+      lift: {type: boolean}                   # true でやめる（また買えるようにする。省くと始める）
+
 set_fx_intervention:
   admin_cost: 1
   secret: true

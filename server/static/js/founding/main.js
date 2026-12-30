@@ -54,7 +54,8 @@ function drawCells() {
         const chosen = state.cell === key ? " chosen" : "";
         const zone = rows[Math.min(y, rows.length - 1)] || "";
         const name = zoneOf(zone)?.name || "";
-        parts.push(`<button type="button" class="cell free zone-${escapeHtml(zone)}${chosen}" data-cell="${key}" aria-label="区画 (${x}, ${y}) ${escapeHtml(name)}"></button>`);
+        const label = interpolate(gettext("区画 (%(x)s, %(y)s) %(name)s"), { x, y, name }, true);
+        parts.push(`<button type="button" class="cell free zone-${escapeHtml(zone)}${chosen}" data-cell="${key}" aria-label="${escapeHtml(label)}"></button>`);
       } else {
         parts.push(`<span class="cell sea"></span>`);
       }
@@ -66,11 +67,20 @@ function drawCells() {
   if (state.cell) {
     const y = Number(state.cell.split(",")[1]);
     const zone = zoneOf(rows[Math.min(y, rows.length - 1)]);
-    text = `選んだ区画: (${state.cell})` + (zone ? ` ・ 気候: ${zone.name}（${zone.text}）` : "");
+    text = zone
+      ? interpolate(
+          gettext("選んだ区画: (%(cell)s) ・ 気候: %(name)s（%(text)s）"),
+          { cell: state.cell, name: zone.name, text: zone.text },
+          true,
+        )
+      : interpolate(gettext("選んだ区画: (%(cell)s)"), { cell: state.cell }, true);
   }
   document.getElementById("cell-text").textContent = text;
   document.getElementById("cell-zones").innerHTML = (cells.zones || [])
-    .map((z) => `<li><span class="zone-swatch zone-${escapeHtml(z.zone)}"></span>${escapeHtml(z.name)}: ${escapeHtml(z.text)}</li>`)
+    .map((z) => {
+      const label = interpolate(gettext("%(name)s: %(text)s"), { name: z.name, text: z.text }, true);
+      return `<li><span class="zone-swatch zone-${escapeHtml(z.zone)}"></span>${escapeHtml(label)}</li>`;
+    })
     .join("");
 }
 
@@ -152,7 +162,10 @@ function refreshTerrain() {
     state.terrain = res.data.terrain;
     state.suggested = res.data.suggested_capital;
     state.capitalTerrain = res.data.capital_terrain;
-    if (state.capital && !state.land.has(state.capital.join(","))) state.capital = null;
+    if (state.capital && !state.land.has(state.capital.join(","))) {
+      state.capital = null;
+      updateShapeStatus(); // 下の行の首都の座標も「自動選択」に戻す
+    }
     showProblems("shape-problems", res.data.problems);
     drawShape();
   }, 250);
@@ -161,9 +174,28 @@ function refreshTerrain() {
 
 function updateShapeStatus() {
   const count = state.land.size;
-  const capital = state.capital ? `首都: (${state.capital.join(", ")})` : "首都: 自動選択（薄い赤の印）";
-  document.getElementById("shape-status").textContent =
-    `陸地 ${count} マス（${config.land_min}〜${config.land_max}）・地形の変更 ${state.edits.size} / ${config.terrain_edits} ・ ${capital}`;
+  const values = {
+    count, min: config.land_min, max: config.land_max, edits: state.edits.size, limit: config.terrain_edits,
+  };
+  document.getElementById("shape-status").textContent = state.capital
+    ? interpolate(
+        ngettext(
+          "陸地 %(count)s マス（%(min)s〜%(max)s）・地形の変更 %(edits)s / %(limit)s ・ 首都: (%(capital)s)",
+          "陸地 %(count)s マス（%(min)s〜%(max)s）・地形の変更 %(edits)s / %(limit)s ・ 首都: (%(capital)s)",
+          count,
+        ),
+        { ...values, capital: state.capital.join(", ") },
+        true,
+      )
+    : interpolate(
+        ngettext(
+          "陸地 %(count)s マス（%(min)s〜%(max)s）・地形の変更 %(edits)s / %(limit)s ・ 首都: 自動選択（薄い赤の印）",
+          "陸地 %(count)s マス（%(min)s〜%(max)s）・地形の変更 %(edits)s / %(limit)s ・ 首都: 自動選択（薄い赤の印）",
+          count,
+        ),
+        values,
+        true,
+      );
 }
 
 function showProblems(id, problems) {
@@ -283,16 +315,28 @@ document.getElementById("clear-edits").addEventListener("click", () => {
 
 const editTerrain = document.getElementById("edit-terrain");
 for (const t of config.land_terrains) editTerrain.add(new Option(defs.terrain[t].name, t));
-document.getElementById("shape-hint").textContent =
-  `陸地は ${config.land_min}〜${config.land_max} マスです（外周の1マスは海）。離れ小島も描けます。` +
-  `平地・森・山は自動で配られ、${config.terrain_edits} マスまで変更できます。押したまま動かすと続けて描けます。`;
+document.getElementById("shape-hint").textContent = interpolate(
+  ngettext(
+    "陸地は %(min)s〜%(max)s マスです（外周の1マスは海）。離れ小島も描けます。平地・森・山は自動で配られ、%(limit)s マスまで変更できます。押したまま動かすと続けて描けます。",
+    "陸地は %(min)s〜%(max)s マスです（外周の1マスは海）。離れ小島も描けます。平地・森・山は自動で配られ、%(limit)s マスまで変更できます。押したまま動かすと続けて描けます。",
+    config.terrain_edits,
+  ),
+  { min: config.land_min, max: config.land_max, limit: config.terrain_edits },
+  true,
+);
 
 // --- 3. 地下資源 --------------------------------------------------------------
 
 function drawResources() {
-  document.getElementById("resource-hint").textContent =
-    `${config.max_resources} 種類まで選べます。選んだ資源だけを山の鉱山・採石場で採掘できます` +
-    `（鋼鉄には鉄鉱石と石炭の両方が必要です。鉱山は1国 ${defs.facilities.mine?.max_per_island ?? "-"} か所まで。鉱脈で掘れる資源が増えればその数まで）。`;
+  document.getElementById("resource-hint").textContent = interpolate(
+    ngettext(
+      "%(limit)s 種類まで選べます。選んだ資源だけを山の鉱山・採石場で採掘できます（鋼鉄には鉄鉱石と石炭の両方が必要です。鉱山は1国 %(mines)s か所まで。鉱脈で掘れる資源が増えればその数まで）。",
+      "%(limit)s 種類まで選べます。選んだ資源だけを山の鉱山・採石場で採掘できます（鋼鉄には鉄鉱石と石炭の両方が必要です。鉱山は1国 %(mines)s か所まで。鉱脈で掘れる資源が増えればその数まで）。",
+      config.max_resources,
+    ),
+    { limit: config.max_resources, mines: defs.facilities.mine?.max_per_island ?? "-" },
+    true,
+  );
   // ほかの国がもう選んだ資源の数（W-248、掲示板 #24 の 11 番）
   const counts = cells.resource_counts || {};
   const nations = cells.nations || 0;
@@ -300,13 +344,24 @@ function drawResources() {
   document.getElementById("resources").innerHTML = Object.entries(defs.mining)
     .map(([id, name]) => {
       const n = counts[id] ?? 0;
-      const count = nations ? ` <small class="muted resource-count">（${n} 国）</small>` : "";
+      const count = nations
+        ? ` <small class="muted resource-count">${escapeHtml(interpolate(
+            ngettext("（%(count)s 国）", "（%(count)s 国）", n), { count: n }, true,
+          ))}</small>`
+        : "";
       return `<label><input type="checkbox" value="${id}"${checked.has(id) ? " checked" : ""}> ${escapeHtml(name)}${count}</label>`;
     })
     .join("");
   document.getElementById("resource-others").textContent = nations
-    ? `（ ）はいま ${nations} 国のうち、その資源を選んだ国の数です。選ぶ国の少ない資源は、作れる国が少ないぶん輸出で存在感を出せます。` +
-      "選ぶ国の多い資源は、市場が厚く売り買いの相手を見つけやすい、手堅い選び方です。"
+    ? interpolate(
+        ngettext(
+          "（ ）はいま %(count)s 国のうち、その資源を選んだ国の数です。選ぶ国の少ない資源は、作れる国が少ないぶん輸出で存在感を出せます。選ぶ国の多い資源は、市場が厚く売り買いの相手を見つけやすい、手堅い選び方です。",
+          "（ ）はいま %(count)s 国のうち、その資源を選んだ国の数です。選ぶ国の少ない資源は、作れる国が少ないぶん輸出で存在感を出せます。選ぶ国の多い資源は、市場が厚く売り買いの相手を見つけやすい、手堅い選び方です。",
+          nations,
+        ),
+        { count: nations },
+        true,
+      )
     : "";
 }
 
@@ -336,7 +391,9 @@ function showCapitalBuilding() {
   const names = Object.values(regimeChoice())
     .map((id) => defs.regimes[id]?.capital_building_name)
     .filter(Boolean);
-  document.getElementById("capital-building").textContent = names.length ? `首都に建つ建物: ${names.join("・")}` : "";
+  document.getElementById("capital-building").textContent = names.length
+    ? interpolate(gettext("首都に建つ建物: %(names)s"), { names: names.join(gettext("・")) }, true)
+    : "";
 }
 
 document.getElementById("regimes").addEventListener("change", () => {
@@ -353,16 +410,16 @@ function drawNames() {
   document.getElementById("names").innerHTML =
     Object.entries(config.name_max)
       .map(([key, max]) => `<label>${escapeHtml(config.name_labels[key])} <input name="${key}" maxlength="${max}" required></label>`)
-      .join("") + `<label>地名の様式 <select name="place_style">${styles}</select></label>`;
+      .join("") + `<label>${escapeHtml(gettext("地名の様式"))} <select name="place_style">${styles}</select></label>`;
 }
 
 // --- 建国 --------------------------------------------------------------------
 
 document.getElementById("found-button").addEventListener("click", async () => {
   const problems = [];
-  if (!state.cell) problems.push("世界マップの区画を選んでください。");
+  if (!state.cell) problems.push(gettext("世界マップの区画を選んでください。"));
   const capital = state.capital || state.suggested;
-  if (!capital) problems.push("首都の場所を決めてください（陸地を描くと自動で候補が出ます）。");
+  if (!capital) problems.push(gettext("首都の場所を決めてください（陸地を描くと自動で候補が出ます）。"));
   if (problems.length) {
     showProblems("found-problems", problems);
     return;
@@ -388,7 +445,7 @@ document.getElementById("found-button").addEventListener("click", async () => {
     location.href = res.data.url;
     return;
   }
-  showProblems("found-problems", res.data.problems || ["建国できませんでした。"]);
+  showProblems("found-problems", res.data.problems || [gettext("建国できませんでした。")]);
   if (res.status === 400) {
     // 区画が先に取られたときのために、空いている区画を読み直す
     Object.assign(cells, await getJson(root.dataset.cells));

@@ -105,6 +105,7 @@ from hakoniwa_core.economy import (
     entity_of,
     facility_entity,
     funds,
+    needs,
     owner_entity,
     power_fuel,
 )
@@ -707,7 +708,7 @@ def prospects(
         # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
         best: tuple[bool, bool, bool, float] | None = None
         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
-        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
+        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −自国通貨に直した圏の値段）
         plan_best: tuple[bool, bool, int] = (False, False, 0)
         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
         seen = [(key, view, False) for key, view in home_views]
@@ -787,7 +788,8 @@ def prospects(
                 p.import_floor = landed
             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
-                plan_rank = (is_open, can_pay, -import_price)
+                # 決済通貨の違う圏は今のレートで比べる（1 単位に満たない差も見分けるよう、割らずに）
+                plan_rank = (is_open, can_pay, -import_price * e)
                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
                     plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency
@@ -884,7 +886,7 @@ def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
     for entity, held in fxmoney.holdings(island).items():
         if entity in names:
             out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
-    seen = {**far_views(island), **views(island)}
+    seen = views(island)  # 輸出で稼げるのは入っている圏だけ（FX-89）
     for f in traders_of(island, config):
         for item in goods_of(f).values():
             if (
@@ -942,8 +944,9 @@ AT_FULL_POWER = frozenset({stops.NONE, stops.TARGET, stops.STARTING, stops.INPUT
 def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     """仕入れを続ける決まり（FX-111）を当てない財: trade.steady_goods が空でなければ、そこに書いて
     いない財。さらに、島の作り手の力（閉鎖中と差し押さえ中を除いた施設の全力の産出）で、島の
-    買いたい量の trade.steady_home_cover 倍に足りる財（0 なら見ない）。どちらも、前のとおり
-    引き合うときだけ買う。
+    買いたい量の trade.steady_home_cover 倍に足りる財（0 なら見ない）。家計が買うのを後に回せる
+    ぜいたく品と耐久財は、trade.steady_luxury_cover 倍に足りれば当てない（0 なら上と同じ倍率）。
+    どれも、前のとおり引き合うときだけ買う。
 
     買いたい量は、直近 firms.price_turns ターンの平均（新しい工場の参入 FM-15 と同じ物）で見る。
     1 ターンの量で見ると、買い手の在庫が満ちて買いが途切れた月に、小さな作り手 1 つで足りる
@@ -953,8 +956,10 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     listed = config.get("trade.steady_goods")
     left_out = {good for good in defs.goods if good not in listed} if listed else set()
     share = config.get("trade.steady_home_cover")
-    if not share:
+    luxury = config.get("trade.steady_luxury_cover") or share
+    if not luxury:  # どちらの倍率も 0 なら、作り手の力は見ない
         return left_out
+    can_wait = {*needs.goods_of(defs, needs.LUXURY), *needs.goods_of(defs, needs.DURABLE)}
     power: dict[str, int] = {}
     for f in island.facilities:
         if not f.built or "closing" in f.economy or "foreclosed" in f.economy:
@@ -970,9 +975,11 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     for good, history in island.economy.finance.get("demand", {}).items():
         if history:
             demand[good] = sum(history) // len(history)
-    return left_out | {
-        good for good, qty in power.items() if qty > 0 and qty >= share * demand.get(good, 0)
-    }
+    for good, qty in power.items():
+        cover = luxury if good in can_wait else share
+        if cover and qty > 0 and qty >= cover * demand.get(good, 0):
+            left_out.add(good)
+    return left_out
 
 
 def is_steady(item: Mapping[str, Any] | None) -> bool:
