@@ -1242,6 +1242,14 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
     return scale_price(price, 1 + max(-width, min(width, change)))
 
 
+def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
+    """財 good の値段を市場だけで決めているか（公定価格の財と、国が上限や下限を決めた財は違う）。
+    MK-69 で作り手が来る値段まで探るのは、この財だけ。"""
+    if planning.is_planned(island, ctx.defs) and good in planning.official(island):
+        return False
+    return not any(Market._controls(island, ctx, good))
+
+
 def landed_ask_by_demand_on(config: GameConfig) -> bool:
     """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
     W-359、market.landed_ask_by_demand）。古い設定では切。"""
@@ -7756,8 +7764,9 @@ class Market(IslandStage):
         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
         import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
 
-        def candidates(good: str, price: int) -> list[int]:
-            """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。"""
+        def candidates(good: str, price: int, more: float = 0.0) -> list[int]:
+            """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。more は、
+            参入に見合う値段に足す割合（MK-69）。"""
             floors = Market._supply_floors(island, ctx, good, prices, rates)
             if good in found and found[good].import_floor > 0:
                 landed = found[good].import_floor
@@ -7777,10 +7786,7 @@ class Market(IslandStage):
             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
             entering = entry_price(island, ctx, good)
             if entering is not None:
-                if past_bids:  # 銀行の返済の余裕の審査にも届く値段まで（MK-69）
-                    more = ctx.config.get("market.initial_prices.markup")
-                    entering = round_money(entering * (1 + more))
-                floors.append(entering)
+                floors.append(round_money(entering * (1 + more)) if more else entering)
             return floors
 
         # W-333（MK-50）: 国営の独立採算の施設は足りない分を政府の出資で埋めてもらえるので、売り手が
@@ -7814,7 +7820,11 @@ class Market(IslandStage):
                 continue
             price = prices.get(good, 1)
             start = searching.get(good, price)  # 気配で上がった月も、合わせて値幅 1 つ分まで
-            floors = candidates(good, start)
+            more = 0.0
+            if past_bids and free_price(island, ctx, good):
+                # 参入に見合う値段ちょうどでは、銀行の返済の余裕の審査に届かない（MK-69）
+                more = ctx.config.get("market.initial_prices.markup")
+            floors = candidates(good, start, more)
             if floors and min(floors) >= start:
                 price = max(price, auction.band(start, width)[1])
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで

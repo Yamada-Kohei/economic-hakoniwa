@@ -146,7 +146,7 @@ from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
+from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED, free_price
 from hakoniwa_core.modules.production import (
     hookup_lengths,
     hookup_line,
@@ -190,7 +190,8 @@ SPARE = "spare"
 # economy.finance: 財ごとの、海外の商人が売れ残した量（直近 firms.price_turns ターン。MK-61）
 ABROAD = "abroad"
 # economy.finance: 直近 firms.shortage_turns ターンに 1 度も売りに出なかった財の並び（MK-69。
-# market.search_past_bids が入のときだけ書く）。値段の平均（average_prices）は、この財だけ今の値段
+# market.search_past_bids が入のときだけ書く。公定価格の財と、国が上限や下限を決めた財は入れない）。
+# 値段の平均（average_prices）は、この財だけ今の値段
 ABSENT = "absent"
 
 NOT_PRIVATE = (
@@ -835,7 +836,9 @@ class EntryExit(IslandStage):
             short = ctx.config.get("firms.shortage_turns")
             offers = finance["supply"]
             finance[ABSENT] = sorted(
-                g for g, h in offers.items() if len(h) >= short and not any(h[-short:])
+                g
+                for g, h in offers.items()
+                if len(h) >= short and not any(h[-short:]) and free_price(island, ctx, g)
             )
         if ctx.config.get("firms.recipe_steady_inputs"):  # 海外の商人が売れ残した量（MK-61）
             abroad = {m.good: m.sellers.get(GROUP_MERCHANT, (0, 0)) for m in island.markets}
