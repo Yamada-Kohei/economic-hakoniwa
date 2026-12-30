@@ -19,6 +19,7 @@ import pytest
 from hakoniwa_core import stock
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
+from hakoniwa_core.modules.market import GROUP_PRIVATE, GROUP_TRADER
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
 from hakoniwa_core.trade import traders
@@ -29,9 +30,10 @@ HOME = 100  # 島の値段
 HELD = 1_500  # 荷の残り
 ISLAND = 1_900_000  # 島の売り手（機械工場）が売りに出した機械
 DEMAND = 470_000  # 島の買いたい量
-DEAR = {"import_price": HOME * 3, "import_limit": HOME}  # 輸入は引き合わない
-CHEAP = {"import_price": HOME // 2, "import_limit": HOME}  # 輸入が引き合う
-MARKS = {traders.LEFTOVER, traders.REEXPORT, traders.NO_BUYERS}
+LIMITS = {"import_limit": HOME, "import_start": HOME}  # 圏で払える一番高い値段
+DEAR = {**LIMITS, "import_price": HOME * 3}  # 輸入は引き合わない
+CHEAP = {**LIMITS, "import_price": HOME // 2}  # 輸入が引き合う
+MARKS = {traders.LEFTOVER, traders.NO_BUYERS, *traders.REEXPORT_KEYS}
 
 
 @pytest.fixture(scope="module")
@@ -74,17 +76,31 @@ def leftover(
         # 商社の売り（手元の荷）は島の売り手に数えない（home_supply）
         island.scratch[traders.FOREIGN_SUPPLY] = {good: (held, 0)}
         given = {
-            "export_bloc": 1,
-            "export_currency": island.id,
             "export_limit": HOME * 5 if way == traders.IMPORT else HOME // 2,
-            "import_bloc": 1,
-            "import_currency": island.id,
             **(DEAR if way == traders.IMPORT else CHEAP),
         }
-        prospect = traders.Prospect(good, **{**given, **terms})
-        monkeypatch.setattr(traders, "prospects", lambda *a, p=prospect, **k: {good: p})
+        prospect(monkeypatch, island, good, **{**given, **terms})
         return island, f, item
     raise AssertionError("市場経済の島に商社がない")
+
+
+def prospect(monkeypatch, island, good=GOOD, **terms):
+    """財 good の輸出と輸入の見込みを terms に差し替える。"""
+    blocs = {"export_bloc": 1, "import_bloc": 1}
+    money = {"export_currency": island.id, "import_currency": island.id}
+    p = traders.Prospect(good, **{**blocs, **money, **terms})
+    monkeypatch.setattr(traders, "prospects", lambda *a, **k: {good: p})
+
+
+def another_trader(island, f, game, world, held, good=GOOD):
+    """商社 f と同じ島に、同じ向きの荷を held だけ持つ商社をもう 1 社足す。"""
+    other = copy.deepcopy(f)
+    other.id = max(g.id for g in island.facilities) + 1
+    other.stock.clear()
+    stock.add(other.stock, good, held, world.turn, game.defs.goods)
+    traders.goods_of(other)[good]["held"] = [held, held * HOME * 3 // 1000]
+    island.facilities.append(other)
+    return other
 
 
 def end_of_trade(game, world, island):
@@ -123,7 +139,7 @@ def test_the_import_leftover_is_sold_out_on_the_island(game, base, monkeypatch, 
     end_of_trade(game, world, island)
     assert item[traders.LEFTOVER] == HELD
     assert item[traders.REEXPORT] == HELD and item[traders.REEXPORT_BLOC] == 1
-    assert traders.OUTLET not in item
+    assert traders.OUTLET not in item and traders.NO_BUYERS not in item
     assert item["dir"] == traders.IMPORT and item["held"] == [HELD, HELD * HOME * 3 // 1000]
     assert orders(game, world, island, f) == [(HELD, None, True, False)]
 
@@ -153,6 +169,36 @@ def test_more_than_a_share_of_the_demand_goes_to_the_bloc(game, base, monkeypatc
     assert orders(game, world, island, f) == [(share, None, True, False)]
 
 
+def test_traders_share_one_room_on_the_island(game, base, monkeypatch, switched_on):
+    """商社が 2 社以上いても、島へ値段を問わず出すのは、合わせて買いたい量の leftover_share 倍まで
+    （商社ごとに出すと、2 社で買いたい量に届き、値段が値幅の下端まで下がる。ネオン #10208）。枠は
+    荷の少ない商社から等分し、使い切らない分は荷の多い商社へ回す。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch, demand=1_000)
+    room = round(1_000 * game.config.get("trade.leftover_share"))
+    others = [another_trader(island, f, game, world, held) for held in (100, HELD * 2)]
+    end_of_trade(game, world, island)
+    few, many = (traders.goods_of(g)[GOOD] for g in others)
+    assert few[traders.LEFTOVER] == 100
+    assert item[traders.LEFTOVER] == many[traders.LEFTOVER] == (room - 100) // 2
+    # 枠を超えた分は、どの商社も圏へ出す
+    assert item[traders.REEXPORT] == HELD and many[traders.REEXPORT] == HELD * 2
+
+
+def test_the_traders_own_export_buys_are_not_buyers(game, base, monkeypatch, switched_on):
+    """輸出の荷を売り切る量は、商社自身の輸出の買いを除いた、島の買い手の買いたい量で決める
+    （輸出の買いは次のターンには出ない。入れると、買いたい量より多く出て値段が下端まで下がる。
+    ネオン #10208）。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch, way=traders.EXPORT, demand=1_100)
+    island.markets[-1].buyers = {
+        GROUP_TRADER: [1_000, 1_000, 0, 0],
+        GROUP_PRIVATE: [100, 100, 0, 0],
+    }
+    end_of_trade(game, world, island)
+    assert item[traders.LEFTOVER] == round(100 * game.config.get("trade.leftover_share"))
+
+
 def test_without_buyers_it_goes_to_the_bloc_at_once(game, base, monkeypatch, switched_on):
     """島に買い手がいなければ、3 ターン数える決まり（FX-105）を待たずに全部を輸出し直す。"""
     world = copy.deepcopy(base)
@@ -161,6 +207,60 @@ def test_without_buyers_it_goes_to_the_bloc_at_once(game, base, monkeypatch, swi
     assert traders.LEFTOVER not in item
     assert item[traders.REEXPORT] == HELD
     assert orders(game, world, island, f) == []
+
+
+def test_turns_with_buyers_are_not_counted_as_turns_without(game, base, monkeypatch, switched_on):
+    """売り切る間も、島に買い手のいたターンは FX-105 の「買い手のいないターン」に数えない（数えると
+    その後に買い手が 1 ターン来ないだけで、残りの荷を全部輸出し直した。ネオン #10208）。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch)
+    for _ in range(game.config.get("trade.clearance_turns")):
+        end_of_trade(game, world, island)
+        assert traders.NO_BUYERS not in item
+    for key in traders.REEXPORT_KEYS:
+        item.pop(key, None)
+    prospect(monkeypatch, island, **{**DEAR, "export_limit": HOME})  # どちらも引き合わない
+    island.markets[-1].demand = 0
+    end_of_trade(game, world, island)
+    assert item[traders.NO_BUYERS] == 1 and traders.REEXPORT not in item
+
+
+@pytest.mark.parametrize(
+    ("terms", "back"),
+    [
+        ({**CHEAP, "export_limit": HOME}, True),  # 輸入だけがまた引き合う
+        ({**CHEAP, "export_limit": HOME * 5}, False),  # どちらも引き合う
+        ({**DEAR, "export_limit": HOME}, False),  # どちらも引き合わない
+    ],
+)
+def test_the_cargo_comes_back_when_only_imports_pay_again(
+    game, base, monkeypatch, switched_on, terms, back
+):
+    """1 ターンだけの値段の揺れで輸出し直す荷にした物は、輸入だけがまた引き合えば、すぐ島の売りに
+    戻して次の輸入も止めない（戻さないと、2 × clearance_turns ターン港に残り、その間は輸入も
+    止まる。ネオン #10208）。どちらも引き合う・引き合わないなら、決めたとおり圏へ出す。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch)
+    end_of_trade(game, world, island)
+    assert item[traders.REEXPORT] == HELD and traders.surplus(item)
+    prospect(monkeypatch, island, **terms)
+    end_of_trade(game, world, island)
+    assert item["dir"] == traders.IMPORT and traders.LEFTOVER not in item
+    found = orders(game, world, island, f)
+    if back:
+        assert not MARKS & set(item) and not traders.surplus(item)
+        assert found[0][0] == HELD and found[0][1] is not None
+    else:
+        assert item[traders.REEXPORT] == HELD and found == []
+
+
+def test_a_persistent_surplus_is_still_reexported(game, base, monkeypatch, switched_on):
+    """持ちすぎの分を輸出し直す荷（FX-64）は、輸入が引き合う間に決めた物なので、戻さない。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch, **{**CHEAP, "export_limit": HOME})
+    item.update({traders.REEXPORT: 500, traders.REEXPORT_BLOC: 1, traders.REEXPORT_AGE: 0})
+    end_of_trade(game, world, island)
+    assert item[traders.REEXPORT] == 500 and traders.REEXPORT_TURN not in item
 
 
 def test_without_reexports_the_rest_stays_as_before(game, base, monkeypatch, switched_on):
@@ -231,6 +331,20 @@ def test_only_when_just_the_other_way_pays(game, base, monkeypatch, switched_on,
     assert all(limit is not None for _, limit, _, _ in orders(game, world, island, f))
 
 
+def test_goods_still_selling_keep_coming(game, base, monkeypatch, switched_on):
+    """仕入れを続けている財（FX-111）は、値段が揺れても輸入の向きのまま。続ける印が切れて（取り分を
+    乗せた値で 3 ターン売れない）から向きを替える。"""
+    world = copy.deepcopy(base)
+    island, f, item = leftover(world, game, monkeypatch)
+    monkeypatch.setattr(traders, "not_kept", lambda *a: set())
+    item[traders.STEADY] = 1
+    end_of_trade(game, world, island)
+    assert item["dir"] == traders.IMPORT and not MARKS & set(item)
+    item.pop(traders.STEADY)
+    end_of_trade(game, world, island)
+    assert item[traders.LEFTOVER] == item[traders.REEXPORT] == HELD
+
+
 def test_without_an_island_surplus_nothing_changes(game, base, monkeypatch, switched_on):
     """島の売り手が売りに出していない財は、輸出する物がないので替えない。"""
     world = copy.deepcopy(base)
@@ -287,14 +401,16 @@ def test_spoiling_food_is_not_offered_twice(game, base, monkeypatch, switched_on
 
 
 def test_a_leftover_below_the_demand_does_not_pull_the_price_down():
-    """leftover_share を 1 より小さくしたわけ: 値段を問わない売りが買いたい量より少なければ、値段は
-    島の売り手の指値で決まる。買いたい量より多いと、値幅の下端まで下がる。"""
+    """leftover_share を 1 より小さくし、枠を島の商社みなで 1 つにしたわけ: 値段を問わない売りが
+    買いたい量より少なければ、値段は島の売り手の指値で決まる。買いたい量に届くと（商社 2 社が半分
+    ずつ出した量でも）、値幅の下端まで下がる。"""
     buys = [auction.Order(1_000, 120)]
     home = auction.Order(3_000, 98)
     small = auction.clear(buys, [home, auction.Order(500, None)], HOME)
     assert (small.price, small.sold) == (98, [500, 500])
-    large = auction.clear(buys, [home, auction.Order(1_500, None)], HOME)
-    assert large.price == 90
+    for enough in (1_000, 1_500):
+        large = auction.clear(buys, [home, auction.Order(enough, None)], HOME)
+        assert (large.price, large.sold[0]) == (90, 0)
 
 
 def stranded(world, game):

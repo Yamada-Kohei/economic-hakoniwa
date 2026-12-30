@@ -158,6 +158,10 @@ OUTLET = "outlet"
 REEXPORT = "reexport"
 REEXPORT_BLOC = "reexport_bloc"
 REEXPORT_AGE = "reexport_age"
+# 財の状態: 向きを替えるために輸出し直す荷にした印（FX-121。trade.clear_leftover_cargo が入の
+# ときだけ書く）。輸入だけがまた引き合えば、荷を島の売りに戻す
+REEXPORT_TURN = "reexport_turn"
+REEXPORT_KEYS = (REEXPORT, REEXPORT_BLOC, REEXPORT_AGE, REEXPORT_TURN)  # やめるときに消す欄
 # 島の貿易の状態: (圏, 財) ごとの借りた船の運賃と買った量の直近 trade.cost_turns ターン分（FX-63）
 CHARTER = "charter_seen"
 # island.scratch: 財 → このターンに引き取り契約（W-307。trade/offtake.py）で商社に渡した量。島の
@@ -1631,7 +1635,7 @@ def keep_reexport(
     item[REEXPORT_AGE] = 0 if sold > 0 or moved else item.get(REEXPORT_AGE, 0) + 1
     unsold = item[REEXPORT_AGE] >= 2 * config.get("trade.clearance_turns")
     if lots.floor(item[REEXPORT], lot) <= 0 or bloc is None or unsold:
-        for key in (REEXPORT, REEXPORT_BLOC, REEXPORT_AGE):
+        for key in REEXPORT_KEYS:
             item.pop(key, None)
 
 
@@ -1834,7 +1838,10 @@ def update_targets(
             if item.get("dir") == EXPORT:
                 exporters[good] = exporters.get(good, 0) + 1
     now = turn  # 下の turn は商社のこのターンの記録（dict）に書き換わるので、ターン番号を取っておく
+    changing: dict[str, list[tuple[Facility, dict[str, Any]]]] = {}  # 向きの替わる財の荷（FX-121）
     for f in traders:
+        for item in goods_of(f).values():
+            item.pop(LEFTOVER, None)  # 前のターンに決めた量。向きの替わる財は、終わりに決め直す
         turn = state_of(f).pop("turn", {})
         sold_bloc = turn.get("exported", {})
         sold_home_ = turn.get("sold", {})
@@ -1916,6 +1923,10 @@ def update_targets(
             if direction != EXPORT and item.get("dir") == EXPORT:
                 item.pop(OUTLET, None)  # 島に戻した荷の値下げの数え（W-381）を持ち越さない
             item["dir"] = direction
+            if item.get(REEXPORT_TURN) and can_import and not can_export:
+                # 向きを替えるつもりの荷（FX-121）は、輸入だけがまた引き合えば島の売りに戻す
+                for key in REEXPORT_KEYS:
+                    item.pop(key, None)
             if direction != IMPORT or not steady_on or good in dropped:
                 item.pop(STEADY, None)
                 item.pop(UNSOLD, None)
@@ -2016,7 +2027,7 @@ def update_targets(
             else:
                 item.pop("hold", None)
             if policy.export_banned(island, good):  # 輸出しない財は輸出し直さない（W-348）
-                for key in (REEXPORT, REEXPORT_BLOC, REEXPORT_AGE):
+                for key in REEXPORT_KEYS:
                     item.pop(key, None)
             keep_reexport(
                 config, item, sold_bloc.get(good, 0), stock.total(f.stock, good), members, lot
@@ -2035,9 +2046,10 @@ def update_targets(
             pays = {EXPORT: can_export, IMPORT: can_import}
             other = {EXPORT: IMPORT, IMPORT: EXPORT}.get(direction)
             turning = leftover_on and other is not None and pays[other] and not pays[direction]
-            total = stock.total(f.stock, good)
-            _sell_leftover(config, item, total if turning else 0, wanted)
+            if turning:
+                changing.setdefault(good, []).append((f, item))
             if unsold_on:
+                total = stock.total(f.stock, good)
                 reexport_unsold(config, item, wanted, total, supply, members, lot, turning)
             if direction != IMPORT or not item["m"]:
                 item.pop(CARRY, None)
@@ -2051,6 +2063,8 @@ def update_targets(
                 and not (capped and item.get("why") == WHY_PRICE)
             ):
                 goods_of(f).pop(good, None)
+    for good, rows in changing.items():
+        _sell_leftovers(island, config, records.get(good), rows)
 
 
 def choose_blocs(
@@ -2106,9 +2120,26 @@ def choose_blocs(
     return found
 
 
-def _sell_leftover(config: GameConfig, item: dict[str, Any], total: int, wanted: int) -> None:
-    """向きが替わる前の荷の残り total（替わらない財は 0）のうち、次のターンの島の市場で値段を問わず
-    売り切る量を決める（FX-121。台帳 W-438。trade.clear_leftover_cargo）。
+def home_demand(island: IslandState, record: MarketRecord | None) -> int:
+    """島の買い手の買いたい量: 運ぶ側の見る量（power_fuel.wanted）から、商社の輸出の買いを引く
+    （輸出の買いは、向きを替えれば出なくなる。modules/trade の market_buyers と同じ見方）。"""
+    from hakoniwa_core.modules.market import GROUP_TRADER  # market は traders を読むので、ここで
+
+    if record is None:
+        return 0
+    own = record.buyers.get(GROUP_TRADER, [0])[0]
+    return max(0, power_fuel.wanted(island, record) - own)
+
+
+def _sell_leftovers(
+    island: IslandState,
+    config: GameConfig,
+    record: MarketRecord | None,
+    rows: list[tuple[Facility, dict[str, Any]]],
+) -> None:
+    """向きが替わる前の荷の残りのうち、次のターンの島の市場で値段を問わず売り切る量を決める
+    （FX-121。台帳 W-438。trade.clear_leftover_cargo）。rows は、1 つの財の向きを替える商社と、その
+    財の状態。
 
     商社は財ごとに輸入か輸出の 1 つの向きで、荷が残っている間は向きを変えない。島の値段が下がって
     輸入が引き合わなくなると、残りの荷は仕入れ値を下限に島の作り手の安い売りの後ろに並ぶので売れず、
@@ -2116,15 +2147,20 @@ def _sell_leftover(config: GameConfig, item: dict[str, Any], total: int, wanted:
     1.5 台）。逆に、島の値段が上がって輸入が引き合う財の輸出の荷は、圏より高く売れる島の市場へ
     戻るまで `2 × trade.clearance_turns` ターンかかり、足りない物の輸入を塞いでいた。
 
-    出すのは、島のこのターンの買いたい量 wanted の trade.leftover_share 倍まで。買いたい量より
-    少なければ、約定の値段は島の売り手の指値で決まり、この荷が島の値段を値幅の下端へ引き下げない。
-    それを超える荷と、島で売れなかった荷は、次のターンの貿易の段で圏に出す（輸入の荷は輸出し直す。
+    出すのは、商社みなの分を合わせて、島の買い手のこのターンの買いたい量（home_demand）の
+    trade.leftover_share 倍まで。買いたい量より少なければ、約定の値段は島の売り手の指値で決まり、
+    この荷が島の値段を値幅の下端へ引き下げない。枠は荷の少ない商社から、残りの商社の数で等分して
+    充てる（使い切らない分は、荷の多い商社に回る。わずかな残りの商社が先に向きを替えられる）。枠を
+    超える荷と、島で売れなかった荷は、次のターンの貿易の段で圏に出す（輸入の荷は輸出し直す。
     reexport_unsold）。"""
-    qty = min(total, round_money(wanted * config.get("trade.leftover_share"))) if total > 0 else 0
-    if qty > 0:
-        item[LEFTOVER] = qty
-    else:
-        item.pop(LEFTOVER, None)
+    room = round_money(home_demand(island, record) * config.get("trade.leftover_share"))
+    good = record.good if record is not None else ""
+    held = sorted((stock.total(f.stock, good), f.id, k) for k, (f, _) in enumerate(rows))
+    for done, (total, _, k) in enumerate(held):
+        qty = min(total, room // (len(held) - done))
+        if qty > 0:
+            rows[k][1][LEFTOVER] = qty
+            room -= qty
 
 
 def reexport_unsold(
@@ -2168,10 +2204,12 @@ def reexport_unsold(
 
     turning（輸出は引き合い、輸入は引き合わない財。trade.clear_leftover_cargo が入のときだけ。
     FX-121）なら、島に買い手がいても、ターンを数えずにすぐ替える。次のターンの島の市場で売り切る分
-    （_sell_leftover）も替え、島で売れなかった分がそのまま圏へ出るようにする。"""
+    （_sell_leftovers）も替え、島で売れなかった分がそのまま圏へ出るようにする。値段の揺れで替えた
+    荷が港に残って次の輸入を止めないように、印（REEXPORT_TURN）を付け、輸入だけがまた引き合った
+    ターンに島の売りへ戻す（update_targets）。turning の間も、買い手のいるターンは数えない。"""
     if not item.get(REEXPORT):
-        item.pop(REEXPORT_BLOC, None)
-        item.pop(REEXPORT_AGE, None)
+        for key in REEXPORT_KEYS:
+            item.pop(key, None)
     if (
         item.get("dir") != IMPORT
         or lots.floor(total, lot) <= 0  # 圏に出せない端（MK-53）だけなら替えない
@@ -2180,8 +2218,11 @@ def reexport_unsold(
     ):
         item.pop(NO_BUYERS, None)
         return
-    item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
-    if item[NO_BUYERS] < config.get("trade.clearance_turns") and not turning:
+    if wanted > 0:
+        item.pop(NO_BUYERS, None)
+    else:
+        item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
+    if not turning and item[NO_BUYERS] < config.get("trade.clearance_turns"):
         return
     bloc = member_resale_bloc(item, members)
     if bloc is None:
@@ -2190,6 +2231,8 @@ def reexport_unsold(
         item[REEXPORT_AGE] = 0
     item[REEXPORT] = total
     item[REEXPORT_BLOC] = bloc
+    if turning:
+        item[REEXPORT_TURN] = True
     item.pop(OUTLET, None)
 
 
