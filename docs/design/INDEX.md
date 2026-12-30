@@ -645,7 +645,7 @@
 | FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定で入（2026-12-30 | tests/core/test_plan_import_hold.py |
 | FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_capital.py |
 | FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_payments.py |
-| FX-126 | 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷は、扱える重さを使わない（2026-… | 実装済み・既定は切 | tests/core/test_unsold_frees_capacity.py |
+| FX-126 | 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷は、扱える重さを使わない（2026-… | 実装済み・既定で入（2026-12-31 | tests/core/test_unsold_frees_capacity.py |
 
 ## [10 政治と体制](10-politics.md)
 
