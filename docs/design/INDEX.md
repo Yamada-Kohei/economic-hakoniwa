@@ -254,7 +254,7 @@
 | LB-49 | 食料の取り分の余りを次の層へ回す（2026-12-20、W-279 の 2 回目）: 入にすると… | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_share_pass.py |
 | LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
 | LB-53 | 所得が途切れた家計は、貯金で食べる（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `household.food_from_savings`） | tests/core/test_food_from_savings.py |
-| LB-52 | 技術者の賃金の目安は島の平均賃金 × 初めの倍率 ×（1 ＋ 空き率） | 実装済み・既定は切 | tests/core/test_engineer_pay.py |
+| LB-52 | 技術者の賃金の目安は島の平均賃金 × 初めの倍率 ×（1 ＋ 空き率） | 実装済み | tests/core/test_engineer_pay.py |
 
 ## [5 施設と企業](05-firms.md)
 
@@ -359,7 +359,7 @@
 | FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
 | FM-99 | 民営の農場・牧場・漁港・林業場が段階を上げる工事（W-390、FM-52・FM-86） | 実装済み・既定は切（判定の測り w390-judge-1230 は、線 7 本のうち魚の値段だけ… | tests/core/test_grade_expected_sales.py |
 | FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定で入（2026-12-30 | tests/core/test_site_by_return.py |
-| FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み・既定は切 | tests/core/test_engineer_pay.py |
+| FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み | tests/core/test_engineer_pay.py |
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 | FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定で入（2026-12-31 | tests/core/test_fuel_pays_ask.py |
 
@@ -859,7 +859,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 58 個、うち仮の決まりの表にあるもの 0 個。
+決まり 59 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -921,6 +921,7 @@
 | GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
 | GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
 | GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
+| GT-60 | 1 島 300 ターンの関門の試験の、人手の尽きた島の品不足（GT-52 の隣 | 決定 | tests/core/test_gate.py |
 
 ## [15 軍事と戦争](15-military.md)
 

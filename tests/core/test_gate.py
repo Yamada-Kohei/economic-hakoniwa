@@ -52,6 +52,8 @@ NEED_MIN = 1000  # 1000 分の 1 単位（1 単位）
 # どの外れも目安の BRIEF_REACH 倍の幅の内なら、落ちにしない
 BRIEF_TURNS = 12
 BRIEF_REACH = 2
+# 人手が尽きた島（GT-60）: 失業率がこれ未満の間は、新しい工場に雇える人がいない
+FULL_EMPLOYMENT = 0.01
 
 
 @pytest.fixture(scope="module")
@@ -108,6 +110,10 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     makers: dict[int, dict[str, list[tuple]]] = {}  # ターン → 財 → 作り手の様子（_makers）
     held: dict[int, set[str]] = {}  # ターン → 国の倉庫に荷のある財
     tight: dict[str, set[int]] = {}  # 財 → 作り手が全力の近くで動いても足りないターン
+    refused: dict[str, set[int]] = {}  # 財 → 働く人がいなくて、作り手の参入が見送られたターン
+    changed: dict[str, set[int]] = {}  # 財 → 見送りのわけが替わるか、作り手の数が増えたターン
+    builders = _builders(game.defs, island)
+    jobless: dict[int, float] = {}  # ターン → 失業率
 
     def check(island):
         for key, value in island.stats.items():
@@ -155,6 +161,14 @@ def test_supply_chain_runs_for_300_turns(game, seed):
         held[world.turn] = {g for g in island.warehouse if stock.total(island.warehouse, g) > 0}
         for g in _tight_goods(game.defs, game.config, island):
             tight.setdefault(g, set()).add(world.turn)
+        nonlocal builders
+        no_hands, other = _refusals(game.defs, island)
+        before, builders = builders, _builders(game.defs, island)
+        for g in no_hands:
+            refused.setdefault(g, set()).add(world.turn)
+        for g in other | {g for g, n in builders.items() if n > before.get(g, 0)}:
+            changed.setdefault(g, set()).add(world.turn)
+        jobless[world.turn] = island.stats["unemployment"]
         farms[world.turn] = [
             (
                 f.economy.get(fac.FUEL_SHARE, fac.FULL),
@@ -194,6 +208,10 @@ def test_supply_chain_runs_for_300_turns(game, seed):
     # 島で作る財の品不足（GT-52）: 作り手がみな全力の近くで動いても足りない間は、値段が目安の上に
     # 外れても落ちにせず、記録に残す
     print("\n".join(_excuse_tight(recorder.islands[island.id], tight)))
+    # 人手が尽きた島の品不足（GT-60）: 失業者がほとんどいなくて作り手の参入が見送られる間も同じ
+    crowded = _no_hands_turns(refused, changed, jobless)
+    why = "人手がなくて作り手が増えない"
+    print("\n".join(_excuse_tight(recorder.islands[island.id], crowded, why)))
     # 短い外れ（GT-53）: 1 年より短い間に、値段が自分で目安の内へ戻った外れは、落ちにせず記録に残す
     print("\n".join(_excuse_brief(recorder.islands[island.id], first_made)))
     # 生産の連鎖: 鉄鉱石 → 鋼鉄 → 機械 → 機械を使った新しい工場
@@ -388,10 +406,55 @@ def _tight_goods(defs, config, island) -> set[str]:
     }
 
 
-def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
+def _always_made(defs, kind: str) -> set[str]:
+    """施設のどの作り方でも作る財。作り方で作る財の替わる施設（畑や鉱山）は、どの財の参入だったか
+    分からないので空。"""
+    recipes = defs.facilities[kind].get("recipes", {}).values()
+    made = [{g for g, q in r.get("outputs", {}).items() if q > 0} for r in recipes]
+    return set.intersection(*made) if made else set()
+
+
+def _refusals(defs, island) -> tuple[set[str], set[str]]:
+    """このターンに民営の参入が見送られた施設の作る財（GT-60）を、わけが「働く人がいない」の財と、
+    ほかのわけの財に分けて返す。"""
+    block = island.economy.finance.get("entry_block") or {}
+    made = _always_made(defs, block["facility"]) if block else set()
+    return (made, set()) if block.get("reason") == "no_workers" else (set(), made)
+
+
+def _builders(defs, island) -> dict[str, int]:
+    """財ごとの、島の作り手の数（建てている間の物も入れる）。"""
+    out: dict[str, int] = {}
+    for f in island.facilities:
+        for g in _always_made(defs, f.kind):
+            out[g] = out.get(g, 0) + 1
+    return out
+
+
+def _no_hands_turns(
+    refused: dict[str, set[int]], changed: dict[str, set[int]], jobless: dict[int, float]
+) -> dict[str, set[int]]:
+    """財ごとの、人手がなくて作り手が増えない間（GT-60）: 作り手の参入が「働く人がいない」で
+    見送られたターン（refused）から、失業率が FULL_EMPLOYMENT を下回り続けている間。失業者のいる
+    島で人が雇えないのは、雇用や賃金の不具合かもしれないので当てない。見送りのわけが替わるか
+    作り手が増えたターン（changed）で切り、その後にまた「働く人がいない」で見送られたら数え直す。"""
+    out: dict[str, set[int]] = {}
+    for g, turns in refused.items():
+        for t in sorted(turns):
+            ends = changed.get(g, set()) | out.get(g, set())
+            while jobless.get(t, 1.0) < FULL_EMPLOYMENT and t not in ends:
+                out.setdefault(g, set()).add(t)
+                t += 1
+    return out
+
+
+def _excuse_tight(
+    rec, tight: dict[str, set[int]], why: str = "作り手が全力でも足りない"
+) -> list[str]:
     """作り手が全力の近くでも足りないターン（tight: 財 → ターン）と、その後の MERCHANT_CALM ターン
     （足りるようになった後、値段が戻るまで）の、値段が目安の上に外れた記録を目安から外し
-    （rec.price_ratio から抜く）、その記録を返す。目安の下への外れは残す。"""
+    （rec.price_ratio から抜く）、その記録を返す。目安の下への外れは残す。人手がなくて作り手が
+    増えないターン（_no_hands_turns）にも使う。"""
     notes = []
     for g, turns in sorted(tight.items()):
         spell = {t + k for t in turns for k in range(MERCHANT_CALM + 1)}
@@ -399,7 +462,7 @@ def _excuse_tight(rec, tight: dict[str, set[int]]) -> list[str]:
         over = {t: ratios.pop(t) for t in sorted(spell) if ratios.get(t, 0) > gate.PRICE_RANGE[1]}
         if over:
             notes.append(
-                f"作り手が全力でも足りない {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
+                f"{why} {g}: {len(turns)} ターン、値段の外れ {len(over)} ターン"
                 f"（T{min(over)}〜T{max(over)}）・最大 {max(over.values()):.2f} 倍"
             )
     return notes
@@ -616,6 +679,32 @@ def test_goods_made_for_a_while_count_as_unmade_after_the_maker_stops():
     assert _ended({"fuel": {31, 32, 260}}, leave) == {
         "fuel": 32
     }  # 去った後に戻っても、去る前は同じ
+
+
+def test_no_hands_only_while_the_island_has_no_jobless(game):
+    """参入が「働く人がいない」で見送られた財は、失業率が低い間だけ、人手がない品不足に数える（GT-60）。
+    失業者のいるターンの見送りと、ほかのわけの見送り、作る財の決まらない施設は数えない。見送りの
+    わけが替わるか、作り手が増えたら、次に人手で見送られるまで数えない。"""
+    jobless = {1: 0.05, 2: 0.004, 3: 0.0, 4: 0.009, 5: 0.02, 6: 0.0, 7: 0.0}
+    cloth = {"clothing": {2, 7}}
+    assert _no_hands_turns({"clothing": {1, 3}, "food": {5}}, {}, jobless) == {"clothing": {3, 4}}
+    assert _no_hands_turns(cloth, {}, jobless) == {"clothing": {2, 3, 4, 7}}
+    assert _no_hands_turns(cloth, {"clothing": {3}}, jobless) == {"clothing": {2, 7}}
+    assert _no_hands_turns(cloth, {"clothing": {2}, "food": {7}}, jobless) == {"clothing": {7}}
+    assert _no_hands_turns({"clothing": {2, 4}}, {"clothing": {3}}, jobless) == {"clothing": {2, 4}}
+    island = make_world(game, 1, ["coal", "iron_ore"]).islands[1]
+    assert _refusals(game.defs, island) == (set(), set())
+    finance = island.economy.finance
+    finance["entry_block"] = {"facility": "textile_mill", "reason": "no_workers", "args": {}}
+    assert _refusals(game.defs, island) == ({"clothing"}, set())
+    finance["entry_block"]["reason"] = "unprofitable"
+    assert _refusals(game.defs, island) == (set(), {"clothing"})
+    finance["entry_block"] = {"facility": "farm", "reason": "no_workers", "args": {}}
+    assert _refusals(game.defs, island) == (set(), set())
+    assert "clothing" not in _builders(game.defs, island)
+    mill = fac.Facility(id=990, kind="textile_mill", x=0, y=0, owner="company", built=False)
+    island.facilities.append(mill)
+    assert _builders(game.defs, island)["clothing"] == 1  # 建てている間も数える
 
 
 def _shortage_from(

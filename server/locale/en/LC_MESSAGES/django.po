@@ -14800,6 +14800,10 @@ msgstr "Average Engineer Wage"
 msgid "技術者の新規養成数（1ターン）"
 msgstr "Number of Newly Trained Engineers (1 Turn)"
 
+#: server/templates/web/help.html:244
+msgid "技術者の賃金が毎月の見直しで上がるのは、島の目安までです。目安は島の平均賃金の%(ratio)s倍で、技術者の席が空いているほど高くなり、いちばん高くて%(top)s倍です（計画経済の島を除く）。"
+msgstr "The monthly review raises engineers' pay only up to the island's benchmark. The benchmark is %(ratio)s times the island's average wage, goes up as more engineer jobs stay vacant, and is at most %(top)s times (planned economies are not covered)."
+
 #: server/templates/web/help.html:243
 msgid "技術者の賃金も同じ仕組みで見直され、一般の賃金を下回りません。"
 msgstr "Engineer wages are reviewed by the same mechanism, and do not fall below general wages."
@@ -19580,6 +19584,10 @@ msgstr "The guide amount is set per person, and satisfaction is set by the ratio
 #: server/templates/web/help.html:1060
 msgid "目安より多く持っているときは、傷んだ分から多い分を差し引いて買います。多い分が傷んで減るまでは買い替えが少なくなります。"
 msgstr "When holding more than the guide, purchases subtract the surplus from the worn portion. Until the surplus wears away, replacements are fewer."
+
+#: server/templates/web/help.html:245
+msgid "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。"
+msgstr "Engineer pay above the benchmark comes down a little every month as staff turn over, and faster on islands where many engineers are out of work."
 
 #: server/templates/web/island_home.html:90
 msgid "目安を超えて変わった指標を、大きい順に最大3件表示します。数字だけでは原因は分かりません。リンク先で施設の状態・市場・家計を確かめてください。"
