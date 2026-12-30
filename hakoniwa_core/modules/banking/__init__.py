@@ -43,6 +43,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     STATE_FACILITIES,
     Payer,
+    arrears,
     banks,
     books,
     companies,
@@ -276,7 +277,7 @@ class Banking(IslandStage):
             if short > 0 and f is not None:
                 short -= companies.draw(island, f, short, ctx)  # 企業の中のお金から先に回す（回7）
             if short > 0 and f is not None and in_business(f):
-                if planned:
+                if planned and not fac.is_paused(f):
                     self._refinance(island, ctx, rows[0][0], short)
                     short = 0
                 else:
@@ -482,6 +483,10 @@ class Banking(IslandStage):
                 continue
             entity = facility_entity(f.id)
             payments = next_payments(island, ctx.defs, ctx.config, f)
+            if fac.is_paused(f):
+                # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
+                payments += arrears.total(island, entity)
+                payments += arrears.total(island, entity, arrears.TAX_ARREARS)
             short = payments - ledger.money(island, entity)
             if short <= 0:
                 continue
@@ -617,7 +622,10 @@ class Banking(IslandStage):
         """金利の低い銀行から順に借りる。1つの銀行から借りられるのは、自己資本比率の規制と、民営施設
         なら大口融資の規制の残りまで（repaying はこのターンに銀行ごとに返す元金、rolled はそのうち
         運転資金の分。返済の段でない借りは None）。借りきれなかった額を返す（審査に通らなければ
-        amount）。"""
+        amount）。国が休止にした施設には、審査をしない計画経済の島でも貸さない（稼がない。足りない
+        分は国が出資する。FM-102）。"""
+        if fac.is_paused(f):
+            return amount
         entity = facility_entity(f.id)
         rate_of = ctx.formula("loan_rate")
         offers = []

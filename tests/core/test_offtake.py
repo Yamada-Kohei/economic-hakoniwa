@@ -17,6 +17,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import market
+from hakoniwa_core.state import OWNER_STATE
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import offtake, traders
@@ -172,6 +173,24 @@ def test_maker_that_cannot_deliver_shrinks_to_what_it_gave(on, base):
         offtake.settle(island, on.defs, on.config, {}, ("gov", None))
     assert c["qty"] == sum(given) // len(given)
     assert c["short"] == 0
+
+
+@pytest.mark.parametrize("why", ["paused", "closing"])
+def test_the_contract_ends_at_once_when_the_maker_stops(on, base, why):
+    """国が休止にした作り手（FM-102）との契約は、閉鎖に入った作り手と同じに、予告を待たずに終わる。
+    残っていると、商社がその分を埋まったと見て、ほかの作り手を探さない。"""
+    world = copy.deepcopy(base)
+    island, c = with_contract(world)
+    maker = next(f for f in island.facilities if f.id == c["maker"])
+    offtake.propose(island, on.defs, on.config, world.turn + 1)
+    assert offtake.committed(island, maker, "coal") > 0
+    if why == "closing":
+        maker.economy["closing"] = world.turn
+    else:
+        maker.owner = OWNER_STATE
+        maker.ext[fac.PAUSED] = {"turn": world.turn, "crew": fac.pause_share(on.config)}
+    offtake.propose(island, on.defs, on.config, world.turn + 1)
+    assert offtake.committed(island, maker, "coal") == 0
 
 
 def test_refused_offtake_counts_as_missed_sales_and_shortage(on, base, monkeypatch):

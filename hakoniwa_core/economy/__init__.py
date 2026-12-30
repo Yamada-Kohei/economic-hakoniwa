@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
@@ -142,6 +143,12 @@ def is_stopped(f: Facility) -> bool:
     """閉鎖の途中か、差し押さえて管財人が動かしていない施設で、人を雇わず物を作らない施設か（フェーズ
     2-2）。管財人が動かしている施設（FM-59）は止まった施設に入れない。"""
     return "closing" in f.economy or (SEIZED in f.economy and not in_receivership(f))
+
+
+def is_shut(f: Facility) -> bool:
+    """作る力の数えから外す施設か: 止まった施設（is_stopped）と、国が休止にしている国営の施設
+    （FM-102）。災害や暴動の一時の休みは入れない。"""
+    return is_stopped(f) or fac.is_paused(f)
 
 
 def is_on_sale(f: Facility) -> bool:

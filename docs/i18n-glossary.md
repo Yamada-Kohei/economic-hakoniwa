@@ -471,6 +471,7 @@
 | 開発禁止区域の指定 | Designate No-Development Zone |
 | 優先度の変更 | Change Priority |
 | 生産方式の変更 | Change Production Method |
+| 国営施設の休止・再開 | Suspend/Resume State Facility |
 | 税率の変更 | Change Tax Rates |
 | 予算の変更 | Change Budget |
 | 公共事業の決まり（役所の決まった事業と優先度） | Public Works Rules (Standing Works & Priorities) |

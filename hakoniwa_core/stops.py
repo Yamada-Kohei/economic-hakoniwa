@@ -54,6 +54,7 @@ ENGINEERS = "engineers"  # 技術者が足りない
 EQUIPMENT = "equipment"  # 設備の傷み（回6）
 HALTED = "halted"  # 災害（と戦争・ミサイル・占領。ext の halt_reason）で止まっている
 RIOT = "riot"  # 暴動で止まっている
+PAUSED = "paused"  # 国が命令で休止にしている（FM-102）
 RECIPE_CHANGE = "recipe_change"  # 作り方を替えたターン
 
 # 「:」の後に付くもの
@@ -144,6 +145,7 @@ REASONS: dict[str, Reason] = {
         _r(HALTED, G_HALTED),
         _r(RIOT, WAR),
         _r(RECIPE_CHANGE, OTHER),
+        _r(PAUSED, OTHER),  # 地図の印は「その他」の組の一時停止の記号
     )
 }
 # 財が電力のときの行: 電気料金が高い・電気代を払うお金がないのは、外から物が来ないのと同じく休業手当

@@ -874,7 +874,7 @@ def _queued_inputs(island: IslandState, defs: Defs, queues: Mapping[str, int]) -
     """島に行列のある財を作る国営施設の原料（輸出に回さず国内の生産に使う）。"""
     out: set[str] = set()
     for f in island.facilities:
-        if not f.built or f.owner != OWNER_STATE:
+        if not f.built or f.owner != OWNER_STATE or fac.is_paused(f):
             continue
         recipe = fac.recipe_of(defs, f)
         if any(queues.get(g, 0) > 0 for g in recipe.get("outputs", {})):

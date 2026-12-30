@@ -133,11 +133,12 @@ def unit_power(
 
 
 def police_unit(world: WorldState, ctx: StageContext, island: IslandState) -> dict[str, Any] | None:
-    """島の警察が守るときの、疑似の部隊（警察で働く人 ＝ 兵の数）。警察がいなければ None。"""
+    """島の警察が守るときの、疑似の部隊（警察で働く人 ＝ 兵の数。休止にした警察の見回りの人は
+    除く。FM-102）。警察がいなければ None。"""
     workers = sum(
         f.workers
         for f in island.facilities
-        if f.built and ctx.defs.facilities[f.kind].get("police")
+        if f.built and ctx.defs.facilities[f.kind].get("police") and not fac.is_paused(f)
     )
     if workers <= 0:
         return None
