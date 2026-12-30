@@ -1126,6 +1126,13 @@ def _household_power_share(config) -> str | None:
     return f"{config.get('power.household_necessity_share') * 100:g}"
 
 
+def _refinery_recipe(defs, name: str) -> str:
+    """手引きに出す、製油所の作り方の名前。定義にない（切り替えが切の）世界は空で、行を出さない。"""
+    if name not in defs.facilities["refinery"]["recipes"]:
+        return ""
+    return defs.recipe_name("refinery", name, display.defs_lang(defs))
+
+
 def _receiver_help(config) -> dict | None:
     """手引きの「差し押さえと管財人」に出す、管財人の期限の数（設計書 5 の FM-78・FM-79）。
 
@@ -1199,9 +1206,9 @@ def _help_context() -> dict:
         # 家庭が電気を買える分だけ買う（LB-47。電気に使える必需品の予算の割合）と、製油所の
         # 化学品寄りの作り方（FM-76）。どちらも入の世界だけ行を出す
         "household_power_share": _household_power_share(game.config),
-        "cracking": defs.recipe_name("refinery", "petrochemical", display.defs_lang(defs))
-        if "petrochemical" in defs.facilities["refinery"]["recipes"]
-        else "",
+        "cracking": _refinery_recipe(defs, "petrochemical"),
+        # その作り方を電子機器で自動化した作り方（MI-71。入の世界だけ行を出す）
+        "cracking_automated": _refinery_recipe(defs, "petrochemical_automated"),
         # 国営の施設の休止（FM-102）の間に残す見回りの人の、定員に対する割合（%）
         "pause_crew": f"{game.config.get('firms.pause_crew') * 100:g}",
         # 民営の工事が、動き出すときの支払いとして集めるターン数（FM-98）
