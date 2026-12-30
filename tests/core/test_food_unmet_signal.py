@@ -139,8 +139,10 @@ def test_a_planned_island_records_no_held_back_food(
     warmed,  # noqa: F811
     monkeypatch,
 ):
-    """計画経済の島は、入でも取り分で止まった食料を数えない（売りに出ていない物は行列と生産目標
-    に数える今のまま。ネオンの見直し #9567）。"""
+    """計画経済の島は、MK-54 が入でも、planning.food_queue（PL-65）が切なら、取り分で止まった食料を
+    数えない（売りに出ていない物だけを行列と生産目標に数える。ネオンの見直し #9567。入のときは
+    test_planned_food_queue.py）。"""
+    monkeypatch.setitem(game.config.get("planning"), "food_queue", False)
     world = copy.deepcopy(warmed)
     island = island_of(world, "planned")
     for state in island.economy.households.values():
