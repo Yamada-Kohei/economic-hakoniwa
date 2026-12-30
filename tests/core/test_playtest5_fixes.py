@@ -300,8 +300,7 @@ def test_importer_without_settlement_money_says_so(game, traded, monkeypatch):
     def import_order(self, island, f, entity, item, good, bloc, left, money_left):
         if island.id != bloc["currency"]:
             money_left[(island.id, entity, bloc["currency"])] = 0  # 決済通貨を持っていない
-            planned = traders.is_planned(island)
-            wanted = traders.import_want(self.config, item, planned) > 0  # 買おうとしている
+            wanted = item["m"] > item["held"][0]  # 呼ばれたときに狙う量に届いていない
             result = original(self, island, f, entity, item, good, bloc, left, money_left)
             if wanted:
                 broke.append(item.get("why"))

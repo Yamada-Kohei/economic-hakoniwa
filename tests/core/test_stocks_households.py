@@ -233,10 +233,11 @@ def test_a_holder_both_offers_above_and_bids_below_its_own_value(game, base, swi
 def test_two_listed_firms_get_money_by_how_cheap_they_are(game, base, switch):  # noqa: F811
     world, island, ctx, number, venue = market(game, base, switch, weight_cap=1.0)
     config = game.config
-    others = [n for n in sorted(co.net_worths(island)) if n != number]
-    others = [n for n in others if co.record(island, n).get(stocks.EARNINGS)]
-    # 出ている株より多くは買えないので、株の多い企業で見る
-    other = max(others, key=lambda n: shares.issued(co.record(island, n)))
+    other = next(
+        n
+        for n in sorted(co.net_worths(island))
+        if n != number and co.record(island, n).get(stocks.EARNINGS)
+    )
     for n, per_share in ((number, 20), (other, 40)):
         rec = co.record(island, n)
         rec[shares.LISTED] = ctx.turn - 1
@@ -616,8 +617,6 @@ def test_turnover_stays_off_the_book_when_new_shares_are_sold(game, base, switch
     leaving = count * to_basis(config.get("stocks.turnover")) // 10_000
     value = general_value(island, config, number)
     set_spare(game, island, GENERAL, 4_000_000)
-    # ほかの層が買うと、値段が一般の層の値踏みを超えて、層の中の引き受けが起きないことがある
-    set_spare(game, island, ENGINEERS, 0)
     books = one_book(island, number)
     books[number].offering = 100
     household_orders(island, ctx, books)
