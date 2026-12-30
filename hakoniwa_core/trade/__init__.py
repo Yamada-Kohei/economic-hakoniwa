@@ -31,7 +31,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import is_stopped
 from hakoniwa_core.i18n import gettext
 from hakoniwa_core.state import Facility, IslandState, WorldState
-from hakoniwa_core.units import QUANTITY_SCALE
+from hakoniwa_core.units import QUANTITY_SCALE, unit_price
 
 KEY = "trade"
 
@@ -66,6 +66,11 @@ def started(island: IslandState) -> bool:
 # --- 国の倉庫に届いた腐る物 ------------------------------------------------------
 
 TO_MARKET = "to_market"
+# 契約で届いて市場に出している傷まない荷の控え（MK-66。market.contract_clearance が入のとき）。財 →
+# {"cost": 1 単位の仕入れ値, "expected": 売れ行きの見込み, "line": 持ちすぎの線, "turns": 線を超えて
+# 続いたターン, "start": 値引きの始まりの指値, "steps": 値幅ずつ下げた回数}。後ろの 4 つは持ちすぎの
+# 間だけ
+MARKET_BOOK = "to_market_book"
 
 
 def to_market(island: IslandState) -> dict[str, int]:
@@ -78,10 +83,35 @@ def to_market(island: IslandState) -> dict[str, int]:
     return island.ext.get(KEY, {}).get(TO_MARKET, {})
 
 
-def send_to_market(island: IslandState, good: str, qty: int) -> None:
-    """国の倉庫に届いた腐る物 qty を、市場に出す量に足す。"""
+def send_to_market(island: IslandState, good: str, qty: int, cost: int | None = None) -> None:
+    """国の倉庫に届いた腐る物 qty を、市場に出す量に足す。
+
+    cost は、契約で届いた傷まない物に国が払った額（自国通貨）。渡せば、売れ残りと合わせた 1 単位の
+    仕入れ値を控える（MK-66。持ちすぎの分の値引きの始まりと止まり）。払った額の分からない物（閉じた
+    施設から引き取った在庫、もらった物）は、今の島の値段で数える（それだけなら控えず、値引きもせずに
+    島の値段で売る）。"""
     left = island_state(island).setdefault(TO_MARKET, {})
-    left[good] = left.get(good, 0) + qty
+    held = left.get(good, 0)
+    left[good] = held + qty
+    book = market_book(island).get(good)
+    if (cost is None and book is None) or held + qty <= 0:
+        return
+    price = island.economy.prices.get(good, 0)
+    before = book["cost"] if book is not None else price
+    added = unit_price(cost, qty) if cost is not None else price
+    book = island_state(island).setdefault(MARKET_BOOK, {}).setdefault(good, {})
+    book["cost"] = (before * held + added * qty) // (held + qty)
+
+
+def contract_clearance_on(config: GameConfig) -> bool:
+    """契約で届いて市場に出した傷まない荷の、持ちすぎの分を値引きして売る切り替え（MK-66・W-443、
+    market.contract_clearance）。古い設定では切。"""
+    return bool(config.get("market").get("contract_clearance", False))
+
+
+def market_book(island: IslandState) -> dict[str, dict[str, int]]:
+    """契約で届いて市場に出している傷まない物の控え（MARKET_BOOK）。"""
+    return island.ext.get(KEY, {}).get(MARKET_BOOK, {})
 
 
 # --- 通貨の名前 ------------------------------------------------------------------
