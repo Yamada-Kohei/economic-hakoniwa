@@ -23206,8 +23206,8 @@ msgid "貿易圏の商社、政府の二国間契約、援助があります。�
 msgstr "There are Trade Bloc Trading Companies, government bilateral contracts, and aid. It also uses foreign exchange to change currency, tariffs and embargoes, treaties, and the international conference hall."
 
 #: server/templates/web/help.html:2027
-msgid "貿易圏の市場で売り買いする荷は、どの財も %(least)s 単位（トン・台など、画面に出る単位）からです。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。"
-msgstr "Cargo traded on trade bloc markets starts at %(least)s unit for every good (tons, pieces, or whichever unit the screens show). Trading companies carry anything smaller over to the next turn and place the order once it adds up."
+msgid "貿易圏の市場で売り買いする荷は、%(least)s 単位（トン・台など、画面に出る単位）からです（自分で航海して届く船を除く）。それに足りない分は商社が次のターンへ回し、たまってから注文を出します。"
+msgstr "Cargo traded on trade bloc markets starts at %(least)s unit (tons, pieces, or whichever unit the screens show), except ships, which sail there on their own. Trading companies carry anything smaller over to the next turn and place the order once it adds up."
 
 #: server/templates/web/help.html:2273
 msgid "貿易圏の決まり"

@@ -10,8 +10,8 @@ goods.yaml の `lot`（見せる単位で 1 単位）を書いた財は、市場
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, NamedTuple
 
 from hakoniwa_core.units import QUANTITY_SCALE
 
@@ -37,32 +37,79 @@ def lot_of(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) 
     return size(goods_defs, good) if enabled(config) else 1
 
 
-def shipment(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) -> int:
-    """圏の市場の荷の 1 口の刻み（計算の量。MK-53）: game.yaml の trade.min_shipment（見せる単位。
-    既定 0＝切）と 1 つずつ数える財の lot の大きい方（lot の倍）。圏の市場の板寄せと船ごとの荷は
-    この倍にそろえるので、1 口は最低でも見せる単位の 1 単位になる。前は割合で分けた端で、木材
-    0.025 m³・石油燃料 0.025 t のような荷が届いていた（2026-12-08 本人「すごく少ない単位で貿易が
-    行われている」→「最低の量を決めて端数は次へ」）。端の扱いは parcel に書いた。0 なら lot だけ
-    （前の形）。"""
+class Parcel(NamedTuple):
+    """圏の市場の荷の 1 口（計算の量）。"""
+
+    least: int = 1  # 最低の量。これに満たない荷は出さない
+    lot: int = 1  # 量の刻み（1 つずつ数える財の lot。ほかの財は 1）
+
+    def fit(self, qty: int) -> int:
+        """qty のうち 1 口に出せる量: 刻みの倍に切り捨て、最低の量に満たなければ 0。"""
+        qty = floor(qty, self.lot)
+        return qty if qty >= self.least else 0
+
+
+ANY = Parcel()  # どんな小さな荷も出せる
+
+
+def shipment(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) -> Parcel:
+    """圏の市場の荷の 1 口（MK-53）。最低の量は game.yaml の trade.min_shipment（見せる単位。既定
+    0＝切）で、1 口は最低でも見せる単位の 1 単位になる。前は割合で分けた端で、木材 0.025 m³・石油
+    燃料 0.025 t のような荷が届いていた（2026-12-08 本人「すごく少ない単位で貿易が行われている」→
+    「最低の量を決めて端数は次へ」）。最低の量を超えた荷の量はそのまま（10.5 トンは 10.5 トンで
+    運ぶ。倍にそろえるのは、1 つずつ数える財の lot だけ）。船に積まない財（重さ 0。自分で航海して
+    届く輸送船）には最低の量を置かない。切なら lot だけ（前の形）。"""
     lot = lot_of(config, goods_defs, good)
     least = float((config.get("trade") or {}).get("min_shipment", 0) or 0)
-    if least <= 0:
-        return lot
     g = goods_defs.get(good) or {}
+    if least <= 0 or not g.get("freight_weight"):
+        return Parcel(lot, lot)
     unit = max(1, round(least * QUANTITY_SCALE / g.get("display_scale", 1)))
-    return max(lot, -(-unit // lot) * lot)
+    return Parcel(max(lot, -(-unit // lot) * lot), lot)
 
 
-def parcel(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) -> int:
-    """商社が圏の市場に出せない端の境目（計算の量。MK-53）: trade.min_shipment が入なら荷の刻み
-    （shipment）、切なら 1（端は出ない。前の形）。
+def parcel(config: Any, goods_defs: Mapping[str, Mapping[str, Any]], good: str) -> Parcel:
+    """商社が圏の市場に出せない端の境目（MK-53）: trade.min_shipment が入なら荷の 1 口（shipment）、
+    切なら ANY（端は出ない。前の形）。
 
-    商社は、これに満たない端を「売り切った後の残り」とみて、次の荷に足す。端を売れ残りと読むと、
+    商社は、1 口に満たない端を「売り切った後の残り」とみて、次の荷に足す。端を売れ残りと読むと、
     売り切ったターンに多めに狙う決まり（traders._probing）が働かず、狙う量が切り捨てた量へ寄り
     続けて、圏を通る荷が減っていった（mk5253-1208 で着いた量が 0.87 倍）。"""
     if float((config.get("trade") or {}).get("min_shipment", 0) or 0) <= 0:
-        return 1
+        return ANY
     return shipment(config, goods_defs, good)
+
+
+Share = Callable[[int, Sequence[tuple[int, int, int]]], dict[int, int]]
+
+
+def in_turns(rule: Share, least: int, turn: int) -> Share:
+    """割当ルール rule（market/auction.py の Allocate）の取り分が 1 口 least に満たない相手に、毎
+    ターン端を配る代わりに、順番に 1 口ずつ配る（MK-53）。残りは、ほかの相手で分け直す。
+
+    相手ごとの 1 口は「1 口 ÷ 取り分」ターンに 1 回なので、長い目で見た取り分は変わらない。端を
+    ただ捨てると、品不足が続く間、小さな買い手（売りが余る間は小さな売り手）は 1 つも買えない。
+    順番はターンから決まる（黄金比の刻みで、受け取るターンが固まらないように散らす）。"""
+    if least <= 1:
+        return rule
+
+    def run(amount: int, side: Sequence[tuple[int, int, int]]) -> dict[int, int]:
+        got = rule(amount, side)
+        small = {i: got[i] for i, _, _ in side if 0 < got.get(i, 0) < least}
+        if not small:
+            return got
+        line = turn * 618_034 % 1_000_000 * least // 1_000_000
+        chosen = []
+        for i, qty in small.items():
+            line += qty
+            if line >= least:
+                line -= least
+                chosen.append(i)
+        del chosen[amount // least :]
+        rest = rule(amount - least * len(chosen), [row for row in side if row[0] not in small])
+        return {**dict.fromkeys(small, 0), **dict.fromkeys(chosen, least), **rest}
+
+    return run
 
 
 def floor(qty: int, lot: int) -> int:
@@ -70,14 +117,6 @@ def floor(qty: int, lot: int) -> int:
     if lot <= 1:
         return qty
     return max(0, qty) // lot * lot
-
-
-def split(parts: list[tuple[Any, int]], lot: int) -> list[tuple[Any, int]]:
-    """運ぶ船ごとの量 parts を、それぞれ lot の倍に切り捨てる（どの船にも 1 単位に満たない端を
-    載せない。運べなかった端は買わない）。"""
-    if lot <= 1:
-        return parts
-    return [(c, floor(q, lot)) for c, q in parts]
 
 
 # --- 施設の作りかけ ---------------------------------------------------------------

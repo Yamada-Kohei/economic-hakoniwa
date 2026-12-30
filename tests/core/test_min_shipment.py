@@ -1,9 +1,9 @@
 """圏の市場の荷を最低 1 単位にする（MK-53、台帳 W-337。切り替え trade.min_shipment）。
 
-1 単位に満たない端は圏に出せないので、商社の手元に残る。前の作りは、その端を売れ残りと読んだので、
-売り切ったときに多めに狙う決まりが働かず、狙う量も切り捨てた量へ寄り続けて、圏を通る荷が減って
-いった（測り mk5253-1208 で着いた量が 0.87 倍）。端は「売り切った後の残り」とみて、次のターンの荷に
-足す。
+1 単位に満たない荷だけを出さずに、次のターンの荷に足す。1 単位を超えた荷の量はそのまま（10.5 トンは
+10.5 トンで運ぶ）。商社の手元に残った端は「売り切った後の残り」とみる: 売れ残りと読むと、売り切った
+ときに多めに狙う決まりが働かず、狙う量も切り捨てた量へ寄り続けて、圏を通る荷が減っていった（測り
+mk5253-1208 で着いた量が 0.87 倍）。
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import copy
 import pytest
 
 from hakoniwa_core import lots, stock
+from hakoniwa_core.allocation import by_priority
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import FOREIGN
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
@@ -26,6 +27,7 @@ GOOD = "steel"
 HOME = 100  # 島の値段
 SUPPLY = 500_000  # 島の売り手が売りに出した量
 LOT = 40  # 見せる単位の 1 トン（display_scale 25）
+UNIT = lots.Parcel(LOT)  # 最低 1 トンで、そこから上は刻まない荷
 
 
 @pytest.fixture
@@ -38,15 +40,18 @@ def test_the_tail_exists_only_when_switched_on(game, monkeypatch):  # noqa: F811
     """切なら、商社は端を見ない（1 つずつ数える財も、前の形のまま）。"""
     goods = game.defs.goods
     monkeypatch.setitem(game.config.raw["trade"], "min_shipment", 0)
-    assert lots.parcel(game.config, goods, GOOD) == 1
-    assert lots.parcel(game.config, goods, "automobile") == 1
+    assert lots.parcel(game.config, goods, GOOD) == lots.ANY
+    assert lots.parcel(game.config, goods, "automobile") == lots.ANY
     monkeypatch.setitem(game.config.raw["trade"], "min_shipment", 1)
-    assert lots.parcel(game.config, goods, GOOD) == LOT
-    assert lots.parcel(game.config, goods, "automobile") == 1_000
+    assert lots.parcel(game.config, goods, GOOD) == UNIT
+    assert lots.parcel(game.config, goods, "automobile") == lots.Parcel(1_000, 1_000)
+    # 船は自分で航海して届くので、荷の最低の量を置かない（1 隻たまるまで待たせると、船を買い替え
+    # られない島が出る）
+    assert lots.parcel(game.config, goods, "transport_ship") == lots.ANY
 
 
-def _exporter(game, traded, monkeypatch, *, left, x=10_000, sold=9_990):  # noqa: F811
-    """圏へ鋼鉄を輸出している市場経済の商社。このターンに圏で sold 売れ、手元に left 残っている。"""
+def _exporter(game, traded, monkeypatch, *, left, x=10_000, sold=9_990, good=GOOD):  # noqa: F811
+    """圏へ good を輸出している市場経済の商社。このターンに圏で sold 売れ、手元に left 残った。"""
     world = copy.deepcopy(traded[0])
     for island in world.islands.values():
         found = traders.traders_of(island, game.config, world.turn)
@@ -58,18 +63,18 @@ def _exporter(game, traded, monkeypatch, *, left, x=10_000, sold=9_990):  # noqa
     traders.goods_of(f).clear()
     f.stock.clear()
     if left:
-        stock.add(f.stock, GOOD, left, world.turn, game.defs.goods)
-    item = traders.entry(f, GOOD)
+        stock.add(f.stock, good, left, world.turn, game.defs.goods)
+    item = traders.entry(f, good)
     item.update(dir=traders.EXPORT, x=x, held=[left, left * HOME], bx=1)
-    traders.state_of(f)["turn"] = {"exported": {GOOD: sold}}
-    island.economy.prices[GOOD] = HOME
-    island.markets = [r for r in island.markets if r.good != GOOD]
-    island.markets.append(MarketRecord(GOOD, HOME, 0, 0, SUPPLY, PRICE_QUOTE))
+    traders.state_of(f)["turn"] = {"exported": {good: sold}}
+    island.economy.prices[good] = HOME
+    island.markets = [r for r in island.markets if r.good != good]
+    island.markets.append(MarketRecord(good, HOME, 0, 0, SUPPLY, PRICE_QUOTE))
     island.scratch.pop(traders.FOREIGN_SUPPLY, None)
     prospect = traders.Prospect(
-        GOOD, export_bloc=1, export_currency=island.id, export_limit=HOME * 5
+        good, export_bloc=1, export_currency=island.id, export_limit=HOME * 5
     )
-    monkeypatch.setattr(traders, "prospects", lambda *a, **k: {GOOD: prospect})
+    monkeypatch.setattr(traders, "prospects", lambda *a, **k: {good: prospect})
     return world, island, f, item
 
 
@@ -113,6 +118,31 @@ def test_the_tail_is_added_to_the_next_cargo(game, traded, monkeypatch, whole): 
     assert bought() == 1_000 - (LOT - 1)
 
 
+def test_cargo_above_a_unit_counts_in_full(game, traded, monkeypatch, whole):  # noqa: F811
+    """1 単位を超えた売れ残りは、端も含めてそのまま売りに出し、次に買う量から引く。"""
+    world, island, f, item = _exporter(game, traded, monkeypatch, left=LOT + 7, x=1_000)
+    orders = traders.home_orders(island, game.defs, game.config, world.turn)
+    assert sum(o.qty for o in orders if o.facility is f and o.good == GOOD) == 1_000 - (LOT + 7)
+
+
+def test_a_tail_that_spoils_first_is_not_waited_for(game, traded, monkeypatch, whole):  # noqa: F811
+    """1 単位たまる前に傷む物は待たない: 今夜傷む端が残ったら、売れ残りとみて狙う量を下げる（待つと
+    見続けると、毎ターン買っては傷ませる）。"""
+
+    life = game.defs.goods["fish"]["shelf_life"]
+
+    def aims(age):
+        world, island, f, item = _exporter(
+            game, traded, monkeypatch, left=LOT - 10, x=15, sold=0, good="fish"
+        )
+        f.stock["fish"] = [[world.turn - age, LOT - 10]]
+        _update(game, world, island)
+        return item["x"]
+
+    assert aims(life - 1) == 15
+    assert aims(life) < 15
+
+
 def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  # noqa: F811
     """荷が残っている間は向きを変えないが、圏に出せない端だけなら、引き合う向きに変える。"""
     for left, turned in ((LOT - 1, traders.IMPORT), (LOT, traders.EXPORT)):
@@ -130,14 +160,15 @@ def test_a_tail_does_not_hold_the_direction(game, traded, monkeypatch, whole):  
 def test_a_tail_of_reexports_goes_back_to_the_island(game):  # noqa: F811
     """輸出し直す荷の、圏に出せない端は、島の市場に戻す（残すと、輸入が止まったままになる）。"""
 
-    def after(held, lot):
+    def after(held, parcel):
         item = {traders.REEXPORT: 500, traders.REEXPORT_BLOC: 1}
-        traders.keep_reexport(game.config, item, 460, held, {"1": {}}, lot)
+        traders.keep_reexport(game.config, item, 460, held, {"1": {}}, parcel)
         return item.get(traders.REEXPORT)
 
-    assert after(LOT, LOT) == LOT
-    assert after(LOT - 1, LOT) is None
-    assert after(LOT - 1, 1) == LOT - 1  # 切なら前のまま
+    assert after(LOT + 7, UNIT) == LOT + 7
+    assert after(LOT, UNIT) == LOT
+    assert after(LOT - 1, UNIT) is None
+    assert after(LOT - 1, lots.ANY) == LOT - 1  # 切なら前のまま
 
 
 def test_waiting_is_not_a_failed_sale(game, traded, monkeypatch, whole):  # noqa: F811
@@ -166,16 +197,17 @@ def test_a_tail_does_not_tie_the_trader_to_the_bloc(game, traded, monkeypatch, w
 
 def test_small_orders_try_the_next_bloc_one_unit_at_a_time():
     """いくつもの圏に分ける注文（FX-108）: 1 つずつ数える財では、様子見の分（1 割）が 1 単位に届か
-    ない小さな注文は分けない。荷を 1 単位にそろえるときは、様子見を 1 単位にして、2 単位からの注文を
-    分ける。"""
+    ない小さな注文は分けない。荷の最低の量を決めるときは、様子見を 1 単位にして、2 単位からの注文を
+    分ける。1 単位に満たない残りは 1 つ目の圏に足す。"""
 
-    def split(want, small=True):
-        item = {"bm": 1, traders.SOURCES: [[1, 0], [2, 9_000]]}
-        return traders.split_import(item, want, LOT, small)
+    def split(want, small=True, likely=9_000):
+        item = {"bm": 1, traders.SOURCES: [[1, 0], [2, likely]]}
+        return traders.split_import(item, want, UNIT, small)
 
     assert split(5 * LOT, small=False) == {1: 5 * LOT}
     assert split(5 * LOT) == {1: LOT, 2: 4 * LOT}
-    assert split(2 * LOT + 7) == {1: LOT + 7, 2: LOT}
+    assert split(2 * LOT + 7) == {1: LOT, 2: LOT + 7}
+    assert split(3 * LOT + 7, likely=LOT) == {1: LOT + 7, 2: 2 * LOT}
     assert split(2 * LOT - 1) == {1: 2 * LOT - 1}
     assert split(20 * LOT) == split(20 * LOT, small=False) == {1: 2 * LOT, 2: 18 * LOT}
 
@@ -204,7 +236,7 @@ def _ordered(game, traded, m, carry=0, money=None, pays=None):  # noqa: F811
         if i.get("dir") == traders.IMPORT
         and i.get("bm") is not None
         and i["m"] > 0
-        and lots.parcel(game.config, game.defs.goods, g) <= LOT
+        and lots.parcel(game.config, game.defs.goods, g) in (lots.ANY, UNIT)
     )
     _clear_marks(item)
     item.update(m=m, hold=item["held"][0])
@@ -222,20 +254,20 @@ def _ordered(game, traded, m, carry=0, money=None, pays=None):  # noqa: F811
     return order, item, (island, good, r.turn)
 
 
-def test_import_orders_come_in_whole_units(game, traded, whole):  # noqa: F811
-    """1 単位を超える注文は 1 単位の倍に切る（端は、持つ量に足りない分として次のターンに出てくる）。
-    1 単位に満たない注文は出さずにためて、1 単位になったターンに 1 単位の注文を出す。"""
-    assert _order(game, traded, m=3 * LOT + 7) == (3 * LOT, 0)
+def test_import_orders_below_a_unit_are_saved_up(game, traded, whole):  # noqa: F811
+    """1 単位に満たない注文は出さずにためて、1 単位になったターンに、たまった分を注文する。1 単位を
+    超える注文は、量をそろえずにそのまま出す。"""
+    assert _order(game, traded, m=3 * LOT + 7) == (3 * LOT + 7, 0)
     assert _order(game, traded, m=15) == (0, 15)
     assert _order(game, traded, m=15, carry=15) == (0, 30)
-    assert _order(game, traded, m=15, carry=30)[0] == LOT
+    assert _order(game, traded, m=15, carry=30)[0] == 45
 
 
 def test_a_saved_order_stays_until_it_is_bought(game, traded, whole):  # noqa: F811
     """ためた 1 単位は、荷を買えるまで残す（お金か売り手が足りなかったターンに、初めからため直さ
     ない）。1 ターンに 1 単位より多く流れる注文は、毎ターン出し直せるので、ためない。"""
     assert _order(game, traded, m=15, carry=30, money=1) == (0, LOT)
-    assert _order(game, traded, m=15, carry=LOT) == (LOT, LOT)
+    assert _order(game, traded, m=15, carry=LOT) == (LOT + 15, LOT)
     assert _order(game, traded, m=3 * LOT, money=1) == (0, 0)
     assert _order(game, traded, m=3 * LOT, carry=LOT) == (4 * LOT, 0)
 
@@ -273,7 +305,7 @@ def test_foreign_money_is_bought_for_a_whole_unit(game, traded, monkeypatch):  #
         for good, item in traders.goods_of(f).items():
             if item.get("dir") == traders.IMPORT and lots.shipment(
                 game.config, game.defs.goods, good
-            ) in (1, LOT):
+            ) in (lots.ANY, UNIT):
                 _clear_marks(item)
                 item.update(m=15, hold=item["held"][0])
                 if carry:
@@ -311,7 +343,7 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
         for g, i in sorted(traders.goods_of(f).items())
         if i.get("dir") == traders.IMPORT
         and i["m"] > 0
-        and lots.parcel(game.config, game.defs.goods, g) <= LOT
+        and lots.parcel(game.config, game.defs.goods, g) in (lots.ANY, UNIT)
         and outbids(g, blocs.find(world, i["bm"]))
     )
     bloc = blocs.find(world, traders.goods_of(f)[good]["bm"])
@@ -420,28 +452,71 @@ def test_a_seller_under_an_export_ban_is_not_waiting(
     assert sellers == waits and (good in blocs.on_sale(bloc)) is bool(waits)
 
 
+# --- 板寄せの割り当て -----------------------------------------------------------------------
+
+
+def test_small_shares_come_as_whole_units_in_turns():
+    """取り分が 1 単位に満たない買い手には、端を配る代わりに、取り分に見合う回数だけ 1 単位を配る。
+    長い目で見た取り分は、どの買い手も比例配分のまま。"""
+    side = [(0, 30_000, 0), (1, 150, 0), (2, LOT, 0)]  # 量に比例して分ける 3 人
+    supply, turns = 3_000, 4_000
+    fair = by_priority(supply, side)
+    assert 0 < fair[2] < fair[1] < LOT < fair[0]
+    total = {0: 0, 1: 0, 2: 0}
+    for turn in range(turns):
+        got = lots.in_turns(by_priority, LOT, turn)(supply, side)
+        assert sum(got.values()) == supply
+        assert got[1] in (0, LOT) and got[2] in (0, LOT)
+        for i, qty in got.items():
+            total[i] += qty
+    for i, qty in total.items():
+        assert qty == pytest.approx(fair[i] * turns, rel=0.03)
+
+
+def test_shares_of_a_unit_or_more_are_left_alone():
+    """どの取り分も 1 単位からなら、比例配分のまま。最低の量がない（切の）ときは、元の決まり。"""
+    side = [(0, 500, 0), (1, 300, 0)]
+    assert lots.in_turns(by_priority, LOT, 7)(400, side) == by_priority(400, side)
+    assert lots.in_turns(by_priority, 1, 7) is by_priority
+
+
+def test_tiny_shares_never_add_up_to_more_than_there_is():
+    """みんなの取り分が 1 単位に満たなくても、配る合計は売り物の量を超えない。"""
+    side = [(i, 100, 0) for i in range(30)]
+    for turn in range(60):
+        got = lots.in_turns(by_priority, LOT, turn)(3 * LOT + 5, side)
+        assert set(got.values()) <= {0, LOT}
+        assert 2 * LOT <= sum(got.values()) <= 3 * LOT + 5
+
+
 # --- 船への割り当て -------------------------------------------------------------------------
 
 
-def test_the_tail_of_one_ship_goes_on_the_next(game, traded, monkeypatch, whole):  # noqa: F811
-    """船ごとに 1 単位の倍だけ載せ、載らなかった端は次の船（最後は外国の船）に回す。前の作りは、
-    船ごとの端を買わずに捨てていた。"""
+def test_no_ship_carries_less_than_a_unit(game, traded, monkeypatch, whole):  # noqa: F811
+    """どの船にも 1 単位から載せる。空きが 1 単位に満たない船には載せず、残りがあれば次の船（最後は
+    外国の船）に 1 単位は残す。"""
     world = copy.deepcopy(traded[0])
     [bloc] = blocs.blocs(world)
     buyer, seller = world.islands[1], world.islands[2]
     r = _round(game, world)
-    room = {1: 3 * LOT + 15, 2: 2 * LOT + 39}
-    monkeypatch.setattr(r, "_room_on", lambda carrier, *a: room.get(carrier.id, 0))
-    parts = r._carriage(bloc, buyer, seller, GOOD, 10 * LOT)
     assert unit_weight(game.defs, GOOD) > 0
-    assert parts == [(buyer, 3 * LOT), (seller, 2 * LOT), (FOREIGN, 5 * LOT)]
+
+    def loads(qty, mine, theirs):
+        room = {1: mine, 2: theirs}
+        monkeypatch.setattr(r, "_room_on", lambda carrier, *a: room.get(carrier.id, 0))
+        return r._carriage(bloc, buyer, seller, GOOD, qty)
+
+    assert loads(400, 135, 119) == [(buyer, 135), (seller, 119), (FOREIGN, 146)]
+    assert loads(400, LOT - 1, 119) == [(seller, 119), (FOREIGN, 281)]
+    assert loads(150, 135, 0) == [(buyer, 110), (FOREIGN, LOT)]  # 15 だけ残さない
 
 
 # --- 世界で ---------------------------------------------------------------------------------
 
 
-def test_every_cargo_is_whole(game, traded, monkeypatch, whole):  # noqa: F811
-    """世界を何ターンか進めても、圏の荷はどれも 1 単位の倍で、ためる注文は 1 単位まで。"""
+def test_every_cargo_is_at_least_a_unit(game, traded, monkeypatch, whole):  # noqa: F811
+    """世界を何ターンか進めても、圏の荷はどれも 1 単位からで、ためる注文は 1 単位まで。1 単位を
+    超える荷は、端の付いた量のまま運ぶ。"""
     world = copy.deepcopy(traded[0])
     seen: list[tuple[str, int]] = []
     ship = trade_stage._Round._ship
@@ -457,7 +532,8 @@ def test_every_cargo_is_whole(game, traded, monkeypatch, whole):  # noqa: F811
         for island in world.islands.values():
             for f in traders.traders_of(island, game.config):
                 for good, item in traders.goods_of(f).items():
-                    lot = lots.parcel(game.config, game.defs.goods, good)
-                    assert 0 <= item.get(traders.CARRY, 0) <= lot
+                    least = lots.parcel(game.config, game.defs.goods, good).least
+                    assert 0 <= item.get(traders.CARRY, 0) <= least
     assert seen
-    assert all(q % lots.parcel(game.config, game.defs.goods, g) == 0 for g, q in seen)
+    assert all(q >= lots.parcel(game.config, game.defs.goods, g).least for g, q in seen)
+    assert any(q % LOT for _, q in seen)

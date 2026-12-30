@@ -43,6 +43,7 @@ from functools import partial
 from typing import Any
 
 from hakoniwa_core import ledger, lots, stock
+from hakoniwa_core.allocation import by_priority
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
@@ -1279,8 +1280,8 @@ class _Round:
                 # 島で埋まらないまま毎ターン自国通貨を売り続け、通貨が前の 2〜9 倍の速さで下がり、
                 # 食料も輸入できなくなった。2026-11-12 の full と調べ 2・3）。流れが圏の荷の 1 口
                 # （MK-53）に満たないときは、1 口の分まで
-                lot = lots.parcel(self.config, self.defs.goods, good)
-                want = min(part_, max(flow, lot) if lot > 1 else flow)
+                least = lots.parcel(self.config, self.defs.goods, good).least
+                want = min(part_, max(flow, least) if least > 1 else flow)
                 first, _, _ = self._import_room(
                     island, good, bloc, want, big, quota, False, ships_now
                 )
@@ -1332,9 +1333,9 @@ class _Round:
             return [(item["bm"], want, flow)]
         if quota is not None:
             want, flow = min(want, quota), min(flow, quota)
-        lot = lots.shipment(self.config, self.defs.goods, good)
-        small = lots.parcel(self.config, self.defs.goods, good) > 1
-        parts = traders.split_import(item, want, lot, small)
+        parcel = lots.shipment(self.config, self.defs.goods, good)
+        small = lots.parcel(self.config, self.defs.goods, good) != lots.ANY
+        parts = traders.split_import(item, want, parcel, small)
         return [(bloc, qty, flow * qty // want) for bloc, qty in parts.items()]
 
     def _import_needs(
@@ -2172,9 +2173,9 @@ class _Round:
     ) -> list[tuple[IslandState, int]]:
         """S1: 圏の市場で約定した荷を運ぶ船を、買い手の島の船、売り手の島の船（積む港にいる）、圏の
         ほかの加盟国の船（売り手に近い順）の順に、空いている分から割り当てる（ほかの国の船は借りて、
-        運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。船ごとに
-        1 口（lots.parcel。MK-53）の倍だけ載せ、端は次の船に回す。"""
-        lot = lots.parcel(self.config, self.defs.goods, good)
+        運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。どの船も
+        1 口（lots.parcel。MK-53）から載せ、残りがあれば 1 口は残す。"""
+        parcel = lots.parcel(self.config, self.defs.goods, good)
         if unit_weight(self.defs, good) <= 0:
             return [(buyer, qty)]  # 船は自分で航海して届く
         if not self._dock(buyer):
@@ -2205,7 +2206,9 @@ class _Round:
         for carrier in [*carriers, *others]:
             if left <= 0:
                 break
-            take = lots.floor(min(left, self._room_on(carrier, buyer, seller, good)), lot)
+            take = parcel.fit(min(left, self._room_on(carrier, buyer, seller, good)))
+            if 0 < left - take < parcel.least:
+                take = parcel.fit(left - parcel.least) or take
             if take > 0:
                 parts.append((carrier, take))
                 left -= take
@@ -2671,12 +2674,15 @@ class _Round:
                     continue
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
                 # 圏内の固定価格（フェーズ3-3）: 値幅 0 で板寄せし、余った側を量に比例して分ける
+                parcel = lots.shipment(self.config, self.defs.goods, good)
                 result = auction.clear(
                     buys,
                     sells,
                     reference,
                     0 if fixed else width,
-                    lot=lots.shipment(self.config, self.defs.goods, good),  # MK-52・MK-53
+                    # 1 口に満たない取り分は、順番に 1 口ずつ配る（MK-53）
+                    allocate=lots.in_turns(by_priority, parcel.least // parcel.lot, self.turn),
+                    lot=parcel.lot,  # MK-52
                 )
                 waiting = self.waiting.get(key, 0)
                 price = bloc_price(
@@ -2925,7 +2931,7 @@ class _Round:
         cut = to_basis(self.config.get("trade.trader_cut"))
         clearance = self.config.get("trade.clearance_turns")
         unit = unit_weight(self.defs, good)
-        lot = lots.parcel(self.config, self.defs.goods, good)
+        parcel = lots.parcel(self.config, self.defs.goods, good)
         buys: list[Order] = []
         sells: list[Order] = []
         bids: list[_Bid] = []
@@ -2960,15 +2966,16 @@ class _Round:
                         qty = min(qty, left * QUANTITY_SCALE // unit)
                     # 1 口に満たない端は出さず、次のターンの荷に足す（MK-53）
                     ready = qty
-                    qty, hit = self._under_export_cap(m, good, lots.floor(qty, lot))
-                    qty = lots.floor(qty, lot)
+                    qty, hit = self._under_export_cap(m, good, parcel.fit(qty))
+                    qty = parcel.fit(qty)
                     if hit:  # 輸出の上限（W-348）を使い切った
                         item["why"] = WHY_EXPORT_CAP
                     if qty <= 0:
                         # 輸出を狙っていて、1 口たまるのを待っている（切なら端を売りに出す売り手）。
                         # 輸出の上限（W-348）の残りが 1 口に足りない島の売り手は、待っても出せない
                         aims = item["x"] or item.get(traders.PLAN_X)
-                        if 0 < ready < lot <= self.export_left.get((m, good), lot) and aims:
+                        least = parcel.least
+                        if 0 < ready < least <= self.export_left.get((m, good), least) and aims:
                             key = (bloc["id"], good)
                             self.waiting[key] = self.waiting.get(key, 0) + 1
                             item["why"] = WHY_LOT
@@ -3054,7 +3061,7 @@ class _Round:
         unit = unit_weight(self.defs, good)
         if unit > 0:
             qty = min(qty, left * QUANTITY_SCALE // unit)
-        qty = lots.floor(qty, lots.parcel(self.config, self.defs.goods, good))  # MK-53
+        qty = lots.parcel(self.config, self.defs.goods, good).fit(qty)  # MK-53
         if qty <= 0:
             return None
         price = blocs.fixed_price(bloc, good) or blocs.reference(
@@ -3098,7 +3105,7 @@ class _Round:
                         continue
                     asked = traders.import_want(self.config, item, traders.is_planned(island))
                     # 1 口に満たない端には、お金も扱える重さも配らない（MK-53。_import_order）
-                    asked = lots.floor(asked, lots.parcel(self.config, self.defs.goods, good))
+                    asked = lots.parcel(self.config, self.defs.goods, good).fit(asked)
                     if asked <= 0:
                         continue
                     quota = policy.quota(island, good)
@@ -3314,12 +3321,11 @@ class _Round:
         item["why"] に書く（貿易の画面。届いたら消す）。商社が自分のお金か扱える重さで買えなかった
         引き合う量は、取り逃した儲けとして数える（FX-62。_note_missed）。
 
-        注文は圏の荷の 1 口（lots.parcel。MK-53）の倍にする。1 口を超えた端は、持つ量に足りない分
-        として次のターンの量（import_want）に出てくる。1 口に満たない小さな注文は、持つ量そのものが
-        1 口に届かず、待っても 1 口にならないことがあるので、traders.CARRY にためて次に足す。ためた
-        1 口は、荷を買えるまで残す（_settle_bloc が消す。売り手かお金が足りなかったターンに、初め
-        からため直さない）。"""
-        lot = lots.parcel(self.config, self.defs.goods, good)
+        注文は圏の荷の 1 口（lots.parcel。MK-53）から出す。1 口に満たない小さな注文は、持つ量その
+        ものが 1 口に届かず、待っても 1 口にならないことがあるので、traders.CARRY にためて次に足す。
+        ためた 1 口は、荷を買えるまで残す（_settle_bloc が消す。売り手かお金が足りなかったターンに、
+        初めからため直さない）。"""
+        parcel = lots.parcel(self.config, self.defs.goods, good)
         split = self.splits.get((island.id, f.id, good))
         if split is None:
             want = traders.import_want(self.config, item, traders.is_planned(island))  # FX-66
@@ -3330,7 +3336,7 @@ class _Round:
             item.pop("why", None)
             item.pop(MARKET_WHY, None)
         fill = None  # 注文の出来（次のターンに圏へ分ける目安。FX-108）
-        whole = lots.floor(want, lot)
+        whole = parcel.fit(want)
         if self.second and (whole > 0 or want <= 0):
             fill = traders.Fill(whole, min(whole, flow), room=whole)
             self.fills.setdefault((island.id, f.id, good), {})[bloc["id"]] = fill
@@ -3351,8 +3357,8 @@ class _Round:
             self._keep_try(item, split, want)
             return None
         carried = item.pop(traders.CARRY, 0)
-        if carried and want - carried < lot:  # ためて 1 口になった注文
-            item[traders.CARRY] = lot
+        if carried and want - carried < parcel.least:  # ためて 1 口になった注文
+            item[traders.CARRY] = parcel.least
         want = whole
         flow = min(want, flow)  # 1 ターンに流れる分
         quota = self.quota_left.get((island.id, good))
@@ -3396,7 +3402,7 @@ class _Round:
         self._note_missed(island, f, entity, good, terms, cut_capacity, cut_money, currency)
         if why is not None:
             item["why"] = why
-        want = lots.floor(max(0, want), lot)
+        want = parcel.fit(max(0, want))
         self._keep_try(item, split, want)  # 1 口に届かなければ、出せなかったのと同じ（0）
         if want <= 0:
             return None
@@ -3621,7 +3627,10 @@ class _Round:
                 return False
             return not policy.blocked(self.world, bids[b].island, asks[s].island, good)
 
+        parcel = lots.shipment(self.config, self.defs.goods, good)
         for b, s, qty in auction.match_nearest(result.bought, result.sold, distance, allowed):
+            if qty < parcel.least:  # 組に分けた端は積まず、次の荷に足す（MK-53）
+                continue
             bid, ask = bids[b], asks[s]
             buyer = self.world.islands[bid.island]
             seller = self.world.islands[ask.island]
@@ -3656,8 +3665,8 @@ class _Round:
                     self._short_load(buyer, seller, good, qty - domestic)
                 if carried < qty:  # 外国の船（FX-88）でも運べなかった分があった
                     traders.entry(bid.facility, good)["why"] = WHY_SHIPS
-            # 船ごとに 1 単位（1 つずつ数える財は lot）の倍だけ積む（MK-52・MK-53）
-            parts = lots.split(parts, lots.shipment(self.config, self.defs.goods, good))
+            # どの船にも 1 口に満たない端は積まない（1 つずつ数える財は 1 単位の倍。MK-52・MK-53）
+            parts = [(carrier, parcel.fit(q)) for carrier, q in parts]
             parts = [(carrier, q) for carrier, q in parts if q > 0]
             qty = sum(q for _, q in parts)
             if qty <= 0:

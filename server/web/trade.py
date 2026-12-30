@@ -1384,9 +1384,9 @@ def trader_rows(
             target = item.get("x", 0) if direction == traders.EXPORT else item.get("m", 0)
             parts = {}
             if direction == traders.IMPORT and traders.SOURCES in item and second:  # FX-108
-                lot = lots.shipment(config, defs.goods, good)
-                small = lots.parcel(config, defs.goods, good) > 1  # MK-53
-                parts = traders.split_import(item, target, lot, small)
+                parcel = lots.shipment(config, defs.goods, good)
+                small = lots.parcel(config, defs.goods, good) != lots.ANY  # MK-53
+                parts = traders.split_import(item, target, parcel, small)
             goods.append(
                 {
                     "good": good,
