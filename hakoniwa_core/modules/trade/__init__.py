@@ -75,6 +75,7 @@ from hakoniwa_core.trade import (
     blocs,
     caretaker,
     closed,
+    contract_clearance_on,
     contracts,
     currency_label,
     fx_priority,
@@ -655,7 +656,8 @@ class _Round:
             elif s.get("kind") == "contract" and s.get("delivery", contracts.MARKET) == (
                 contracts.MARKET
             ):  # 契約で「市場に出す」と決めた物は、島の市場の値段で売りに出す
-                send_to_market(island, good, qty)
+                priced = contract_clearance_on(self.config)  # MK-66
+                send_to_market(island, good, qty, s.get("cost") if priced else None)
                 args = {"good": good, "amount": amount}
                 island.log.append(LogEntry("cargo_to_market_contract", args))
             self._pay_fee(island, gov_payer(), port, fee, None)
@@ -2510,6 +2512,9 @@ class _Round:
                 )
             if f is not None:
                 traders.add_cost(f, good, paid)
+        cost = None
+        if kind == "contract":
+            cost = self._landed_cost(buyer, good, qty, ref, paid if arranger is buyer else 0)
         self.state["shipments"].append(
             {
                 "id": shipment_id,
@@ -2532,12 +2537,30 @@ class _Round:
                 **({"delivery": delivery} if delivery is not None else {}),
                 # 圏の市場の約定の値段と決済通貨（荷を下ろすときの関税。フェーズ3-3）
                 **({"price": price, "currency": currency} if price is not None else {}),
+                # 契約の荷に買い手の国が払った額（市場に出して持ちすぎになったときの値引き。MK-66）
+                **({"cost": cost} if cost is not None else {}),
             }
         )
         loaded = self.cargo["loaded"]
         loaded[good] = loaded.get(good, 0) + qty
         self.islands[buyer.id].shipments.append(shipment_id)
         return paid
+
+    def _landed_cost(
+        self, buyer: IslandState, good: str, qty: int, ref: int, freight: int
+    ) -> int | None:
+        """契約 ref の傷まない荷 qty に、買い手の国が払った額（自国通貨）。代金を今のレートで直した
+        額と、買い手が払った運賃 freight の合計。市場に出して持ちすぎになったときの値引きの始まりと
+        止まりに使う（MK-66）。切り替えが切のとき、傷みやすい物、値段 0 の援助は None。"""
+        if not contract_clearance_on(self.config) or self.defs.goods[good].get("shelf_life"):
+            return None
+        c = contracts.find(self.world, ref)
+        if c is None or c["price"] <= 0:
+            return None
+        amount = money_of(c["price"], qty)
+        currency = c["currency"]
+        value = amount if buyer.id == currency else fxrates.to_own(buyer, currency, amount)
+        return value + freight
 
     def _war_risk(
         self, freight: int, buyer: IslandState, seller: IslandState, flag: int | None = None
