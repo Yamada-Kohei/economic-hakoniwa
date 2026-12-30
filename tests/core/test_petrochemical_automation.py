@@ -1,5 +1,5 @@
 """製油所の化学品寄りの作り方の自動化（MI-71。公開世界の掲示板 t/25 #206、切り替え
-automation.petrochemical_version、既定は切）。
+automation.petrochemical_version、既定は入）。
 
 切のときは定義に入らない。入のときは、化学品寄りの作り方（petrochemical。FM-76）と同じ投入と産出に、
 標準の作り方の自動化（automated）と同じ電子機器を足し、一般の労働者を同じ割合に減らした作り方
@@ -57,9 +57,9 @@ def plain():
     return _game(False)
 
 
-def test_it_is_off_by_default(base_game):  # noqa: F811
-    assert base_game.config.get("automation.petrochemical_version") is False
-    assert NAME not in base_game.defs.facilities[KIND]["recipes"]
+def test_it_is_on_by_default(base_game):  # noqa: F811
+    assert base_game.config.get("automation.petrochemical_version") is True
+    assert NAME in base_game.defs.facilities[KIND]["recipes"]
 
 
 def test_turning_it_on_adds_only_the_new_recipe(plain, versions):
