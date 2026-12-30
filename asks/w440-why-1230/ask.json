@@ -1,0 +1,814 @@
+{
+ "name": "w440-why-1230",
+ "commit": "1f737ccc1a0396e86531d21f1da762ba38130a6d",
+ "pool": "any",
+ "files": [
+  "w440_why_probe.py"
+ ],
+ "patches": [
+  "w440.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w440why-off-full-plan-s62",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s62"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s62.json",
+    "w440why-off-full-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s62",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "62",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s62"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s62.json",
+    "w440why-on-full-plan-s62.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s73",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "73",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s73"
+   ],
+   "summary": [
+    "w440why-off-full-small-s73.json",
+    "w440why-off-full-small-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s73",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "73",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s73"
+   ],
+   "summary": [
+    "w440why-on-full-small-s73.json",
+    "w440why-on-full-small-s73.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-open-s29",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-open-s29"
+   ],
+   "summary": [
+    "w440why-off-full-open-s29.json",
+    "w440why-off-full-open-s29.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-open-s29",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "29",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-open-s29"
+   ],
+   "summary": [
+    "w440why-on-full-open-s29.json",
+    "w440why-on-full-open-s29.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s63",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s63"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s63.json",
+    "w440why-off-full-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s63",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "63",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s63"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s63.json",
+    "w440why-on-full-plan-s63.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s74",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "74",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s74"
+   ],
+   "summary": [
+    "w440why-off-full-small-s74.json",
+    "w440why-off-full-small-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s74",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "74",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s74"
+   ],
+   "summary": [
+    "w440why-on-full-small-s74.json",
+    "w440why-on-full-small-s74.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s64",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s64"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s64.json",
+    "w440why-off-full-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s64",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "64",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s64"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s64.json",
+    "w440why-on-full-plan-s64.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s75",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "75",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s75"
+   ],
+   "summary": [
+    "w440why-off-full-small-s75.json",
+    "w440why-off-full-small-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s75",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "75",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s75"
+   ],
+   "summary": [
+    "w440why-on-full-small-s75.json",
+    "w440why-on-full-small-s75.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-open-s30",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-open-s30"
+   ],
+   "summary": [
+    "w440why-off-full-open-s30.json",
+    "w440why-off-full-open-s30.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-open-s30",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "30",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-open-s30"
+   ],
+   "summary": [
+    "w440why-on-full-open-s30.json",
+    "w440why-on-full-open-s30.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s65",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s65"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s65.json",
+    "w440why-off-full-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s65",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "65",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s65"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s65.json",
+    "w440why-on-full-plan-s65.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s76",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "76",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s76"
+   ],
+   "summary": [
+    "w440why-off-full-small-s76.json",
+    "w440why-off-full-small-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s76",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "76",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s76"
+   ],
+   "summary": [
+    "w440why-on-full-small-s76.json",
+    "w440why-on-full-small-s76.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s66",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s66"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s66.json",
+    "w440why-off-full-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s66",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "66",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s66"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s66.json",
+    "w440why-on-full-plan-s66.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s77",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "77",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s77"
+   ],
+   "summary": [
+    "w440why-off-full-small-s77.json",
+    "w440why-off-full-small-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s77",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "77",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s77"
+   ],
+   "summary": [
+    "w440why-on-full-small-s77.json",
+    "w440why-on-full-small-s77.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-open-s31",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-open-s31"
+   ],
+   "summary": [
+    "w440why-off-full-open-s31.json",
+    "w440why-off-full-open-s31.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-open-s31",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "31",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-open-s31"
+   ],
+   "summary": [
+    "w440why-on-full-open-s31.json",
+    "w440why-on-full-open-s31.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s67",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s67"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s67.json",
+    "w440why-off-full-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s67",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "67",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s67"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s67.json",
+    "w440why-on-full-plan-s67.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s78",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "78",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s78"
+   ],
+   "summary": [
+    "w440why-off-full-small-s78.json",
+    "w440why-off-full-small-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s78",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "78",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s78"
+   ],
+   "summary": [
+    "w440why-on-full-small-s78.json",
+    "w440why-on-full-small-s78.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s68",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s68"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s68.json",
+    "w440why-off-full-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s68",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "68",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s68"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s68.json",
+    "w440why-on-full-plan-s68.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s79",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "79",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s79"
+   ],
+   "summary": [
+    "w440why-off-full-small-s79.json",
+    "w440why-off-full-small-s79.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s79",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "79",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s79"
+   ],
+   "summary": [
+    "w440why-on-full-small-s79.json",
+    "w440why-on-full-small-s79.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-open-s32",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-open-s32"
+   ],
+   "summary": [
+    "w440why-off-full-open-s32.json",
+    "w440why-off-full-open-s32.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-open-s32",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "32",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-open-s32"
+   ],
+   "summary": [
+    "w440why-on-full-open-s32.json",
+    "w440why-on-full-open-s32.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-plan-s69",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "69",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-plan-s69"
+   ],
+   "summary": [
+    "w440why-off-full-plan-s69.json",
+    "w440why-off-full-plan-s69.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-plan-s69",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "69",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-plan-s69"
+   ],
+   "summary": [
+    "w440why-on-full-plan-s69.json",
+    "w440why-on-full-plan-s69.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-off-full-small-s80",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "80",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-off-full-small-s80"
+   ],
+   "summary": [
+    "w440why-off-full-small-s80.json",
+    "w440why-off-full-small-s80.why.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w440why-on-full-small-s80",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "80",
+    "--turns",
+    "500",
+    "--name",
+    "w440why-on-full-small-s80"
+   ],
+   "summary": [
+    "w440why-on-full-small-s80.json",
+    "w440why-on-full-small-s80.why.json"
+   ],
+   "large": []
+  }
+ ]
+}
