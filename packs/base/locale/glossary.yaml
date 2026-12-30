@@ -2294,6 +2294,13 @@ finance:
     ko: 가격차 보전금
     ru: Компенсация разницы цен
     de: Preisdifferenzausgleich
+  trade_loss_subsidy:
+    ja: 貿易の赤字の補給金
+    en: Trade Loss Subsidy
+    zh: 贸易亏损补贴
+    ko: 무역 적자 보전금
+    ru: Компенсация торговых убытков
+    de: Handelsverlustausgleich
   fx_intervention:
     ja: 為替の介入
     en: FX Intervention

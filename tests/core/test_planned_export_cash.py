@@ -28,8 +28,9 @@ from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.market import Market
 from hakoniwa_core.trade import blocs, traders, traders_of
+from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import QUANTITY_SCALE, money_of, part
+from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part
 from tests.core.test_export_plan import (  # noqa: F401  （部品を使い回す）
     base,
     game,
@@ -77,6 +78,26 @@ def test_the_estimate_counts_what_the_trader_wants_to_buy(game, scene, monkeypat
     assert next_payments(island, game.defs, game.config, f) >= cost + wages
     _switch(game, monkeypatch, False)  # 切に戻せば、書き残した額は読まない
     assert next_payments(island, game.defs, game.config, f) == before
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_imports_paid_with_foreign_money_need_no_home_money(game, scene, monkeypatch, on):  # noqa: F811
+    """外貨で払う輸入は、持っている外貨だけを使うので、入なら自国のお金の見込みに入れない（切なら、直近の
+    平均を入れる）。自国の通貨で払う圏の輸入は、どちらでも入れる。"""
+    world, island, f, _ = scene
+    _switch(game, monkeypatch, on)
+    foreign = next(i for i in world.islands if i != island.id)
+    monkeypatch.setattr(fxrates, "rate", lambda *_: BASIS)
+    turns = game.config.get("trade.entry_turns")
+
+    def estimate(currency: int) -> int:
+        traders.state_of(f)["abroad"] = {str(currency): [9_000_000] * turns}
+        return next_payments(island, game.defs, game.config, f)
+
+    traders.state_of(f)["abroad"] = {}
+    alone = next_payments(island, game.defs, game.config, f)
+    assert estimate(island.id) == alone + 9_000_000
+    assert estimate(foreign) == alone + (0 if on else 9_000_000)
 
 
 @pytest.mark.parametrize("on", [False, True])

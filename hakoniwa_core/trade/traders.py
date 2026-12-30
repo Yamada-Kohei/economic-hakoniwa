@@ -418,6 +418,34 @@ def cover_price_gap(
     island.stats[PRICE_GAPS] = island.stats.get(PRICE_GAPS, 0) + paid
 
 
+LOSS_COVERS = "trade.loss_subsidies"  # 統計: 政府が国営の商社に払った赤字の補給金（1ターン）
+
+
+def cover_loss(island: IslandState, config: GameConfig, f: Facility, profit: int) -> int:
+    """計画経済の島の国営の商社（独立採算）の、この月の決算の赤字（profit がマイナス。値段の差の
+    補給金を受けた後で、運賃・賃金・利子・減価償却を引いた額）を、政府が貿易の項目から埋める
+    （払える分だけ。FX-133、W-472、trade.planned_loss_cover）。払った額を返す。
+
+    国の貿易の独占では、値段は公定、売り買いの量は計画で決まるので、商社は値段でも量でも赤字を減らせ
+    ない。値段の差だけを埋めていた時（FX-52）は、残りの運賃・賃金と利子を国の銀行から借りて払い、その
+    利子をまた借りて、稼ぎとかかりが釣り合っている商社でも借りがふくらみ続けた。借りた元のお金は減ら
+    ない（荷と外貨に替わっているので、売れた時に商社が返す）。国庫直轄の商社は国庫の中なので払わない。"""
+    if profit >= 0 or not config.get("trade").get("planned_loss_cover", False):
+        return 0
+    if not is_trader(config, f) or not is_planned(island) or owner_entity(f) != ledger.GOV:
+        return 0
+    entity = entity_of(config, f)
+    if entity == ledger.GOV:
+        return 0
+    payer = Payer(ledger.GOV, GOV_TRADE)
+    paid = min(-profit, funds.available(island, payer))
+    if paid <= 0:
+        return 0
+    funds.pay(island, payer, entity, paid, "trade_loss_subsidy")
+    island.stats[LOSS_COVERS] = island.stats.get(LOSS_COVERS, 0) + paid
+    return paid
+
+
 ANY_RATE = 10**15  # 計画経済の輸入: どのレートでも引き合う（外貨は持っている分だけ使い、買わない）
 # island.scratch: 財 → [島の外から来た売り（海外の商人と商社）の量, そのうち売れた量]
 # （市場の段が書く）
