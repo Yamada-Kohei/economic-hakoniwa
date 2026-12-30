@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
-from hakoniwa_core import stock
+from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import GENERAL, Payer, facility_entity, is_self_supporting, needs, retail
 from hakoniwa_core.economy import freight as freight_rates
 from hakoniwa_core.economy.households import move_people
@@ -16,8 +17,10 @@ from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.market import (
     CLEARANCE,
     CLEARING,
+    CONTRACT_PRIORITY,
     FACILITY,
     SITE,
+    STORE,
     Book,
     Market,
     Party,
@@ -25,6 +28,7 @@ from hakoniwa_core.modules.market import (
     elastic_orders,
     inventory_turns,
 )
+from hakoniwa_core.trade import traders
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, round_money, scale_price
 from tests.core.test_finance import context, island_of
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
@@ -494,6 +498,25 @@ def test_outlet_pays_each_round_at_its_own_price(game, warmed, clearance_on):
     for t in island.trades:
         if t.good == good and t.seller == name:
             assert t.amount <= money_of(top, t.quantity)
+
+
+def test_the_contract_round_does_not_count_the_outlet_stock_twice(game, warmed):
+    """契約で売る分の政府の買い（W-309。ふだんの板寄せとアウトレットの後）は、値引きの売りの残りと
+    ふだんの売りの残りを足さない（同じ在庫。足すと、無い荷の代金まで払う）。安い値引きの分から
+    買う。"""
+    world = copy.deepcopy(warmed)
+    island = island_of(world, "market")
+    _, good = _stocked_seller(game, island)
+    island.economy.prices[good] = 100
+    book = _outlet_book()  # b の在庫は 40。1回目の後、値引きの 30 が指値 60 で出る
+    gov = Party(STORE, ledger.GOV, Payer(ledger.GOV, traders.CONTRACT_SUPPLY))
+    book.buys.append((Order(500 * Q, 200, CONTRACT_PRIORITY), gov))
+    book.buys[1] = (replace(book.buys[1][0], quantity=0), book.buys[1][1])  # 90 の買い手はいない
+    settled, merged = _clear_captured(game, world, island, good, book)
+    third, result = settled[2]
+    assert merged.sold[1] + merged.sold[2] == 40 * Q  # b の在庫まで
+    assert merged.sold[2] == 30 * Q and merged.bought[2] == 20 * Q
+    assert [o.quantity for o, _ in third.sells] == [10 * Q, 10 * Q] and result.volume == 20 * Q
 
 
 def _force_clearance(game, world, island, f, good):
