@@ -1,6 +1,6 @@
 """商社は、外貨を買う前に、その月に銀行へ払う分を残す（FX-125。W-449。2026-12-30）。
 
-切り替え trade.trader_keeps_payments（既定は切）が入のとき、商社が外貨を買う前に残すお金（賃金と
+切り替え trade.trader_keeps_payments（既定は入）が入のとき、商社が外貨を買う前に残すお金（賃金と
 輸出の仕入れの見込み。FX-61）に、その月の利子と、借り換えの効かない元金を足す。残す分は両替の間
 取り置き、銀行へ払う分は貿易の段の終わりまで取り置く（港の使用料や運賃に先に使わない）。手元の
 お金が足りなければ、外貨を値幅の下端の 1 つの指値で売って作る。切のとき、指値が前のレートより高い
@@ -75,8 +75,8 @@ def _borrower(game, traded):  # noqa: F811
     return world, island, f, entity, currency, bill
 
 
-def test_the_switch_is_off_by_default(game):  # noqa: F811
-    assert game.config.get("trade.trader_keeps_payments") is False
+def test_the_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("trade.trader_keeps_payments") is True
 
 
 def test_the_exchange_leaves_the_payments_to_the_bank(game, traded, pays):  # noqa: F811
@@ -87,8 +87,13 @@ def test_the_exchange_leaves_the_payments_to_the_bank(game, traded, pays):  # no
     assert ledger.money(island, entity) >= _kept(game, island, f) + bill
 
 
-def test_without_the_switch_the_exchange_can_use_the_money_set_aside(game, traded):  # noqa: F811
+def test_without_the_switch_the_exchange_can_use_the_money_set_aside(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    monkeypatch,
+):
     """切なら前のまま: 買いの指値は前のレートより高いので、残すはずの分まで外貨に替わる。"""
+    monkeypatch.setitem(game.config.raw["trade"], "trader_keeps_payments", False)
     world, island, f, entity, currency, bill = _borrower(game, traded)
     _round(game, world)._fx()
     assert fxmoney.holding(island, entity, currency) > 0

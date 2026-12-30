@@ -72,7 +72,10 @@ def _importing(game, world, island, goods):
     for good, qty in goods.items():
         item = trade_traders.entry(f, good)
         item.update({"dir": trade_traders.IMPORT, "bm": bloc["id"], "m": qty})
-        bloc["prices"].setdefault(good, 1000)
+        price = bloc["prices"].setdefault(good, 1000)
+        # 値段の目安も今の値段にする（世界の道筋で圏の値段が上がっていても、計画経済の輸入の上限
+        # W-329 に当たらないように。上限は test_trade_planned_import_cap.py で見る）
+        bloc.setdefault("history", {})[good] = [price]
         bloc.setdefault("supply", {})[good] = 10 * qty
         bloc.setdefault("volume", {})[good] = qty
     key = (island.id, entity_of(game.config, f), bloc["currency"])

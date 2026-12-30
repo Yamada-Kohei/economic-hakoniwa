@@ -1,6 +1,6 @@
 """商社の元手を配当に出さず、尽きたら持ち主が出し直す（FX-124。W-449。2026-12-30）。
 
-切り替え trade.trader_keeps_capital（既定は切）が入のとき、商社は元手（持ち主が出した額のうち、
+切り替え trade.trader_keeps_capital（既定は入）が入のとき、商社は元手（持ち主が出した額のうち、
 開業のときに出す額の目安まで）を割り込む配当・納付をしない。お金も荷も尽きて 1 人も雇えなくなった
 商社には、trade.entry_turns ターン後に、持ち主が元手を出し直す。切のとき、荷のない商社（貿易圏に
 入っていない島など）は、設備の償却が終わって黒字に変わった月に手元のお金を全部配当に出し、その
@@ -61,9 +61,13 @@ def _broke(island, f):
     f.workers = 0
 
 
-def test_an_idle_trader_pays_out_everything_when_the_switch_is_off(game):  # noqa: F811
+def test_the_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("trade.trader_keeps_capital") is True
+
+
+def test_an_idle_trader_pays_out_everything_when_the_switch_is_off(game, monkeypatch):  # noqa: F811
     """切なら前のまま: 荷のない商社は、償却が終わった月に手元のお金をほとんど全部配当に出す。"""
-    assert game.config.get("trade.trader_keeps_capital") is False
+    monkeypatch.setitem(game.config.raw["trade"], "trader_keeps_capital", False)
     world, island, f = _island(game)
     before = _money(island, f)
     assert before > 0
@@ -131,7 +135,8 @@ def test_owners_put_capital_back_into_a_trader_that_ran_out_of_money(game, keeps
     assert f.workers > 0 and not arrears.total(island, facility_entity(f.id))
 
 
-def test_a_trader_without_money_stays_stopped_when_the_switch_is_off(game):  # noqa: F811
+def test_a_trader_without_money_stays_stopped_when_the_switch_is_off(game, monkeypatch):  # noqa: F811
+    monkeypatch.setitem(game.config.raw["trade"], "trader_keeps_capital", False)
     world, island, f = _island(game)
     _broke(island, f)
     first = world.turn + 1

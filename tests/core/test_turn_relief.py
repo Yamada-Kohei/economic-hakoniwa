@@ -377,9 +377,14 @@ def test_a_resting_issuer_pays_its_bonds_next_month(game, linked):
 # --- 為替の板と、よその国の国債 -------------------------------------------------------------------
 
 
+def context(game, world, relief):
+    """外した国 relief のある段の手元（貸し出しの金利の式も使えるように。FX-125）。"""
+    return replace(naval_help.ctx_of(game, world), relief=relief, formulas=game.engine.formulas)
+
+
 def exchange(game, world, relief=NONE):
     """為替の板だけを動かす。"""
-    round_ = trade._Round(world, replace(naval_help.ctx_of(game, world), relief=relief))
+    round_ = trade._Round(world, context(game, world, relief))
     round_._fx()
     return round_
 
@@ -546,7 +551,7 @@ def test_the_finances_of_a_resting_country_are_not_read(game, linked):
     table = copy.deepcopy(abroad.table(world.islands[holder]))
     assert table["cb"][str(issuer)][2] > 0
     stats = dict(sick.stats)
-    ctx = replace(naval_help.ctx_of(game, world), relief=left_out(resting=[issuer]))
+    ctx = context(game, world, left_out(resting=[issuer]))
     trade._Round(world, ctx)._fx()
     assert issuer not in abroad.orders(world, ctx)
     abroad.revalue(world, game.config, ctx.turn, ctx.relief.resting)
