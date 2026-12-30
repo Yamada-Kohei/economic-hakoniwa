@@ -288,7 +288,10 @@ def test_goods_embargoed_with_every_other_member_cannot_be_restocked(game, trade
 # --- FX-64: 持ちすぎの分の値下げ ------------------------------------------------------------
 
 
-def test_only_stock_beyond_the_line_is_marked_down_step_by_step(game, traded):
+def test_only_stock_beyond_the_line_is_marked_down_step_by_step(monkeypatch, game, traded):
+    # 売れない燃料などの荷を全部すぐ値下げに回す決まり（FX-111。test_steady_import.py で見る）は切に
+    # して、線を超えた分だけの値下げを見る（選ばれる財が燃料のこともある）
+    monkeypatch.setitem(game.config.raw["trade"], "steady_import", False)
     world = copy.deepcopy(traded)
     island, f, good, item = _importer(game, world)
     config = game.config
@@ -400,7 +403,9 @@ def test_reexport_uses_only_the_blocs_the_island_is_in(game):
     assert traders.REEXPORT not in item
 
 
-def test_planned_traders_order_as_before(game):
+def test_planned_traders_order_as_before(monkeypatch, game):
+    """trade.plan_import_hold（FX-123）が切なら前のまま: 狙う量 − 手元と運ぶ途中の荷。"""
+    monkeypatch.setitem(game.config.raw["trade"], "plan_import_hold", False)
     item = {"m": 1000, "hold": 9000, "held": [300, 0]}
     assert traders.import_want(game.config, item, planned=True) == 700
 

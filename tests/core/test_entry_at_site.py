@@ -8,6 +8,7 @@ import copy
 
 import pytest
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import freight
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules.firms import EntryExit, average_prices, entry_price
@@ -48,6 +49,8 @@ def one(base, monkeypatch):
         "_plant_fill": lambda _i, _c, kind, recipe, *_: float(
             recipe is game.defs.facilities[KIND]["recipes"][RECIPE]
         ),
+        # 小さく建てる見方（FM-85）は、育った世界しだいでほかの施設（回収業者など）にも合図を付ける
+        "_small_fill": lambda _d, _c, _kind, _recipe, fill, *_: (fill, fac.FULL),
     }
     for name, func in settings.items():
         monkeypatch.setattr(EntryExit, name, staticmethod(func))
