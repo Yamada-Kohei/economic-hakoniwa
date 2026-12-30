@@ -9983,6 +9983,10 @@ msgstr "On an island where all trading companies are gone, a new trading company
 msgid "商社が1ターンに扱える重さのうち、輸出で使うのは、圏で売れて船に積んだ荷の分だけです。売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります。"
 msgstr "Of the weight a trading company can handle per turn, exports use up only the part for cargo that is sold in the trade bloc and loaded onto ships. The weight of unsold cargo goes to exporting or importing other goods in the same turn."
 
+#: server/templates/web/help.html:3340
+msgid "商社の扱える重さが足りないターンは、燃料と主食の輸入の分を先に空けて、ほかの物は残りの重さで輸入します。燃料と主食だけでも足りなければ、頼む重さの割合で減らします。"
+msgstr "In a turn when a trading company does not have enough weight capacity, room for importing fuel and staple foods is set aside first, and other goods are imported with the weight that is left. If even fuel and staple foods do not fit, their orders are cut in proportion to weight."
+
 #: server/templates/web/help.html:1137
 msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
 msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."

@@ -67,8 +67,8 @@ def _asked(game, world, order, f, goods):  # noqa: F811
     return out
 
 
-def test_off_by_default(game):  # noqa: F811
-    assert game.config.get("trade.plan_weight_share") is False
+def test_on_by_default(game):  # noqa: F811
+    assert game.config.get("trade.plan_weight_share") is True
 
 
 def test_short_weight_is_shared_by_the_weight_asked(game, base, shares):  # noqa: F811

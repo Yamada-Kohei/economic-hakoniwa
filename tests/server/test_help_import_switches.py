@@ -40,6 +40,10 @@ from server.game import get_game
             "trade.unsold_frees_capacity",
             ("売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります",),
         ),
+        (
+            "trade.plan_weight_share",
+            ("燃料と主食の輸入の分を先に空けて、ほかの物は残りの重さで輸入します",),
+        ),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
         ("firms.site_by_return", ("見込みの利益率が一番高いマスです",)),
         ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),
