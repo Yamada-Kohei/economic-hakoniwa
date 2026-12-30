@@ -1,0 +1,318 @@
+{
+ "name": "release-prod-1231",
+ "commit": "63f3e04be0244b3c553b5788ef279348b78a844d",
+ "pool": "any",
+ "files": [
+  "release_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rp31-plan-s151",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-plan-s151"
+   ],
+   "summary": [
+    "rp31-plan-s151.json",
+    "rp31-plan-s151.dig.json",
+    "rp31-plan-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-plan-s152",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-plan-s152"
+   ],
+   "summary": [
+    "rp31-plan-s152.json",
+    "rp31-plan-s152.dig.json",
+    "rp31-plan-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-plan-s153",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-plan-s153"
+   ],
+   "summary": [
+    "rp31-plan-s153.json",
+    "rp31-plan-s153.dig.json",
+    "rp31-plan-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-plan-s154",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-plan-s154"
+   ],
+   "summary": [
+    "rp31-plan-s154.json",
+    "rp31-plan-s154.dig.json",
+    "rp31-plan-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-open-s151",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-open-s151"
+   ],
+   "summary": [
+    "rp31-open-s151.json",
+    "rp31-open-s151.dig.json",
+    "rp31-open-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-open-s152",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-open-s152"
+   ],
+   "summary": [
+    "rp31-open-s152.json",
+    "rp31-open-s152.dig.json",
+    "rp31-open-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-small-s151",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-small-s151"
+   ],
+   "summary": [
+    "rp31-small-s151.json",
+    "rp31-small-s151.dig.json",
+    "rp31-small-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-small-s152",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-small-s152"
+   ],
+   "summary": [
+    "rp31-small-s152.json",
+    "rp31-small-s152.dig.json",
+    "rp31-small-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-small-s153",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-small-s153"
+   ],
+   "summary": [
+    "rp31-small-s153.json",
+    "rp31-small-s153.dig.json",
+    "rp31-small-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-small-s154",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "rp31-small-s154"
+   ],
+   "summary": [
+    "rp31-small-s154.json",
+    "rp31-small-s154.dig.json",
+    "rp31-small-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-independent-s151",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-independent-s151"
+   ],
+   "summary": [
+    "rp31-independent-s151.json",
+    "rp31-independent-s151.dig.json",
+    "rp31-independent-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-independent-s152",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-independent-s152"
+   ],
+   "summary": [
+    "rp31-independent-s152.json",
+    "rp31-independent-s152.dig.json",
+    "rp31-independent-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-none-s151",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-none-s151"
+   ],
+   "summary": [
+    "rp31-none-s151.json",
+    "rp31-none-s151.dig.json",
+    "rp31-none-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-none-s152",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-none-s152"
+   ],
+   "summary": [
+    "rp31-none-s152.json",
+    "rp31-none-s152.dig.json",
+    "rp31-none-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-war-s151",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-war-s151"
+   ],
+   "summary": [
+    "rp31-war-s151.json",
+    "rp31-war-s151.dig.json",
+    "rp31-war-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rp31-war-s152",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rp31-war-s152"
+   ],
+   "summary": [
+    "rp31-war-s152.json",
+    "rp31-war-s152.dig.json",
+    "rp31-war-s152.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
