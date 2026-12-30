@@ -7641,7 +7641,9 @@ class Market(IslandStage):
         quote_one_side = (
             bool(ctx.config.get("market").get("one_sided_quote", False)) and not planned
         )
-        if power_fuel.reserve_in_demand(ctx.config) and not planned:
+        if power_fuel.reserve_in_demand(ctx.config) and (
+            not planned or power_fuel.reserve_in_plan(ctx.config)
+        ):
             Market._keep_reserves(island, ctx, books_by_good, results)
         quoted = set()
         # W-333（MK-50）: 国営の独立採算の施設の買いが上げた気配は、売り手の候補がいて、前の値段が

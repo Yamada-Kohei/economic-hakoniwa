@@ -11,7 +11,6 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Any
 
-import yaml
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Max, Q
@@ -26,6 +25,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.defs.yamlio import load_yaml
 from hakoniwa_core.economy import freight
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
@@ -361,7 +361,7 @@ def _graded_build(fid: str, rid: str) -> dict[str, Any]:
 def _theme(name: str) -> dict:
     path = settings.BASE_DIR / "server" / "static" / "themes" / name / "theme.yaml"
     with path.open(encoding="utf-8") as fh:
-        data = yaml.safe_load(fh)
+        data = load_yaml(fh)
     data["base"] = static(f"themes/{name}/")  # 絵（sprites）のファイル名はここからの相対
     # SVG の絵をまとめて 1 回で読む口（sprite_bundle）。版を付けて、版が変わるまでブラウザに置かせる
     data["bundle"] = f"{reverse('api_sprite_bundle', args=[name])}?v={settings.HAKONIWA_VERSION}"
@@ -373,7 +373,7 @@ def _sprite_bundle_body(name: str) -> bytes:
     """テーマの sprites の SVG の絵を全部、名前 → SVG の中身にまとめた JSON（sprite_bundle）。"""
     theme_dir = settings.BASE_DIR / "server" / "static" / "themes" / name
     with (theme_dir / "theme.yaml").open(encoding="utf-8") as fh:
-        sprites = yaml.safe_load(fh).get("sprites") or {}
+        sprites = load_yaml(fh).get("sprites") or {}
     bundle = {}
     for key, spec in sprites.items():
         file = spec["file"] if isinstance(spec, dict) else spec
