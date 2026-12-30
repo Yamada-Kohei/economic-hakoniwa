@@ -349,6 +349,7 @@ def _run(game, world, monkeypatch, delivery=contracts.MARKET, good="steel", turn
     _no_warehouse_sales(monkeypatch)
     world = copy.deepcopy(world)
     seller, buyer = world.islands[1], world.islands[2]
+    to_market(buyer).pop(good, None)  # 前からある売り物（閉じた施設から引き取った在庫）は除く
     stock.add(seller.warehouse, good, 10**6 * Q, world.turn, game.defs.goods)
     price = buyer.economy.prices[good] * 6 // 10
     wanted = next((m.demand for m in buyer.markets if m.good == good), 0)

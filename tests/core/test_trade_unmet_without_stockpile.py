@@ -77,7 +77,7 @@ def test_npc_user_buys_what_reserves_hid(game, warmed, monkeypatch):  # noqa: F8
     world = _fresh(warmed)
     island = world.islands[NPC]
     _hidden(island, "wood", 10_000, 6_000)
-    terms = _terms(world, "buy", "wood", 5_000)
+    terms = _terms(world, "buy", "wood", 2_000)  # 国の予算の線の内の量
     monkeypatch.setitem(game.config.raw["trade"], "unmet_without_stockpile", False)
     before = replies.judge(_ctx(game, world), island, terms, _memory())
     assert before.answer == replies.DECLINE and "足りている" in before.reason

@@ -101,8 +101,9 @@ def _sell_dear(island, game, kind):  # noqa: F811
     _sell_at(island, game, kind, round(5 * cost))
 
 
-def test_off_takes_the_cheapest_freight(game, warmed):  # noqa: F811
+def test_off_takes_the_cheapest_freight(monkeypatch, game, warmed):  # noqa: F811
     """切なら前のまま: 運賃の率が一番低いマス。土の良しあしは見ない。"""
+    monkeypatch.setitem(game.config.raw["firms"], "site_by_return", False)
     world, island = _free(warmed)
     ctx = context(game, world)
     before = EntryExit()._site(island, ctx, "farm", "default")
