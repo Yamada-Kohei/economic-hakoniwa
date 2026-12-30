@@ -1219,9 +1219,14 @@ POPULATION_CHANGES = [
         gettext_lazy("食料難による都市から農村への移住者数"),
     ),
     (
+        "went_home",
+        "population.went_home",
+        gettext_lazy("貯金が尽きて都市から農村へ帰った失業者とその家族の人数"),
+    ),
+    (
         "returned_to_towns",
         "population.returned_to_towns",
-        gettext_lazy("食料難の後に農村から都市へ戻った人数"),
+        gettext_lazy("農村へ移った後に都市へ戻った人数"),
     ),
 ]
 

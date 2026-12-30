@@ -631,6 +631,7 @@ residents_left: "Housing ran short, and {count} people moved abroad"
 farming_restored: "{count} people went back to subsistence farming"
 famine_flight: "Unable to buy food, {count} townspeople moved to villages (there they grow what they eat)"
 famine_flight_jobless: "Unable to buy food, {count} townspeople moved to villages, {jobless} of them people without work and their families (there they grow what they eat and are not counted as unemployed)"
+jobless_went_home: "With their savings gone, {count} people without work and their families went back from the towns to villages (there they grow what they eat and are not counted as unemployed)"
 # Migration between countries
 migration_left: "{count} people moved to other countries (the largest number to {country})"
 migration_arrived: "{count} people moved here from other countries (the largest number from {country})"

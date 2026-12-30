@@ -639,6 +639,7 @@ residents_left: "居住地が不足し、{count} 人が国外へ移住しまし�
 farming_restored: "自給の農業に戻った人が {count} 人いました"
 famine_flight: "食べ物が買えず、町の {count} 人が村へ移りました（村で自分の食べる分を作ります）"
 famine_flight_jobless: "食べ物が買えず、町の {count} 人（うち仕事のない人とその家族 {jobless} 人）が村へ移りました（村で自分の食べる分を作り、失業者には数えません）"
+jobless_went_home: "貯金の尽きた、仕事のない人とその家族 {count} 人が、町から村へ帰りました（村で自分の食べる分を作り、失業者には数えません）"
 # 国をまたぐ移民（バランス調整の回3）
 migration_left: "{count} 人がほかの国へ移り住みました（いちばん多い行き先は{country}）"
 migration_arrived: "{count} 人がほかの国から移り住んできました（いちばん多いのは{country}から）"
