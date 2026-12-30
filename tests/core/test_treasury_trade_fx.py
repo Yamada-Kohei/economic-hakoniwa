@@ -1,5 +1,5 @@
 """FX-115（W-405）: 国庫直轄の商社の外貨を、政府のほかの外貨と分けて持つ（fx.split_treasury_trade。
-既定は切）。
+既定は入）。
 
 - 切では、国庫直轄の商社の外貨は政府の外貨（契約の払いと外国の国債の分）と 1 つに混ざる。商社の
   輸入のために買ってよい量の上限が、契約の前もっての分と国債の買いにかかり、商社の輸入の分は
@@ -226,7 +226,9 @@ def test_no_foreign_money_is_sold_for_wages(game, traded, monkeypatch, split):  
     _contract(world, island, currency, 40_000)
     keep = game.config.get("fx.keep_turns")
     _give(world, island, GOV, currency, 40_000 * keep)
-    ledger.pay(island, GOV, CB, ledger.money(island, GOV) - 1, "trade")  # 国庫のお金は 1 だけ
+    funds.recall(island, RICH)  # 政府の預金があれば、賃金はそこからも払える
+    ledger.pay(island, GOV, CB, ledger.money(island, GOV) - 1, "trade")
+    assert funds.spendable(island) == 1  # 国の使えるお金は 1 だけ
     _, orders, _ = _exchange(game, world, island, currency, monkeypatch)
     sold = orders.get(GOV, [0, 0])[1]
     assert sold == 0 if split else sold > 0

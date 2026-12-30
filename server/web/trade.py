@@ -1820,10 +1820,11 @@ def fx_policy_view(
     rates: list[dict[str, Any]] | None = None,
     room: int | None = None,
 ) -> dict[str, Any]:
-    """為替と資本取引の政策（フェーズ3-3）: 資本取引の制限、中央銀行の介入と固定相場、外国の国債の
-    売り買いの命令。命令の入力に使う一覧（相手の通貨と、国債を出している国）も返す。通貨の一覧には
-    前のターンに市場で売りと買いに出ていた量（rates の offered・wanted）と、融通で借りられる残り
-    （room。自国通貨）をその通貨に直した額を添える（介入の欄の目安と確かめ。UI-80）。"""
+    """為替と資本取引の政策（フェーズ3-3）: 資本取引の制限、市中銀行が国債を新しく買わない国
+    （FX-120）、中央銀行の介入と固定相場、外国の国債の売り買いの命令。命令の入力に使う一覧（相手の
+    通貨と、国債を出している国）も返す。通貨の一覧には前のターンに市場で売りと買いに出ていた量
+    （rates の offered・wanted）と、融通で借りられる残り（room。自国通貨）をその通貨に直した額を
+    添える（介入の欄の目安と確かめ。UI-80）。"""
     market = {r["currency"]: r for r in rates or []}
 
     def currency_row(key: str) -> dict[str, Any]:
@@ -1848,6 +1849,8 @@ def fx_policy_view(
         "capital_controls": mode,
         "capital_name": CAPITAL_NAMES.get(mode, mode),
         "capital_default": not rules.capital_controls,
+        # 市中銀行が国債を新しく買わない国（FX-120）
+        "bank_bond_bans": [{"id": i, "name": _name(islands, i)} for i in rules.bank_bond_bans],
         "regime_name": defs.name("regimes", regime, display.defs_lang(defs)) if regime else "",
         "cb_independent": rules.cb_independent,
         "interventions": [

@@ -50,8 +50,8 @@ def capped(game, island, kind, recipe="default", **power):
     return EntryExit._inputs_capped(island, ctx, used, power, {}, {}, stuck)
 
 
-def test_the_switch_is_off_by_default(game):
-    assert game.config.get("firms.entry_counts_imports") is False
+def test_the_switch_is_on_by_default(game):
+    assert game.config.get("firms.entry_counts_imports") is True
 
 
 @pytest.mark.parametrize("on", [False, True])

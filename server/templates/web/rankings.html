@@ -79,7 +79,7 @@
 
 <section class="panel" id="firms">
   <h2>{% translate "世界の企業" %}</h2>
-  <p class="hint">{% blocktranslate with n=data.firms|length %}動いている施設の多い順（同じなら働く人の多い順）に上位 {{ n }} 社です。国営企業は国の施設を業種ごとにまとめたものです。お金の数字は持ち主の国の「施設」で見られます。{% endblocktranslate %}</p>
+  <p class="hint">{% blocktranslate with n=data.firms|length %}動いている施設の多い順（同じなら働く人の多い順）に上位 {{ n }} 社です。国営企業は国の施設を業種ごとにまとめたものです。お金の数字は持ち主の国の「施設」で見られます。{% endblocktranslate %} {% translate "銀行・商社・運送会社・海運会社・役所・学校などは企業に入らず、1 か所ずつで動くので、この表には出ません。商店は、企業が持つ店だけが入ります。" %}</p>
   {% if data.firms %}
   <div class="table-scroll">
     <table class="goods">

@@ -740,30 +740,33 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     と分けて持つ形（FX-115。商社は契約の外貨に手が届かないので、外貨の取り分けは分けない形で見る）。"""
     monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", split)
 
+    # 買い手は、商社のある外国（育った世界で、商社がつぶれている島がありうる）
+    buyer = next(i for i in (2, 4) if traders_of(traded[0].islands[i], game.config))
+
     def bloc_market(signed, left):
         """圏の市場で使った売り手の港の枠と買い手の外貨、契約。left は、買い手の外貨のうち、契約の
         代金と運賃の見込みを除いた残り。"""
         world = copy.deepcopy(traded[0])
-        _one_bloc_cargo(game, world, 3, 2, "wood", 10 * MILLI)
-        for trader in traders_of(world.islands[2], game.config):
+        island = world.islands[buyer]
+        _one_bloc_cargo(game, world, 3, buyer, "wood", 10 * MILLI)
+        for trader in traders_of(island, game.config):
             trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
-        c = _deal(game, world, 3, 2, units)
-        for i in (2, 3):
+        c = _deal(game, world, 3, buyer, units)
+        for i in (buyer, 3):
             _empty(game, world, i)
         r = _round(game, world)
-        job = _Job(c, world.islands[3], world.islands[2], world.islands[2], c["qty"], 1)
+        job = _Job(c, world.islands[3], island, island, c["qty"], 1)
         need = money_of(c["price"], c["qty"]) + r.carriage.expected(job, c["qty"])
-        _purse(world, 2, 1, need + left)
+        _purse(world, buyer, 1, need + left)
         if split:
-            home = world.islands[2]
-            fxmoney.move(world, home, 1, ledger.GOV, fxmoney.GOV_POCKET, left, "fx_treasury")
+            fxmoney.move(world, island, 1, ledger.GOV, fxmoney.GOV_POCKET, left, "fx_treasury")
         if not signed:
             contracts.contracts(world).remove(c)
 
         def purse():
             """買い手の政府の、契約の分と貿易の分を合わせた外貨。"""
             holders = ledger.GOV, fxmoney.GOV_POCKET
-            return sum(fxmoney.holding(world.islands[2], h, 1) for h in holders)
+            return sum(fxmoney.holding(island, h, 1) for h in holders)
 
         before = purse()
         r._contracts()

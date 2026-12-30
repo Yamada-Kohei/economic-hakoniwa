@@ -300,9 +300,10 @@ def test_the_missing_workers_come_the_next_month(game, monkeypatch):
 # --- 技術者（4 版。power.staffing.engineers） -------------------------------------
 
 
-def test_the_engineer_switch_is_off_by_default(game):
-    assert game.config.get("power.staffing.engineers") is False
-    assert not employment.engineers_move(game.config)
+def test_the_switches_are_on_by_default(game):
+    assert game.config.get("power.staffing.enabled") is True
+    assert game.config.get("power.staffing.engineers") is True
+    assert employment.engineers_move(game.config)
 
 
 @pytest.mark.parametrize(
