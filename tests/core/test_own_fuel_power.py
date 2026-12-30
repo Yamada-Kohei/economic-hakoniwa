@@ -8,9 +8,11 @@ import math
 
 import pytest
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.economy import power_fuel
 from hakoniwa_core.founding import found_island
+from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state import WorldState
 from tests.core.test_founding import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_founding import plan_for
@@ -60,8 +62,32 @@ def test_nothing_changes_with_enough_power_or_without_fuel_to_burn(game, switch)
     assert _own(game, "mine", "coal", 1000, 500) == (500, {})
     assert _own(game, "mine", "coal", 1000, 1000) == (1000, {})
     assert _own(game, "mine", "iron_ore", 1000, 0) == (0, {})
+    # 動くのに電気の要らない作り方（今は無い）は、燃やす物も増やす分も無い
+    dry = {"inputs": {}, "outputs": {"coal": 1000}}
+    assert power_fuel.own_power(game.defs, game.config, dry, 1000, 0, POWER) == (0, {})
     switch(False)
     assert _own(game, "mine", "coal", 1000, 0) == (0, {})
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_mine_off_the_grid_runs_on_its_own_coal(game, switch, monkeypatch, on):
+    """送電網につながっていない炭鉱も、電気の市場では 0 と数えるので、入なら自分の石炭で動く。"""
+    switch(on)
+    plan = plan_for(game, economy="market", resources=["coal", "iron_ore"])
+    island = found_island(game.defs, game.config, plan, 1, 3, 4)
+    world = WorldState(turn=0, seed=1, islands={1: island})
+    for _ in range(4):
+        game.engine.run_turn(world)
+    mine = next(f for f in island.facilities if f.recipe == "coal")
+    grids = Production._grids
+
+    def cut(*args):  # 炭鉱のマスだけ、ほかとつながらない網にする
+        return {**grids(*args), fac.position(mine): 10**6}
+
+    monkeypatch.setattr(Production, "_grids", staticmethod(cut))
+    game.engine.run_turn(world)
+    assert (mine.operating_rate > 0) == on  # この島の炭鉱が動くつもりだった分（半分より少ない）
+    assert (mine.status == "no_grid") != on
 
 
 @pytest.mark.parametrize("on", [False, True])

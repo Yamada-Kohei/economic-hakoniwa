@@ -88,14 +88,14 @@ def own_power(
     足りない時、作った燃料の一部を燃やして、全力の share まで動く。(稼働率, 燃やす燃料) を返す。
     rate は電気のほかの理由で決まる稼働率、served は送電網の電気で動ける稼働率（1000 分の 1）。"""
     spec = config.get("power").get("own_fuel") or {}
-    if not spec.get("enabled") or served >= rate:
+    need = recipe["inputs"].get(power, 0)
+    if not spec.get("enabled") or need <= 0 or served >= rate:
         return served, {}
     good = next((g for g in sorted(FUELS) if recipe["outputs"].get(g, 0) > 0), None)
     own = min(rate, round_money(fac.FULL * spec["share"]))
     fuel = _per_power(defs, good, power) if good and own > served else 0.0
     if not good or fuel <= 0:
         return served, {}
-    need = recipe["inputs"].get(power, 0)
     missing = fac.scale(need, own) - fac.scale(need, served)
     return own, {good: math.ceil(missing * fuel / spec["efficiency"])}
 
