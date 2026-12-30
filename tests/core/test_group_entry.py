@@ -25,13 +25,10 @@ from hakoniwa_core.modules.firms import (
     group_return,
     inner_cost,
 )
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import round_money
 from tests.core.test_balance_round7 import market_island, private_members
 from tests.core.test_finance import context
-from tests.core.test_phase3_3 import run_checked
 
-BASE_TURNS = 24
 AUTO, PARTS = "automobile_plant", "auto_parts_plant"
 
 
@@ -42,12 +39,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run_checked(game, world, BASE_TURNS)
-    return world
+@pytest.fixture
+def base(six_islands_24):
+    """標準の計画で 24 ターン回した6島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_24)
 
 
 def no_auto_island(game, world, monkeypatch):
@@ -69,7 +64,7 @@ def no_auto_island(game, world, monkeypatch):
 def test_group_entry_price_is_solved_from_the_pair(game, base, monkeypatch):
     """部品工場も自動車工場もない島で、自動車の参入が見合う値段は None でなく、組（自動車工場と
     部品工場）の見込みで解いた値。部品工場の原料（鋼鉄）が島にない島では今どおり None。"""
-    world = copy.deepcopy(base)
+    world = base
     island = no_auto_island(game, world, monkeypatch)
     ctx = context(game, world)
     price = entry_price(island, ctx, "automobile")
@@ -123,7 +118,7 @@ def test_group_entry_price_is_solved_from_the_pair(game, base, monkeypatch):
 def test_group_size_counts_whole_plants_and_parts_at_variable_cost(game, base, monkeypatch, need):
     """組の建設費は部品工場の数を整数に切り上げて数え、組の中の部品は島の値段でなく部品工場の変動費で
     数える。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     defs = game.defs
@@ -162,7 +157,7 @@ def test_parts_plant_waits_for_its_assembler_until_the_deadline(game, base):
     """組で建てた部品工場は、自動車工場が動き出すまで赤字と休みを数えない。期限を過ぎれば組を解き、
     いつもの撤退に戻る（島に解いたターンを残し、しばらく組で建てない）。自動車工場が動き出せば
     印を消す。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     f = private_members(game, island)[0]
@@ -195,7 +190,7 @@ def test_parts_plant_waits_for_its_assembler_until_the_deadline(game, base):
 def test_assembler_is_funded_by_the_parts_plants_firm(game, base):
     """組の自動車工場は、部品工場の企業が預金で出せればその企業が出す（同業や資本家階級より先）。
     出せなければいつもの順。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     number = co.firm_of(f)
@@ -220,7 +215,7 @@ def test_parts_plant_enters_first_and_the_assembler_follows_in_its_firm(game, ba
     建っている途中なら自動車工場が続き、部品工場と同じ企業に入る。"""
     import hakoniwa_core.modules.companies as companies
 
-    world = copy.deepcopy(base)
+    world = base
     island = no_auto_island(game, world, monkeypatch)
     ctx = context(game, world)
     price = entry_price(island, ctx, "automobile")
