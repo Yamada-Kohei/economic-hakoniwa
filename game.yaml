@@ -1517,10 +1517,10 @@ power:
   # 買う段の注文（household.price_curve の倍率と、前の電気料金の値幅の中に等しい間隔で置く household_band_steps
   # の段。上端の段はいつも出す）を出し、必需品の予算（使う額から小売りの取り分を除いた額 × household.necessity の割合。
   # 食べ物・衣料・電気に使う）の household_necessity_share までで払える分を買う。弾力性は household.price_elasticity
-  # の electricity。切なら前の1本の注文。既定は切（12-28 の朝に入にしたが、使う額の 3 割まで払う形だったので、
-  # 発電がとても足りない島で、電気代が食べ物の質を上げるお金を押しのけ、本番に出す前に戻した。
-  # household_necessity_share はその直し（12-30）。測ってから入にする。タブ 4 LB-47）
-  household_curve: false
+  # の electricity。切なら前の1本の注文（12-28 に使う額の 3 割まで払う形で入にしたが、発電がとても足りない島で、
+  # 電気代が食べ物の質を上げるお金を押しのけるので、本番に出す前に戻した。household_necessity_share で直して
+  # 入にした。タブ 4 LB-47）
+  household_curve: true
   # 必需品の予算のうち電気に使える割合（消費税込み。衣料は household.clothing.share の 0.1、残りが食べ物）。使う額の
   # 6% の内で、ふだんの電気代の 3 倍ほど。0.25 では、できて間もない島の発電が大きく足りない時に、家庭が工場の電気を
   # 押しのけて、切より失業が増えた
