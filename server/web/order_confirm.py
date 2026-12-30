@@ -430,7 +430,7 @@ def _pause_facility(ctx: Context, p: dict[str, Any]) -> list[str]:
     f = ctx.state.facility_at(x, y)
     if f is None:
         return []
-    info = display.pause_info(ctx.state, f, ctx.island.world.turn + 1)
+    info = display.pause_info(ctx.state, f, ctx.island)
     if info is None or info["resume"]:
         return []
     game = get_game()

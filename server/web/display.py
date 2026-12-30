@@ -583,7 +583,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
     if fac.is_paused(f):  # 国の休止（FM-102）
         info["paused"] = paused_info(f)
     if mine:
-        pause = pause_info(island, f, row.island.world.turn + 1)
+        pause = pause_info(island, f, row.island)
         if pause is not None:
             info["pause"] = pause
     if is_private_site(f):
@@ -1073,11 +1073,12 @@ def _pause_effect(f: Facility) -> str:
     return gettext("物を作らず、原料も電気も買いません。できた物の在庫は売り続けます。")
 
 
-def pause_info(island: IslandState, f: Facility, turn: int) -> dict[str, Any] | None:
+def pause_info(island: IslandState, f: Facility, row: m.Island) -> dict[str, Any] | None:
     """国営の施設の休止と再開の命令（pause_facility。FM-102）の欄: 出せるのが再開か（resume）と、
     命令の前に読む文（text）。休止なら、残る見回りの人（crew）・離れる人（leaving）・解雇手当の
-    見込み（severance）・見回りの人の 1 ターンの賃金（wages）も添える。turn は次に回るターン。
-    どちらの命令も通らない施設（民営・工事中・休止できない種類）は None。"""
+    見込み（severance）・見回りの人の 1 ターンの賃金（wages）も添える。row は島の行で、次に回る
+    ターンは、休止を出せる施設の時だけ読む。どちらの命令も通らない施設（民営・工事中・休止できない
+    種類）は None。"""
     place = {"x": f.x, "y": f.y}
     game = get_game()
     defs, config = game.defs, game.config
@@ -1092,6 +1093,7 @@ def pause_info(island: IslandState, f: Facility, turn: int) -> dict[str, Any] | 
         return {"resume": True, "text": text}
     if not order_ok(island, f, "pause_facility", place):
         return None
+    turn = row.world.turn + 1  # 次に回るターン
     crew, leaving, severance = dismissal.pause_outlook(island, defs, config, f, turn)
     wages = crew * f.economy.get("wage", 0)
     currency = (island.names or {}).get("currency_symbol", "")
