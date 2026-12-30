@@ -1405,11 +1405,13 @@ class _Round:
                 rolled += principal
             else:
                 bill += principal
+        if not self.config.get("loans.trade_rollover"):  # 借り換えはない（BK-59 が切）
+            return bill + rolled
         ratio = to_basis(self.config.get("loans.trade_ratio"))
         cover = sum(traders.trade_collateral(island, f)) + spendable
         over = working - part(max(0, cover - bill), ratio)
-        if over > 0:
-            bill += min(rolled, over * BASIS // max(1, BASIS - ratio))
+        if over > 0:  # 1 でも足りなければ遅れに数えるので、端数は切り上げる
+            bill += min(rolled, -(-over * BASIS // max(1, BASIS - ratio)))
         return bill
 
     @staticmethod

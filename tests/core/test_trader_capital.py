@@ -12,10 +12,18 @@ from __future__ import annotations
 import pytest
 
 from hakoniwa_core import ledger, stock
-from hakoniwa_core.economy import OWNERS, arrears, banks, facility_entity, household
+from hakoniwa_core.economy import (
+    OWNERS,
+    SEIZED,
+    arrears,
+    banks,
+    facility_entity,
+    funds,
+    household,
+)
 from hakoniwa_core.economy.start import invest
 from hakoniwa_core.log import format_log
-from hakoniwa_core.state import OWNER_STATE
+from hakoniwa_core.state import ACCOUNTING_TREASURY, OWNER_STATE
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import setup, traders, traders_of
 from tests.core.test_finance import game as game  # noqa: F401  （試験の部品を使い回す）
@@ -160,3 +168,62 @@ def test_the_state_opens_a_trader_when_the_owners_cannot_refund(game, keeps, mon
     opened = setup.entry(island, game.defs, keeps, False, first + 2 * wait)
     assert opened is not None and opened.owner == OWNER_STATE and opened.id != f.id
     assert _money(island, f) == 0
+
+
+def test_a_few_coins_without_a_wage_do_not_count_as_money(game):  # noqa: F811
+    """賃金がまだ決まっていない商社は、島の平均賃金で見る（わずかな残りがあっても、尽きている）。"""
+    world, island, f = _island(game)
+    _broke(island, f)
+    f.economy["wage"] = 0
+    ledger.pay(island, household(OWNERS), facility_entity(f.id), 300, "firm_support")
+    assert 300 < island.economy.average_wage
+    assert traders.out_of_money(island, f)
+
+
+def _entries(game, config, island, first, turns):  # noqa: F811
+    """参入の段だけを turns ターン続ける。開いた商社の並び。"""
+    opened = [
+        setup.entry(island, game.defs, config, False, turn) for turn in range(first, first + turns)
+    ]
+    return [f for f in opened if f is not None]
+
+
+@pytest.mark.parametrize("case", ["treasury", "seized", "halted"])
+def test_a_trader_that_only_looks_empty_is_not_refunded(game, keeps, case):  # noqa: F811
+    """国庫直轄の商社（お金は国庫にある）、銀行が差し押さえて管財人が動かしている商社、暴動などで
+    止められている商社には、持ち主の出資を足さず、新しい商社も開かない。"""
+    world, island, f = _island(game)
+    _broke(island, f)
+    first, turns = world.turn + 1, 3 * keeps.get("trade.entry_turns")
+    if case == "treasury":
+        f.owner, f.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    elif case == "seized":
+        f.economy[SEIZED] = {"run": True}
+    else:
+        f.ext["halted_until"] = first + turns
+    if case != "halted":
+        assert not traders.out_of_money(island, f)
+    assert _entries(game, keeps, island, first, turns) == []
+    assert _money(island, f) == 0
+    assert not any(e.kind == "trader_refunded" for e in island.log)
+
+
+def test_empty_state_traders_do_not_pile_up_while_the_treasury_is_empty(game, keeps, monkeypatch):  # noqa: F811
+    """国営の商社が尽き、国庫も空の間は、商社を増やさずに待つ。国庫が 1 人分の賃金を出せるように
+    なれば、今ある商社に出し直す。"""
+    world, island, f = _island(game)
+    _broke(island, f)
+    f.owner = OWNER_STATE
+    monkeypatch.setattr(setup, "owners_can_fund", lambda island, defs, config: False)
+    treasury = funds.government_money(island)
+    funds.recall(island, treasury, owed=True)  # 市中銀行に預けた分も使い切る
+    ledger.pay(island, ledger.GOV, household(OWNERS), treasury, "benefit")
+    wait = keeps.get("trade.entry_turns")
+    first = world.turn + 1
+    assert _entries(game, keeps, island, first, 6 * wait) == []
+    assert _money(island, f) == 0
+    ledger.pay(island, household(OWNERS), ledger.GOV, treasury, "tax")
+    assert _entries(game, keeps, island, first + 6 * wait, 1) == []
+    assert _money(island, f) >= island.economy.average_wage
+    assert [x.id for x in traders_of(island, keeps)] == [f.id]
+    assert [e.kind for e in island.log].count("trader_refunded") == 1

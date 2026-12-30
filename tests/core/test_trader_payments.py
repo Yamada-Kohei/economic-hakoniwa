@@ -20,6 +20,7 @@ from hakoniwa_core.economy.funds import Payer
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import traders
+from hakoniwa_core.units import BASIS, part, to_basis
 from tests.core.test_trade_finance import _importer, _round
 from tests.core.test_trade_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_trade_finance import traded as traded  # noqa: F401
@@ -144,6 +145,39 @@ def test_principal_over_the_limit_counts_as_a_payment(game, traded, pays):  # no
     assert bill - interest == pytest.approx(short * ratio / (1 - ratio), abs=1 + 1 / (1 - ratio))
     # 多くても、このターンに返す元金まで
     assert r._bank_bill(island, f, enough - loan.installment) == interest + loan.installment
+
+
+def test_the_part_that_cannot_be_rolled_over_is_rounded_up(game, traded, pays, monkeypatch):  # noqa: F811
+    """銀行の段は 1 でも足りなければ遅れに数えるので、枠に入らない分は切り上げて見積もる:
+    払った後の借りは、払った後の担保の枠にいつも収まる。"""
+    monkeypatch.setitem(game.config.raw["loans"], "trade_ratio", 0.7)  # 1 ÷ 0.3 は割り切れない
+    world, island, f, entity, _, _ = _borrower(game, traded)
+    r = _round(game, world)
+    (loan,) = banks.loans_by_borrower(island, entity)
+    balance = banks.outstanding(island, loan)
+    loan.repay_from = r.turn + 1  # まだ返す時期でない: 利子だけ
+    interest = r._bank_bill(island, f, 0)
+    loan.repay_from = r.turn
+    ratio = to_basis(0.7)
+    cover = sum(traders.trade_collateral(island, f))
+    enough = balance * BASIS // ratio + interest - cover  # 残高がちょうど枠に入る額
+    for short in range(1, 12):
+        spendable = enough - short
+        bill = r._bank_bill(island, f, spendable)
+        room = part(cover + spendable - bill, ratio)
+        assert balance - (bill - interest) <= room
+
+
+def test_without_rolling_over_the_whole_principal_is_kept(game, traded, pays, monkeypatch):  # noqa: F811
+    """借り換えの決まり（BK-59）が切なら、返す時期に入った運転資金の元金を全部残す。"""
+    monkeypatch.setitem(game.config.raw["loans"], "trade_rollover", False)
+    world, island, f, entity, _, _ = _borrower(game, traded)
+    r = _round(game, world)
+    (loan,) = banks.loans_by_borrower(island, entity)
+    loan.repay_from = r.turn + 1
+    interest = r._bank_bill(island, f, 10**12)
+    loan.repay_from = r.turn
+    assert r._bank_bill(island, f, 10**12) == interest + loan.installment
 
 
 def test_a_planned_trader_keeps_nothing(game, traded, pays, monkeypatch):  # noqa: F811

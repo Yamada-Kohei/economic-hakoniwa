@@ -247,6 +247,13 @@ def owners_can_fund(island: IslandState, defs: Defs, config: GameConfig) -> bool
     return owners_spare(island, defs, config) >= need
 
 
+def _state_can_hire(island: IslandState, config: GameConfig) -> bool:
+    """国が商社に出せるお金（国庫の使えるお金の GOV_SHARE）が、1 人分の賃金に届くか（FX-124）。"""
+    wage = island.economy.average_wage or config.get("labor.initial_wage")
+    have = funds.available(island, Payer(ledger.GOV, "trade"))
+    return round_money(have * GOV_SHARE) >= wage
+
+
 def entry(
     island: IslandState, defs: Defs, config: GameConfig, planned: bool, turn: int
 ) -> Facility | None:
@@ -276,7 +283,10 @@ def entry(
     ]
     broke: list[Facility] = []
     if config.get("trade.trader_keeps_capital"):  # お金も荷も尽きた商社（FX-124）
-        broke = [f for f in working if traders.out_of_money(island, f)]
+        # 暴動・災害・占領で止められている商社は、動き出すのを待つ
+        broke = [
+            f for f in working if not fac.is_halted(f, turn) and traders.out_of_money(island, f)
+        ]
     idle = {f.id for f in broke}
     if len(broke) == len(working) and all(f.built for f in current):
         return _reopen(island, defs, config, turn, broke)
@@ -507,9 +517,11 @@ def _refund(island: IslandState, defs: Defs, config: GameConfig, f: Facility) ->
 
     if f.owner == OWNER_PRIVATE and not owners_can_fund(island, defs, config):
         return False
+    if f.owner != OWNER_PRIVATE and not _state_can_hire(island, config):
+        return False
     wage = island.economy.average_wage or config.get("labor.initial_wage")
     _fund(island, defs, config, f, wage * config.get("trade.trader_capital"))
-    if traders.out_of_money(island, f):  # 国庫が空で、国が出せなかった
+    if traders.out_of_money(island, f):  # 出したお金が 1 人分の賃金に届かなかった
         return False
     island.log.append(LogEntry("trader_refunded", {"x": f.x, "y": f.y}))
     return True
@@ -540,6 +552,14 @@ def _reopen(
         if turn - gone < 2 * config.get("trade.entry_turns"):
             return None
         owner = OWNER_STATE
+    if (
+        owner == OWNER_STATE
+        and config.get("trade.trader_keeps_capital")
+        and not _state_can_hire(island, config)
+    ):
+        # 国庫が空の間に開くと、すぐに止まる商社が trade.entry_turns ターンごとに増えるので、国庫が
+        # 1 人分の賃金を出せるまで待つ（FX-124）
+        return None
     spot = _office_spot(island, defs, config)
     if spot is None:
         return None
