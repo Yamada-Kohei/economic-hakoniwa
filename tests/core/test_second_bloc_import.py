@@ -10,7 +10,7 @@ import copy
 
 import pytest
 
-from hakoniwa_core import stock
+from hakoniwa_core import lots, stock
 from hakoniwa_core.autoplan import plan_turn, queue_orders
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.trade import check
@@ -268,7 +268,8 @@ def test_the_market_floor_reads_the_split_only_with_the_switch(  # noqa: F811
 
 def _two_blocs(game, traded):  # noqa: F811
     """どの島も 2 つの圏に入った世界と、輸入している市場経済の島・商社・財。2 つ目の圏の様子は、
-    1 つ目の圏の写し。"""
+    1 つ目の圏の写し。1 つずつ数える財（MK-52）は、1,000 の注文が 1 単位にしかならず分かれないので
+    選ばない（分け方は上の 2 つの試験で見る）。"""
     world = copy.deepcopy(traded[0])
     [first] = blocs.blocs(world)
     _overlap(world)
@@ -281,7 +282,9 @@ def _two_blocs(game, traded):  # noqa: F811
     good = next(
         good
         for good, item in sorted(traders.goods_of(f).items())
-        if item.get("dir") == traders.IMPORT and item["m"] > 0
+        if item.get("dir") == traders.IMPORT
+        and item["m"] > 0
+        and lots.shipment(game.config, game.defs.goods, good) == 1
     )
     return world, island, f, good, first["id"]
 

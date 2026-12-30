@@ -9,6 +9,8 @@ ok を返し、国の穀物の備蓄が入れ替え・放出で同じ物を売�
 server/web/subsidy_budget.py）。
 契約の通貨に貿易圏の決済通貨も選べるとき（FX-112）の、今は選べない通貨も同じ（命令が見るのは
 次のターンの貿易か外交の段の初めの様子なので、それまでに条約で圏に入れば通る）。
+資本取引が自由でない国の、市中銀行の国債の購入停止（FX-120）も同じ（外国の国債をもともと買わない
+ので、今は何も変わらないが、自由にした後で効く）。
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from typing import Any
 
 from django.utils.translation import gettext
 
-from hakoniwa_core.trade import lighters, port_of, shipping_of
+from hakoniwa_core.trade import lighters, policy, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
 from server.web import carriage, display, subsidy_budget, trade
@@ -44,6 +46,8 @@ def notes(
     if kind in ("set_subsidy", "set_export_subsidy", "set_budget"):
         # 補助金の予算が 0 なら補助は払われない（建国のときは 0。UI-115）
         return subsidy_budget.order_notes(island, kind, payload, queued)
+    if kind == "set_bank_bond_ban" and not payload.get("lift"):
+        return _bank_bond_notes(state)
     return []
 
 
@@ -194,6 +198,18 @@ def _lighter_note(config, name: str | None) -> str:
         )
         values["name"] = name
     return text.format(**values)
+
+
+def _bank_bond_notes(state) -> list[str]:
+    """資本取引が自由でない国の市中銀行は、外国の国債を新しく買わない（FX-40）。"""
+    if policy.capital_controls(state, get_game().defs) == policy.FREE:
+        return []
+    return [
+        gettext(
+            "資本取引が「自由」でないので、市中銀行は今、外国の国債を新しく買いません。この命令は、"
+            "資本取引を「自由」にした後で効きます。"
+        )
+    ]
 
 
 def _standing_buy_notes(state, good: Any) -> list[str]:

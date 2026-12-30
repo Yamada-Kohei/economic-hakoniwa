@@ -105,6 +105,7 @@ from hakoniwa_core.economy import (
     entity_of,
     facility_entity,
     funds,
+    needs,
     owner_entity,
     power_fuel,
 )
@@ -942,8 +943,9 @@ AT_FULL_POWER = frozenset({stops.NONE, stops.TARGET, stops.STARTING, stops.INPUT
 def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     """仕入れを続ける決まり（FX-111）を当てない財: trade.steady_goods が空でなければ、そこに書いて
     いない財。さらに、島の作り手の力（閉鎖中と差し押さえ中を除いた施設の全力の産出）で、島の
-    買いたい量の trade.steady_home_cover 倍に足りる財（0 なら見ない）。どちらも、前のとおり
-    引き合うときだけ買う。
+    買いたい量の trade.steady_home_cover 倍に足りる財（0 なら見ない）。家計が買うのを後に回せる
+    ぜいたく品と耐久財は、trade.steady_luxury_cover 倍に足りれば当てない（0 なら上と同じ倍率）。
+    どれも、前のとおり引き合うときだけ買う。
 
     買いたい量は、直近 firms.price_turns ターンの平均（新しい工場の参入 FM-15 と同じ物）で見る。
     1 ターンの量で見ると、買い手の在庫が満ちて買いが途切れた月に、小さな作り手 1 つで足りる
@@ -953,8 +955,10 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     listed = config.get("trade.steady_goods")
     left_out = {good for good in defs.goods if good not in listed} if listed else set()
     share = config.get("trade.steady_home_cover")
-    if not share:
+    luxury = config.get("trade.steady_luxury_cover") or share
+    if not luxury:  # どちらの倍率も 0 なら、作り手の力は見ない
         return left_out
+    can_wait = {*needs.goods_of(defs, needs.LUXURY), *needs.goods_of(defs, needs.DURABLE)}
     power: dict[str, int] = {}
     for f in island.facilities:
         if not f.built or "closing" in f.economy or "foreclosed" in f.economy:
@@ -970,9 +974,11 @@ def not_kept(island: IslandState, defs: Defs, config: GameConfig) -> set[str]:
     for good, history in island.economy.finance.get("demand", {}).items():
         if history:
             demand[good] = sum(history) // len(history)
-    return left_out | {
-        good for good, qty in power.items() if qty > 0 and qty >= share * demand.get(good, 0)
-    }
+    for good, qty in power.items():
+        cover = luxury if good in can_wait else share
+        if cover and qty > 0 and qty >= cover * demand.get(good, 0):
+            left_out.add(good)
+    return left_out
 
 
 def is_steady(item: Mapping[str, Any] | None) -> bool:

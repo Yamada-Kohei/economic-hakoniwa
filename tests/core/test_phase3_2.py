@@ -51,8 +51,9 @@ def test_there_are_24_goods_and_every_good_has_a_maker(game):
     defs = game.defs
     # 回4 でサービス、回7 で小売り、回7 後半で自動車部品、4-2 で銅・電子機器・兵器の 9 品目、
     # 4-3 の③a でミサイルと迎撃ミサイル、③b でウラン鉱石と核弾頭、
-    # 鉄くずと都市鉱山（FM-88、2026-12-21 に既定を入）で鉄くずと銅くず
-    assert len(defs.goods) == 41
+    # 鉄くずと都市鉱山（FM-88、2026-12-21 に既定を入）で鉄くずと銅くず、
+    # 企業向けサービス（PS-02、2026-12-30 に既定を入）
+    assert len(defs.goods) == 42
     assert set(NEW_GOODS) <= set(defs.goods)
     made = {
         g

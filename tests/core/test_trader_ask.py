@@ -16,6 +16,7 @@ import copy
 
 import pytest
 
+from hakoniwa_core.economy import power_fuel
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
@@ -166,9 +167,12 @@ def test_targets_set_the_holding_to_the_flow_times_lead_and_stock_turns(game, tr
     assert held, "持つ量を持った輸入の荷がない"
     for island, _, good, item in held:
         turns = traders.holding_turns(island, game.defs, game.config, item, good)
-        # 流れる分は狙う量と島の買いたい量の少ない方（多めに入れる分は何ターン分も持たない）
+        # 流れる分は狙う量と島の買いたい量の少ない方（多めに入れる分は何ターン分も持たない）。
+        # 買いたい量が減ったターンも、直近に売れた量の平均までは持つ（FX-111）。買いたい量には、
+        # 発電所の燃料の備えの買いも入る（FM-97）
         record = next(m for m in island.markets if m.good == good)
-        flow = min(item["m"], record.demand)
+        usual = sum(item.get(traders.SALES, [])) // game.config.get("trade.clearance_turns")
+        flow = min(item["m"], max(power_fuel.wanted(island, record), usual))
         assert item["hold"] == pytest.approx(flow * turns, abs=2)
         assert turns > game.config.get("market.inventory_turns") or (
             game.defs.goods[good].get("shelf_life") is not None

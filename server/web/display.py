@@ -2377,6 +2377,11 @@ def _describe_policy(kind: str, payload: dict[str, Any], name: str) -> str:
         )
     if kind == "set_capital_controls":
         return f"{name}: {CAPITAL_CONTROLS.get(payload.get('mode', ''), '')}"
+    if kind == "set_bank_bond_ban":  # 市中銀行が国債を新しく買わない国（FX-120）
+        verb = gettext("やめる") if payload.get("lift") else gettext("始める")
+        return gettext("{name}を{verb}: {island_name}").format(
+            name=name, verb=verb, island_name=island_name(payload.get("issuer"))
+        )
     if kind in ("set_fx_intervention", "set_foreign_bonds"):
         amount = payload.get("amount", 0)
         if kind == "set_fx_intervention":

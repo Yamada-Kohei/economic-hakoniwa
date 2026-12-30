@@ -1,8 +1,9 @@
-"""動いてきた世界で鉄くずと都市鉱山（設計書 5 の FM-88、recycling.enabled）を入にしたとき、最初の
-ターン更新の前にも後にも、全部の画面と API が開くことを確かめる（ネオンの見直し #9701）。
+"""動いてきた世界で、財と施設を足す切り替え（鉄くずと都市鉱山 recycling.enabled。設計書 5 の FM-88。
+企業向けサービス producer_services.enabled。設計書 17）を入にしたとき、最初のターン更新の前にも
+後にも、全部の画面と API が開くことを確かめる（ネオンの見直し #9701）。
 
-サーバーを入の定義で起動し直してから次のターン更新までは、鉄くず・銅くずが定義にあって、島の値段・
-公定価格・貿易圏の値段にはまだない。
+サーバーを入の定義で起動し直してから次のターン更新までは、足した財が定義にあって、島の値段・公定価格・
+貿易圏の値段にはまだない。
 """
 
 from __future__ import annotations
@@ -27,19 +28,23 @@ from tests.server.test_all_screens import _clients, _open_everything
 
 pytestmark = pytest.mark.django_db
 
-SCRAP = ("iron_scrap", "copper_scrap")
+# 切り替え（game.yaml の節）→ 入で定義に足される財
+SWITCHES = {
+    "recycling": ("iron_scrap", "copper_scrap"),
+    "producer_services": ("business_services",),
+}
 WORLD_PAGES = ["top", "world", "rankings", "news", "help", "help_start", "help_chain", "help_fx"]
 WORLD_APIS = ["api_defs", "api_order_defs", "api_rankings", "api_world", "api_world_trade"]
 
 
 @pytest.fixture
 def restart(monkeypatch):
-    """サーバーを、切り替えを on にした定義で起動し直したことにする。"""
+    """サーバーを、切り替え switch を on にした定義で起動し直したことにする。"""
 
-    def to(on: bool) -> None:
+    def to(switch: str, on: bool) -> None:
         def load(path=None, people=None) -> Game:
             config = load_config(path or default_config_path(), people)
-            config.raw["recycling"]["enabled"] = on
+            config.raw[switch]["enabled"] = on
             defs = load_defs(config)
             registry = build_registry(defs)
             engine = Engine(defs, config, registry)
@@ -56,13 +61,13 @@ def restart(monkeypatch):
     get_game()
 
 
-def _problems(kinds: dict[str, int]) -> list[str]:
+def _problems(kinds: dict[str, int], goods: tuple[str, ...]) -> list[str]:
     _, problems = _open_everything(kinds)
     clients = _clients(kinds)
     for kind, island_id in kinds.items():
         owner = clients[kind]["owner"]
         for name in ("market_good", "api_island_market"):
-            for good in SCRAP:
+            for good in goods:
                 res = owner.get(reverse(name, args=[island_id, good]))
                 if res.status_code != 200:
                     problems.append(f"{kind} / {name} {good}: {res.status_code}")
@@ -74,17 +79,19 @@ def _problems(kinds: dict[str, int]) -> list[str]:
     return problems
 
 
-def test_every_screen_opens_before_and_after_the_first_turn(restart):
-    restart(False)
+@pytest.mark.parametrize("switch", SWITCHES)
+def test_every_screen_opens_before_and_after_the_first_turn(restart, switch):
+    goods = SWITCHES[switch]
+    restart(switch, False)
     kinds = build()
-    assert not set(SCRAP) & set(get_game().defs.goods)
-    restart(True)
-    assert set(SCRAP) <= set(get_game().defs.goods)
+    assert not set(goods) & set(get_game().defs.goods)
+    restart(switch, True)
+    assert set(goods) <= set(get_game().defs.goods)
     state = WorldRepository(World.objects.get()).load()
     islands = [i for i in state.islands.values() if i.has_economy]
-    assert islands and all(not set(SCRAP) & set(i.economy.prices) for i in islands)
-    problems = _problems(kinds)
+    assert islands and all(not set(goods) & set(i.economy.prices) for i in islands)
+    problems = _problems(kinds, goods)
     assert not problems, "\n" + "\n".join(problems)
     run_turn(force=True)
-    problems = _problems(kinds)
+    problems = _problems(kinds, goods)
     assert not problems, "\n" + "\n".join(problems)
