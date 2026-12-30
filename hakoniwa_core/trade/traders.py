@@ -184,6 +184,9 @@ AWAIT_CARGO = "await_cargo"
 # 島の市場に買い手のいないまま輸入の荷を持っていたターン数（FX-105。trade.reexport_unsold_imports が
 # 入のときだけ書く）
 NO_BUYERS = "nb"
+# 財の状態: 向きが替わる前に、次のターンの島の市場で値段を問わず売り切る荷の残り（FX-121。
+# trade.clear_leftover_cargo が入のときだけ書く）
+LEFTOVER = "leftover"
 # 財の状態: 仕入れを続ける残りのターン数（FX-111。取り分を乗せた値で輸入の荷が売れたターンに
 # trade.clearance_turns にする。trade.steady_import が入のときだけ書く）
 STEADY = "steady"
@@ -481,7 +484,8 @@ def entry(f: Facility, good: str) -> dict[str, Any]:
     その仕入れ値]）、transit（運ぶ途中の量）、age（売れ残ったターン数）、bx・bm（使う圏）、hold（輸入の
     荷の持つ量。FX-66）、leads（注文から売れるまでのターン数の実績）、restock（最後の仕入れ直しの値。
     FX-63）、outlet・reexport（持ちすぎの分の値下げと輸出し直し。FX-64）、src（輸入の注文を分ける圏と
-    買えそうな量。FX-108）、steady（仕入れを続ける残りのターン数。FX-111）。"""
+    買えそうな量。FX-108）、steady（仕入れを続ける残りのターン数。FX-111）、leftover（向きが替わる
+    前に島で売り切る荷の残り。FX-121）。"""
     item = goods_of(f).setdefault(good, {})
     item.setdefault("x", 0)
     item.setdefault("m", 0)
@@ -1211,6 +1215,17 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             banned = policy.export_banned(island, good)  # 輸出の上限が 0（W-348）
             # 輸出し直す分（FX-64）は港に置いて圏で売る。輸出しない財は島で売る
             reexport = 0 if banned else item.get(REEXPORT, 0)
+            last = min(held, item.get(LEFTOVER, 0))
+            spoiling = 0  # last のうち、今夜傷む分
+            if last > 0:  # 向きが替わる前の荷の残り（FX-121）は、値段を問わず売り切る
+                held -= last
+                spoiling = min(last, stock.expiring(f.stock, good, turn, defs.goods))
+                if spoiling > 0:
+                    out.append(HomeOrder(f, good, "sell", spoiling, None))
+                if last - spoiling > 0:
+                    out.append(HomeOrder(f, good, "sell", last - spoiling, None, keeps=True))
+                if held <= 0:
+                    continue
             if cheap is not None and item.get("dir") != EXPORT:
                 held -= min(held, reexport)
                 if held > 0 and steady:  # 島の値段を引き下げない形（FX-111。W-381 と同じ）
@@ -1225,7 +1240,7 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                 held -= min(held, reexport)
                 if held <= 0:
                     continue
-                expiring = stock.expiring(f.stock, good, turn, defs.goods)
+                expiring = stock.expiring(f.stock, good, turn, defs.goods) - spoiling
                 expiring = min(expiring, held)
                 if expiring:
                     out.append(HomeOrder(f, good, "sell", expiring, None))
@@ -1274,7 +1289,8 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
                 # 圏で長く売れ残った輸出の荷は、島の市場に戻して売る（お金を寝かせないように）。
                 # 輸出の上限を 0 にした財の荷も（W-348）
                 if config.get("trade.returned_cargo_keeps"):  # 輸入の荷と同じ形で売る（W-381）
-                    expiring = min(held, stock.expiring(f.stock, good, turn, defs.goods))
+                    expiring = stock.expiring(f.stock, good, turn, defs.goods) - spoiling
+                    expiring = min(held, expiring)
                     if expiring > 0:  # 今夜傷む分だけ指値なし
                         out.append(HomeOrder(f, good, "sell", expiring, None))
                     if held - expiring > 0 and planned:  # 公定価格で売る（仕入れ値によらず）
@@ -1294,8 +1310,8 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int) 
             if planned:  # 売れ残った物を公定価格で買って輸出する（値段の差によらず）
                 if item.get("dir") != EXPORT or p is None or p.export_bloc is None:
                     continue
-            elif item.get("dir") != EXPORT or not exportable(p, low):
-                continue
+            elif item.get("dir") != EXPORT or item.get(LEFTOVER) or not exportable(p, low):
+                continue  # 輸入に替わる前の財（FX-121）は、輸出の荷を買い足さない
             assert p is not None
             planned_x = item.get(PLAN_X, 0) if planned else 0
             room = capacity_units(defs, config, good, f)
@@ -1804,6 +1820,7 @@ def update_targets(
     # 島に買い手のいない輸入の荷を全部輸出し直す（FX-105。計画経済の島は替えない）。輸出し直す圏は
     # 島の入っている圏だけ（#9659）
     unsold_on = not planned and bool(config.get("trade.reexport_unsold_imports"))
+    leftover_on = not planned and bool(config.get("trade.clear_leftover_cargo"))  # FX-121
     steady_on = steady_import(island, config)
     dropped = not_kept(island, defs, config)
     members = views(island)
@@ -2014,9 +2031,14 @@ def update_targets(
                 item["age"] += 1
             else:
                 item["age"] = 0
+            # 今の向きは引き合わず、逆の向きが引き合う: 残りの荷を売り切って向きを替える（FX-121）
+            pays = {EXPORT: can_export, IMPORT: can_import}
+            other = {EXPORT: IMPORT, IMPORT: EXPORT}.get(direction)
+            turning = leftover_on and other is not None and pays[other] and not pays[direction]
+            total = stock.total(f.stock, good)
+            _sell_leftover(config, item, total if turning else 0, wanted)
             if unsold_on:
-                total = stock.total(f.stock, good)
-                reexport_unsold(config, item, wanted, total, supply, members, lot)
+                reexport_unsold(config, item, wanted, total, supply, members, lot, turning)
             if direction != IMPORT or not item["m"]:
                 item.pop(CARRY, None)
             if not planned and _write_off(island, config, f, good, item):
@@ -2084,6 +2106,27 @@ def choose_blocs(
     return found
 
 
+def _sell_leftover(config: GameConfig, item: dict[str, Any], total: int, wanted: int) -> None:
+    """向きが替わる前の荷の残り total（替わらない財は 0）のうち、次のターンの島の市場で値段を問わず
+    売り切る量を決める（FX-121。台帳 W-438。trade.clear_leftover_cargo）。
+
+    商社は財ごとに輸入か輸出の 1 つの向きで、荷が残っている間は向きを変えない。島の値段が下がって
+    輸入が引き合わなくなると、残りの荷は仕入れ値を下限に島の作り手の安い売りの後ろに並ぶので売れず、
+    扱える量の数 % の残りが、島の売れ残りの輸出を何ターンも塞いでいた（公開世界の島 2 の機械
+    1.5 台）。逆に、島の値段が上がって輸入が引き合う財の輸出の荷は、圏より高く売れる島の市場へ
+    戻るまで `2 × trade.clearance_turns` ターンかかり、足りない物の輸入を塞いでいた。
+
+    出すのは、島のこのターンの買いたい量 wanted の trade.leftover_share 倍まで。買いたい量より
+    少なければ、約定の値段は島の売り手の指値で決まり、この荷が島の値段を値幅の下端へ引き下げない。
+    それを超える荷と、島で売れなかった荷は、次のターンの貿易の段で圏に出す（輸入の荷は輸出し直す。
+    reexport_unsold）。"""
+    qty = min(total, round_money(wanted * config.get("trade.leftover_share"))) if total > 0 else 0
+    if qty > 0:
+        item[LEFTOVER] = qty
+    else:
+        item.pop(LEFTOVER, None)
+
+
 def reexport_unsold(
     config: GameConfig,
     item: dict[str, Any],
@@ -2092,6 +2135,7 @@ def reexport_unsold(
     supply: int,
     members: Mapping[str, Any],
     lot: int = 1,
+    turning: bool = False,
 ) -> None:
     """島に買い手のいない輸入の荷を、全部輸出し直す荷に替える（FX-105。台帳 C4。
     trade.reexport_unsold_imports）。貿易の段の終わり（update_targets）に、向きを決めた後の財ごとに呼ぶ。
@@ -2120,7 +2164,11 @@ def reexport_unsold(
     圏の外の島は圏の市場で買うだけで売らない決まりで、圏の外から買った荷の買う圏は選ばない）。圏を
     替えたら、圏で売れなかったターン数を数え直す。圏で売り切ると、圏の段（_settle_bloc）は REEXPORT
     だけを外し、輸出し直す圏と圏で売れなかったターン数が残る。入のときは、ここで消す（残った古い圏を
-    FX-64 の resale_bloc が先に拾わないように）。"""
+    FX-64 の resale_bloc が先に拾わないように）。
+
+    turning（輸出は引き合い、輸入は引き合わない財。trade.clear_leftover_cargo が入のときだけ。
+    FX-121）なら、島に買い手がいても、ターンを数えずにすぐ替える。次のターンの島の市場で売り切る分
+    （_sell_leftover）も替え、島で売れなかった分がそのまま圏へ出るようにする。"""
     if not item.get(REEXPORT):
         item.pop(REEXPORT_BLOC, None)
         item.pop(REEXPORT_AGE, None)
@@ -2128,12 +2176,12 @@ def reexport_unsold(
         item.get("dir") != IMPORT
         or lots.floor(total, lot) <= 0  # 圏に出せない端（MK-53）だけなら替えない
         or supply <= 0
-        or wanted > 0
+        or (wanted > 0 and not turning)
     ):
         item.pop(NO_BUYERS, None)
         return
     item[NO_BUYERS] = item.get(NO_BUYERS, 0) + 1
-    if item[NO_BUYERS] < config.get("trade.clearance_turns"):
+    if item[NO_BUYERS] < config.get("trade.clearance_turns") and not turning:
         return
     bloc = member_resale_bloc(item, members)
     if bloc is None:
