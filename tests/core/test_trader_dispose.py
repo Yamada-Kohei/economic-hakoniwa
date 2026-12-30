@@ -158,7 +158,8 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
 
 def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypatch):
     """公開世界の銅と同じ形: 島の買う量の 6 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
-    入なら、荷のない世界と同じ値段で動く。"""
+    入なら、荷は今の値段で売りに出る。作り手が値上げするターンには、荷が先に売れて上がりが抑えられるが、
+    荷のせいで下がることはない。"""
     good = "steel"
 
     def prices(on, returned):
@@ -174,15 +175,20 @@ def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypa
             stock.add(f.stock, good, qty, world.turn, game.defs.goods)
             held = [qty, qty * price // QUANTITY_SCALE]
             traders.entry(f, good).update(dir=traders.EXPORT, x=0, m=0, age=6, held=held)
-        found = []
+        found = [island.economy.prices[good]]
         for _ in range(3):
             run(game, world, 1)
             found.append(island.economy.prices[good])
         return found
 
     alone = prices(True, False)
-    assert prices(True, True) == alone
-    assert min(prices(False, True)[:2]) < min(alone)
+
+    def pulled(found):
+        """荷のせいで下がったターン: 荷のない世界の値段よりも、前のターンの値段よりも安い。"""
+        return [t for t in range(1, len(found)) if found[t] < min(alone[t], found[t - 1])]
+
+    assert pulled(prices(True, True)) == []
+    assert pulled(prices(False, True))
 
 
 @pytest.mark.parametrize(("keeps", "sold"), [(False, [0, 100]), (True, [60, 40])])

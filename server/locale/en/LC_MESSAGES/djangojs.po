@@ -451,6 +451,7 @@ msgid "%(name)sの推移"
 msgstr "Trend of %(name)s"
 
 #: server/static/js/island/panel.js:177
+#: server/static/js/map/overlays/infra.js:12
 msgid "%(name)sの整備度"
 msgstr "%(name)s maintenance level"
 
@@ -635,7 +636,7 @@ msgstr "Could not apply the block"
 msgid "　"
 msgstr " · "
 
-#: server/static/js/island/api.js:40
+#: server/static/js/island/api.js:44
 msgid "　%(note)s"
 msgstr "  %(note)s"
 
@@ -873,7 +874,7 @@ msgstr ", "
 msgid "・%(late)s 件は次のターン以降に回ります"
 msgstr " - %(late)s of them carry over to the next turn or later"
 
-#: server/static/js/island/api.js:39
+#: server/static/js/island/api.js:43
 msgid "・%(order)s"
 msgstr "• %(order)s"
 
@@ -972,6 +973,7 @@ msgid "人の住む町は、家・店・引っ越しの補償を国庫から払�
 msgstr "An inhabited town can be demolished only by eviction, with the treasury paying compensation for homes, shops and moving (countries with a parliament need a majority vote)."
 
 #: server/static/js/island/panel.js:155
+#: server/static/js/map/overlays/population.js:7
 msgid "人口"
 msgstr "Population"
 
@@ -1060,6 +1062,7 @@ msgstr "Failed to save. Please check your connection."
 
 #: server/static/js/island/panel.js:470
 #: server/static/js/island/panel.js:1051
+#: server/static/js/reports/facilities.js:115
 msgid "借入"
 msgstr "Borrowing"
 
@@ -1212,6 +1215,7 @@ msgid "去年 %(last)s・最大の月の年換算 %(peak)s"
 msgstr "Last year %(last)s - biggest month, annualized %(peak)s"
 
 #: server/static/js/island/panel.js:471
+#: server/static/js/reports/facilities.js:111
 msgid "収支"
 msgstr "Balance"
 
@@ -1592,6 +1596,7 @@ msgid "年の予算"
 msgstr "Yearly budget"
 
 #: server/static/js/island/panel.js:157
+#: server/static/js/map/overlays/happiness.js:6
 msgid "幸福度"
 msgstr "Happiness"
 
@@ -1728,6 +1733,7 @@ msgstr "If returned to government control, the policy rate and bond purchases an
 msgid "政策金利（%）"
 msgstr "Policy rate (%)"
 
+#: server/static/js/help-chain.js:238
 #: server/static/js/island/panel.js:331
 msgid "教育"
 msgstr "Education"
@@ -1864,7 +1870,7 @@ msgstr[1] "Mechanized or modernized methods (%(count)s)"
 msgid "次のターンの命令 %(count)s 件（行政力 %(total)s／%(admin_power)s）%(rest)s"
 msgstr "Orders for the next turn: %(count)s (administrative power %(total)s/%(admin_power)s)%(rest)s"
 
-#: server/static/js/island/api.js:43
+#: server/static/js/island/api.js:47
 msgid "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？"
 msgid_plural "次の命令を確かめてください。\n\n%(orders)s\n\nこのまま命令に追加しますか？"
 msgstr[0] "Please check the following order.\n\n%(orders)s\n\nAdd this order?"
@@ -1934,6 +1940,7 @@ msgid "水が集まる所"
 msgstr "Where water collects"
 
 #: server/static/js/island/panel.js:159
+#: server/static/js/map/overlays/pollution.js:6
 msgid "汚染度"
 msgstr "Pollution level"
 
@@ -2471,6 +2478,7 @@ msgstr[0] "Draw %(min)s–%(max)s land tiles. The outermost ring stays sea. You 
 msgstr[1] "Draw %(min)s–%(max)s land tiles. The outermost ring stays sea. You can draw separate islands too. Plains, forests and mountains are assigned automatically. You can change up to %(limit)s tiles. Drag to draw continuously."
 
 #: server/static/js/island/panel.js:158
+#: server/static/js/map/overlays/power.js:8
 msgid "電力充足率"
 msgstr "Power sufficiency rate"
 
@@ -2480,6 +2488,7 @@ msgstr "Order changed."
 
 #: server/static/js/island/panel.js:469
 #: server/static/js/island/panel.js:1028
+#: server/static/js/reports/facilities.js:114
 msgid "預金"
 msgstr "Deposit"
 
