@@ -1,0 +1,685 @@
+{
+ "name": "w460-treasury-1231",
+ "commit": "cf2d0eb23655ac65652f102da53a987a6d886e26",
+ "pool": "any",
+ "files": [
+  "treasury_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w460-off-full-war-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-war-s131"
+   ],
+   "summary": [
+    "w460-off-full-war-s131.json",
+    "w460-off-full-war-s131.w444.json",
+    "w460-off-full-war-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-war-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-war-s131"
+   ],
+   "summary": [
+    "w460-on-full-war-s131.json",
+    "w460-on-full-war-s131.w444.json",
+    "w460-on-full-war-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-war-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-war-s132"
+   ],
+   "summary": [
+    "w460-off-full-war-s132.json",
+    "w460-off-full-war-s132.w444.json",
+    "w460-off-full-war-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-war-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-war-s132"
+   ],
+   "summary": [
+    "w460-on-full-war-s132.json",
+    "w460-on-full-war-s132.w444.json",
+    "w460-on-full-war-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-small-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-small-s131"
+   ],
+   "summary": [
+    "w460-off-full-small-s131.json",
+    "w460-off-full-small-s131.w444.json",
+    "w460-off-full-small-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-small-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-small-s131"
+   ],
+   "summary": [
+    "w460-on-full-small-s131.json",
+    "w460-on-full-small-s131.w444.json",
+    "w460-on-full-small-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-small-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-small-s132"
+   ],
+   "summary": [
+    "w460-off-full-small-s132.json",
+    "w460-off-full-small-s132.w444.json",
+    "w460-off-full-small-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-small-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-small-s132"
+   ],
+   "summary": [
+    "w460-on-full-small-s132.json",
+    "w460-on-full-small-s132.w444.json",
+    "w460-on-full-small-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-small-s133",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "133",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-small-s133"
+   ],
+   "summary": [
+    "w460-off-full-small-s133.json",
+    "w460-off-full-small-s133.w444.json",
+    "w460-off-full-small-s133.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-small-s133",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "133",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-small-s133"
+   ],
+   "summary": [
+    "w460-on-full-small-s133.json",
+    "w460-on-full-small-s133.w444.json",
+    "w460-on-full-small-s133.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-small-s134",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "134",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-small-s134"
+   ],
+   "summary": [
+    "w460-off-full-small-s134.json",
+    "w460-off-full-small-s134.w444.json",
+    "w460-off-full-small-s134.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-small-s134",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "134",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-small-s134"
+   ],
+   "summary": [
+    "w460-on-full-small-s134.json",
+    "w460-on-full-small-s134.w444.json",
+    "w460-on-full-small-s134.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-plan-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-plan-s131"
+   ],
+   "summary": [
+    "w460-off-full-plan-s131.json",
+    "w460-off-full-plan-s131.w444.json",
+    "w460-off-full-plan-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-plan-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-plan-s131"
+   ],
+   "summary": [
+    "w460-on-full-plan-s131.json",
+    "w460-on-full-plan-s131.w444.json",
+    "w460-on-full-plan-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-plan-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-plan-s132"
+   ],
+   "summary": [
+    "w460-off-full-plan-s132.json",
+    "w460-off-full-plan-s132.w444.json",
+    "w460-off-full-plan-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-plan-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-plan-s132"
+   ],
+   "summary": [
+    "w460-on-full-plan-s132.json",
+    "w460-on-full-plan-s132.w444.json",
+    "w460-on-full-plan-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-plan-s133",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "133",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-plan-s133"
+   ],
+   "summary": [
+    "w460-off-full-plan-s133.json",
+    "w460-off-full-plan-s133.w444.json",
+    "w460-off-full-plan-s133.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-plan-s133",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "133",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-plan-s133"
+   ],
+   "summary": [
+    "w460-on-full-plan-s133.json",
+    "w460-on-full-plan-s133.w444.json",
+    "w460-on-full-plan-s133.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-plan-s134",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "134",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-plan-s134"
+   ],
+   "summary": [
+    "w460-off-full-plan-s134.json",
+    "w460-off-full-plan-s134.w444.json",
+    "w460-off-full-plan-s134.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-plan-s134",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "134",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-plan-s134"
+   ],
+   "summary": [
+    "w460-on-full-plan-s134.json",
+    "w460-on-full-plan-s134.w444.json",
+    "w460-on-full-plan-s134.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-open-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-open-s131"
+   ],
+   "summary": [
+    "w460-off-full-open-s131.json",
+    "w460-off-full-open-s131.w444.json",
+    "w460-off-full-open-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-open-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "131",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-open-s131"
+   ],
+   "summary": [
+    "w460-on-full-open-s131.json",
+    "w460-on-full-open-s131.w444.json",
+    "w460-on-full-open-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-open-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-off-full-open-s132"
+   ],
+   "summary": [
+    "w460-off-full-open-s132.json",
+    "w460-off-full-open-s132.w444.json",
+    "w460-off-full-open-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-open-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "132",
+    "--turns",
+    "500",
+    "--name",
+    "w460-on-full-open-s132"
+   ],
+   "summary": [
+    "w460-on-full-open-s132.json",
+    "w460-on-full-open-s132.w444.json",
+    "w460-on-full-open-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-independent-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-independent-s131"
+   ],
+   "summary": [
+    "w460-off-full-independent-s131.json",
+    "w460-off-full-independent-s131.w444.json",
+    "w460-off-full-independent-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-independent-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-independent-s131"
+   ],
+   "summary": [
+    "w460-on-full-independent-s131.json",
+    "w460-on-full-independent-s131.w444.json",
+    "w460-on-full-independent-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-independent-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-independent-s132"
+   ],
+   "summary": [
+    "w460-off-full-independent-s132.json",
+    "w460-off-full-independent-s132.w444.json",
+    "w460-off-full-independent-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-independent-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-independent-s132"
+   ],
+   "summary": [
+    "w460-on-full-independent-s132.json",
+    "w460-on-full-independent-s132.w444.json",
+    "w460-on-full-independent-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-none-s131",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-none-s131"
+   ],
+   "summary": [
+    "w460-off-full-none-s131.json",
+    "w460-off-full-none-s131.w444.json",
+    "w460-off-full-none-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-none-s131",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "131",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-none-s131"
+   ],
+   "summary": [
+    "w460-on-full-none-s131.json",
+    "w460-on-full-none-s131.w444.json",
+    "w460-on-full-none-s131.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-off-full-none-s132",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-off-full-none-s132"
+   ],
+   "summary": [
+    "w460-off-full-none-s132.json",
+    "w460-off-full-none-s132.w444.json",
+    "w460-off-full-none-s132.treasury.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w460-on-full-none-s132",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "132",
+    "--turns",
+    "300",
+    "--name",
+    "w460-on-full-none-s132"
+   ],
+   "summary": [
+    "w460-on-full-none-s132.json",
+    "w460-on-full-none-s132.w444.json",
+    "w460-on-full-none-s132.treasury.json"
+   ],
+   "large": []
+  }
+ ]
+}
