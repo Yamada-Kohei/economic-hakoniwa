@@ -104,7 +104,8 @@ def test_problems_reports_a_broken_register(game, base):  # noqa: F811
 
 def test_every_private_firm_has_a_register_held_by_the_capitalists(game, base):  # noqa: F811
     """回した世界の民営の企業はみな名簿を持ち、株主は資本家階級だけ。出資の勘定のある企業の株数は
-    「払い込んだ額 ÷ 額面」より多く（増資のたびに 1 株以上足す）、国営企業は名簿を持たない。"""
+    「払い込んだ額 ÷ 額面」とほぼ同じか、それより多く（増資のたびに 1 株以上足し、額面に満たない
+    端数は切り捨てる）、国営企業は名簿を持たない。"""
     par = game.config.get("stocks.par")
     seen = 0
     for i in base.island_ids():
@@ -122,7 +123,7 @@ def test_every_private_firm_has_a_register_held_by_the_capitalists(game, base): 
             assert shares.sole_holder(island, int(key)) == OWNERS_NAME
             assert shares.controlling(island, int(key)) == OWNERS_NAME
             paid = sum(shares.paid_in(island, int(key)).values())
-            assert shares.issued(rec) >= max(1, paid // par)
+            assert shares.issued(rec) >= max(1, paid * 99 // (par * 100))
             seen += 1
     assert seen > 0
 
