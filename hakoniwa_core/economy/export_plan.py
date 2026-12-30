@@ -86,7 +86,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import equipment as gear
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry, WorldState
+from hakoniwa_core.state import OWNER_STATE, IslandState, LogEntry, WorldState
 from hakoniwa_core.trade import blocs as blocs_
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import fx_priority, tradable_goods, traders, traders_of, unit_weight
@@ -165,70 +165,17 @@ LOAN = "loan"
 BORROW = "fx.plan_borrow"
 
 
-# island.stats: 国営の商社が、自国のお金を作るために中央銀行に売った外貨（自国通貨で。FX-127）
-SOLD_FOR_CASH = "fx.plan_sold"
-
-
-def cash_need(island: IslandState, ctx: Any, f: Facility) -> int:
-    """FX-127: 国営の商社 f に次のターンまでに要る自国のお金: 次の支払い（賃金と、輸出に買いたい物の
-    代金）、未払いの賃金と税、この月の決算で払う法人税の見込み。
-
-    税まで入れるのは、輸出の代金は外貨で入り、税は自国のお金で払うから。もうけた月の税を払えないと
-    未払いになり、次に入ったお金を先に取って、輸出の荷を買えない月が続く。"""
-    from hakoniwa_core.economy import arrears, facility_entity, receivership
-    from hakoniwa_core.economy.start import next_payments
-
-    entity = facility_entity(f.id)
-    return (
-        next_payments(island, ctx.defs, ctx.config, f)
-        + arrears.total(island, entity)
-        + arrears.total(island, entity, arrears.TAX_ARREARS)
-        + receivership.tax_ahead(island, ctx, f)
-    )
-
-
-def cash_short(island: IslandState, ctx: Any) -> dict[str, int]:
-    """FX-127: 国営の商社の主体 → 要る自国のお金（cash_need）に、手元のお金で足りない分。国庫直轄の
-    商社は国庫のお金で買うので入らない。"""
-    out: dict[str, int] = {}
-    for f in traders_of(island, ctx.config, ctx.turn):
-        entity = traders.fx_entity(ctx.config, f)
-        if f.owner != OWNER_STATE or not entity.startswith("fac:"):
-            continue
-        short = cash_need(island, ctx, f) - ledger.money(island, entity)
-        if short > 0:
-            out[entity] = short
-    return out
-
-
-def import_payments(
-    island: IslandState, config: GameConfig, entity: str, currency: int, turn: int | None = None
-) -> int:
-    """主体 entity の商社が、直近に圏の市場で輸入に払った額の 1 ターンの平均（決済通貨。外貨を使う
-    順の全部の段。traders.abroad_average）。"""
-    return sum(
-        traders.abroad_average(f, currency)
-        for f in traders_of(island, config, turn)
-        if traders.fx_entity(config, f) == entity
-    )
-
-
 def deposit_surplus(
-    world: WorldState,
-    island: IslandState,
-    config: GameConfig,
-    turn: int | None = None,
-    short: dict[str, int] | None = None,
+    world: WorldState, island: IslandState, config: GameConfig, turn: int | None = None
 ) -> None:
     """FX-83: 国営の商社の主体ごとに、外貨の持ち高のうち蓄えの目標の分（reserve_of）を超える分を
     自国の中央銀行に預ける（預けた量を請求として残す）。計画経済でない島と設定が切れているときは
-    何もしない。short（主体 → 足りない自国のお金。cash_short）を渡すと、預ける前に、足りない分だけ
-    超えた外貨を中央銀行に今のレートで売る（FX-127。次の月の輸入に払う分は残す）。"""
+    何もしない。"""
     if not traders.is_planned(island):
         return
     deposit = bool(config.get("planning.export.deposit_surplus"))
     loans = state_of(island).get(LOAN, {})
-    if not deposit and not loans and not short:
+    if not deposit and not loans:
         return
     claims = state_of(island).setdefault(DEPOSIT, {})
     for entity in _entities(island, config, turn):
@@ -240,16 +187,6 @@ def deposit_surplus(
             if over <= 0:
                 continue
             over -= _pay_loan(world, island, entity, currency, over)  # 借りた分を先に戻す（FX-86）
-            if short and short.get(entity, 0) > 0:  # 足りない自国のお金を作る（FX-127）
-                # 売った外貨は中央銀行の物になり、商社の輸入には戻らない。蓄えの目標のほかに、次の
-                # 月の輸入に払う分（ふだんの 1 か月分）も残す
-                spare = max(0, over - import_payments(island, config, entity, currency, turn))
-                qty = min(spare, fxrates.to_foreign(island, currency, short[entity]))
-                got = fxrates.sell_to_central_bank(world, island, entity, currency, qty)
-                if got > 0:
-                    over -= qty
-                    short[entity] -= got
-                    island.stats[SOLD_FOR_CASH] = island.stats.get(SOLD_FOR_CASH, 0) + got
             if over <= 0 or not deposit:
                 continue
             value = fxmoney.cost_of(island, entity, currency, over)

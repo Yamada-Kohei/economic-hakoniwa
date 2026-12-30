@@ -2,7 +2,7 @@
 
 輸出の代金は外貨で入り、仕入れ・賃金・税は自国のお金で払う。前は、次の月の支払いの見込みを買えた額の
 平均で出し、公定価格で買う注文にも払える上限まで取り置いていたので、いちどお金が足りなくなると、外貨を
-何か月分も持ったまま、輸出の荷を買えない月が続いた。
+何か月分も持ったまま、輸出の荷を買えない月が続いた。足りない分は国の銀行から借り、外貨は売らない。
 """
 
 from __future__ import annotations
@@ -12,13 +12,13 @@ import copy
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import arrears, entity_of, export_plan, facility_entity, receivership
+from hakoniwa_core.economy import arrears, banks, export_plan, facility_entity, receivership
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules import trade as trade_stage
+from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.market import Market
 from hakoniwa_core.trade import blocs, traders, traders_of
-from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
 from tests.core.test_export_plan import (  # noqa: F401  （部品を使い回す）
@@ -91,92 +91,71 @@ def test_orders_at_the_official_price_set_aside_only_that_price(
     assert (ordered == qty) if on else (ordered < qty // 2)
 
 
-def _surplus(game, world, island, entity):  # noqa: F811
-    """蓄えの目標を超えた外貨のある商社にして、通貨と超えた量を返す。"""
+def _borrowed(game, world, island, f) -> int:  # noqa: F811
+    """銀行の運転資金の段で、商社 f が借りた額。"""
+    asked: list[int] = []
+
+    class Bank(Banking):
+        def _borrow(self, island, ctx, facility, amount, *rest, **kw):
+            left = super()._borrow(island, ctx, facility, amount, *rest, **kw)
+            if facility is f:
+                asked.append(amount - left)
+            return left
+
+    lent = {bank: [0, 0] for bank in banks.active_banks(island)}
+    Bank()._working_capital(island, _context(game, world), lent)
+    return sum(asked)
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_the_shortage_is_borrowed_from_the_banks(game, scene, monkeypatch, on):  # noqa: F811
+    """入なら、買いたい量の代金に、未払いの賃金と税・この月の決算で払う法人税まで足した額に、手元の
+    お金で足りない分を、国の銀行から借りる。切なら、買えた額の平均で見込んだ分だけ。"""
+    world, island, f, entity = scene
+    _switch(game, monkeypatch, on)
+    _wants(monkeypatch, f, 700 * QUANTITY_SCALE)
+    traders.note_buying(island, game.defs, game.config, world.turn + 1)
+    monkeypatch.setattr(receivership, "tax_ahead", lambda _, __, g: 4000 if g is f else 0)
+    monkeypatch.setattr(
+        arrears, "total", lambda _, e, kind=arrears.WAGE_ARREARS: 300 if e == entity else 0
+    )
+    need = next_payments(island, game.defs, game.config, f)
+    ledger.pay(island, ledger.CB, entity, 1000, "test")
+    extra = 300 + 300 + 4000 if on else 0
+    assert _borrowed(game, world, island, f) == need + extra - 1000 > 0
+    assert ledger.money(island, entity) == need + extra
+
+
+def test_no_foreign_money_is_sold(game, scene, monkeypatch):  # noqa: F811
+    """自国のお金が足りなくても、外貨は中央銀行に売らずに今までどおり預ける。売った外貨は中央銀行の
+    物になり、商社の輸入に戻らないので、貿易が細る（測り w459-cash-1231・w459-flow-1231）。"""
+    world, island, _, entity = scene
     [bloc] = blocs.member_of(world, island.id)
     currency = bloc["currency"]
     if currency == island.id:
         pytest.skip("自国の通貨の圏")
+    _switch(game, monkeypatch, True)
     export_plan.withdraw_deposits(world, island)
-    export_plan.state_of(island).pop(export_plan.DEPOSIT, None)
-    export_plan.state_of(island).pop(export_plan.LOAN, None)
+    for key in (export_plan.DEPOSIT, export_plan.LOAN):
+        export_plan.state_of(island).pop(key, None)
     held = fxmoney.holding(island, entity, currency)
     if held <= 0:
         pytest.skip("外貨の持ち高がない")
     export_plan.state_of(island)["reserve"] = {str(currency): held // 4}
-    return currency, held, held - held // 4
-
-
-def test_surplus_foreign_money_is_sold_only_for_what_is_short(game, scene):  # noqa: F811
-    """足りない自国のお金の分だけ、蓄えの目標を超えた外貨を中央銀行に今のレートで売り、残りは今まで
-    どおり預ける。目標の分には手を付けない。"""
-    world, island, _, entity = scene
-    currency, held, over = _surplus(game, world, island, entity)
-    short = fxrates.to_own(island, currency, over // 2)
-    cb = fxmoney.holding(island, ledger.CB, currency)
-    dealt = island.stats.get(f"fx.dealt.{currency}", 0)
-    need = {entity: short}
-    export_plan.deposit_surplus(world, island, game.config, None, need)
-    got = ledger.money(island, entity)
-    assert 0 <= short - got <= short // 1000 + 1  # 端数だけ足りない
-    assert need[entity] == short - got and island.stats[export_plan.SOLD_FOR_CASH] == got
-    sold = island.stats[f"fx.dealt.{currency}"] - dealt
-    assert sold == pytest.approx(over // 2, abs=1)
-    assert fxmoney.holding(island, entity, currency) == held - over  # 目標の分は残る
-    assert fxmoney.holding(island, ledger.CB, currency) == cb + over
-    assert export_plan.deposited(island) == {str(currency): over - sold}  # 請求は預けた分だけ
+    assert ledger.money(island, entity) == 0
+    export_plan.deposit_surplus(world, island, game.config)
+    assert ledger.money(island, entity) == 0
+    # 蓄えの目標を超えた分の全部が、商社の請求で残る（次の月に戻って輸入に使える）
+    assert export_plan.deposited(island) == {str(currency): held - held // 4}
     assert trade_stage.check(world) == []
 
 
-def test_a_month_of_imports_is_not_sold(game, scene):  # noqa: F811
-    """売った外貨は中央銀行の物になり、商社の輸入には戻らないので、直近に輸入に払った額の平均（1 か
-    月分）は、足りない自国のお金が残っていても売らずに預ける。"""
-    world, island, f, entity = scene
-    currency, held, over = _surplus(game, world, island, entity)
-    paid = over // 3
-    traders.state_of(f)["abroad"] = {str(currency): [paid, paid]}
-    assert export_plan.import_payments(island, game.config, entity, currency) == paid
-    export_plan.deposit_surplus(world, island, game.config, None, {entity: 10**12})
-    sold = island.stats[f"fx.dealt.{currency}"]
-    assert sold == over - paid
-    assert ledger.money(island, entity) == island.stats[export_plan.SOLD_FOR_CASH]
-    assert fxmoney.holding(island, entity, currency) == held - over
-    assert export_plan.deposited(island) == {str(currency): paid}  # 次の月に戻って輸入に使える
-    assert trade_stage.check(world) == []
-
-
-def test_nothing_is_sold_when_the_money_is_enough_or_the_surplus_is_gone(game, scene):  # noqa: F811
-    world, island, _, entity = scene
-    currency, held, over = _surplus(game, world, island, entity)
-    export_plan.deposit_surplus(world, island, game.config, None, {})  # 足りている
-    assert ledger.money(island, entity) == 0
-    assert export_plan.deposited(island) == {str(currency): over}
-    export_plan.withdraw_deposits(world, island)
-    export_plan.state_of(island)["reserve"] = {str(currency): held}  # 目標まで届いていない
-    export_plan.deposit_surplus(world, island, game.config, None, {entity: 10**12})
-    assert ledger.money(island, entity) == 0
-    assert fxmoney.holding(island, entity, currency) == held
-
-
-def test_the_need_covers_arrears_and_this_months_tax(game, scene, monkeypatch):  # noqa: F811
-    """要る自国のお金には、未払いの賃金と税、この月の決算で払う法人税も入れる。民営の商社・国庫直轄の
-    商社・計画経済でない島では使わない。"""
-    world, island, f, entity = scene
-    ctx = _context(game, world)
+def test_only_the_state_traders_of_planned_economies_use_it(game, base, monkeypatch):  # noqa: F811
+    """市場経済・混合経済の商社は変えない（足りない自国のお金は、為替の市場で外貨を売って作る）。"""
     _switch(game, monkeypatch, True)
-    monkeypatch.setattr(receivership, "tax_ahead", lambda *_: 4000)
-    monkeypatch.setattr(
-        arrears, "total", lambda _, e, kind=arrears.WAGE_ARREARS: 300 if e == entity else 0
-    )
-    base_need = next_payments(island, game.defs, game.config, f)
-    assert export_plan.cash_need(island, ctx, f) == base_need + 300 + 300 + 4000
-    assert export_plan.cash_short(island, ctx) == {entity: base_need + 4600}
-    ledger.pay(island, ledger.CB, entity, base_need + 4600, "test")
-    assert export_plan.cash_short(island, ctx) == {}
-    f.accounting = "treasury"
-    assert entity_of(game.config, f) != entity and export_plan.cash_short(island, ctx) == {}
-    market = next(i for i in world.islands.values() if i.regime["economy"] == "market")
-    assert not traders.keeps_export_cash(market, game.config)
+    islands = [i for i in base.islands.values() if i.has_economy]
+    kinds = {traders.is_planned(i): traders.keeps_export_cash(i, game.config) for i in islands}
+    assert kinds == {True: True, False: False}
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -191,6 +170,4 @@ def test_the_world_runs_and_the_books_balance(game, base, monkeypatch, on):  # n
         for f in traders_of(island, game.config)
     ]
     assert marks and all(mark is on for mark in marks)
-    if not on:
-        assert all(export_plan.SOLD_FOR_CASH not in i.stats for i in world.islands.values())
     assert trade_stage.check(world) == []
