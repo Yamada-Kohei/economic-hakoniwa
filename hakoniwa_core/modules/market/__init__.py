@@ -1242,6 +1242,13 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
     return scale_price(price, 1 + max(-width, min(width, change)))
 
 
+def near_ask_width(config: GameConfig) -> int:
+    """売りが余ったとき、同じ値札とみて分け合う値札の差（BASIS 分の割合。MK-68・W-469、
+    market.share_near_asks）。切と古い設定では 0。"""
+    settings = config.get("market").get("share_near_asks") or {}
+    return to_basis(settings["width"]) if settings.get("enabled", False) else 0
+
+
 def landed_ask_by_demand_on(config: GameConfig) -> bool:
     """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
     W-359、market.landed_ask_by_demand）。古い設定では切。"""
@@ -2372,6 +2379,13 @@ class Market(IslandStage):
         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
         for k, order in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
             sells[k] = order
+        # 公定価格の財（値幅なし）は、だれの値札も同じなので効かせない（売る順も変えない）
+        near = near_ask_width(ctx.config) if bounds[0] < bounds[1] else 0
+        if near:
+            # 値段を問わない売り（今夜傷む物・倉庫から出す物）は、同じ組の中でも先に売れる（MK-68）
+            for k, (placed, _) in enumerate(first.sells):
+                if placed.limit is None:
+                    sells[k] = replace(sells[k], priority=sells[k].priority + 1)
         if sells and ctx.config.get("market").get("state_bid_match", False):
             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
             if ask is not None and bounds[0] <= ask <= bounds[1]:
@@ -2393,6 +2407,7 @@ class Market(IslandStage):
             bounds=bounds,
             allocate_buys=allocate,
             lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
+            near=near,
         )
         if any(result.bought[i] > 0 for i in raised):
             island.scratch.setdefault(WORKS_PAID, {})[good] = result.price
