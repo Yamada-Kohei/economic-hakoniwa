@@ -22067,6 +22067,10 @@ msgstr "Load Supplies"
 msgid "製油所には、石油燃料を減らして化学品を増やす作り方「%(name)s」もあります。電力を少し多く使います。民営の製油所は、もうかるほうへ自分で替えます。"
 msgstr "Refineries also have a recipe that makes less fuel oil and more chemicals, \"%(name)s\". It uses a little more power. Private refineries switch to whichever pays better on their own."
 
+#: server/templates/web/help.html:820
+msgid "製油所の化学品を増やす作り方も、電子機器で自動化できます（「%(name)s」）。電子機器が手に入らないまま続くと、自動化しない、化学品を増やす作り方に戻ります。"
+msgstr "Refineries can also automate the recipe that makes more chemicals with electronics (\"%(name)s\"). If electronics remain unavailable, they return to the same recipe without automation."
+
 #: server/templates/web/help.html:757
 msgid "製油所は原油から石油燃料と化学品を同時に作ります。"
 msgstr "A Refinery makes Petroleum Fuel and Chemicals at the same time from Crude Oil."

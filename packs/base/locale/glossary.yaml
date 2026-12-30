@@ -1602,6 +1602,13 @@ recipes:
     ko: 화학품 위주 정제
     ru: Переработка с упором на химию
     de: Raffinieren mit Schwerpunkt Chemie
+  refinery_petrochemical_automated:
+    ja: 電子機器で自動化して化学品寄りに精製
+    en: Automated Refining Toward Chemicals with Electronics
+    zh: 用电子设备自动化、偏向化学品的精炼
+    ko: 전자 기기로 자동화한 화학품 위주 정제
+    ru: Автоматизированная переработка с электроникой и упором на химию
+    de: Mit Elektronik automatisiert raffinieren, Schwerpunkt Chemie
   aluminium_smelter_automated:
     ja: 電子機器で自動化して精錬
     en: Automated Smelting with Electronics
