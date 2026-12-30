@@ -2713,6 +2713,7 @@ class _Round:
         self._plan_borrow()
         width = to_basis(self.config.get("trade.bloc_band"))
         no_seller_hold = bool(self.config.get("trade.bloc_no_seller_hold"))
+        frees = bool(self.config.get("trade").get("unsold_frees_capacity", False))  # FX-126
         budgets: dict[int, int] = {}  # 商社ごとの扱える重さの残り
         money_left: dict[tuple[int, str, int], int] = {}  # (島, 主体, 通貨) → 使える額の残り
         outside = self._far_buyers()
@@ -2730,6 +2731,7 @@ class _Round:
                     bloc, members, good, budgets, money_left
                 )
                 placed = list(zip(buys, bids, strict=True))  # 取り置きをした買い注文
+                offered = self._offered(good, sells, asks) if frees else []  # FX-126
                 fixed = blocs.fixed_price(bloc, good)
                 bidders = self._bidders(bloc, good)
                 reference = fixed or blocs.reference(self.world, bloc, good, bidders)
@@ -2747,6 +2749,7 @@ class _Round:
                             item["why"] = WHY_BUYERS
                 if reference is None:
                     self._refund(bloc, good, placed, {}, 0, budgets, money_left)
+                    self._free_unsold(good, offered, budgets)
                     self._keep_fills(bloc, good, placed, {})
                     continue
                 buys, sells, bids, asks = self._drop_blocked(good, buys, sells, bids, asks)
@@ -2794,6 +2797,7 @@ class _Round:
                 # 取り置きは、払って積んだ量のほかを戻す（船や決済通貨で減らした分も戻す）
                 got = {id(buys[b]): n for b, n in settled.items()}
                 self._refund(bloc, good, placed, got, result.price, budgets, money_left)
+                self._free_unsold(good, offered, budgets)
                 self._keep_fills(bloc, good, placed, got)
                 self._record_bloc(bloc, good, price, result, volume)
                 unmet[key] = result.demand - volume
@@ -3642,6 +3646,30 @@ class _Round:
             else:
                 have = self._fx_left(island, key[1], currency)
             money_left[key] = min(money_left[key], have)
+
+    def _offered(
+        self, good: str, sells: list[Order], asks: list[_Bid]
+    ) -> list[tuple[Order, _Bid, int]]:
+        """FX-126: 計画経済の島の国営の商社の売り注文と、板寄せの前の荷の量。"""
+        return [
+            (order, ask, stock.total(ask.facility.stock, good))
+            for order, ask in zip(sells, asks, strict=True)
+            if traders.is_planned(self.world.islands[ask.island])
+        ]
+
+    def _free_unsold(
+        self, good: str, offered: list[tuple[Order, _Bid, int]], budgets: dict[int, int]
+    ) -> None:
+        """FX-126: 圏×財の板寄せと払いの後、国営の商社が売りに出して売れなかった荷の、扱える重さを
+        budgets に戻す（船に積まなかった荷は扱っていない。買いの分は FX-53 が戻す）。前は戻らず、
+        売れ残りの輸出の荷をたくさん持つ商社では、財の名前の順で後に来る輸入（肉・鋼鉄など）の
+        注文が、扱える重さが足りないとして出せなかった。"""
+        for order, ask, before in offered:
+            moved = max(0, before - stock.total(ask.facility.stock, good))
+            unsold = weight(self.defs, good, order.quantity) - weight(self.defs, good, moved)
+            slot = ask.facility.id + ask.island * 10**6
+            if slot in budgets:
+                budgets[slot] += max(0, unsold)
 
     def _keep_fills(
         self,
