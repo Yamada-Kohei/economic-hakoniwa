@@ -17,8 +17,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 PATTERNS = ("test_*.py", "*_test.py")  # pytest が試験とみなす名前（pyproject.toml で替えていない）
 
-# 飛び抜けて長いファイルの秒（2026-12-30 の CI の --durations）。組の長さをそろえるためだけに使う。
-# 名前が変わったり消えたりした物は、無いものとして読み飛ばす
+# 飛び抜けて長いファイルの秒（2026-12-31 に、全部の試験を 4 並びで測った値）。組の長さをそろえる
+# ためだけに使う。名前が変わったり消えたりした物は、無いものとして読み飛ばす
 OTHERS = 7
 SLOW = {
     "tests/core/test_balance_round6.py": 66,
