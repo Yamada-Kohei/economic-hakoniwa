@@ -158,39 +158,38 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
 
 def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypatch):
     """公開世界の銅と同じ形: 島の買う量の 6 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
-    入なら、荷のない世界と同じ値段で動く。島で足りている財で見る（足りない財なら、荷が売れた分だけ
-    値段が上がらずに済む）。"""
+    入なら、荷は今の値段で売りに出る。作り手が値上げするターンには、荷が先に売れて上がりが抑えられるが、
+    荷のせいで下がることはない。荷を持つ商社が島の作り手から仕入れなくなり、在庫の増えた作り手が自分で
+    下げる分（1% まで）は数えない。"""
+    good = "steel"
 
-    def prices(good, on, returned):
-        """3 ターンの値段と、その間に買い残し（買いたい量の 1% より多く）があったか。"""
+    def prices(on, returned):
         _switch(game, monkeypatch, on)
         world = copy.deepcopy(base)
         island = leftover(world, game, "", 0)
         f = traders.traders_of(island, game.config)[0]
         traders.goods_of(f).clear()
         f.stock.clear()
+        record = next(m for m in island.markets if m.good == good)
         if returned:
-            demand = next(m.demand for m in island.markets if m.good == good)
-            qty, price = demand * 6, island.economy.prices[good]
+            qty, price = record.demand * 6, island.economy.prices[good]
             stock.add(f.stock, good, qty, world.turn, game.defs.goods)
             held = [qty, qty * price // QUANTITY_SCALE]
             traders.entry(f, good).update(dir=traders.EXPORT, x=0, m=0, age=6, held=held)
-        found, short = [], False
+        found = [island.economy.prices[good]]
         for _ in range(3):
             run(game, world, 1)
             found.append(island.economy.prices[good])
-            m = next(m for m in island.markets if m.good == good)
-            short = short or m.volume < m.demand * 99 // 100
-        return found, short
+        return found
 
-    for good in ("steel", "iron_ore", "wood"):  # どの財が足りているかは、世界の道すじで変わる
-        alone, short = prices(good, True, False)
-        if not short:
-            break
-    assert not short
-    # 荷が工場より先に売れる月は、値段がわずかに動きうる。切なら、2 か月で 5% より多く下がる
-    assert prices(good, True, True)[0] == pytest.approx(alone, rel=0.01)
-    assert min(prices(good, False, True)[0][:2]) < min(alone) * 0.95
+    alone = prices(True, False)
+
+    def pulled(found):
+        """荷のせいで下がったターン: 荷のない世界よりも、前のターンよりも、1% を超えて安い。"""
+        return [t for t in range(1, len(found)) if found[t] < min(alone[t], found[t - 1]) * 0.99]
+
+    assert pulled(prices(True, True)) == []
+    assert pulled(prices(False, True))
 
 
 @pytest.mark.parametrize(("keeps", "sold"), [(False, [0, 100]), (True, [60, 40])])

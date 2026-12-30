@@ -47,7 +47,9 @@ from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import (
     blocs,
     contracts,
+    island_state,
     orders,
+    setup,
     shipping_of,
     ships,
     traders,
@@ -695,14 +697,22 @@ def test_ships_wait_until_the_bloc_cargo_is_loaded(game, traded, carriage_on):  
     assert r.islands[1].port_used == weight(game.defs, "coal", 60 * MILLI)
 
 
+def _trader(game, island) -> Facility:  # noqa: F811
+    """島の商社。育った世界で倒産していれば、貿易の始まりと同じ形で開き直す。"""
+    if found := traders_of(island, game.config):
+        return found[0]
+    spot = setup._office_spot(island, game.defs, game.config)
+    return setup.open_trader(island, game.defs, game.config, spot, None)
+
+
 def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
     """圏の市場に出る荷を、seller の商社が持っている good を、buyer の商社が qty だけ買う 1 つにする
-    （育った世界で何が売り買いされているかによらない）。"""
+    （育った世界で何が売り買いされているか、商社が残っているかによらない）。"""
     [bloc] = blocs.blocs(world)
     for island in world.islands.values():
         for trader in traders_of(island, game.config):
             traders.goods_of(trader).clear()
-    out, into = (traders_of(world.islands[i], game.config)[0] for i in (seller, buyer))
+    out, into = (_trader(game, world.islands[i]) for i in (seller, buyer))
     stock.add(out.stock, good, qty, world.turn, game.defs.goods)
     item = traders.entry(out, good)
     item.update({"dir": traders.EXPORT, "bx": bloc["id"], "x": qty, "held": [qty, 1]})
@@ -711,16 +721,24 @@ def _one_bloc_cargo(game, world, seller, buyer, good, qty):  # noqa: F811
     world.islands[buyer].economy.prices[good] = 1_000 * bloc["prices"].setdefault(good, 1_000)
 
 
-@pytest.mark.parametrize(("units", "scarce"), [(99, "port"), (60, "fx")])
+@pytest.mark.parametrize(
+    ("units", "scarce", "split"),
+    [(99, "port", False), (99, "port", True), (60, "fx", False)],
+    ids=["port", "port-split", "fx"],
+)
 def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
     game,  # noqa: F811
     traded,  # noqa: F811
     carriage_on,  # noqa: F811
+    monkeypatch,
     units,
     scarce,
+    split,
 ):
     """間に圏の市場が開いても、船を待つ契約に取り分けた積む港の枠と外貨は残る。圏の荷が使うのは港の枠の
-    残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。"""
+    残りだけ、買い手の国庫直轄の商社が使うのは外貨の残りだけ。split は、商社の外貨を政府のほかの外貨
+    と分けて持つ形（FX-115。商社は契約の外貨に手が届かないので、外貨の取り分けは分けない形で見る）。"""
+    monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", split)
 
     # 買い手は、商社のある外国（育った世界で、商社がつぶれている島がありうる）
     buyer = next(i for i in (2, 4) if traders_of(traded[0].islands[i], game.config))
@@ -740,13 +758,21 @@ def test_the_bloc_market_leaves_what_the_contract_set_aside(  # noqa: F811
         job = _Job(c, world.islands[3], island, island, c["qty"], 1)
         need = money_of(c["price"], c["qty"]) + r.carriage.expected(job, c["qty"])
         _purse(world, buyer, 1, need + left)
+        if split:
+            fxmoney.move(world, island, 1, ledger.GOV, fxmoney.GOV_POCKET, left, "fx_treasury")
         if not signed:
             contracts.contracts(world).remove(c)
+
+        def purse():
+            """買い手の政府の、契約の分と貿易の分を合わせた外貨。"""
+            holders = ledger.GOV, fxmoney.GOV_POCKET
+            return sum(fxmoney.holding(island, h, 1) for h in holders)
+
+        before = purse()
         r._contracts()
         loaded = r.islands[3].port_used
         r._blocs()
-        spent = need + left - fxmoney.holding(island, ledger.GOV, 1)
-        used = {"port": r.islands[3].port_used - loaded, "fx": spent}
+        used = {"port": r.islands[3].port_used - loaded, "fx": before - purse()}
         r.carriage.finish()
         return used, c
 
@@ -905,6 +931,42 @@ def test_freight_is_set_aside_only_for_contracts_that_move(game, traded, carriag
     price = money_of(1_000, 60 * MILLI)
     assert left == alone > price  # 代金と運賃
     assert both > alone + price
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["one", "split"])
+def test_the_freight_is_covered_from_the_trade_part_too(  # noqa: F811
+    game,  # noqa: F811
+    traded,  # noqa: F811
+    carriage_on,  # noqa: F811
+    monkeypatch,
+    split,
+):
+    """国庫直轄の商社の外貨を分けて持つ形（FX-115）でも、外国の船の運賃は契約の代金と同じ扱い:
+    政府の分に外貨が無ければ、貿易の分から回して払い、荷は止まらない。"""
+    monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", split)
+    world = copy.deepcopy(traded[0])
+    contracts.contracts(world).clear()
+    home = world.islands[2]
+    for trader in traders_of(home, game.config):
+        trader.owner, trader.accounting = OWNER_STATE, ACCOUNTING_TREASURY
+    c = _deal(game, world, 1, 2, 60)
+    for i in (1, 2, 3, 4):  # どの国の船も空いていないので、外国の船で運ぶ
+        _empty(game, world, i)
+    price = money_of(c["price"], c["qty"])
+    _purse(world, 2, 1, 5 * price)
+    if split:
+        fxmoney.move(world, home, 1, ledger.GOV, fxmoney.GOV_POCKET, 5 * price, "fx_treasury")
+        island_state(home)[fxmoney.SPLIT] = 1  # もう分けて持っている
+    r = _round(game, world)
+    r._fx()
+    record = r.contract_fx[(2, 1)]
+    assert record.need > price  # 代金と運賃の見込み
+    assert record.had >= record.need and record.reserve == record.short() == 0
+    assert fxmoney.holding(home, ledger.GOV, 1) >= record.need
+    r._contracts()
+    r.carriage.finish()
+    assert (c["delivered"], c["short"]) == (c["qty"], 0)
+    assert r.islands[2].ship_short  # 外国の船に回した
 
 
 def test_ships_are_short_only_when_no_country_could_carry(game, traded, carriage_on, monkeypatch):  # noqa: F811
