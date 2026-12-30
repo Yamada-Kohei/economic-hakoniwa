@@ -1,5 +1,5 @@
 msgid ""
-msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-30 05:29+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+msgstr "Project-Id-Version: hakoniwa 1\nPOT-Creation-Date: 2026-12-30 06:31+0900\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nLanguage: en\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: server/web/mcp.py:2117
 msgid "\n…（長いので {max} 字で切りました。範囲を絞って読んでください。report は sections で読む所を選べます）"
@@ -1610,7 +1610,7 @@ msgstr "Forcibly relocate {count} people{clipped}. Leaving: {leave}. Arriving: {
 msgid "{days}日{hours}時間"
 msgstr "{days} days {hours} hours"
 
-#: server/web/models.py:48
+#: server/web/models.py:49
 msgid "{day} {number} 人目"
 msgstr "{day} visitor no. {number}"
 
@@ -3246,7 +3246,7 @@ msgstr "This browser does not support notifications. On iPhone and iPad, add it 
 msgid "このページの目次"
 msgstr "Contents of this page"
 
-#: server/templates/web/top.html:185
+#: server/templates/web/top.html:189
 msgid "このページはリンクフリーです。"
 msgstr "You may link to this page freely."
 
@@ -3546,7 +3546,7 @@ msgstr "Repaid in other foreign currency so far (interest and principal, in home
 msgid "これまでにほかの外貨で返してもらった額（利子と元本。自国通貨に直す）"
 msgstr "Received in other foreign currency so far (interest and principal, in home currency)"
 
-#: server/web/models.py:20
+#: server/web/models.py:21
 msgid "これまでのお客様の数"
 msgstr "Total number of visitors"
 
@@ -3693,7 +3693,7 @@ msgstr "That proposal is automatically accepted by the caretaker government on b
 msgid "その施設はありません"
 msgstr "There is no such facility"
 
-#: server/web/models.py:41
+#: server/web/models.py:42
 msgid "その日のお客様"
 msgstr "That day's visitors"
 
@@ -4204,7 +4204,7 @@ msgstr "There is no GDP record yet, and no cap"
 msgid "まだありません"
 msgstr "None yet"
 
-#: server/templates/web/top.html:166
+#: server/templates/web/update_rows.html:2
 msgid "まだありません。"
 msgstr "None yet."
 
@@ -4381,7 +4381,7 @@ msgstr "."
 msgid "を参照してください。"
 msgstr " in this guide."
 
-#: server/web/models.py:57
+#: server/web/models.py:58
 #: server/templates/accounts/account.html:2
 #: server/templates/accounts/account.html:4
 msgid "アカウント"
@@ -4399,7 +4399,7 @@ msgstr "Account and country"
 msgid "アカウントは 1 人 1 つ、国は 1 つのアカウントに 1 つです。1 人で何か国も持つことはできません（家族などで同じ接続元から登録したいときは、先に登録した人が「不具合・要望を送る」の「そのほか」で知らせてください）。"
 msgstr "One account per person, one country per account. One person cannot hold multiple countries (if family members etc. want to register from the same connection source, the person who registered first should notify via \"Other\" in \"Report a bug\")."
 
-#: server/web/models.py:24
+#: server/web/models.py:25
 msgid "アクセスカウンタ"
 msgstr "Access counter"
 
@@ -4440,7 +4440,7 @@ msgstr "Uranium veins exist only on some islands; to import, use contracts betwe
 msgid "ウラン鉱石を核施設で加工して作ります。核施設は国だけが持てる施設で、1つの国に1つだけです。建てる工事には12ターンかかります。"
 msgstr "Made by processing uranium ore at a nuclear facility. A nuclear facility is a facility only a country can hold, one per country. Construction takes 12 turns."
 
-#: server/web/models.py:66
+#: server/web/models.py:67
 #: server/templates/web/top.html:150
 msgid "キリ番ゲッター様"
 msgstr "Milestone visitor"
@@ -4792,7 +4792,7 @@ msgstr "Tunnel"
 msgid "トンネルがつながっていない"
 msgstr "The tunnel is not connected"
 
-#: server/templates/web/top.html:179
+#: server/templates/web/top.html:183
 msgid "バナーの HTML"
 msgstr "Banner HTML"
 
@@ -5000,11 +5000,11 @@ msgstr "Make It a Random Shape"
 msgid "ランダムな形の島と勧められた首都で建国する（1人1島。島がないときだけ）。resources は地下資源 2 つまで（stone・iron_ore・coal など。鋼鉄には iron_ore と coal）。ほかの国がもう選んだ資源の数は api_get /api/founding/cells の resource_counts（nations は数えた国の数）。"
 msgstr "Found a nation with a randomly shaped island and a recommended capital (one island per person; only when you have no island). resources are up to 2 underground resources (stone, iron_ore, coal, and so on; steel needs iron_ore and coal). The number of resources other nations have already chosen is in resource_counts of api_get /api/founding/cells (nations is the number of nations counted)."
 
-#: server/templates/web/top.html:178
+#: server/templates/web/top.html:182
 msgid "リンクしてくださる方は、このバナーをお使いください（下の HTML を貼るだけです）。"
 msgstr "If you link to us, please use this banner (just paste the HTML below)."
 
-#: server/templates/web/top.html:172
+#: server/templates/web/top.html:176
 msgid "リンク集"
 msgstr "Links"
 
@@ -6796,7 +6796,7 @@ msgstr "Servings"
 msgid "何人前は1単位で何人が1か月食べられるか、質は食事の質（0〜1）、日持ちは捨てられるまでのターン数です。"
 msgstr "\"Servings\" is how many people 1 unit can feed for 1 month, quality is meal quality (0–1), and shelf life is the number of turns until it is discarded."
 
-#: server/web/models.py:35
+#: server/web/models.py:36
 msgid "何人目のお客様か"
 msgstr "Visitor number"
 
@@ -8101,7 +8101,7 @@ msgstr "Soldiers (people)"
 msgid "兵（現在 / 定員）"
 msgstr "Soldiers (Current / Capacity)"
 
-#: server/web/models.py:80
+#: server/web/models.py:81
 #: server/templates/base.html:111
 #: server/templates/board/ng.html:16
 msgid "内容"
@@ -8156,7 +8156,7 @@ msgstr "Reload"
 msgid "再開する"
 msgstr "Resume"
 
-#: server/web/models.py:83
+#: server/web/models.py:84
 msgid "写した元"
 msgstr "Copied from"
 
@@ -9260,8 +9260,8 @@ msgid "同盟条約"
 msgstr "Alliance Treaty"
 
 #: server/board/views.py:25
-#: server/web/models.py:19
-#: server/web/models.py:61
+#: server/web/models.py:20
+#: server/web/models.py:62
 msgid "名前"
 msgstr "Name"
 
@@ -10487,7 +10487,7 @@ msgid "国勢の一覧"
 msgstr "National Overview List"
 
 #: server/web/mcp.py:1976
-#: server/web/models.py:62
+#: server/web/models.py:63
 msgid "国名"
 msgstr "Country name"
 
@@ -13974,7 +13974,7 @@ msgstr "Hits are often stone, coal and iron ore are medium, and crude oil, bauxi
 msgid "当てのなくなった外貨を替える"
 msgstr "Exchange Foreign Currency That Has Lost Its Use"
 
-#: server/templates/web/top.html:176
+#: server/templates/web/top.html:180
 msgid "当サイトのバナー"
 msgstr "This site's banner"
 
@@ -14885,7 +14885,7 @@ msgstr "How to proceed with prospecting and the chance of a hit are in \"Prospec
 msgid "探鉱隊が技術者と働き手を雇い、機械と燃料を使って、全力で動いて約3年で島じゅうを調べきります。お金は公共事業費から出て、人手や物や予算が足りない月は遅れます。"
 msgstr "A prospecting team hires engineers and workers, uses machinery and fuel, and at full capacity finishes surveying the whole island in about 3 years. Money comes from the public works budget, and months with insufficient labor, goods or budget are delayed."
 
-#: server/templates/web/top.html:186
+#: server/templates/web/top.html:190
 msgid "推奨: 1024×768 以上・文字の大きさ「中」"
 msgstr "Recommended: 1024×768 or larger, text size \"Medium\""
 
@@ -15545,7 +15545,7 @@ msgstr "Only notices written within the most recent 14 days are counted."
 msgid "数える公務員の人数は、前のターンに雇えた人数です。中央省庁の人手が減ると、次のターンから行政力も減ります。"
 msgstr "The number of civil servants counted is the number that could be hired in the previous turn. If staffing at the central government office falls, administrative power also falls from the next turn."
 
-#: server/web/models.py:21
+#: server/web/models.py:22
 msgid "数え始めた日"
 msgstr "Day counting started"
 
@@ -15971,7 +15971,7 @@ msgstr "Send the flag shape as {pattern, colors, emblem, emblem_color, emblem_at
 msgid "既読"
 msgstr "Read"
 
-#: server/web/models.py:33
+#: server/web/models.py:34
 msgid "日"
 msgstr "Day"
 
@@ -15979,7 +15979,7 @@ msgstr "Day"
 msgid "日の光"
 msgstr "Sun rays"
 
-#: server/web/models.py:79
+#: server/web/models.py:80
 #: server/templates/web/country.html:49
 msgid "日付"
 msgstr "Date"
@@ -16111,7 +16111,7 @@ msgstr "Execute a fixed number of plans at each update"
 msgid "更新のお知らせ"
 msgstr "Update notices"
 
-#: server/web/models.py:110
+#: server/web/models.py:117
 msgid "更新のお知らせを見た印"
 msgstr "Mark that the update notice was seen"
 
@@ -16123,7 +16123,7 @@ msgstr "At each update, look at \"Notes\" and \"Main changes since the previous 
 msgid "更新は一時停止中です。"
 msgstr "Updates are paused."
 
-#: server/web/models.py:92
+#: server/web/models.py:98
 #: server/templates/web/top.html:164
 msgid "更新履歴"
 msgstr "Update history"
@@ -16135,6 +16135,10 @@ msgstr "Copied {count} update history lines"
 #: server/templates/base.html:102
 msgid "更新履歴をすべて見る"
 msgstr "View the full update history"
+
+#: server/web/models.py:94
+msgid "書いた時刻"
+msgstr "Written at"
 
 #: server/board/views.py:31
 msgid "書き方"
@@ -16289,7 +16293,7 @@ msgstr "Last written on %(turn)s"
 msgid "最後に見たターン"
 msgstr "Last Turn Seen"
 
-#: server/web/models.py:37
+#: server/web/models.py:38
 msgid "最後に開いた時刻"
 msgstr "Last opened at"
 
@@ -17314,6 +17318,10 @@ msgstr "{years} yr or more remaining"
 #: server/web/reports.py:742
 msgid "残り{years}年未満"
 msgstr "Under {years} yr remaining"
+
+#: server/templates/web/top.html:168
+msgid "残りの %(n)s 件を見る"
+msgstr "Show %(n)s older updates"
 
 #: server/templates/web/military_text.html:37
 msgid "残りのターン"
@@ -19208,7 +19216,7 @@ msgstr "While the owner is away, we cannot conclude indefinite contracts"
 msgid "留守を預かる政府が返事をした"
 msgstr "Answered by the caretaker government"
 
-#: server/web/models.py:54
+#: server/web/models.py:55
 #: server/templates/web/fiscal.html:87
 #: server/templates/web/military.html:26
 msgid "番号"
@@ -20053,8 +20061,8 @@ msgid "空白で分けて言葉を入れると、その全部を含む書き込�
 msgstr "If you enter words separated by spaces, it searches for posts containing all of them."
 
 #: server/templates/web/help.html:2954
-msgid "窓に出るのは新しい順に 10 件までです。全部の更新履歴はトップの画面にあります。"
-msgstr "The window shows up to 10, newest first. The full update history is on the top screen."
+msgid "窓に出るのは新しい順に 10 件までです。残りは、トップの画面の「更新履歴」のたたんだ欄を開くと見られます。"
+msgstr "The window shows up to 10, newest first. To see the rest, open the folded section under “Update history” on the top screen."
 
 #: server/templates/web/help.html:2953
 msgid "窓はログインした人にだけ出て、出た時点で見たことになるので、次の画面からは出ません。"
@@ -20094,7 +20102,7 @@ msgstr " No. {word}"
 msgid "答えを小さくするために外した所と、それを読む道具"
 msgstr "Parts left out to keep the answer small, and the tool that reads each one"
 
-#: server/templates/web/top.html:170
+#: server/templates/web/top.html:174
 msgid "管理人より"
 msgstr "From the administrator"
 
@@ -20436,8 +20444,8 @@ msgid "経済体制を変えます。混乱期間に入ります。"
 msgstr "Change the economic system. Enter a period of turmoil."
 
 #: server/web/mcp.py:58
-#: server/web/top.py:125
-#: server/web/top.py:139
+#: server/web/top.py:128
+#: server/web/top.py:142
 msgid "経済版箱庭諸国"
 msgstr "Hakoniwa: Island Nation Economy Simulator"
 
@@ -21928,7 +21936,7 @@ msgstr "Rules Separate from Visible Range"
 msgid "見える範囲（区画）"
 msgstr "Visible Range (Sector)"
 
-#: server/web/models.py:107
+#: server/web/models.py:114
 msgid "見た更新履歴の番号（id）"
 msgstr "Update history number seen (id)"
 
@@ -21980,7 +21988,7 @@ msgstr "If there is update history you have not seen, its contents appear once, 
 msgid "見ている国が見つけた艦隊だけを表示します。前に見た場所は、現在の位置とは限りません。"
 msgstr "Only fleets found by the viewing country are shown. A place seen before is not necessarily the current position."
 
-#: server/web/models.py:34
+#: server/web/models.py:35
 msgid "見分け（接続元のハッシュ）"
 msgstr "Identifier (hash of the connection source)"
 
@@ -23578,7 +23586,7 @@ msgstr "If short, it poaches workers from shops (up to 10% from one shop per tur
 msgid "足りなければ捕虜も飢えて亡くなります。"
 msgstr "If short, prisoners also starve and die."
 
-#: server/web/models.py:63
+#: server/web/models.py:64
 msgid "踏んだ時刻"
 msgstr "Visited at"
 
@@ -25638,7 +25646,7 @@ msgstr "Hidden Facilities"
 msgid "隠しても、国全体の統計の数には含めたままです。"
 msgstr "Even if hidden, they remain included in the numbers of country-wide statistics."
 
-#: server/web/models.py:81
+#: server/web/models.py:82
 #: server/templates/web/country.html:91
 msgid "隠す"
 msgstr "Hide"
@@ -26662,7 +26670,7 @@ msgstr "＋ is a tile where a facility was built, × a tile where a facility dis
 
 #: server/web/mcp.py:1147
 #: server/templates/web/top.html:21
-#: server/templates/web/top.html:185
+#: server/templates/web/top.html:189
 msgid "／"
 msgstr "/"
 

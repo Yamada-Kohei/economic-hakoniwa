@@ -160,6 +160,9 @@ def test_update_popup_more_rows_go_to_the_top_page(client):
     client.force_login(alice)
     page = client.get("/help/").content.decode()
     assert "ほかに 3 件あります。" in page and 'href="/#updates"' in page
+    # 窓に出るのは新しいほうの行
+    rows = client.get("/api/world").json()["unseen_updates"]["rows"]
+    assert [r["text"] for r in rows] == [f"更新 {i}" for i in range(12, 2, -1)]
     assert _post(client, "/api/updates/seen", {"last": "x"}).status_code == 400
 
 
