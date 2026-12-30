@@ -44,7 +44,8 @@ def test_small_amounts_are_not_rounded():
 
 def test_automated_recipes_carry_the_mark_for_dotted_lines(monkeypatch):
     """電子機器で自動化した作り方には auto の印を付け、図はその作り方だけが使う物の線を点線にする。
-    切のときは automated だけ。入のとき（既定）はアルミ版の自動化（MI-70）にも付く。"""
+    アルミ版の自動化（MI-70）は入のとき（既定）だけにあり、
+    化学品寄りの自動化（MI-71）と同じく印が付く。"""
     from tests.core.test_aluminium_automation import _game
 
     def marks() -> dict[tuple[str, str], bool]:
@@ -54,7 +55,10 @@ def test_automated_recipes_carry_the_mark_for_dotted_lines(monkeypatch):
     on = marks()
     monkeypatch.setattr(chain_map, "get_game", lambda: _game(False))
     off = marks()
-    assert {k for k, auto in off.items() if auto} == {k for k in off if k[1] == "automated"}
+    cracked = ("refinery", "petrochemical_automated")
+    always = {k for k in off if k[1] == "automated"} | {cracked}
+    assert {k for k, auto in off.items() if auto} == always
+    assert on[cracked] and not on[("refinery", "petrochemical")]
     for kind in ("shipyard", "auto_parts_plant"):
         assert on[(kind, "aluminium_automated")] and on[(kind, "automated")], kind
         assert not on[(kind, "aluminium")] and not on[(kind, "default")], kind
