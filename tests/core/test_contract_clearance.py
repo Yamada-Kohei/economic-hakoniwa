@@ -15,13 +15,15 @@ from types import SimpleNamespace
 import pytest
 
 from hakoniwa_core import ledger, stock, trade
-from hakoniwa_core.economy import standing
+from hakoniwa_core.economy import SEIZED, facility_entity, standing
+from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.modules.market import (
     CLEARANCE,
     CLEARING,
+    CONTRACT_PRIORITY,
     FACILITY,
     HOUSEHOLD,
     IMPORTED,
@@ -34,11 +36,12 @@ from hakoniwa_core.modules.market import (
     curve_cost,
 )
 from hakoniwa_core.state import Facility, WorldState
-from hakoniwa_core.trade import contracts, send_to_market, to_market
+from hakoniwa_core.trade import contracts, send_to_market, to_market, traders
 from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_basis, unit_price
+from tests.core.test_contract_carriage import _dry
 from tests.core.test_finance import context
 from tests.core.test_playtest5_fixes import _contract, _no_warehouse_sales
-from tests.core.test_rules import make_island, with_economy
+from tests.core.test_rules import add, make_island, with_economy
 from tests.core.test_trade import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_trade import run as run_world
 from tests.core.test_trade import traded as traded  # noqa: F401
@@ -97,9 +100,9 @@ def _turn(game, island, buys=(USUAL, POOR), others=(), rounds=None):  # noqa: F8
         return {}
 
     market._settle = settle  # type: ignore[method-assign]
-    for n, (qty, limit, *who) in enumerate(buys):  # 買い手を書かなければ家計
+    for n, (qty, limit, *who) in enumerate(buys):  # 買い手（と順位）を書かなければ家計
         party = who[0] if who else Party(HOUSEHOLD, f"hh:{n}", Payer(f"hh:{n}"))
-        book.buys.append((Order(qty * Q, limit), party))
+        book.buys.append((Order(qty * Q, limit, *who[1:]), party))
     book.sells.extend(others)
     market._clear(island, ctx, GOOD, books, {}, {}, results, {})
     result = results[GOOD]
@@ -122,6 +125,10 @@ def _glut(game, island):  # noqa: F811
         shop, cut = _turn(game, island)
         assert shop[1:] == (PRICE, 100) and cut is None
         _land(game, island, 100)
+
+
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("market.contract_clearance") is True
 
 
 def test_the_excess_is_sold_off_to_the_buyers_who_could_not_pay(game, switched):  # noqa: F811
@@ -272,6 +279,75 @@ def test_the_state_goods_are_not_sold_off_abroad(game, switched, who):  # noqa: 
         _, cut = _turn(game, island, buys, others, rounds)
         assert cut[1:] == (810, POOR[0])  # 国の荷は、家計だけが買った
         assert [qty for _, _, qty in rounds[1:]] == ([sold] if sold else []) + [POOR[0]]
+
+
+@pytest.mark.parametrize("who", ["reserve", "receiver", "ship"])
+def test_the_fuel_top_ups_do_not_take_the_sell_off(game, traded, switched, monkeypatch, who):  # noqa: F811
+    """板寄せの後の燃料の買い足し（発電所の備え FM-63・管財人の発電所 FM-103・船 SH-08）は、売れ残り
+    を安い順に買う。国の荷は、値引きの指値でなく島の今の値段で並ぶので、それより安い作り手の荷が先に
+    売れ、だれがいくらで買うかは値引きの無い時と同じ。"""
+    switched(True)
+    monkeypatch.setitem(game.config.get("power"), "fuel_pays_ask", True)
+    if who == "ship":
+        world = copy.deepcopy(traded[0])
+        island, buyer = _dry(game, world)
+        island.economy.prices[GOOD] = PRICE
+        to_market(island).pop(GOOD, None)
+    else:
+        island = _island(game)
+        buyer = add(island, "thermal_power_plant", 6, 5, recipe="fuel")
+        buyer.workers, buyer.operating_rate = 550, 10_000
+        buyer.economy.update(target=10_000, wanted=550, engineers=50, wage=0)
+        if who == "receiver":
+            buyer.economy[SEIZED] = {"run": True}
+        ledger.create(island, ledger.GOV, ledger.TREASURY, ledger.CB, 10**12, "test")
+        ledger.pay(island, ledger.GOV, facility_entity(buyer.id), 10**9, "test")
+    maker = add(island, "refinery", 7, 5, stock={GOOD: Q // 10})
+    seller = Party(FACILITY, facility_entity(maker.id), Payer(ledger.GOV), facility=maker)
+    _glut(game, island)
+    seen = {}
+    for enabled in (True, False):
+        here = copy.deepcopy(island)
+        ctx, books = _open(game, here)
+        here.trades.clear()
+        own = replace(seller, facility=next(f for f in here.facilities if f.id == maker.id))
+        cuts = [row for row in books[GOOD].sells if row[1].clearance]
+        assert [(p.kind, o.limit) for o, p in cuts] == [(STORE, 900)]
+        shop = [row for row in books[GOOD].sells if not row[1].clearance]
+        books[GOOD].sells[:] = [
+            *shop,
+            (Order(Q // 10, PRICE - 50), own),
+            *(cuts if enabled else []),
+        ]
+        here.scratch[CLEARING] = ((ledger.GOV, None), Routes(here, game.defs))
+        here.scratch["freight_household"] = 0
+        results = {GOOD: auction.clear([], [o for o, _ in books[GOOD].sells], PRICE)}
+        Market()._fuel_reserves_after_clearing(here, ctx, books, results, {}, {}, {})
+        trades = [(t.seller, t.buyer, t.quantity, t.amount) for t in here.trades]
+        seen[enabled] = trades, [order for order, _ in books[GOOD].buys]
+    assert seen[True] == seen[False]
+    assert {t[0] for t in trades} == {facility_entity(maker.id), ledger.GOV}
+    assert {t[1] for t in trades} == {facility_entity(buyer.id)}
+
+
+def test_the_export_contracts_do_not_take_the_sell_off(game, switched):  # noqa: F811
+    """輸出の契約で売る分の政府の買い（W-309）も、売れ残りを安い順に買う。国の荷は値引きの指値では
+    並ばないので、作り手のふだんの荷が先に売れ、払う値段も値引きの無い時と同じ。"""
+    seen = {}
+    gov = Party(STORE, ledger.GOV, Payer(ledger.GOV, traders.CONTRACT_SUPPLY))
+    maker = (Order(150 * Q, 950), Party(FACILITY, "fac:9", Payer("fac:9")))
+    for enabled in (True, False):
+        switched(True)
+        island = _island(game)
+        _glut(game, island)
+        switched(enabled)
+        seen[enabled] = rounds = []
+        buys = (USUAL, (60, 1100, gov, CONTRACT_PRIORITY))
+        shop, cut = _turn(game, island, buys, [maker], rounds)
+        assert shop == (1000, PRICE, 10)
+        assert (cut and cut[1:]) == ((900, 0) if enabled else None)
+    assert seen[True] == seen[False]
+    assert seen[True][1] == ({FACILITY, STORE}, PRICE, 60)
 
 
 def test_a_household_never_pays_more_than_it_set_aside_over_the_rounds(

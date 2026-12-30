@@ -301,6 +301,16 @@ def stock_keys(party: Party) -> tuple[Any, ...]:
     return (party.name,)
 
 
+def outlet_only(party: Party) -> bool:
+    """アウトレット（_outlet）の中だけで売る売り: 契約で届いて市場に出した国の荷の値引き（MK-66）。
+
+    板寄せの後の買い足し（発電所の燃料 FM-63・FM-103、船の燃料 SH-08）と、輸出の契約で売る分の
+    政府の買い（W-309）は、売れ残りを安い順に買う。そこに値引きの指値のまま並べると、国の荷が
+    作り手のふだんの荷より先に売れる。同じ荷は、国のふだんの売り（在庫を分け合う。stock_keys）が
+    島の今の値段で並べている。"""
+    return party.clearance and party.kind == STORE
+
+
 @dataclass
 class Book:
     """財ごとの注文。"""
@@ -2285,7 +2295,10 @@ class Market(IslandStage):
         # 値引きの売りは、ふだんの売りと在庫を分け合う。両方の残りをそのまま足すと、無い荷まで買う
         remaining = unsold_stock(book, first.sold)
         cheapest = sorted(enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0]))
-        rest = {j: draw_unsold(remaining, p, o.quantity - first.sold[j]) for j, (o, p) in cheapest}
+        rest = {
+            j: 0 if outlet_only(p) else draw_unsold(remaining, p, o.quantity - first.sold[j])
+            for j, (o, p) in cheapest
+        }
         left = [
             (j, replace(o, quantity=rest[j]), p)
             for j, (o, p) in enumerate(book.sells)
@@ -3960,6 +3973,8 @@ class Market(IslandStage):
         sellers: list[int] = []
         by_price = sorted(enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0]))
         for i, (order, party) in by_price:
+            if outlet_only(party):
+                continue
             if at is not None and (low if order.limit is None else order.limit) > at:
                 continue
             want = order.quantity - sold[i]
@@ -4063,8 +4078,9 @@ class Market(IslandStage):
                 low, _ = auction.band(prices.get(good, 1), width)
                 asks = {
                     max(floor, low if order.limit is None else order.limit)
-                    for i, (order, _) in enumerate(book.sells)
+                    for i, (order, seller) in enumerate(book.sells)
                     if order.quantity > (result.sold[i] if result is not None else 0)
+                    and not outlet_only(seller)
                 }
                 why = dict(f.economy.get("fuel_restock_short") or {})
                 for ask in sorted(a for a in asks if a <= min(top, most)):
@@ -4144,8 +4160,10 @@ class Market(IslandStage):
                 continue
             (floor, top), _ = self._limits(island, ctx, good, book, official, persons)
             low, _ = auction.band(island.economy.prices.get(good, 1), width)
-            for i, (order, _) in enumerate(book.sells):
+            for i, (order, seller) in enumerate(book.sells):
                 if order.quantity <= (result.sold[i] if result is not None else 0):
+                    continue
+                if outlet_only(seller):
                     continue
                 ask = max(floor, low if order.limit is None else order.limit)
                 cost = per_ship * (ask + part(ask, freight_on(rate, good)))
