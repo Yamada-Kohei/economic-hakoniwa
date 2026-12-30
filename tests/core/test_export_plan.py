@@ -704,7 +704,7 @@ def test_money_for_the_swap_debts_is_not_taken_for_the_deposit(game, base, monke
         held.pop(str(currency), None)
     fxmoney.holdings(island).setdefault(entity, {})[str(currency)] = [2 * debt, 2 * debt]
     r = trade_stage._Round(world, _context(game, world))
-    monkeypatch.setattr(r, "_plan_needs", lambda top: {})
+    monkeypatch.setattr(r, "_plan_needs", lambda top, queued=False: {})
     r._plan_debt_service()
     assert fxmoney.holding(island, ledger.CB, currency) >= debt
     swap.service(world, game.config)
@@ -755,7 +755,7 @@ def test_the_debt_to_a_lender_left_out_is_not_funded(game, base, monkeypatch):
             held.pop(str(currency), None)
         fxmoney.holdings(mine).setdefault(entity, {})[str(currency)] = [10**9, 10**9]
         r = trade_stage._Round(here, replace(_context(game, here), relief=relief))
-        monkeypatch.setattr(r, "_plan_needs", lambda top: {})
+        monkeypatch.setattr(r, "_plan_needs", lambda top, queued=False: {})
         r._plan_debt_service()
         return fxmoney.holding(mine, ledger.CB, currency)
 
@@ -855,7 +855,7 @@ def test_debt_service_pays_the_interest_and_old_swap_principal_from_the_trader(
     minimum = 1000
     held = minimum + debt
     fxmoney.holdings(island).setdefault(entity, {})[str(currency)] = [held, held]
-    monkeypatch.setattr(r, "_plan_needs", lambda top: {key: {1: minimum}})
+    monkeypatch.setattr(r, "_plan_needs", lambda top, queued=False: {key: {1: minimum}})
     r._plan_debt_service()
     annual = swap.rate(world, game.config, currency)
     owed = swap.owed(island).get(str(currency), {})
