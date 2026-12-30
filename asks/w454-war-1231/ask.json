@@ -1,0 +1,334 @@
+{
+ "name": "w454-war-1231",
+ "commit": "1546a98c0cefc8f3818d609267355b045a8bae91",
+ "pool": "any",
+ "files": [
+  "w454_fuel_probe.py"
+ ],
+ "patches": [
+  "w454.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w454-on-war-s43",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "43",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s43"
+   ],
+   "summary": [
+    "w454-on-war-s43.json",
+    "w454-on-war-s43.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s43",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "43",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s43"
+   ],
+   "summary": [
+    "w454-both-war-s43.json",
+    "w454-both-war-s43.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s44",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "44",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s44"
+   ],
+   "summary": [
+    "w454-on-war-s44.json",
+    "w454-on-war-s44.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s44",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "44",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s44"
+   ],
+   "summary": [
+    "w454-both-war-s44.json",
+    "w454-both-war-s44.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s45",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "45",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s45"
+   ],
+   "summary": [
+    "w454-on-war-s45.json",
+    "w454-on-war-s45.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s45",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "45",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s45"
+   ],
+   "summary": [
+    "w454-both-war-s45.json",
+    "w454-both-war-s45.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s46",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "46",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s46"
+   ],
+   "summary": [
+    "w454-on-war-s46.json",
+    "w454-on-war-s46.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s46",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "46",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s46"
+   ],
+   "summary": [
+    "w454-both-war-s46.json",
+    "w454-both-war-s46.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s47",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "47",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s47"
+   ],
+   "summary": [
+    "w454-on-war-s47.json",
+    "w454-on-war-s47.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s47",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "47",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s47"
+   ],
+   "summary": [
+    "w454-both-war-s47.json",
+    "w454-both-war-s47.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s48",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "48",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s48"
+   ],
+   "summary": [
+    "w454-on-war-s48.json",
+    "w454-on-war-s48.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s48",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "48",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s48"
+   ],
+   "summary": [
+    "w454-both-war-s48.json",
+    "w454-both-war-s48.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s49",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "49",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s49"
+   ],
+   "summary": [
+    "w454-on-war-s49.json",
+    "w454-on-war-s49.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s49",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "49",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s49"
+   ],
+   "summary": [
+    "w454-both-war-s49.json",
+    "w454-both-war-s49.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-on-war-s50",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "50",
+    "--turns",
+    "300",
+    "--name",
+    "w454-on-war-s50"
+   ],
+   "summary": [
+    "w454-on-war-s50.json",
+    "w454-on-war-s50.w454.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w454-both-war-s50",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "war",
+    "--seed",
+    "50",
+    "--turns",
+    "300",
+    "--name",
+    "w454-both-war-s50"
+   ],
+   "summary": [
+    "w454-both-war-s50.json",
+    "w454-both-war-s50.w454.json"
+   ],
+   "large": []
+  }
+ ]
+}

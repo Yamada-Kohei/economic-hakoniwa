@@ -1,0 +1,15 @@
+{
+ "version": 1,
+ "script": "tally.py",
+ "run_pattern": "^w454-(?P<arm>on|both)-war-s(?P<seed>[0-9]+)$",
+ "pair_by": [
+  "seed"
+ ],
+ "arm": "arm",
+ "lines": [
+  {
+   "id": "war_gdp",
+   "label": "戦争の場面の新しい種 8 組で、ほかの島の実質 GDP（61〜300 ターン目の和）の、FM-103 あり÷なし の平均が、0.99 以下で 1 との差が揺れ（8 組の標準誤差）の 2 倍より大きい、という事がない"
+  }
+ ]
+}
