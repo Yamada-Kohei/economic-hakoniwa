@@ -117,7 +117,7 @@ def test_help_says_homes_use_less_power_when_the_price_rises(client, world, monk
         "電気料金が上がると、家庭は使う電気を減らします",
         "電気代に使うのは、使う額の3割までです",
     )
-    part = "家庭が電気代に使うのは、必需品（食べ物・電気・衣料）の予算の 25% まで"
+    part = "家庭が電気代に使うのは、必需品（食べ物・電気・衣料）の予算の 15% まで"
     page = client.get("/help/").content.decode()
     assert before in page and less not in page and part not in page
     monkeypatch.setitem(get_game().config.raw["power"], "household_curve", True)

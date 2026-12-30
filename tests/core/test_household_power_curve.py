@@ -119,7 +119,7 @@ def test_a_shortage_stays_a_shortage_when_some_power_is_left_unsold(game, base):
     assert stats["power.household_unaffordable"] > 0
 
 
-@pytest.mark.parametrize("share", [0.25, 0.05, 0.02])
+@pytest.mark.parametrize("share", [0.15, 0.05, 0.02])
 @pytest.mark.parametrize("tax", [None, 2000, 5000])
 @pytest.mark.parametrize("economy", ["market", "mixed"])
 def test_bill_stays_within_its_part_of_the_necessities(game, base, share, tax, economy):
@@ -138,7 +138,7 @@ def test_bill_stays_within_its_part_of_the_necessities(game, base, share, tax, e
 @pytest.mark.parametrize("economy", ["market", "mixed"])
 def test_the_budget_is_counted_like_the_market_stage(game, base, economy):
     """電気の予算は、市場の段が食べ物と衣料に使うのと同じ必需品の予算（使う額から小売りの取り分を
-    除いた額で数える）の割合で、使う額の 1 割の内。数えるだけで、島の状態は変えない。
+    除いた額で数える）の割合で、使う額の 6% の内。数えるだけで、島の状態は変えない。
 
     前は使う額の 3 割までで、発電の足りない島では電気代が必需品の予算をほぼ使い切り、食べ物の質を
     上げるお金が残らなかった（2026-12-30 に直した）。"""
@@ -150,8 +150,8 @@ def test_the_budget_is_counted_like_the_market_stage(game, base, economy):
     budgets = Production._household_budgets(island, ctx)
     assert (island.economy, island.scratch.get(retail.PLANNED)) == before
     share = config.get("power.household_necessity_share")
-    # 衣料の分と合わせても必需品の予算の半分より小さく、残りは食べ物に使える
-    assert share + config.get("household.clothing.share") < 0.5
+    # 衣料の分と合わせても必需品の予算の 3 割より小さく、残りは食べ物に使える
+    assert share + config.get("household.clothing.share") < 0.3
     tax = planning.rate_of(island, config, retail.good_of(config))
     for layer, h in island.economy.households.items():
         spend = consumption(island, layer, config, inflation(island.economy))
@@ -160,12 +160,12 @@ def test_the_budget_is_counted_like_the_market_stage(game, base, economy):
         income = needs.real_income(island, config, planned, h["persons"])
         necessities = needs.necessity_budget(config, planned, income)
         assert budgets[layer] == pytest.approx(necessities * share, abs=1)
-        assert 0 < budgets[layer] <= spend * 0.1
+        assert 0 < budgets[layer] <= spend * 0.06
 
 
 def test_a_layer_short_of_food_money_still_buys_some_power(game, base):
     """使う額が 1 ターンの食べ物の額に届かない層（失業手当のない島の失業者）も、電気は 0 にならず、
-    同じ割合（使う額の 1 割の内）まで買う。1 ターンの食べ物の額を先に全部除くと 0 になる。"""
+    同じ割合（使う額の 6% の内）まで買う。1 ターンの食べ物の額を先に全部除くと 0 になる。"""
     world = copy.deepcopy(base)
     island = next(i for i in world.islands.values() if i.regime["economy"] == "market")
     config, jobless = settings(game, True), island.economy.households["jobless"]
