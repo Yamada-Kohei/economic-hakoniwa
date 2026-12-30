@@ -1778,9 +1778,13 @@ def contract_clearance(
     if "start" not in entry:
         low, _ = auction.band(price, to_basis(settings["band"]))
         entry["start"], entry["steps"] = max(entry["cost"], low), 0
-    least = round_money(entry["cost"] * settings["clearance_floor"])
+    return offered - entry["line"], min(price, max(contract_asks(entry, settings)))
+
+
+def contract_asks(entry: Mapping[str, int], settings: Mapping[str, Any]) -> tuple[int, int]:
+    """契約の荷の控え entry の、値引きの指値（値下げの段の分だけ下げた値）と、止まりの値。"""
     cut = round_money(entry["start"] * (1 - settings["band"]) ** entry["steps"])
-    return offered - entry["line"], min(price, max(1, least, cut))
+    return cut, max(1, round_money(entry["cost"] * settings["clearance_floor"]))
 
 
 MISSED = "missed"  # 施設の economy: 直近の売り逃した量（全力の産出に対する 1000 分の 1。古い順）
@@ -5594,11 +5598,6 @@ class Market(IslandStage):
             if order is not None:
                 # 決まった買いとの差し引き（_standing_orders）が縮められるよう、注文を覚えておく
                 island.scratch.setdefault(MARKET_SELLS, {})[good] = order
-                cut = contract_clearance(island, ctx, good, order.quantity)
-                if cut is not None:  # 持ちすぎの分は、売れ残ったら値引きでも出す（MK-66）
-                    payer = Payer(ledger.GOV, WAREHOUSE)
-                    party = Party(STORE, ledger.GOV, payer, layer=IMPORTED, clearance=True)
-                    self._add(books_by_good, good, "sell", Order(*cut), party)
         for item in orders:
             good, qty, limit = item["good"], item["quantity"], item["limit"]
             if item["side"] == "sell":
@@ -5648,9 +5647,25 @@ class Market(IslandStage):
             )
             self._reserve_orders(island, ctx, books_by_good, sell, offered, refill=not yields)
         self._standing_orders(island, ctx, books_by_good, sell, offered, manual, grain_only=False)
+        self._contract_cuts(island, ctx, books_by_good)
         ordered = {item["good"] for item in orders} | set(standing.settings(island))
         self._release_orders(island, ctx, sell, offered, ordered)
         island.scratch[WAREHOUSE_PLACED] = placed
+
+    def _contract_cuts(
+        self, island: IslandState, ctx: StageContext, books_by_good: dict[str, Book]
+    ) -> None:
+        """契約で届いて市場に出した荷の、持ちすぎの分の値引きの売りを並べる（MK-66）。決まった買いとの
+        差し引き（_standing_orders）の後に呼ぶ: 差し引いて残った売りのうち、線を超えた分だけを出す
+        （先に並べると、差し引きで線の内に収まった荷まで値引きで売る）。"""
+        for good in sorted(trade.market_book(island)):
+            sells = books_by_good[good].sells if good in books_by_good else []
+            left = sum(o.quantity for o, p in sells if p.kind == STORE and p.layer == IMPORTED)
+            cut = contract_clearance(island, ctx, good, left)
+            if cut is not None:
+                payer = Payer(ledger.GOV, WAREHOUSE)
+                party = Party(STORE, ledger.GOV, payer, layer=IMPORTED, clearance=True)
+                self._add(books_by_good, good, "sell", Order(*cut), party)
 
     def _standing_orders(
         self,
@@ -7184,8 +7199,9 @@ class Market(IslandStage):
         出して、どちらの板寄せでも売れなかった量）が線（売れ行きの見込み × market.inventory_turns ×
         market.clearance_ratio。数え始めた後は、始めたときの線。market.clearance_line_rises が入
         なら、見込みが戻った分だけ上げる）を超えていれば数え、超えていなければ値引きをやめる。
-        値引きで出した分が売れ残れば、値下げの段を 1 つ進める。値引きで売れた分は見込みに入れない。
-        値段の上限か下限のある財は値引きしない（MK-41 に同じ）。売り切った物の控えは消す。"""
+        値引きで出した分が売れ残れば、止まりの値に着くまで、値下げの段を 1 つずつ進める。値引きで
+        売れた分は見込みに入れない。値段の上限か下限のある財は値引きしない（MK-41 に同じ）。
+        売り切った物の控えは消す。"""
         book = trade.market_book(island)
         if not book:
             return
@@ -7225,7 +7241,9 @@ class Market(IslandStage):
                 continue
             entry["line"], entry["turns"] = line, entry.get("turns", 0) + 1
             if cut_sold < cut_offered:
-                entry["steps"] += 1
+                cut, least = contract_asks(entry, settings)
+                if cut > least:  # 止まりの値に着いたら、段を進めない（FX-64 に同じ）
+                    entry["steps"] += 1
 
     @staticmethod
     def _spoil(island: IslandState, ctx: StageContext) -> None:

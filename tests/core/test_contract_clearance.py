@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from hakoniwa_core import stock, trade
+from hakoniwa_core.economy import standing
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules import trade as trade_stage
@@ -145,6 +146,22 @@ def test_the_sell_off_starts_at_the_cost_and_stops_at_half_of_it(game, switched)
         assert all(sold == 0 for _, _, sold in filter(None, cuts))
 
 
+def test_a_cheaper_cargo_lowers_the_ask_one_step_at_a_time(game, switched):  # noqa: F811
+    """止まりの値に着いたら、値下げの段を進めない。長く売れ残った後に安い荷が着いて止まりの値が下がっても、
+    指値は一度に落ちず、値幅ずつ下がる（ネオンの見直し #10249）。"""
+    switched(True)
+    island = _island(game)
+    _land(game, island, 1000, 900)
+    for _ in range(40):
+        _, cut = _turn(game, island, buys=())
+    assert cut == (1000, 450, 0)
+    _land(game, island, 1000, 300)  # 仕入れ値の平均は 600 になる
+    asks = [cut[1], *(_turn(game, island, buys=())[1][1] for _ in range(10))]
+    assert asks[-1] == 300
+    keep = 1 - game.config.get("market.band")
+    assert all(b >= int(a * keep) for a, b in zip(asks, asks[1:], strict=False))
+
+
 def test_it_ends_when_the_glut_is_gone(game, switched):  # noqa: F811
     switched(True)
     island = _island(game)
@@ -173,13 +190,41 @@ def test_only_what_is_left_of_the_contract_goods_is_sold_off(game, switched):  #
     _, books = _open(game, copy.deepcopy(island))
     assert [(p.layer, p.clearance, o.limit) for o, p in books[GOOD].sells] == [
         (IMPORTED, False, PRICE),
-        (IMPORTED, True, 900),
         (None, False, 1100),
+        (IMPORTED, True, 900),
     ]
     shop, cut = _turn(game, island, buys=((held - 30, 1050), (500, 950)))
     assert shop == (held, PRICE, held - 30)
     assert cut == (30, 900, 30)  # 買いたい人はまだいるが、契約の荷の残りは 30 だけ
     assert stock.total(island.warehouse, GOOD) == 500 * Q and to_market(island) == {}
+
+
+@pytest.mark.parametrize(
+    ("want", "shop", "cut"), [(300, 700, (300, 900)), (700, 300, None), (1000, None, None)]
+)
+def test_what_the_standing_buy_takes_is_not_sold_off(
+    game,  # noqa: F811
+    switched,
+    want,
+    shop,
+    cut,
+):
+    """国の倉庫の決まった買いは、市場に出した契約の荷から先に取る。値引きで出すのは、残った売りの
+    うち線を超えた分だけで、線の内に収まれば出さない（値下げも始めない。ネオンの見直し #10249）。"""
+    switched(True)
+    island = _island(game)
+    _glut(game, island)
+    assert to_market(island)[GOOD] == 1000 * Q
+    assert trade.market_book(island)[GOOD]["line"] == 400 * Q
+    payload = {"good": GOOD, "kind": "buy", "quantity": want, "limit": PRICE}
+    ctx = context(game, WorldState(seed=1, turn=0, islands={island.id: island}), "market")
+    standing.execute(island, payload, ctx)
+    _, books = _open(game, island)
+    sells = {p.clearance: (o.quantity // Q, o.limit) for o, p in books[GOOD].sells}
+    assert sells.get(False) == (None if shop is None else (shop, PRICE))
+    assert sells.get(True) == cut
+    assert ("start" in trade.market_book(island)[GOOD]) == (cut is not None)
+    assert not books[GOOD].buys
 
 
 @pytest.mark.parametrize("case", ["off", "ratio", "planned", "cap", "floor", "unknown"])
