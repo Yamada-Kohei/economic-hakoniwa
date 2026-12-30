@@ -1442,10 +1442,6 @@ bonds:
   kappa: 0.5            # 物価上昇率が目標を超えた分の上乗せの係数 κ
   max_yield: 0.2        # 利回りの上限
   buffer_turns: 1       # 国庫に残す額（支出のターン数分）
-  # 国庫が国庫直営の施設と国の倉庫に払った代金（FS-33、台帳 W-460。既定は切）: 国庫から出ていかず、払う間だけ
-  # 取り置くお金なので、入なら国庫に残す額には、次のターンの初めに取り置く分（1 + fiscal.reserve_margin）だけ
-  # 数える。切なら、出ていく支出と同じに（1 + buffer_turns）ターン分を数え、その分の国債を余計に出す
-  inside_once: false
   default_premium: 0.15 # 債務不履行の上乗せ δ（不履行の直後。default_decay_turns ターンかけて 0 に減る）
   default_decay_turns: 120
   default_exclusion_turns: 36  # 債務不履行からこのターン数は、銀行が国債を買わない（入札で売れず、

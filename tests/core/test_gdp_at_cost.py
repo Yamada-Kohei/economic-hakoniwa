@@ -1,9 +1,7 @@
-"""国が決めた値段で GDP と国庫の備えがふくらまないこと（UI-136・FS-33、台帳 W-460）。
+"""国が決めた値段で GDP がふくらまないこと（UI-136、台帳 W-460）。
 
-- planning.gdp_at_cost: 在庫の増減と、国と国営の施設どうしの売り買いを、国の決めた値段（計画経済の
-  公定価格、混合経済の値段の下限）と原価の安い方で GDP に数える
-- bonds.inside_once: 国庫が国庫直営の施設に払った分（国庫から出ていかない）は、国庫に残す額に、
-  次のターンの初めに取り置く分だけ数える
+planning.gdp_at_cost: 在庫の増減と、国と国営の施設どうしの売り買いを、国の決めた値段（計画経済の
+公定価格、混合経済の値段の下限）と原価の安い方で GDP に数える。
 """
 
 from __future__ import annotations
@@ -12,13 +10,10 @@ import copy
 
 import pytest
 
-from hakoniwa_core import ledger
-from hakoniwa_core.economy import CONSTRUCTION, Payer, books, funds
+from hakoniwa_core.economy import books
 from hakoniwa_core.economy import plan as planning
-from hakoniwa_core.modules.bonds import Bonds
 from hakoniwa_core.state import Facility, IslandState
 from hakoniwa_core.state.generate import generate_world
-from tests.core.test_finance import context
 from tests.core.test_trade import run
 
 GOOD = "consumer_goods"
@@ -124,21 +119,3 @@ def test_price_table_for_gdp(game, base, switch):
     }
     market.policy.price_floor[GOOD] = 10**9  # 値段の統制のない体制に残った下限は見ない
     assert planning.at_cost(market, *args, prices) is prices
-
-
-def test_treasury_keeps_less_of_what_it_pays_itself(game, base, switch):
-    """国庫の中の払いは、次のターンの初めに取り置く分（1 ＋ 余裕の割合）だけ残す。"""
-    world = copy.deepcopy(base)
-    island = island_of(world, "planned")
-    ctx = context(game, world)
-    island.scratch.pop("fiscal", None)
-    payer = Payer(ledger.GOV, CONSTRUCTION)
-    funds.pay(island, payer, ledger.GOV, 700, "sale")  # 国庫直営の工場から買った
-    assert funds.paid_inside(island) == 700
-    assert game.config.get("bonds.inside_once") is False  # 既定は切
-    whole = Bonds.treasury_need(island, ctx)
-    switch("bonds", "inside_once")
-    spare = game.config.get("bonds.buffer_turns") - game.config.get("fiscal.reserve_margin")
-    assert whole - Bonds.treasury_need(island, ctx) == round(700 * spare) > 0
-    switch("fiscal", "reserve_margin", 1.5)  # 取り置きの余裕が備えより大きければ、減らさない
-    assert Bonds.treasury_need(island, ctx) == whole
