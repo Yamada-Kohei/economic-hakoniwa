@@ -541,6 +541,25 @@ def keep_turnover(island: IslandState, config, turnover: dict[int, int]) -> None
             del record[key]
 
 
+def sell_to_central_bank(
+    world: WorldState, island: IslandState, entity: str, currency: int, qty: int
+) -> int:
+    """主体 entity の外貨 qty を、自国の中央銀行が今のレートで買い取る（自国通貨を作って払う。為替の
+    市場で中央銀行に売るときと同じ仕訳の種類 fx_exchange で、中央銀行の買いとして fx.dealt にも
+    数える）。受け取った自国通貨を返す。"""
+    own = to_own(island, currency, qty)
+    if qty <= 0 or own <= 0:
+        return 0
+    ledger.pay(island, ledger.CB, entity, own, "fx_exchange")
+    cost = fxmoney.transfer(
+        world, currency, (island.id, entity), (island.id, ledger.CB), qty, "fx_exchange", own
+    )
+    _realized(island, entity, own - cost)
+    key = f"fx.dealt.{currency}"
+    island.stats[key] = island.stats.get(key, 0) + qty
+    return own
+
+
 def _realized(island: IslandState, entity: str, gain: int) -> None:
     """施設と市中銀行（フェーズ3-3）が外貨を売った損益を、帳簿に足す（為替の実現損益）。"""
     if gain and entity.startswith("fac:"):

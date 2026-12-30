@@ -6511,6 +6511,7 @@ class Market(IslandStage):
             funds.commit(island, party.payer, party.reserved)
             self._add(books_by_good, good, "buy", Order(qty, limit, TRADER_PRIORITY), party)
         # 商社
+        exact = traders.keeps_export_cash(island, config)
         for order in traders.home_orders(island, defs, config, ctx.turn):
             f = order.facility
             rate = freight_on(rates.get(f.id, 0), order.good)
@@ -6536,13 +6537,12 @@ class Market(IslandStage):
             limit = order.limit or 0
             if order.good not in official:
                 limit = min(limit, usual)
-            plan = self._afford(
-                island,
-                payer,
-                {order.good: (order.qty, net_limit(limit, rate, 0))},
-                rate,
-                0,
-            )
+            net = net_limit(limit, rate, 0)
+            if exact and order.good in official:
+                # 公定価格でしか約定しないので、公定価格と運賃の分だけ取り置く（FX-127）。払える上限
+                # まで取り置くと、注文がお金の足りない分だけ削られ、買った後にお金が余る
+                net = min(net, official[order.good])
+            plan = self._afford(island, payer, {order.good: (order.qty, net)}, rate, 0)
             for good, (qty, limit) in plan.items():
                 party.reserved = gross_cost(limit, qty, rate, 0)
                 funds.commit(island, payer, party.reserved)

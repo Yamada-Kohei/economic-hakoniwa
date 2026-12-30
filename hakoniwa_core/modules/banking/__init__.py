@@ -48,6 +48,7 @@ from hakoniwa_core.economy import (
     books,
     companies,
     dismissal,
+    export_plan,
     facility_entity,
     funds,
     household,
@@ -487,6 +488,10 @@ class Banking(IslandStage):
                 # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
                 payments += arrears.total(island, entity)
                 payments += arrears.total(island, entity, arrears.TAX_ARREARS)
+            elif is_trader(ctx.config, f) and traders.keeps_export_cash(island, ctx.config):
+                # 計画経済の国営の商社（FX-127）: 外貨を売って作ったお金も、先に借りの元金を返すのに
+                # 使うので、税の分まで見込んで借り直す
+                payments = export_plan.cash_need(island, ctx, f)
             short = payments - ledger.money(island, entity)
             if short <= 0:
                 continue
