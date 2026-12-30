@@ -1,0 +1,310 @@
+{
+ "name": "w446-home-1230",
+ "commit": "c6e3bac059d5911834f53da22de07957b8e2aaae",
+ "pool": "any",
+ "files": [
+  "scene_probe.py"
+ ],
+ "patches": [
+  "home.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "home-s1",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "1",
+    "--name",
+    "home-s1"
+   ],
+   "summary": [
+    "home-s1.json",
+    "home-s1.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s1",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "1",
+    "--name",
+    "home47-s1",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s1.json",
+    "home47-s1.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s2",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "2",
+    "--name",
+    "home-s2"
+   ],
+   "summary": [
+    "home-s2.json",
+    "home-s2.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s2",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "2",
+    "--name",
+    "home47-s2",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s2.json",
+    "home47-s2.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s3",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "3",
+    "--name",
+    "home-s3"
+   ],
+   "summary": [
+    "home-s3.json",
+    "home-s3.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s3",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "3",
+    "--name",
+    "home47-s3",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s3.json",
+    "home47-s3.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s4",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "4",
+    "--name",
+    "home-s4"
+   ],
+   "summary": [
+    "home-s4.json",
+    "home-s4.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s4",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "4",
+    "--name",
+    "home47-s4",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s4.json",
+    "home47-s4.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s5",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "5",
+    "--name",
+    "home-s5"
+   ],
+   "summary": [
+    "home-s5.json",
+    "home-s5.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s5",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "5",
+    "--name",
+    "home47-s5",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s5.json",
+    "home47-s5.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s6",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "6",
+    "--name",
+    "home-s6"
+   ],
+   "summary": [
+    "home-s6.json",
+    "home-s6.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s6",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "6",
+    "--name",
+    "home47-s6",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s6.json",
+    "home47-s6.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s7",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "7",
+    "--name",
+    "home-s7"
+   ],
+   "summary": [
+    "home-s7.json",
+    "home-s7.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s7",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "7",
+    "--name",
+    "home47-s7",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s7.json",
+    "home47-s7.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home-s8",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "8",
+    "--name",
+    "home-s8"
+   ],
+   "summary": [
+    "home-s8.json",
+    "home-s8.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "home47-s8",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "8",
+    "--name",
+    "home47-s8",
+    "--curve"
+   ],
+   "summary": [
+    "home47-s8.json",
+    "home47-s8.scene.json"
+   ],
+   "large": []
+  }
+ ]
+}
