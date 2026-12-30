@@ -286,7 +286,7 @@ def _two_blocs(game, traded):  # noqa: F811
         for good, item in sorted(traders.goods_of(f).items())
         if item.get("dir") == traders.IMPORT
         and item["m"] > 0
-        and lots.lot_of(game.config, game.defs.goods, good) == 1
+        and lots.shipment(game.config, game.defs.goods, good) == lots.ANY
     )
     return world, island, f, good, first["id"]
 

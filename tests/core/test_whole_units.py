@@ -152,14 +152,14 @@ def test_bloc_shipments_are_at_least_one_shown_unit(game):  # noqa: F811
     40）で、そこから上は刻まない。1 つずつ数える財は lot の倍。船に積まない財（自分で航海して届く
     輸送船）には最低の量を置かない。trade.min_shipment が 0 なら lot だけ。"""
     config, goods = copy.deepcopy(game.config), game.defs.goods
-    assert config.get("trade.min_shipment") == 1  # 既定は入（2026-12-31、cargo-hand-1231）
+    assert config.get("trade.min_shipment") == 0  # 既定は切（mk5253-1208）
+    assert lots.shipment(config, goods, "wood") == lots.ANY
+    assert lots.shipment(config, goods, "automobile") == lots.Parcel(MILLI, MILLI)
+    config.raw["trade"]["min_shipment"] = 1
     unit = MILLI // goods["wood"]["display_scale"]
     assert lots.shipment(config, goods, "wood") == lots.Parcel(unit, 1)
     assert lots.shipment(config, goods, "automobile") == lots.Parcel(MILLI, MILLI)
     assert lots.shipment(config, goods, "transport_ship") == lots.ANY
-    config.raw["trade"]["min_shipment"] = 0
-    assert lots.shipment(config, goods, "wood") == lots.ANY
-    assert lots.shipment(config, goods, "automobile") == lots.Parcel(MILLI, MILLI)
     config.raw["trade"]["min_shipment"] = 1.5
     assert lots.shipment(config, goods, "wood") == lots.Parcel(unit * 3 // 2, 1)
     assert lots.shipment(config, goods, "automobile") == lots.Parcel(2 * MILLI, MILLI)
