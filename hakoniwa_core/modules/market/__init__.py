@@ -5619,7 +5619,7 @@ class Market(IslandStage):
     ) -> None:
         """命令 warehouse_trade で並べた国の倉庫の売り買い（このターンだけ）と、船で届いた腐る物と
         契約で「市場に出す」と決めた物の売り（売り切れるまで毎ターン）。売りは合わせて倉庫にある量
-        まで。"""
+        まで。国が自分で決めた、島の値段より安い売りは、市場に出す荷からも出す（FS-32）。"""
         orders = island.economy.ext.pop("warehouse_orders", [])
         offered: dict[str, int] = {}
         # 命令の注文（財, 売り買い, 命令の量, 出した注文, 量を削ったわけ, 軍の買い入れか）。結果を
@@ -5638,6 +5638,21 @@ class Market(IslandStage):
             self._add(books_by_good, good, "sell", order, party)
             return order
 
+        def sell_own(
+            good: str, qty: int, room: int, limit: int | None, priority: int = 0
+        ) -> Order | None:
+            """国が自分で値段を決めた売り（命令の売り・決まった売り FS-28・備蓄の放出 FS-29）を、
+            qty まで並べる。room は、ほかの売りに出した後の、倉庫から出せる残り。足りない分は、
+            指値が島の今の値段より安い（または無い）ときだけ、市場に出す傷まない荷から出し、その
+            分だけ島の値段での売りを減らす（同じ荷を 2 回出さない。FS-32）。島の値段以上なら、先に
+            売れるのは市場に出す荷のほうなので、残りだけを出す。"""
+            room = max(0, room)
+            landed = island.scratch.get(MARKET_SELLS, {}).get(good)
+            durable = ctx.defs.goods[good].get("shelf_life") is None
+            if landed is not None and durable and (not limit or limit < (landed.limit or 0)):
+                room += self._shrink_landed(island, books_by_good, offered, good, qty - room)
+            return sell(good, min(qty, room), limit or None, priority=priority)
+
         for good, qty in sorted(trade.to_market(island).items()):
             # 傷みやすい物は指値なしで出し（MK-56 が入なら、板寄せの直前に _landed_asks が欲しい量を
             # 見て指値を付ける）、契約で「市場に出す」と決めた物と閉じた施設から引き取った物は島の
@@ -5652,7 +5667,8 @@ class Market(IslandStage):
         for item in orders:
             good, qty, limit = item["good"], item["quantity"], item["limit"]
             if item["side"] == "sell":
-                placed.append((good, "sell", qty, sell(good, qty, limit or None), "stock", False))
+                room = stock.total(island.warehouse, good) - offered.get(good, 0)
+                placed.append((good, "sell", qty, sell_own(good, qty, room, limit), "stock", False))
                 continue
             buyer = Payer(ledger.GOV, item.get("budget", WAREHOUSE))
             plan = self._afford(island, buyer, {good: (qty, limit)}, 0, 0)
@@ -5682,7 +5698,7 @@ class Market(IslandStage):
                     island, ctx, books_by_good, sell, offered, maintenance_only=True
                 )
             self._standing_orders(
-                island, ctx, books_by_good, sell, offered, manual, grain_only=True
+                island, ctx, books_by_good, sell, sell_own, offered, manual, grain_only=True
             )
         else:
             # 遊ぶ人が穀物の決まった売りを置いていれば、備蓄の買い足しは出さない（food_reserve.
@@ -5697,7 +5713,9 @@ class Market(IslandStage):
                 and grain not in manual
             )
             self._reserve_orders(island, ctx, books_by_good, sell, offered, refill=not yields)
-        self._standing_orders(island, ctx, books_by_good, sell, offered, manual, grain_only=False)
+        self._standing_orders(
+            island, ctx, books_by_good, sell, sell_own, offered, manual, grain_only=False
+        )
         self._contract_cuts(island, ctx, books_by_good)
         ordered = {item["good"] for item in orders} | set(standing.settings(island))
         self._release_orders(island, ctx, sell, offered, ordered)
@@ -5722,12 +5740,35 @@ class Market(IslandStage):
                 party = Party(STORE, ledger.GOV, payer, layer=IMPORTED, clearance=True)
                 self._add(books_by_good, good, "sell", Order(*cut), party)
 
+    @staticmethod
+    def _shrink_landed(
+        island: IslandState,
+        books_by_good: dict[str, Book],
+        offered: dict[str, int],
+        good: str,
+        qty: int,
+    ) -> int:
+        """市場に出す荷の売り（MARKET_SELLS）を qty だけ縮め、縮めた量を返す。注文は凍結データクラス
+        なので、板の上で差し替える。"""
+        landed = island.scratch[MARKET_SELLS][good]
+        taken = max(0, min(landed.quantity, qty))
+        if taken <= 0:
+            return 0
+        left = replace(landed, quantity=landed.quantity - taken)
+        sells = books_by_good[good].sells
+        at = next(i for i, (order, _) in enumerate(sells) if order is landed)
+        sells[at : at + 1] = [(left, sells[at][1])] if left.quantity > 0 else []
+        island.scratch[MARKET_SELLS][good] = left
+        offered[good] -= taken
+        return taken
+
     def _standing_orders(
         self,
         island: IslandState,
         ctx: StageContext,
         books_by_good: dict[str, Book],
         sell: Any,
+        sell_own: Any,
         offered: dict[str, int],
         manual: set[str],
         grain_only: bool,
@@ -5793,7 +5834,8 @@ class Market(IslandStage):
                         ask = official.get(good) or usual_price(
                             island, good, ctx.config.get("household.usual_price_turns")
                         )
-                    order = sell(good, max(0, spare - offered.get(good, 0)), ask, priority=priority)
+                    room = spare - offered.get(good, 0)
+                    order = sell_own(good, spare, room, ask, priority)
                     remember(
                         good, "sell", max(0, stock.total(island.warehouse, good) - old), order, cut
                     )
@@ -5807,11 +5849,12 @@ class Market(IslandStage):
                     want = 0  # 海外の食料商人が来ている間は買い足さない（FX-73。W-239）
             elif kind == "sell":
                 spare, cut = standing.sellable(island, ctx, good)
-                order = sell(
+                order = sell_own(
                     good,
-                    max(0, min(item["quantity"], spare - offered.get(good, 0))),
-                    official.get(good) or item["limit"] or None,
-                    priority=priority,
+                    min(item["quantity"], spare),
+                    spare - offered.get(good, 0),
+                    limit,
+                    priority,
                 )
                 remember(good, "sell", item["quantity"], order, cut)
                 continue
@@ -5820,21 +5863,10 @@ class Market(IslandStage):
             if want > 0 and nettable is not None and nettable.quantity > 0:
                 # 先に差し引く: 契約で受け取った量を決まった買いに充て、残りだけを市場に出す。
                 # 残売 = max(届いた量 − 買量, 0)、残買 = max(買量 − 届いた量, 0) で、どちらか
-                # 一方だけが残る（二重に買わない。会議 #4406 の式）。注文は凍結データクラス
-                # なので、板の上で差し替える
+                # 一方だけが残る（二重に買わない。会議 #4406 の式）
                 received = nettable.quantity
-                applied = min(received, want)
+                applied = self._shrink_landed(island, books_by_good, offered, good, want)
                 left = received - applied
-                book = books_by_good.get(good)
-                if book is not None:
-                    for idx, (order, party) in enumerate(book.sells):
-                        if order is nettable:
-                            if left > 0:
-                                book.sells[idx] = (replace(order, quantity=left), party)
-                            else:
-                                del book.sells[idx]
-                            break
-                offered[good] = max(0, offered.get(good, 0) - applied)
                 want -= applied
                 # 充てた分は「市場に出す残り」から外す。外さないと、次のターンも同じ量を
                 # 「契約で受け取った」ものとして決まった買いから差し引き続ける（掲示板 #31/32）

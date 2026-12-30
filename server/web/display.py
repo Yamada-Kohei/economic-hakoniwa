@@ -2821,7 +2821,7 @@ def warehouse_standing(island) -> dict[str, Any]:
     reasons = {
         "budget": gettext("予算"),
         "treasury": gettext("国庫"),
-        "stock": gettext("倉庫にない（工事の資材を含む）"),
+        "stock": gettext("倉庫に残りがない（工事の資材と、もう市場に出した物は除く）"),
         "military": gettext("軍の備え"),
     }
     # 前のターンに休んだわけ（AI 接続の試しで「opposite」だけが出て、わけが読めなかった。12-06）

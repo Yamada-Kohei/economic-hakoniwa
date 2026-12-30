@@ -7162,9 +7162,9 @@ msgstr "The credit damage becomes a premium on government bond yields and fades 
 msgid "倉庫から国営の施設へ"
 msgstr "From the Warehouse to State-Run Facilities"
 
-#: server/web/display.py:2723
-msgid "倉庫にない（工事の資材を含む）"
-msgstr "Not in the warehouse (including construction materials)"
+#: server/web/display.py:2824
+msgid "倉庫に残りがない（工事の資材と、もう市場に出した物は除く）"
+msgstr "Nothing left in the warehouse (not counting construction materials and goods already put on the market)"
 
 #: server/templates/web/help.html:193
 msgid "倉庫の物を使うのは国の工事とインフラで、民営の工事は市場で買います。次の1ターン分ずつ倉庫から先に使い、尽きると公共事業費で市場から買います。"
@@ -13381,6 +13381,10 @@ msgstr "On a turn when the shipping business could not buy enough ship fuel in t
 #: server/templates/web/economy.html:25
 msgid "市場で食料・衣料の不足と値段を見る"
 msgstr "See food and clothing shortages and prices on the market"
+
+#: server/templates/web/help.html:2143
+msgid "市場に出した物が売れ残るときは、国の倉庫の売り（1回の売り・決まった売り・備蓄の放出）を、島の今の値段より安い指値で出します（1回の売りと決まった売りは、指値なしでもかまいません）。倉庫のほかの分で足りなければ、市場に出した物からもその値段で売ります。傷みやすい物は除きます。"
+msgstr "If goods put on the market stay unsold, place a state warehouse sale (a one-time sale, a standing sale, or a reserve release) with a limit price below the island's current price (a one-time or standing sale can also go without a limit). If the rest of the warehouse is not enough, goods put on the market are also sold at that price. Perishable goods are excluded."
 
 #: server/web/trade.py:125
 #: server/templates/web/trade_contracts.html:158

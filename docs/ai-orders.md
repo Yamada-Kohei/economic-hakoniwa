@@ -193,7 +193,7 @@ MCP の `summary` は、答えが大きい国では列の頭の 30 件だけを�
 {"kind":"set_price_cap","payload":{"good":"electricity","price":100}}
 ```
 
-倉庫の穀物10トンを指値なしで売ります。国の工事などに先に使う分があるため、売りの成立量は更新後に確認します。
+倉庫の穀物10トンを指値なしで売ります。国の工事などに先に使う分があるため、売りの成立量は更新後に確認します。契約で「市場に出す」にして届いた物は、売り切れるまで毎ターン島の今の値段で売りに出ています。傷まない物なら、`limit` を島の今の値段より安くすると（または省くと）、その分からもこの値段で売ります（`set_warehouse_standing` の `sell` と `reserve` の `release` も同じです）。
 
 ```json
 {"kind":"warehouse_trade","payload":{"good":"grain","side":"sell","quantity":10}}
