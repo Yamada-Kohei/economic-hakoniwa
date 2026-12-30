@@ -1620,18 +1620,20 @@ class _Round:
         monthly は、計算し直しで外した国との契約も入れた 1 ターン分の払い（_fx。前もって持つ分は
         こちらで数える）。
         国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
+        国庫直轄の商社が 1 つもない島（取り壊した、壊れて直している、独立採算や民営に替えた）では、
+        政府が余りとして売る前に、商社のために中央銀行から借りた分を返し、返しきれない分のメモは
+        消す（FX-86。切り替えが切でも同じ）。
         独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨は、貿易の分に入れる。ただし、
         代金を国庫より先に渡す相手（口座を閉じたときに払いきれなかった請求など）がいる間は、今までどおり
         商社の名前のまま売って、代金をその相手に渡す（closed.owes・closed.settle。FX-116）。"""
         state = island_state(island)
-        direct = []
-        if self.config.get("fx.split_treasury_trade"):
-            direct = [
-                f
-                for f in traders_of(island, self.config)
-                if entity_of(self.config, f) == ledger.GOV
-            ]
+        direct = [
+            f for f in traders_of(island, self.config) if entity_of(self.config, f) == ledger.GOV
+        ]
         if not direct:
+            for entity in (fxmoney.GOV_POCKET, ledger.GOV):
+                export_plan.close_loan(self.world, island, entity)
+        if not direct or not self.config.get("fx.split_treasury_trade"):
             marked = state.pop(fxmoney.SPLIT, None) is not None
             if marked or fxmoney.GOV_POCKET in fxmoney.holdings(island):
                 self._move_fx(island, fxmoney.GOV_POCKET, ledger.GOV, {})

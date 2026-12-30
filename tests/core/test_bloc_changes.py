@@ -246,3 +246,7 @@ def test_planned_economy_compares_prices_in_its_own_money(game, world, market):
     fx.rates(buyer)["1"] = BASIS  # 圏 1 は自国通貨でも 100
     found = traders.prospects(buyer, game.defs, game.config, only="coal")["coal"]
     assert (found.import_bloc, found.import_price) == (1, 100)
+    # 自国通貨で 1 に満たない値段でも（圏 1 は 0.3、圏 2 は 0.1）、安い方を選ぶ
+    fx.rates(buyer).update({"1": 30, "4": 2})
+    found = traders.prospects(buyer, game.defs, game.config, only="coal")["coal"]
+    assert (found.import_bloc, found.import_price) == (2, 500)

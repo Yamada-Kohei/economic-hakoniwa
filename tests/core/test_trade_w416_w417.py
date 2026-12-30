@@ -7,7 +7,7 @@ from hakoniwa_core.economy import export_plan, facility_entity
 from hakoniwa_core.modules import trade
 from hakoniwa_core.modules.accounts import set_accounting
 from hakoniwa_core.modules.construction import remove
-from hakoniwa_core.state import ACCOUNTING_TREASURY
+from hakoniwa_core.state import ACCOUNTING_SELF, ACCOUNTING_TREASURY
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, closed, island_state, traders, traders_of
 from hakoniwa_core.trade import money as fxmoney
@@ -131,3 +131,67 @@ def test_closed_trader_repays_before_fx_sale_or_treasury_transfer(
     if not treasury:
         closed.settle(world, island, game.config)
         assert island_state(island)[closed.CLOSED][entity]["turns"] == 1
+
+
+def _treasury_trader(game, world, monkeypatch, split):
+    """計画経済の島の国庫直轄の商社。国庫が 2 つの通貨を 1,000 ずつ持ち、融通は 400 と 1,500。"""
+    monkeypatch.setitem(game.config.raw["fx"], "split_treasury_trade", split)
+    island = island_of(world, "planned")
+    f = traders_of(island, game.config)[0]
+    f.accounting = ACCOUNTING_TREASURY
+    holder = traders.fx_entity(game.config, f)
+    assert holder == (fxmoney.GOV_POCKET if split else ledger.GOV)
+    a, b = sorted(set(world.islands) - {island.id})
+    for c in (a, b):
+        fxmoney.transfer(world, c, (c, ledger.CB), (island.id, holder), 1_000, "trade", 2_000)
+    state = export_plan.state_of(island)
+    state[export_plan.LOAN] = {holder: {str(a): 400, str(b): 1_500}}
+    state[export_plan.DEPOSIT] = {holder: {str(b): 100}}
+    if split:
+        island_state(island)[fxmoney.SPLIT] = world.turn
+    return island, f, holder, a, b
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["together", "split"])
+@pytest.mark.parametrize("how", ["removed", "self_supporting"])
+def test_treasury_repays_when_its_last_trader_is_gone(game, world, monkeypatch, split, how):
+    """国庫直轄の商社がなくなった島は、政府が余りとして売る前に融通を返す。預けた外貨は残る。"""
+    island, f, _, a, b = _treasury_trader(game, world, monkeypatch, split)
+    ctx = context(game, world, "execute_orders")
+    if how == "removed":
+        remove(island, f, ctx)
+    else:
+        set_accounting(island, {"x": f.x, "y": f.y, "accounting": ACCOUNTING_SELF}, ctx)
+    trade._Round(world, context(game, world, "trade"))._fx()
+    for c, paid in ((a, 400), (b, 1_000)):
+        entries = [e for e in world.islands[c].journal if e.kind == "fx_plan_loan"]
+        assert [e.amount for e in entries] == [paid]
+        assert ledger.parse(entries[0].debit)[0] == ledger.nonresident(island.id, ledger.CB)
+    assert export_plan.LOAN not in export_plan.state_of(island)
+    assert export_plan.depositors(island) == {ledger.GOV: {str(b): 100}}
+    assert fxmoney.GOV_POCKET not in fxmoney.holdings(island)
+
+
+@pytest.mark.parametrize("split", [False, True], ids=["together", "split"])
+def test_treasury_keeps_its_loan_while_a_trader_is_left(game, world, monkeypatch, split):
+    """国庫直轄の商社がまだいる島と、分け方を切り替えただけの島の融通は、そのまま残る。"""
+    island, f, holder, a, b = _treasury_trader(game, world, monkeypatch, split)
+    trade._Round(world, context(game, world, "trade"))._fx()
+    owed = {str(a): 400, str(b): 1_500}
+    assert export_plan.state_of(island)[export_plan.LOAN] == {holder: owed}
+    game.config.raw["fx"]["split_treasury_trade"] = not split
+    trade._Round(world, context(game, world, "trade"))._fx()
+    other = traders.fx_entity(game.config, f)
+    assert other != holder
+    assert export_plan.state_of(island)[export_plan.LOAN] == {other: owed}
+
+
+def test_loan_in_an_unusable_currency_is_only_forgotten(game, world, monkeypatch):
+    """世界にない島の通貨と自国の通貨の融通のメモは、返す外貨を探さずに消す。"""
+    island, f, holder, a, _ = _treasury_trader(game, world, monkeypatch, True)
+    state = export_plan.state_of(island)
+    state[export_plan.LOAN] = {holder: {"999": 5, str(island.id): 7, str(a): 3}}
+    before = fxmoney.holding(island, holder, a)
+    export_plan.close_loan(world, island, holder)
+    assert export_plan.LOAN not in state
+    assert fxmoney.holding(island, holder, a) == before - 3

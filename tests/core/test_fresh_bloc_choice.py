@@ -322,7 +322,9 @@ def test_leaving_a_bloc_leaves_no_trace_of_it(game, traded, monkeypatch):  # noq
                 view["supply"] = ["steel"]
             else:
                 view["supply"] = [g for g in view["supply"] if g != "steel"]
-        traders.entry(f, "steel").update(dir=traders.IMPORT, m=4000, x=0, bm=SECOND_ID)
+        # 使っていない向きの欄（bx）にも、抜ける圏を残しておく
+        item = traders.entry(f, "steel")
+        item.update(dir=traders.IMPORT, m=4000, x=0, bm=SECOND_ID, bx=SECOND_ID)
     _run(game, world, 1, True, monkeypatch)
     for island_id in left:
         island = world.islands[island_id]

@@ -788,7 +788,8 @@ def prospects(
                 p.import_floor = landed
             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
-                plan_rank = (is_open, can_pay, -value)  # 決済通貨の違う圏は今のレートで比べる
+                # 決済通貨の違う圏は今のレートで比べる（1 単位に満たない差も見分けるよう、割らずに）
+                plan_rank = (is_open, can_pay, -import_price * e)
                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
                     plan_best = plan_rank
                     p.import_bloc, p.import_currency = int(key), currency

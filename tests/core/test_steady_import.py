@@ -26,6 +26,7 @@ from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import blocs, island_state, traders, traders_of
+from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import BASIS, part, round_money, to_basis
 
 from .test_trade import run
@@ -57,7 +58,8 @@ def switched_on(game, monkeypatch):
 
 @pytest.fixture
 def importer(game, traded):
-    """市場経済の島の商社が、圏で鋼鉄を仕入れて島で売る。"""
+    """市場経済の島の商社が、圏で鋼鉄を仕入れて島で売る。圏の決済通貨は島の通貨（外貨に直す計算も
+    見る試験は、use_foreign_money で替える）。"""
     world = copy.deepcopy(traded)
     island = next(i for i in world.islands.values() if not traders.is_planned(i))
     f = ensure_trader(game, island, world.turn + 1)
@@ -71,13 +73,23 @@ def importer(game, traded):
     island_state(island).pop(traders.PRICE_AVERAGE, None)
     island.economy.prices[good] = 200_000
     island.markets = [MarketRecord(good, 200_000, 1000, 5000, 1500, "trade")]
-    # 運賃を引いた手取りを見分けられるように、商社の運賃を 2% にする。
+    # 運賃を引いた手取りを見分けられるように、商社の運賃を 2% にする（ターンを回すと数え直される）。
     freight.facility_rates(island, game.defs, game.config)[f.id] = to_basis(0.02)
     traders.goods_of(f).pop(good, None)
     f.stock.pop(good, None)
     item = traders.entry(f, good)
     item.update(dir=traders.IMPORT, bm=bloc["id"], m=1000)
     return world, island, f, good, item
+
+
+def use_foreign_money(world, island, good):
+    """圏の決済通貨を、1 単位が自国通貨 2 単位の外貨に替える（値段の値打ちは同じ）。"""
+    [bloc] = blocs.blocs(world)
+    currency = next(i for i in world.islands if i != island.id)
+    fxrates.rates(island)[str(currency)] = 2 * BASIS
+    for shown in (bloc, traders.view_for(island, bloc["id"])):
+        shown["currency"] = currency
+        shown["prices"][good] //= 2
 
 
 def line_of(game, good, m):
@@ -345,8 +357,11 @@ def test_the_mark_runs_out_when_nothing_is_in_hand_or_on_the_way(game, importer,
 # --- 引き合うかと圏の指値: 続けている財は取り分を引かない --------------------------------------
 
 
-def test_steady_goods_are_judged_and_bid_without_the_cut(game, importer, switched_on):
+@pytest.mark.parametrize("foreign", [False, True], ids=["own_money", "foreign_money"])
+def test_steady_goods_are_judged_and_bid_without_the_cut(game, importer, switched_on, foreign):
     world, island, f, good, item = importer
+    if foreign:
+        use_foreign_money(world, island, good)
     before = traders.prospects(island, game.defs, game.config)
     assert before[good].import_start == before[good].import_limit and not before[good].steady
     item[traders.STEADY] = 1

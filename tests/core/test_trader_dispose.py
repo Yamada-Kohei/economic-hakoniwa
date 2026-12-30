@@ -9,7 +9,7 @@ import copy
 import pytest
 
 from hakoniwa_core import stock
-from hakoniwa_core.economy import Payer
+from hakoniwa_core.economy import Payer, freight
 from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
@@ -157,9 +157,10 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
 
 
 def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypatch):
-    """島の市場で買われる量の 6 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
-    入なら、荷のない世界と同じ値段で動く。"""
-    good, price, demand = "steel", 10_000, QUANTITY_SCALE
+    """島の市場で買われる量の 3 倍の荷が戻ると、前は値段が毎ターン値幅ずつ下がった。
+    入なら、荷が売れても、荷のない世界と同じ値段で動く。"""
+    good, price, demand = "steel", 10_000, 2 * QUANTITY_SCALE
+    rates = freight.facility_rates
 
     def prices(on, returned):
         _switch(game, monkeypatch, on)
@@ -167,23 +168,28 @@ def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypa
         island, f = _empty_trader(world, game)
         island.economy.prices[good] = price
         island.policy.export_caps[good] = 0
-        stock.add(island.warehouse, good, 3 * demand, world.turn, game.defs.goods)
+        stock.add(island.warehouse, good, 3 * QUANTITY_SCALE, world.turn, game.defs.goods)
+        qty = 3 * demand if returned else 0
         if returned:
-            qty = demand * 6
             stock.add(f.stock, good, qty, world.turn, game.defs.goods)
             held = [qty, qty * price // QUANTITY_SCALE]
             traders.entry(f, good).update(dir=traders.EXPORT, x=0, m=0, age=6, held=held)
 
         found = []
         with monkeypatch.context() as patch:
+            # 商社の荷も倉庫と同じ値段で買い手に届くように、商社の運賃を 0 にそろえる。
+            patch.setattr(freight, "facility_rates", lambda *a: {**rates(*a), f.id: 0})
             offered = set_market(patch, island, f, good, price, bids=[(demand, price)])
             for _ in range(3):
                 run(game, world, 1)
                 record = next(m for m in island.markets if m.good == good)
-                assert record.volume == demand
+                assert record.volume == (demand if returned else QUANTITY_SCALE)
                 found.append(island.economy.prices[good])
-        assert offered[0] == (6 * demand if returned else 0)
-        assert [qty > 0 for qty in offered] == [returned] * 3
+                left = stock.total(f.stock, good)
+                assert left < qty if returned else left == 0  # 商社の荷が毎月売れる
+                qty = left
+        assert offered[0] == (3 * demand if returned else 0)
+        assert [q > 0 for q in offered] == [returned] * 3
         return found
 
     alone = prices(True, False)
