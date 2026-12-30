@@ -6,6 +6,7 @@ import importlib.util
 import re
 import subprocess
 import sys
+import tomllib
 
 from tests.conftest import REPO
 
@@ -18,6 +19,13 @@ def all_files() -> list[str]:
     """道具とは別に数えた、tests/ の下の試験のファイル。"""
     found = (p for p in (REPO / "tests").rglob("*.py") if re.fullmatch(r"test_.*|.*_test", p.stem))
     return sorted(p.relative_to(REPO).as_posix() for p in found)
+
+
+def test_pytest_still_looks_for_the_same_files() -> None:
+    # 道具もこの試験も、pytest が tests/ の下の、ふつうの名前のファイルを試験とみなす事が前提
+    text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
+    options = tomllib.loads(text)["tool"]["pytest"]["ini_options"]
+    assert options["testpaths"] == ["tests"] and "python_files" not in options
 
 
 def test_every_test_file_runs_in_exactly_one_part() -> None:
@@ -40,7 +48,7 @@ def test_the_workflow_runs_every_part() -> None:
 def test_the_tool_prints_one_part() -> None:
     def run(*args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [sys.executable, "tools/ci/test_part.py", *args],
+            [sys.executable, "-X", "utf8", "tools/ci/test_part.py", *args],
             cwd=REPO,
             capture_output=True,
             text=True,
@@ -51,8 +59,10 @@ def test_the_tool_prints_one_part() -> None:
     names = [line for p in printed for line in p.stdout.split()]
     server = [f for f in all_files() if f.startswith("tests/server/")]
     assert sorted(names) == sorted([*server, "tests/core/test_dates.py"])
-    for wrong in (["4/3"], ["0/3"], ["2"], ["1/3", "tests/nothing_here"]):
-        assert run(*wrong).returncode != 0
+    empty = ["2/2", "tests/core/test_dates.py"]  # 1 つしかないファイルを 2 組に分けた 2 つ目
+    for wrong in (["4/3"], ["0/3"], ["2"], ["1/3", "tests/nothing_here"], empty):
+        failed = run(*wrong)
+        assert failed.returncode != 0 and not failed.stdout
 
 
 def test_a_slow_file_that_went_away_is_ignored() -> None:

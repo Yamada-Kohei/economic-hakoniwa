@@ -64,7 +64,10 @@ def main(argv: list[str]) -> None:
     number, _, parts = argv[0].partition("/")
     if not (number.isdigit() and parts.isdigit() and 1 <= int(number) <= int(parts)):
         raise SystemExit("組は「2/3」のように書きます。")
-    print("\n".join(split(test_files(argv[1:] or ["tests"]), int(parts))[int(number) - 1]))
+    group = split(test_files(argv[1:] or ["tests"]), int(parts))[int(number) - 1]
+    if not group:  # 空のまま渡すと、pytest が試験を全部回してしまう
+        raise SystemExit(f"{argv[0]} の組に試験のファイルがありません。組の数を減らしてください。")
+    print("\n".join(group))
 
 
 if __name__ == "__main__":
