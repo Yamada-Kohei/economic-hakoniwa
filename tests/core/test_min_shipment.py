@@ -348,11 +348,11 @@ def test_foreign_money_is_bought_for_a_whole_unit(game, traded, monkeypatch):  #
         monkeypatch.setitem(game.config.raw["trade"], "min_shipment", size)
         world = copy.deepcopy(traded[0])
         island, f, _ = _importer(game, world)
-        for good, item in traders.goods_of(f).items():
+        for good, item in list(traders.goods_of(f).items()):
             if item.get("dir") != traders.IMPORT:
                 continue
             if lots.shipment(game.config, game.defs.goods, good) not in (lots.ANY, UNIT):
-                item["m"] = 0  # 自動車など 1 つずつ数える財は、ここでは見ない
+                traders.goods_of(f).pop(good)  # 1 台ずつ数える財は、1 口の量が違う
                 continue
             _clear_marks(item)
             item.update(m=15, hold=item["held"][0])

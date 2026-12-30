@@ -9,11 +9,12 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
-from hakoniwa_core import stock, trade
+from hakoniwa_core import ledger, stock, trade
 from hakoniwa_core.economy import standing
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
@@ -24,15 +25,17 @@ from hakoniwa_core.modules.market import (
     FACILITY,
     HOUSEHOLD,
     IMPORTED,
+    MERCHANT,
     STORE,
     Book,
     Market,
     Party,
     Payer,
+    curve_cost,
 )
-from hakoniwa_core.state import WorldState
+from hakoniwa_core.state import Facility, WorldState
 from hakoniwa_core.trade import contracts, send_to_market, to_market
-from hakoniwa_core.units import QUANTITY_SCALE, to_basis, unit_price
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_basis, unit_price
 from tests.core.test_finance import context
 from tests.core.test_playtest5_fixes import _contract, _no_warehouse_sales
 from tests.core.test_rules import make_island, with_economy
@@ -80,15 +83,23 @@ def _open(game, island):  # noqa: F811
     return ctx, books
 
 
-def _turn(game, island, buys=(USUAL, POOR), others=()):  # noqa: F811
+def _turn(game, island, buys=(USUAL, POOR), others=(), rounds=None):  # noqa: F811
     """1 ターンの市場（払いはしない）: 国の倉庫の売りとほかの売り others を、家計 buys が買う。
     返すのは（ふだんの売り, 値引きの売り）で、どちらも（出した量, 指値, 売れた量）。なければ
-    None。"""
+    None。rounds には、約定した板寄せごとの（売り手の種類, 値段, 約定量）を足す。"""
     ctx, books = _open(game, island)
     book, market, results = books.setdefault(GOOD, Book()), Market(), {}
-    market._settle = lambda *_: {}  # type: ignore[method-assign]
-    for n, (qty, limit) in enumerate(buys):
-        book.buys.append((Order(qty * Q, limit), Party(HOUSEHOLD, f"hh:{n}", Payer(f"hh:{n}"))))
+
+    def settle(island, ctx, good, book, result, *_):
+        if rounds is not None:
+            kinds = {p.kind for (_, p), sold in zip(book.sells, result.sold, strict=True) if sold}
+            rounds.append((kinds, result.price, result.volume // Q))
+        return {}
+
+    market._settle = settle  # type: ignore[method-assign]
+    for n, (qty, limit, *who) in enumerate(buys):  # 買い手を書かなければ家計
+        party = who[0] if who else Party(HOUSEHOLD, f"hh:{n}", Payer(f"hh:{n}"))
+        book.buys.append((Order(qty * Q, limit), party))
     book.sells.extend(others)
     market._clear(island, ctx, GOOD, books, {}, {}, results, {})
     result = results[GOOD]
@@ -198,6 +209,103 @@ def test_only_what_is_left_of_the_contract_goods_is_sold_off(game, switched):  #
     assert shop == (held, PRICE, held - 30)
     assert cut == (30, 900, 30)  # 買いたい人はまだいるが、契約の荷の残りは 30 だけ
     assert stock.total(island.warehouse, GOOD) == 500 * Q and to_market(island) == {}
+
+
+def _maker(stock_, ask, cut, limit):
+    """島の作り手 1 軒の売り: 在庫 stock_ をみな ask で出し、超えた分 cut を limit で出し直す。"""
+    party = Party(FACILITY, "fac:9", Payer("fac:9"))
+    return [
+        (Order(stock_ * Q, ask), party),
+        (Order(cut * Q, limit), replace(party, clearance=True)),
+    ]
+
+
+def test_the_makers_goods_are_sold_off_first(game, switched):  # noqa: F811
+    """値引きの売り場では、島の作り手（と商社）の荷が先。国の荷の指値の方が安くても、作り手の値引きの
+    売れた量と値段は国の荷の無い時と同じで、国の荷は、それでも買えなかった買い手にだけ売れる。"""
+    seen = {}
+    for enabled in (True, False):
+        switched(True)
+        island = _island(game)
+        _glut(game, island)
+        switched(enabled)
+        seen[enabled] = rounds = []
+        buys = (USUAL, (50, 950))
+        shop, cut = _turn(game, island, buys, _maker(40, 1150, 30, 940), rounds)
+        assert shop[1:] == (PRICE, 100)
+        paid = sum(money_of(price, qty * Q) for _, price, qty in rounds[1:])
+        assert island.stats[f"clearance.sold.{GOOD}"] == sum(qty for _, _, qty in rounds[1:])
+        assert island.stats[f"clearance.paid.{GOOD}"] == paid
+        assert (cut and cut[1:]) == ((900, 20) if enabled else None)
+    usual, maker, state = seen[True]
+    assert [usual, maker] == seen[False]
+    assert maker[0] == {FACILITY} and 940 <= maker[1] <= 950 and maker[2] == 30
+    assert state[0] == {STORE} and 900 <= state[1] <= 950 and state[2] == 20
+
+
+def test_dear_goods_of_the_makers_do_not_stop_the_state_ones(game, switched):  # noqa: F811
+    """作り手の値引きが買い手に高すぎて 1 つも売れなくても、国の荷は、その買い手に売れる。"""
+    switched(True)
+    island = _island(game)
+    _glut(game, island)
+    rounds = []
+    _, cut = _turn(game, island, (USUAL, (50, 950)), _maker(40, 1150, 30, 980), rounds)
+    assert [r[0] for r in rounds] == [{STORE}, {STORE}] and cut[1:] == (900, 50)
+
+
+@pytest.mark.parametrize("who", ["trader", "merchant"])
+def test_the_state_goods_are_not_sold_off_abroad(game, switched, who):  # noqa: F811
+    """国の荷の値引きは、島の外へ売る買い手（商社の輸出の買い・海外の商人）には売らない。指値が
+    一番高くても、島の中の買い手だけが買える。作り手の値引きは、外へ売る買い手も買える。"""
+    switched(True)
+    if who == "trader":
+        f = Facility(id=5, kind=game.config.get("trade.trader_facility"), x=0, y=0, built=True)
+        party = Party(FACILITY, "fac:5", Payer("fac:5"), facility=f)
+    else:
+        party = Party(MERCHANT, MERCHANT, Payer(ledger.CB))
+    buys = (USUAL, (80, 980, party), POOR)
+    for others, sold in (((), 0), (_maker(40, 1150, 30, 940), 30)):
+        island = _island(game)
+        _glut(game, island)
+        _turn(game, island)  # 値引きの指値が、家計の指値（850）に届くまで下げる
+        rounds = []
+        _, cut = _turn(game, island, buys, others, rounds)
+        assert cut[1:] == (810, POOR[0])  # 国の荷は、家計だけが買った
+        assert [qty for _, _, qty in rounds[1:]] == ([sold] if sold else []) + [POOR[0]]
+
+
+def test_a_household_never_pays_more_than_it_set_aside_over_the_rounds(
+    game,  # noqa: F811
+    switched,
+):
+    """段ごとの注文が 1 つの取り置きを分け合う家計は、ふだんの板寄せ・作り手の値引き・国の荷の
+    値引きの 3 回で買っても、取り置きより多く払わない。"""
+    switched(True)
+    island = _island(game)
+    _glut(game, island)
+    ctx, books = _open(game, island)
+    tiers = [(10 * Q, 1200), (10 * Q, 990), (10 * Q, 950)]
+    head = Party(HOUSEHOLD, "hh:0", Payer("hh:0"))
+    head.reserved = curve_cost(tiers, 0, 0)
+    book, market, paid = books[GOOD], Market(), []
+    book.buys.extend(
+        (Order(qty, limit), head if n == 0 else replace(head, reserved=0, pool=head))
+        for n, (qty, limit) in enumerate(tiers)
+    )
+    book.sells.extend(_maker(40, 1150, 5, 980))
+
+    def settle(island, ctx, good, book, result, *_):
+        cost = sum(money_of(result.price, qty) for qty in result.bought)
+        paid.append(cost)
+        head.reserved -= cost
+        return {}
+
+    market._settle = settle  # type: ignore[method-assign]
+    results = {}
+    market._clear(island, ctx, GOOD, books, {}, {}, results, {})
+    assert len(paid) == 3 and all(cost > 0 for cost in paid)
+    assert head.reserved >= 0
+    assert 15 * Q < sum(results[GOOD].bought) <= 30 * Q
 
 
 @pytest.mark.parametrize(
@@ -419,20 +527,28 @@ def test_goods_kept_in_the_warehouse_are_not_counted(
     assert all(r.book is None and r.left == 0 for r in rows)
 
 
-def test_a_whole_run_sells_off_the_excess_only_when_switched_on(
+@pytest.mark.parametrize(
+    ("good", "sells"), [("consumer_goods", True), ("building_materials", False)]
+)
+def test_a_whole_run_sells_off_the_excess_only_at_home(
     game,  # noqa: F811
     traded,  # noqa: F811
     switched,
     monkeypatch,
+    good,
+    sells,
 ):
-    """ターンを通して回す: 入なら、持ちすぎの分が値引きで売れ、切より多く売れる。"""
+    """ターンを通して回す: 入なら、持ちすぎの分が、島の値段では買えなかった島の人に値引きで売れる
+    （消費財）。安ければ買うのが海外の商人だけの財（建材）は、切と同じ。"""
     switched(True)
-    rows, _ = _run(game, traded[0], monkeypatch, good="building_materials", turns=10)
-    assert sum(r.cut for r in rows) > 10
+    rows, _ = _run(game, traded[0], monkeypatch, good=good, turns=10)
     switched(False)
-    plain, _ = _run(game, traded[0], monkeypatch, good="building_materials", turns=10)
-    assert sum(r.cut for r in plain) < sum(r.cut for r in rows)
-    assert rows[-1].left < plain[-1].left
+    plain, _ = _run(game, traded[0], monkeypatch, good=good, turns=10)
+    sold, usual = (sum(r.cut for r in seen) for seen in (rows, plain))
+    if sells:
+        assert sold > usual and rows[-1].left < plain[-1].left
+    else:
+        assert sold == usual and rows[-1].left == plain[-1].left
 
 
 def test_what_was_paid_is_none_for_gifts_and_perishables(game, traded, switched):  # noqa: F811
