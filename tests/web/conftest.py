@@ -2,3 +2,4 @@
 （計算の側の試験も）に残さない。"""
 
 from tests.server.conftest import language_is_reset as language_is_reset  # noqa: F401
+from tests.server.conftest import sample_islands as sample_islands  # noqa: F401

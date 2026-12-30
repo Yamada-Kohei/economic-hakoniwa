@@ -14,9 +14,10 @@ from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
 from hakoniwa_core.state import Facility
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.trade import traders
 from hakoniwa_core.units import QUANTITY_SCALE
+from tests.core.grown import grown
+from tests.core.test_phase3_3 import run_checked
 from tests.core.test_trade import run
 from tests.core.trader_helpers import ensure_trader, set_market
 
@@ -29,11 +30,9 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def base(game):
-    world = generate_world(1, 6, game.config, game.defs)
-    run(game, world, 30)
-    return world
+    return grown(game, 1, 6, 30, run_checked)
 
 
 def _empty_trader(world, game):
@@ -67,7 +66,7 @@ def sells(island, game, turn):
 @pytest.mark.parametrize("direction", [traders.EXPORT, ""])
 @pytest.mark.parametrize(("age", "price"), [(12, 5000), (24, 1000)])
 def test_idle_leftovers_are_discounted_at_home(game, base, direction, age, price):
-    world = copy.deepcopy(base)
+    world = base
     island, _ = leftover(world, game, direction, age)
     assert sells(island, game, world.turn) == [(9000, False), (price, True)]
     # 基準は値下げを始めたときの値段（後で島の値段が下がっても掛け直さない）
@@ -76,7 +75,7 @@ def test_idle_leftovers_are_discounted_at_home(game, base, direction, age, price
 
 
 def test_goods_still_traded_are_not_discounted(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island, _ = leftover(world, game, traders.EXPORT, 30, x=500)
     assert [clearance for _, clearance in sells(island, game, world.turn)] == [False]
 
@@ -138,7 +137,7 @@ def test_only_what_spoils_tonight_and_planned_islands_sell_without_a_limit(game,
     """指値なしは、今夜傷む分だけ。計画経済の島は公定価格で売るので、残りも指値なしのまま、持ち越せる
     印を付ける。"""
     _switch(game, monkeypatch)
-    world = copy.deepcopy(base)
+    world = base
     island, f = leftover(world, game, traders.EXPORT, 8)
     for made, qty in ((world.turn - game.defs.goods["meat"]["shelf_life"], 300), (world.turn, 700)):
         stock.add(f.stock, "meat", qty, made, game.defs.goods)
@@ -218,7 +217,7 @@ def test_returned_cargo_keeps_what_the_factory_bought(game, base, keeps, sold):
 
 
 def test_very_old_leftovers_are_written_off(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island, f = leftover(world, game, "", 35)
     traders.update_targets(island, game.defs, game.config, {}, {}, world.turn)
     assert stock.total(f.stock, GOOD) == 0

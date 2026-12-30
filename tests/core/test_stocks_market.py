@@ -44,31 +44,21 @@ from hakoniwa_core.modules.stocks import (
     pick_listings,
 )
 from hakoniwa_core.state import OWNER_PRIVATE, ZONE_OFFICE
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import to_basis
-from tests.core.test_balance_round7 import BASE_TURNS, market_island
 from tests.core.test_balance_round7 import game as game  # noqa: F401
+from tests.core.test_balance_round7 import market_island
 from tests.core.test_finance import books_ok, context, open_books
-from tests.core.test_phase3_3 import run_checked
 
 OWNERS_NAME = household(OWNERS)
 GENERAL_NAME = household(GENERAL)
 ENGINEERS_NAME = household(ENGINEERS)
 
 
-@pytest.fixture(scope="module")
-def base(game):  # noqa: F811
+@pytest.fixture
+def base(stocks_start):
     """株式市場のまだない 6 島（切り替えを切にして BASE_TURNS ターン回した世界）。試験ごとに写す。
     株の試験は、取引所も上場企業もない所から始めて、1 つずつ組み立てて確かめる。"""
-    settings = game.config.get("stocks")
-    before = settings["enabled"]
-    settings["enabled"] = False
-    try:
-        world = generate_world(1, 6, game.config, game.defs)
-        run_checked(game, world, BASE_TURNS)
-    finally:
-        settings["enabled"] = before
-    return world
+    return copy.deepcopy(stocks_start)
 
 
 @pytest.fixture(autouse=True)
@@ -166,7 +156,7 @@ def opened(game, base, switch, **values):  # noqa: F811
 def test_switched_off_the_stage_and_the_entry_do_nothing(game, base, monkeypatch):  # noqa: F811
     """切り替えが切の間は、取引所は開かず、段は島に何も書かない（SM-25）。"""
     monkeypatch.setitem(game.config.get("stocks"), "enabled", False)
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world, "stocks")
     ready_firms(game, island, ctx.turn)
@@ -186,7 +176,7 @@ def test_switched_off_the_stage_and_the_entry_do_nothing(game, base, monkeypatch
 
 def test_private_exchange_opens_when_enough_firms_could_list(game, base, switch):  # noqa: F811
     switch()
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world, "entry_exit")
     config, defs = game.config, game.defs
@@ -219,7 +209,7 @@ def test_private_exchange_opens_when_enough_firms_could_list(game, base, switch)
 
 def test_no_exchange_in_a_planned_economy_and_license_in_a_mixed_one(game, base, switch):  # noqa: F811
     switch()
-    world = copy.deepcopy(base)
+    world = base
     ctx = context(game, world, "entry_exit")
     planned = island_of(world, "planned")
     assert stocks.entry_block(planned, game.defs, game.config, ctx.turn) == "regime"
@@ -329,7 +319,7 @@ def test_the_firm_that_owns_the_exchange_pays_itself_no_fee(game, base, switch):
 
 def test_listing_needs_profit_size_and_track_record(game, base, switch):  # noqa: F811
     switch()
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world, "stocks")
     config = game.config
@@ -364,7 +354,7 @@ def test_fair_value_follows_profit_and_the_deposit_rate(game, base, switch):  # 
     """値踏みは 1 株の年の利益 ÷（預金の金利 + 上乗せ）。金利が上がると下がり、赤字なら純資産の
     下限（SM-12）。"""
     switch()
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     config = game.config
     number = ready_firms(game, island, world.turn + 1, count=1)[0]

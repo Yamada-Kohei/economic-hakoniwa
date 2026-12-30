@@ -26,7 +26,7 @@ from server.world.repository import WorldRepository
 from tests.server.busy_world import build
 from tests.server.test_all_screens import _clients, _open_everything
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("screen_passwords")]
 
 # 切り替え（game.yaml の節）→ 入で定義に足される財
 SWITCHES = {

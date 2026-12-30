@@ -1,11 +1,20 @@
 from __future__ import annotations
 
+import json
+import pickle
+from importlib import import_module
+from unittest.mock import patch
+
 import pytest
+from django.apps import apps
 from django.core.management import call_command
+from django.db.models.signals import post_migrate
 from django.utils import translation
 
 import server.game
 from hakoniwa_core.i18n import set_language
+from server.game import get_game
+from server.world import services
 from server.world.models import World
 
 
@@ -19,10 +28,58 @@ def game_is_loaded():
         server.game.get_game()
 
 
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup):
+    """transaction=True の片付けの flush では、データ移行で作った板も消える。"""
+    seed = import_module("server.board.migrations.0003_seed_boards").seed
+    board = apps.get_app_config("board")
+
+    def restore_boards(**kwargs):
+        seed(apps, None)
+
+    post_migrate.connect(restore_boards, sender=board)
+    try:
+        yield
+    finally:
+        post_migrate.disconnect(restore_boards, sender=board)
+
+
+@pytest.fixture(scope="session")
+def sample_islands():
+    return {}
+
+
 @pytest.fixture
-def world(db) -> World:
-    call_command("create_sample_world", islands=3, seed=1, stdout=_Null())
+def world(db, sample_islands) -> World:
+    """初回の建国・開業後、DB が番号を振る前の島を保存。行の作成は毎回行う。"""
+    game = get_game()
+    key = (json.dumps(game.config.raw, ensure_ascii=False), translation.get_language())
+    saved = sample_islands.get(key)
+    if World.objects.exists():
+        call_command("create_sample_world", islands=3, seed=1, stdout=_Null())
+    elif saved is None or saved[0] != game.defs:
+        create = services.create_island
+        islands = []
+
+        def save(world, island, owner=None):
+            # 開業直後で、ターン処理の関数はまだない。自分で作ったメモリ上の写しだけを読む。
+            islands.append(pickle.dumps(island, protocol=pickle.HIGHEST_PROTOCOL))
+            return create(world, island, owner=owner)
+
+        with patch.object(services, "create_island", save):
+            call_command("create_sample_world", islands=3, seed=1, stdout=_Null())
+        sample_islands[key] = (game.defs, islands)
+    else:
+        world = services.get_or_create_world(seed=1)
+        for data in saved[1]:
+            services.create_island(world, pickle.loads(data))
     return World.objects.get()
+
+
+@pytest.fixture
+def screen_passwords(settings):
+    """全画面の巡回でもログイン・照合を毎回行い、試験用の軽い方式を使う。"""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 
 class _Null:

@@ -16,11 +16,11 @@ from hakoniwa_core import ledger
 from hakoniwa_core.log import format_log
 from hakoniwa_core.registry import OrderFailed
 from hakoniwa_core.simulate import world_digest
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
 from hakoniwa_core.trade import abroad, policy
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import to_basis
+from tests.core.grown import grown
 from tests.core.test_finance import context
 from tests.core.test_phase3_3 import _give_fx, _pair, run_checked
 from tests.core.test_trade import run
@@ -36,12 +36,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def base(game):
     """標準の計画で BASE_TURNS ターン回した 6 島（市場・混合・計画経済が 2 つずつ）。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run(game, world, BASE_TURNS)
-    return world
+    return grown(game, 1, 6, BASE_TURNS, run_checked)
 
 
 @pytest.fixture

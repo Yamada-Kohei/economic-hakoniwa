@@ -77,10 +77,13 @@ def run(game, world, turns, each_turn=None, extra=None):
             each_turn(world)
 
 
-@pytest.fixture(scope="module")
-def traded(game):
+@pytest.fixture
+def traded(trade_start):
     """4島を TURNS ターン回した世界と、ターンごとのレートと海外の商人の売上の記録。"""
-    world = generate_world(7, 4, game.config, game.defs)
+    return copy.deepcopy(trade_start)
+
+
+def _record_trade(game, world, turns):
     history: list[dict[int, dict[str, int]]] = []
     merchant_sales = []
 
@@ -89,8 +92,8 @@ def traded(game):
         merchant_sales.append(sum(i.stats.get("trade.merchant", 0) for i in w.islands.values()))
         assert check(w) == []  # trade_check の段も毎ターン確かめている
 
-    run(game, world, TURNS, keep)
-    return world, history, merchant_sales
+    run(game, world, turns, keep)
+    return history, merchant_sales
 
 
 def test_trade_is_set_up_on_every_island(game, traded):
@@ -125,7 +128,7 @@ def test_freight_rate_is_per_ton_and_cell(game, traded):
     """運賃は荷 1 トン × 区画 1 つあたり: （1 + 上乗せ）×（運航費 + 資本費 × min(1, 2u)）÷ 1 隻を
     全部使ったときに運ぶ量（FX-74）。船が余れば運航費まで下がり、半分より多く使えば船の傷みまで
     回収する全部の費用で止まる（足りないときの割増は付けない）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[1]
     f = shipping_of(island, game.config)
     settings = game.config.get("trade")
@@ -152,7 +155,7 @@ def test_freight_rate_is_per_ton_and_cell(game, traded):
 def test_scrapping_a_ship_keeps_the_rate_and_writes_off_its_capital(game, traded):
     """寿命で解体した船は、その割合だけ設備の額と償却済みの額から除き、運賃は解体の後も跳ねない
     （延べ隻数はその時の船団で数える。FX-74）。船がなくなっても 0 で割らない。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[1]
     f = shipping_of(island, game.config)
     for key in ("costs", "carried", "used", "capital_costs", "fleets"):
@@ -179,7 +182,7 @@ def test_scrapping_a_ship_keeps_the_rate_and_writes_off_its_capital(game, traded
 def test_shipping_keeps_its_ship_shortages_apart(game, traded):
     """船が足りなかった記録（ships_short）は、市場の買えなかったわけ（economy["short"]）と別に持つ
     （海運業が輸送船や燃料を買えなかったターンに、市場の段が止まらない）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[1]
     f = shipping_of(island, game.config)
     turns = game.config.get("trade.cost_turns")
@@ -315,7 +318,7 @@ def test_central_bank_borrows_a_currency_nobody_on_the_island_holds(game, traded
 def test_contract_delivers_goods_and_money(game, traded):
     """売り手が申し込み、買い手が受けると次のターンから履行される（代金は買い手の通貨。売り手の政府は
     受け取った外貨を為替の市場で売る）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     seller, buyer = world.islands[1], world.islands[2]
     good = "building_materials"
     # 国の工事も倉庫の資材を先に使う（使う量は世界の流れで変わり、回3 で 100 を超えた）ので、契約の
@@ -396,7 +399,7 @@ def _blockade(game, world, blockader, target, ships=2):
 
 def test_a_blockade_stops_contract_and_aid_cargo_and_says_so(game, traded):
     """封鎖は契約の荷も物の援助の荷も止める（W-187）。止まったわけは船不足と分けて「封鎖」と出る。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     seller, buyer = world.islands[1], world.islands[2]
     blockader = world.islands[3]
     good = "building_materials"
@@ -445,7 +448,7 @@ def test_contract_in_a_currency_nobody_holds_is_paid_through_its_issuer(game, tr
     """買い手の島で誰も持っていない通貨の契約も、政府が発行した島の中央銀行から買って払う（発行した島の
     中央銀行が買い手の通貨を受け取るか、買い手の島の中央銀行に融通で貸して、そこから買う。フェーズ3-3）。
     市場の厚みより多くは買えず足りないときは、お金ではなく外貨を買えなかったことを不足のわけに書く。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     # 買い手は自分の通貨の圏にだけ入っている島（ほかの通貨を誰も持っていない）
     buyer = next(
         world.islands[i] for i in world.island_ids() if blocs.currencies_of(world, i) == set()
@@ -477,7 +480,7 @@ def test_contract_in_a_currency_nobody_holds_is_paid_through_its_issuer(game, tr
 
 
 def test_contract_cannot_be_accepted_by_the_proposer(game, traded):
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]
     payload = {
         "partner": b.id,
@@ -517,7 +520,7 @@ def _indefinite(world, a, b, good="coal"):
 def test_an_indefinite_contract_runs_until_a_cancel_order(game, traded):
     """無期限の契約（FX-68）は満期がなく、やめる命令から trade.contract_cancel_turns ターン後に
     終わる。終わりの決まっていない間の end は None（大きな数で代えない）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]
     c = _indefinite(world, a, b)
     start = world.turn + 1
@@ -538,7 +541,7 @@ def test_an_indefinite_contract_runs_until_a_cancel_order(game, traded):
 
 def test_an_indefinite_contract_ends_when_a_party_leaves_the_world(game, traded):
     """当事者の島が世界から消えたら、無期限の契約も終わる（記録はしばらく残る）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]
     c = _indefinite(world, a, b)
     del world.islands[b.id]
@@ -550,7 +553,7 @@ def test_an_indefinite_contract_ends_when_a_party_leaves_the_world(game, traded)
 def test_a_contract_order_takes_turns_or_indefinite_but_not_both(game, traded):
     from hakoniwa_core.orders import check_order
 
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[1]
     base = {"partner": 2, "side": "buy", "good": "coal", "quantity": 1, "price": 10}
 
@@ -567,7 +570,7 @@ def test_a_contract_order_takes_turns_or_indefinite_but_not_both(game, traded):
 def test_buyer_switches_delivery_alone_and_in_transit_cargo_follows(game, traded):
     """受け取り方の切り替え（FX-69）: 買い手だけが承諾なしに替えられ、海の上の荷の行き先も
     書き換わる。売り手は替えられない。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]  # a が買い手、b が売り手
     c = _indefinite(world, a, b)
     assert contracts.delivery_of(c) == contracts.MARKET
@@ -595,7 +598,7 @@ def test_buyer_switches_delivery_alone_and_in_transit_cargo_follows(game, traded
 def test_contract_change_applies_only_after_acceptance(game, traded):
     """条件の変更（FX-70）: 申し込みだけでは前の条件のまま。相手が受けると、受けたターンの
     履行の後に新しい条件になる（期間は次のターンから数え直す）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]
     c = _indefinite(world, a, b)
     turn = world.turn
@@ -617,7 +620,7 @@ def test_contract_change_applies_only_after_acceptance(game, traded):
 
 def test_contract_change_expires_and_cancel_blocks_changes(game, traded):
     """受けられない申し込みは 12 ターンで消える。やめる命令を出した契約は変えられない。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     a, b = world.islands[1], world.islands[2]
     c = _indefinite(world, a, b)
     turn = world.turn
@@ -650,7 +653,7 @@ def test_answering_contracts_uses_no_admin_power(game):
 def test_contract_change_orders_run_through_the_trade_stage(game, traded):
     """命令 set_contract_delivery と propose/accept_contract_change が、貿易の段の申し送りで
     そのまま効く（命令・画面・MCP で同じ命令）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     seller, buyer = world.islands[1], world.islands[2]
     good = "building_materials"
     stock.add(seller.warehouse, good, 200 * QUANTITY_SCALE, world.turn, game.defs.goods)
@@ -711,7 +714,7 @@ def test_contract_change_orders_run_through_the_trade_stage(game, traded):
 
 
 def test_closed_bloc_needs_approval_and_leaving_moves_the_currency(game, traded):
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     world_state(world)["blocs"] = []
     a, b, c = (world.islands[i] for i in (1, 2, 3))
     blocs.create(world, a, "試験の圏", False, world.turn)
@@ -734,7 +737,7 @@ def test_closed_bloc_needs_approval_and_leaving_moves_the_currency(game, traded)
 def test_take_over_needs_an_inactive_representative(game, traded, monkeypatch):
     # 持ち主のいない国の引き継ぎ（FX-13）の切り替えは切にして見る（既定が替わっても落ちないように）
     monkeypatch.setitem(game.config.raw["trade"], "bloc_take_over_unowned", False)
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     world_state(world)["blocs"] = []
     a, b = world.islands[1], world.islands[2]
     blocs.create(world, a, "試験の圏", True, world.turn)
@@ -751,7 +754,7 @@ def test_an_unowned_representative_can_be_taken_over_only_with_the_switch(
 ):
     """持ち主のいない国（FX-100 の印 unattended）が代表の圏は、切り替え trade.bloc_take_over_unowned
     が入のときだけ引き継げる（FX-13。公開世界の掲示板 t/25 #161・#162）。切なら今までどおり。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     world_state(world)["blocs"] = []
     a, b, c = (world.islands[i] for i in (1, 2, 3))
     blocs.create(world, a, "試験の圏", True, world.turn)
@@ -783,7 +786,7 @@ def test_an_unowned_representative_can_be_taken_over_only_with_the_switch(
 def test_taking_over_and_changing_the_currency_run_in_the_same_turn(game, traded, monkeypatch):
     """持ち主のいない国の代表を引き継ぐ命令の後に、決済通貨を替える命令を並べれば、行政力が足りれば
     同じターンに替わる（貿易の段で、申し送りを命令の順に決める。FX-13）。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     world_state(world)["blocs"] = []
     a, b = world.islands[1], world.islands[2]
     blocs.create(world, a, "試験の圏", True, world.turn)
@@ -962,7 +965,7 @@ def test_currencies_with_the_same_name_carry_the_country():
 
 
 def test_bloc_changes_are_told_to_every_member(game, traded):
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     world_state(world)["blocs"] = []
     a, b, c = (world.islands[i] for i in (1, 2, 3))
     blocs.create(world, a, "試験の圏", True, world.turn)
@@ -1002,7 +1005,7 @@ def _context(game, world):
 def test_goods_nobody_buys_fall_toward_the_export_price(game, traded, monkeypatch):
     """島に買い手がなく売りだけの財は、圏で輸出が引き合う値段（売りの指値以上）まで値幅ずつ下がる。
     輸出が引き合わないときは、前のとおり動かない。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[1]
     good, price, ask = "coal", 10_000, 7_000
     width = to_basis(game.config.get("market.band"))
@@ -1026,7 +1029,7 @@ def test_goods_nobody_buys_fall_toward_the_export_price(game, traded, monkeypatc
 def test_perishables_arriving_in_the_warehouse_go_to_the_market(game, traded):
     """国の倉庫に船で届いた腐る物は、売り切れるまで毎ターン島の市場に売りに出す。前からある倉庫の
     在庫には手を付けない。"""
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     island = world.islands[2]
     good = "food"
     stock.add(island.warehouse, good, 3 * QUANTITY_SCALE, world.turn, game.defs.goods)  # 備蓄
@@ -1040,7 +1043,7 @@ def test_perishables_arriving_in_the_warehouse_go_to_the_market(game, traded):
 
 
 def test_food_bought_by_contract_reaches_the_market(game, traded):
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     seller, buyer = world.islands[1], world.islands[2]
     good = "food"
     stock.add(seller.warehouse, good, 20 * QUANTITY_SCALE, world.turn, game.defs.goods)
@@ -1073,7 +1076,7 @@ def test_bloc_buyer_in_the_settlement_currency_pays_only_what_it_has(game, trade
     払える分だけ約定し、ターンは止まらない（前は資金不足の例外でターンが止まることがあった）。"""
     from hakoniwa_core.modules import trade as trade_stage
 
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     original = trade_stage._Round._import_order
     inflated = []
 
@@ -1230,7 +1233,7 @@ def test_a_halted_trader_places_no_orders_and_keeps_its_targets(game, traded):
 
     from hakoniwa_core.trade import traders as trade_traders
 
-    world = copy.deepcopy(traded[0])
+    world = traded[0]
     turn = world.turn + 1
     island, f = next(
         (i, t)

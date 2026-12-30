@@ -79,8 +79,9 @@ def test_empty_stages_300_turns_same_seed_same_result():
 
 
 def test_random_stages_are_deterministic():
-    assert world_digest(run(3, 6, 50)) == world_digest(run(3, 6, 50))
-    assert world_digest(run(3, 6, 50)) != world_digest(run(4, 6, 50))
+    first = world_digest(run(3, 6, 50))
+    assert first == world_digest(run(3, 6, 50))
+    assert first != world_digest(run(4, 6, 50))
 
 
 def test_island_order_does_not_matter(monkeypatch):

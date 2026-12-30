@@ -33,7 +33,9 @@ from hakoniwa_core.state import (
 )
 from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.units import QUANTITY_SCALE
+from tests.core.grown import grown
 from tests.core.test_finance import books_ok, context, open_books
+from tests.core.test_phase3_3 import run_checked
 from tests.core.test_trade import run
 
 BASE_TURNS = 30
@@ -46,12 +48,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def base(game):
     """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run(game, world, BASE_TURNS)
-    return world
+    return grown(game, 1, 6, BASE_TURNS, run_checked)
 
 
 def island_of(world, economy):
@@ -103,7 +103,7 @@ def test_every_island_has_politics_and_it_started_at_the_target(game):
 def test_islands_without_a_political_regime_get_the_first_choices(game, base):
     """フェーズ3-4 より前の見本の島のように政治の体制が空の島は、移し替えで初めの選択（民主主義・
     君主制）を置き、政情を目標から始め直す。経済体制の軸はそのまま。"""
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     economy = island.regime.get("economy")
     island.regime = {"economy": economy} if economy else {}
@@ -122,7 +122,7 @@ def test_islands_without_a_political_regime_get_the_first_choices(game, base):
 
 
 def test_stability_moves_toward_the_target_by_the_regime_speed(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     state = politics.state_of(island)
     state["stability"] = 90.0
@@ -141,7 +141,7 @@ def test_inflation_shock_brings_demonstrations_and_riots_and_they_pass(game, bas
 
     中央銀行が国債を大量に引き受けても、今の経済では物価が年 1 割を超えて上がり続けない（報告書
     phase3/3-4-report.md）ので、ここでは物価上昇率を外から決めて政情の段の動きを確かめる。"""
-    world = copy.deepcopy(base)  # 物価上昇率はどの島でも同じに変える。見るのは島 1
+    world = base  # 物価上昇率はどの島でも同じに変える。見るのは島 1
     island = world.islands[1]
     real = politics_stage.inflation
     shock = {"on": True}
@@ -169,7 +169,7 @@ def test_inflation_shock_brings_demonstrations_and_riots_and_they_pass(game, bas
 
 
 def test_riot_halts_urban_facilities_and_police_hold_it_down(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = max(world.islands.values(), key=lambda i: len(i.facilities))
     ctx = context(game, world, "politics")
     # 止まる数の端数は乱数で丸めるので、都市の施設が 1 / halt_share に満たない島では、乱数しだいで
@@ -206,7 +206,7 @@ def test_riot_halts_urban_facilities_and_police_hold_it_down(game, base):
 
 
 def test_destroyed_facility_is_repaired_as_state_works(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     ctx = context(game, world, "politics")
     f = next(
@@ -238,7 +238,7 @@ def _democracy(game, world, island):
 
 
 def test_parliament_votes_by_seats_and_support(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     state = _democracy(game, world, island)
     ctx = context(game, world)
@@ -259,7 +259,7 @@ def test_parliament_votes_by_seats_and_support(game, base):
 
 
 def test_majority_needs_more_than_half_and_two_thirds_is_inclusive(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     state = _democracy(game, world, island)
     ctx = context(game, world)
@@ -272,7 +272,7 @@ def test_majority_needs_more_than_half_and_two_thirds_is_inclusive(game, base):
 
 
 def test_only_big_tax_changes_need_a_vote(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     state = _democracy(game, world, island)
     state["seats"] = 0.1
@@ -286,7 +286,7 @@ def test_only_big_tax_changes_need_a_vote(game, base):
 
 
 def test_no_vote_without_parliament(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     island.regime["politics"] = "authoritarian"
     state = politics.state_of(island)
@@ -296,7 +296,7 @@ def test_no_vote_without_parliament(game, base):
 
 
 def test_rejected_order_is_logged_and_changes_nothing(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "market")
     state = _democracy(game, world, island)
     state["seats"] = 0.2
@@ -317,7 +317,7 @@ def test_rejected_order_is_logged_and_changes_nothing(game, base):
 
 
 def test_press_control_raises_stability_and_stores_grievance(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     island.regime["politics"] = "democracy"
     with pytest.raises(OrderFailed):
@@ -341,7 +341,7 @@ def test_press_control_raises_stability_and_stores_grievance(game, base):
 
 
 def test_mobilization_puts_the_unemployed_to_work_in_state_factories(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     island.regime["politics"] = "democracy"
     with pytest.raises(OrderFailed):
@@ -361,7 +361,7 @@ def test_mobilization_puts_the_unemployed_to_work_in_state_factories(game, base)
 
 
 def test_leader_can_be_renamed_only_in_a_republic(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     island.regime["head_of_state"] = "monarchy"
     with pytest.raises(OrderFailed):
@@ -376,7 +376,7 @@ def test_leader_can_be_renamed_only_in_a_republic(game, base):
 
 
 def test_amendment_starts_a_transition_and_rebuilds_the_capital(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     old = island.regime["politics"]
     new = next(r for r in ("democracy", "authoritarian", "totalitarian") if r != old)
@@ -417,7 +417,7 @@ def test_same_or_unknown_regime_is_refused(game, base):
 
 
 def test_change_to_planned_nationalizes_everything(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "market")
     assert any(f.owner == OWNER_PRIVATE for f in island.facilities)
     open_books(island)
@@ -432,7 +432,7 @@ def test_change_to_planned_nationalizes_everything(game, base):
 
 
 def test_change_from_planned_keeps_state_facilities_and_lets_firms_in(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     state_owned = {f.id for f in island.facilities if f.owner == OWNER_STATE}
     open_books(island)
@@ -490,7 +490,7 @@ def test_allocator_serves_priority_then_state_then_households_then_exports():
 
 
 def test_planned_market_clears_at_the_official_prices(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     prices = planning.official(island)
     assert prices
@@ -503,7 +503,7 @@ def test_planned_market_clears_at_the_official_prices(game, base):
 
 
 def test_targets_follow_demand_and_capacity(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     config = game.config
     state = planning.state_of(island)
@@ -522,7 +522,7 @@ def test_targets_follow_demand_and_capacity(game, base):
 
 
 def test_plan_orders_check_and_log(game, base):
-    world = copy.deepcopy(base)
+    world = base
     market = island_of(world, "market")
     planned = island_of(world, "planned")
     mixed = island_of(world, "mixed")
@@ -583,7 +583,7 @@ def test_plan_orders_check_and_log(game, base):
 def test_priority_industries_come_first_but_get_no_build_or_experience_multiplier(game, base):
     """重点産業は割当の先頭になるだけで、工期と経験の伸びの倍率は付かない（2026-11-01、PL-22・PL-30。
     前の仮の倍率は、資材を先に回す割当と二重に得をしていた）。"""
-    world = copy.deepcopy(base)
+    world = base
     planned = island_of(world, "planned")
     defs = game.defs
     found = politics.traits(planned, defs)
@@ -625,7 +625,7 @@ def test_priority_industries_come_first_but_get_no_build_or_experience_multiplie
 def test_official_prices_stay_unless_the_gap_passes_the_band(game, base):
     """公定価格（卸の値段）は原則据え置き: 原価との差が幅の中なら確かめで変えず、幅を超えた財だけ
     原価に改める。据え置く財（既定は食料）も卸の値段は改め、小売の値段だけを据え置く（PL-60）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     defs, config = game.defs, game.config
     band, held = planning.rules(island, config)
@@ -656,7 +656,7 @@ def test_official_prices_stay_unless_the_gap_passes_the_band(game, base):
 
 
 def test_official_price_reform_and_rules_orders(game, base):
-    world = copy.deepcopy(base)
+    world = base
     planned = island_of(world, "planned")
     market = island_of(world, "market")
     defs, config = game.defs, game.config
@@ -697,7 +697,7 @@ def test_held_goods_below_cost_are_subsidized(game, base):
     """据え置く財の小売が卸の値段より安いと、家計への売りにだけ価格の補助が付く（PL-60）: 売り手は
     卸の値段を受け取り（独立採算の施設には国庫から補助を払う）、家計は小売の値段で払い、施設どうしの
     売りは卸の値段のまま。帳簿は崩れない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     defs, config = game.defs, game.config
     state = planning.state_of(island)
@@ -732,7 +732,7 @@ def test_turnover_tax_and_price_subsidy_net_out(game, base):
     """取引税（小売 − 卸 がプラス）は約定のときに国庫へ、価格の補助（マイナス）は市場の段の終わりに
     取引税と差し引いて払う。計画経済の島は消費税をかけず、ほかの財の小売は卸 ×（1 ＋ 消費税の
     率）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     config = game.config
     tax = island.policy.consumption_tax
@@ -751,7 +751,7 @@ def test_unpaid_price_subsidy_is_carried_and_paid_first(game, base):
     """国庫で払いきれない価格の補助は売り手への国の未払いにして持ち越し（表の 2-1）、次のターンの
     予算の見積もりと国債の発行の見込みに入れて先に払う。国債が売れず引き受けもない間だけ、売った
     施設の赤字にする。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     config = game.config
     farm = next(
@@ -784,7 +784,7 @@ def test_unpaid_price_subsidy_is_carried_and_paid_first(game, base):
 def test_carried_price_subsidy_is_dropped_when_the_seller_moves_to_the_treasury(game, base):
     """持ち越した価格の補助は、売った施設が国庫直轄に替わっていれば払わずに消す（国が国に払う分。前は、
     閉じた施設の口座に払っていた。FX-116、W-411）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     farm = next(
         f
@@ -803,7 +803,7 @@ def test_carried_price_subsidy_is_dropped_when_the_seller_moves_to_the_treasury(
 def test_retail_price_order(game, base):
     """小売の値段の上書き（set_retail_price）: 卸の値段 × planning.retail.floor より安くはできず、
     0 で上書きをやめる。据え置く財の小売を上げるときだけ議会の採決が要る。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     config = game.config
     ctx = context(game, world)
@@ -838,7 +838,7 @@ def test_retail_price_order(game, base):
 def test_old_planned_islands_move_to_dual_prices(game, base):
     """前の版の計画経済の島（二重の値段の前）は、家計の払う額が変わらない値段で始める: 小売 ＝ 公定
     価格 ×（1 ＋ 消費税の率）、据え置く財の卸 ＝ 原価（前の補助を足した額）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     config = game.config
     state = planning.state_of(island)
@@ -855,7 +855,7 @@ def test_old_planned_islands_move_to_dual_prices(game, base):
 
 
 def test_price_floor_keeps_the_market_price_up(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "mixed")
     good = "grain"
     price = next(r.price for r in island.markets if r.good == good)
@@ -1069,7 +1069,7 @@ def test_production_subsidy_raises_power_fuel_bid(game):
 def test_half_price_plan_queues_and_saves_but_keeps_producing(game, base):
     """揺さぶり: 計画経済の島で消費財の公定価格を原価の半分にすると、行列と強制貯蓄は増えるが、
     生産は止まらない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     control = copy.deepcopy(world)
     goods = [g for g in ("food", "clothing", "consumer_goods") if g in planning.official(island)]
@@ -1112,7 +1112,7 @@ def test_half_price_plan_queues_and_saves_but_keeps_producing(game, base):
 
 
 def test_planned_trade_is_a_state_monopoly(game, base):
-    world = copy.deepcopy(base)
+    world = base
     run(game, world, 12)
     island = island_of(world, "planned")
     assert ledger.money(island, ledger.GOV) is not None
@@ -1127,7 +1127,7 @@ def test_planned_traders_export_unsold_goods_whatever_the_price(game, base):
     from hakoniwa_core.trade import traders as trade_traders
     from hakoniwa_core.trade import traders_of
 
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     found = trade_traders.prospects(island, game.defs, game.config)
     prices = island.economy.prices
@@ -1160,7 +1160,7 @@ def test_planned_traders_export_only_what_the_bloc_takes(game, base):
     from hakoniwa_core.trade import traders as trade_traders
     from hakoniwa_core.trade import traders_of
 
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     found = trade_traders.prospects(island, game.defs, game.config)
     prices = island.economy.prices
@@ -1203,7 +1203,7 @@ def test_planned_traders_sell_at_the_bloc_price(game, base):
     from hakoniwa_core.trade import traders as trade_traders
     from tests.core.test_trade import _context
 
-    world = copy.deepcopy(base)
+    world = base
     island = island_of(world, "planned")
     [bloc] = blocs.member_of(world, island.id)
     good = "coal"

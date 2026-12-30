@@ -41,6 +41,7 @@ from hakoniwa_core.trade import (
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, to_basis
+from tests.core.grown import grown
 from tests.core.test_finance import books_ok, context, open_books
 from tests.core.test_trade import run
 
@@ -54,12 +55,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def base(game):
     """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run_checked(game, world, BASE_TURNS)
-    return world
+    return grown(game, 1, 6, BASE_TURNS, run_checked)
 
 
 def run_checked(game, world, turns, each_turn=None, extra=None):
@@ -176,7 +175,7 @@ def test_cluster_counts_same_industry_factories_nearby(game):
 
 
 def test_titles_go_to_the_leader_and_the_loser_is_told(game, base):
-    world = copy.deepcopy(base)
+    world = base
     ctx = context(game, world)
     a, b = world.islands[1], world.islands[2]
     experience.table(a)["shipbuilding"] = [10**9, 0]
@@ -219,7 +218,7 @@ def _all_goods(game):
 
 
 def test_tariffs_are_paid_on_bloc_imports_and_lower_the_bids(game, base):
-    world = copy.deepcopy(base)
+    world = base
     rate = to_basis(0.2)
     for island in world.islands.values():
         island.policy.tariffs = dict.fromkeys(_all_goods(game), rate)
@@ -250,7 +249,7 @@ def test_tariffs_are_paid_on_bloc_imports_and_lower_the_bids(game, base):
 
 
 def test_bloc_without_tariffs_exempts_its_market(game, base):
-    world = copy.deepcopy(base)
+    world = base
     for island in world.islands.values():
         island.policy.tariffs = dict.fromkeys(_all_goods(game), to_basis(0.3))
     for bloc in blocs.blocs(world):
@@ -268,7 +267,7 @@ def test_bloc_without_tariffs_exempts_its_market(game, base):
 
 
 def test_export_subsidies_are_paid_from_the_subsidy_budget(game, base):
-    world = copy.deepcopy(base)
+    world = base
     for island in world.islands.values():
         island.policy.export_subsidies = dict.fromkeys(_all_goods(game), 5)
         island.policy.budget["subsidies"] = 10**9
@@ -289,7 +288,7 @@ def test_export_subsidies_cut_by_the_monthly_cap_are_counted(game, base):
     """補助金の予算の 1 ターンの上限で払えなかった輸出補助は、ほかの補助金と同じ払えなかった額
     subsidy.unpaid と、上限で止まった額 subsidy.capped にも数える（UI-115。国庫が足りなかったのと
     画面で分けるため。輸出補助だけの trade.subsidy_unpaid は前のまま）。"""
-    world = copy.deepcopy(base)
+    world = base
     for island in world.islands.values():
         island.policy.export_subsidies = dict.fromkeys(_all_goods(game), 5)
         island.policy.budget["subsidies"] = 12  # 1 ターンの上限 1
@@ -308,7 +307,7 @@ def test_export_subsidies_cut_by_the_monthly_cap_are_counted(game, base):
 
 
 def test_import_quota_stops_bloc_imports_of_the_good(game, base):
-    world = copy.deepcopy(base)
+    world = base
     importer = None
     for island in world.islands.values():
         for f in traders.traders_of(island, game.config):
@@ -359,7 +358,7 @@ def _export_cargo(game, island, good):
 def test_export_cap_limits_bloc_sales_and_export_buying(game, base):
     """W-348（FS-31）: 輸出の上限は、圏の市場で売って積んだ量・手元の輸出の荷・狙う量をどれも
     島全体で上限までにする。"""
-    world = copy.deepcopy(base)
+    world = base
     found = _exporter(game, world)
     assert found is not None, "輸出する島がない"
     island_id, good, target = found
@@ -397,7 +396,7 @@ def test_small_positive_export_cap_is_not_split_down_to_zero(game, base):
     """W-348: 輸出の上限を輸出する商社の数で分けた分が 1 に届かなくても、正の上限なら狙う量の天井を
     0 に切り捨てない（上限 1 を 2 社で分けて 0 にすると、0 を置いたのと同じく輸出が止まる。島全体の
     買う量は島の市場の段で上限までにする。ネオンの見直し #9575 の補足）。"""
-    world = copy.deepcopy(base)
+    world = base
     found = _exporter(game, world)
     assert found is not None, "輸出する島がない"
     island_id, good, _ = found
@@ -419,7 +418,7 @@ def test_small_positive_export_cap_is_not_split_down_to_zero(game, base):
 def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
     """W-348: 上限 0 の財は輸出の見込みを立てず（輸出の荷を買わない）、手元の輸出の荷は島の市場に
     戻して売る。輸入の向きは変えない。"""
-    world = copy.deepcopy(base)
+    world = base
     found = _exporter(game, world, held=True)
     assert found is not None, "輸出の荷を持つ商社がない"
     island_id, good, _ = found
@@ -457,7 +456,7 @@ def test_zero_export_cap_stops_exports_and_brings_the_cargo_home(game, base):
 
 
 def test_embargo_stops_trade_between_the_two_countries(game, base):
-    world = copy.deepcopy(base)
+    world = base
     a = world.islands[1]
     others = [i for i in world.island_ids() if i != 1]
     a.policy.embargoes = {str(i): [] for i in others}
@@ -475,7 +474,7 @@ def test_embargo_stops_trade_between_the_two_countries(game, base):
 
 def test_island_embargoed_by_everyone_keeps_running(game, base):
     """設計書の揺さぶりの試験: 全部の国から禁輸された島は、海外の商人と島の中だけで回り続ける。"""
-    world = copy.deepcopy(base)
+    world = base
     target = 3
     for i in world.island_ids():
         if i != target:
@@ -487,7 +486,7 @@ def test_island_embargoed_by_everyone_keeps_running(game, base):
 
 
 def test_fixed_bloc_price_clears_at_the_price(game, base):
-    world = copy.deepcopy(base)
+    world = base
     bloc = blocs.blocs(world)[0]
     good, price = max(bloc["prices"].items(), key=lambda kv: kv[1])
     blocs.set_fixed(world, bloc, good, price)
@@ -501,7 +500,7 @@ def test_fixed_bloc_price_clears_at_the_price(game, base):
 
 
 def test_policy_orders_check_and_log(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     defs = game.defs
     ctx = context(game, world)
@@ -562,7 +561,7 @@ def test_policy_orders_check_and_log(game, base):
 
 
 def test_money_aid_is_a_transfer_in_both_balances(game, base):
-    world = copy.deepcopy(base)
+    world = base
     donor, partner = _pair(world)
     amount = 5000
     donor.orders = [
@@ -579,7 +578,7 @@ def test_money_aid_is_a_transfer_in_both_balances(game, base):
 
 
 def test_goods_aid_ships_goods_for_free(game, base):
-    world = copy.deepcopy(base)
+    world = base
     donor, partner = _pair(world)
     good = "coal"
     stock.add(donor.warehouse, good, 50 * QUANTITY_SCALE, world.turn, game.defs.goods)
@@ -602,7 +601,7 @@ def test_goods_aid_ships_goods_for_free(game, base):
 
 
 def test_aid_to_an_embargoed_country_is_refused(game, base):
-    world = copy.deepcopy(base)
+    world = base
     donor, partner = _pair(world)
     partner.policy.embargoes = {str(donor.id): []}
     donor.orders = [
@@ -620,7 +619,7 @@ def test_intervention_buys_foreign_currency_with_new_money(game, base):
     """介入の買いは、島の売り手（ここでは外貨を受け取った政府）から買う。買った外貨は、中央銀行どうしの
     融通で借りている分の利子と返済にも回るので、中央銀行の持ち高ではなく、介入で買った量と政府が売った
     量で確かめる。"""
-    world = copy.deepcopy(base)
+    world = base
     island, other = _pair(world)
     amount = 20_000
     island.policy.fx_intervention = {str(other.id): amount}
@@ -633,7 +632,7 @@ def test_intervention_buys_foreign_currency_with_new_money(game, base):
 
 
 def test_independent_central_bank_stops_steering_the_rate(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island, other = _pair(world)
     island.policy.fx_intervention = {str(other.id): 1000}
     island.policy.fx_peg = {}
@@ -653,7 +652,7 @@ def _independent(island):
 
 
 def test_peg_holds_the_rate_near_the_peg(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island, other = _pair(world)
     _give_fx(world, island, ledger.CB, other.id, 10**8)  # 守るのに十分な外貨準備
     peg = fxrates.rate(island, other.id)
@@ -670,7 +669,7 @@ def test_peg_holds_the_rate_near_the_peg(game, base):
 
 def test_peg_breaks_when_reserves_run_out(game, base):
     """設計書の揺さぶりの試験: 外貨準備の少ない国の固定相場は、準備が尽きたターンに外れる。"""
-    world = copy.deepcopy(base)
+    world = base
     # 前の月に外貨を買いに来た人がいない世界もある（輸入を手持ちで払えた月。世界の道筋次第）ので、
     # 買い手のいる月まで回す
     for _ in range(12):
@@ -699,7 +698,7 @@ def test_peg_breaks_when_reserves_run_out(game, base):
 def test_peg_far_from_the_rate_moves_it_by_the_band(game, base):
     """決めたレートが値幅の外なら、寄せる向きの注文だけを出し、レートは値幅ずつ寄っていく（買いと
     売りを値幅の同じ端に出して、自分どうしで当たっていた不具合の確かめ）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, other = _pair(world)
     _give_fx(world, island, ledger.CB, other.id, 10**9)  # 市場の厚みよりずっと多く
     start = fxrates.rate(island, other.id)
@@ -738,7 +737,7 @@ def test_passive_orders_stop_at_the_reserve_cap(game, base):
     """受け身の買いで中央銀行が持つ外国の資産は、借りている額を引いた正味で年の GDP の
     fx.reserve_share まで。上限に届くと買わない（関門で、外貨準備が年の GDP の何倍にも増え続けた
     直し）。売りは出す。GDP の記録がなければ上限なし。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(  # 融通で借りていない島（借りていれば、その分まで買える）
         world.islands[i]
         for i in world.island_ids()
@@ -810,7 +809,7 @@ def _clean_swaps(world, *islands):
 def test_central_bank_borrows_from_a_bloc_surplus_before_the_issuer(game, base):
     """融通は、同じ圏で決済通貨が余っている加盟国の中央銀行から先に借り、足りない分を発行した国の
     中央銀行から借りる。貸し借りは両方の国の国際収支の金融収支に入り、釣り合う。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, lender = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, issuer, borrower, lender)
@@ -852,7 +851,7 @@ def test_swap_borrowing_stops_at_the_quota(game, base):
 
     使い切ると、受け身の売りは持っている分だけになる。
     """
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, third = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, borrower)
@@ -903,7 +902,7 @@ def test_fx_lending_limits_are_shared_between_borrowers(game, monkeypatch):
 def test_swap_interest_is_paid_and_the_issuer_is_repaid_first(game, base):
     """利子は発行した国の政策金利 + fx.swap_spread で毎ターン払い（払えない分は借りた額に足す）、
     手元に置く分より多く持ったら、発行した国から先に返す。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, lender = _bloc_trio(world)
     c = issuer.id
     _clean_swaps(world, issuer, borrower, lender)
@@ -963,7 +962,7 @@ def test_island_order_does_not_change_swap_service(game, monkeypatch):
 def test_issuer_central_bank_no_longer_hoards_member_currencies(game, base):
     """決済通貨を発行した国の中央銀行は、加盟国の通貨をため込まない（受け身の売りは借り手の中央銀行
     が出し、発行した国は貸すだけ）。発行した国が新しく作って貸す額は上限の中。"""
-    world = copy.deepcopy(base)
+    world = base
     run_checked(game, world, 12)
     for b in blocs.blocs(world):
         issuer = world.islands[b["currency"]]
@@ -999,7 +998,7 @@ def _annual(island):
 def test_issuer_room_counts_the_gdp_of_the_currency_users(game, base):
     """(a) 発行した国が作って貸せる上限は、その通貨を決済通貨にする圏の加盟国（発行した国を含む）の
     年の GDP の合計 × fx.swap_issuer_share。発行した国 1 島の GDP より大きい。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     share = to_basis(game.config.get("fx.swap_issuer_share"))
     members = set(bloc["members"]) | {issuer.id}
@@ -1014,7 +1013,7 @@ def test_issuer_room_counts_the_gdp_of_the_currency_users(game, base):
 
 def test_issuer_room_counts_a_member_of_two_blocs_once(game, base):
     """(d) 2 つの圏が同じ通貨を決済通貨にしていても、両方に入っている国は 1 度だけ数える。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     before = swap.users_gdp(world, issuer.id)
     second = copy.deepcopy(bloc)
@@ -1026,7 +1025,7 @@ def test_issuer_room_counts_a_member_of_two_blocs_once(game, base):
 
 def test_issuer_room_drops_a_member_that_left(game, base):
     """(c) 圏を抜けた島は合計に入らない。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     before = swap.users_gdp(world, issuer.id)
     gone = world.islands[max(m for m in bloc["members"] if m != issuer.id)]
@@ -1040,7 +1039,7 @@ def test_issuer_room_drops_a_member_that_left(game, base):
 def test_issuer_room_skips_members_without_a_rate(game, base):
     """(e) 加盟国の GDP は、その島の今の決済通貨のレートで発行した国の通貨に直して足し、レートのない
     島（まだその通貨を取引していない加盟国）は数えない。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     c = issuer.id
     before = swap.users_gdp(world, c)
@@ -1054,7 +1053,7 @@ def test_issuer_room_skips_members_without_a_rate(game, base):
 
 def test_borrower_quota_still_binds_before_the_wider_issuer_room(game, base):
     """(b) 借り手の枠（自国の年の GDP の fx.swap_quota）は今のまま先に効く。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     c = issuer.id
     borrower = world.islands[min(m for m in bloc["members"] if m != c)]
@@ -1070,7 +1069,7 @@ def test_borrower_quota_still_binds_before_the_wider_issuer_room(game, base):
 
 def test_issuer_room_counts_what_is_still_owed(game, base):
     """上限は作って貸した額の未返済の残りで数え、返せば戻る。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, bloc = _users(world)
     c = issuer.id
     borrower = world.islands[min(m for m in bloc["members"] if m != c)]
@@ -1105,7 +1104,7 @@ def _issuer_loan(world, game, gdp):
 def test_unpaid_interest_is_added_only_up_to_the_quota(game, base):
     """払えない利子は、借り手の枠の残り（同じ時点の決済通貨の値）までだけ借りに足し、残りは免除して
     貸し手の島に借り手ごとに記録する。免除した分は所得収支に入れない（国際収支は釣り合ったまま）。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, c, rate = _issuer_loan(world, game, 10**9)
     full = fxrates.to_foreign(borrower, c, swap.quota_room(borrower, game.config))
     loan = full - ledger.interest(full, rate) // 2
@@ -1124,7 +1123,7 @@ def test_unpaid_interest_is_added_only_up_to_the_quota(game, base):
 def test_unpaid_interest_is_waived_when_the_borrower_is_over_the_quota(game, base):
     """借りが枠を超えている（GDP が縮んだ・通貨が安くなった）借り手は、払えない利子を借りに
     足さない。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, c, rate = _issuer_loan(world, game, 1)  # 枠はほぼ 0
     swap._book(world, c, borrower.id, c, 100_000)
     assert swap.quota_room(borrower, game.config) == 0
@@ -1138,7 +1137,7 @@ def test_unpaid_interest_is_waived_when_the_borrower_is_over_the_quota(game, bas
 def test_interest_and_principal_are_still_paid_over_the_quota(game, base):
     """枠を超えていても、手元の決済通貨で払える利子は払い、余りで元本を返す（外貨が入れば
     借りは減る）。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, c, rate = _issuer_loan(world, game, 1)
     swap._book(world, c, borrower.id, c, 100_000)
     due = ledger.interest(100_000, rate)
@@ -1151,7 +1150,7 @@ def test_interest_and_principal_are_still_paid_over_the_quota(game, base):
 
 
 def test_world_check_finds_swap_mismatch(game, base):
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, _ = _bloc_trio(world)
     swap.owed(borrower).setdefault(str(issuer.id), {})[str(issuer.id)] = 123
     swap.lent(issuer).pop(str(issuer.id), None)
@@ -1201,7 +1200,7 @@ def _bonds_stage(world, bids):
 
 
 def test_central_bank_buys_foreign_bonds_at_auction_and_is_repaid(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     before = fxmoney.holding(holder, ledger.CB, issuer.id)
     _give_fx(world, holder, ledger.CB, issuer.id, 50_000)
@@ -1242,7 +1241,7 @@ def stage_payer():
 
 
 def test_default_cuts_foreign_holders_too(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     bank = ledger.bank_entity(holder.economy.banks[0])
     _give_fx(world, holder, bank, issuer.id, 40_000)
@@ -1265,7 +1264,7 @@ def banks_number(bank):
 
 
 def test_foreign_holders_trade_in_the_secondary_market(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     _give_fx(world, holder, ledger.GOV, issuer.id, 30_000)
     stage = _bonds_stage(world, [abroad.Bid(holder.id, ledger.GOV, budget=30_000, target=30_000)])
@@ -1287,7 +1286,7 @@ def test_foreign_holders_trade_in_the_secondary_market(game, base):
 
 
 def test_capital_controls_decide_who_may_buy(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     defs = game.defs
     bank = ledger.bank_entity(0)
@@ -1311,7 +1310,7 @@ def test_capital_controls_decide_who_may_buy(game, base):
 
 
 def test_banks_plan_foreign_currency_only_when_it_pays_and_capital_is_free(game, base, monkeypatch):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     # 銀行の資本と準備の余りは世界の道筋で変わる（足りないと外貨を持たない）。ここでは引き合うかと
     # 資本の出入りの決まりだけを見るので、資本と余りは足りていることにする
@@ -1336,7 +1335,7 @@ def test_banks_plan_foreign_currency_only_when_it_pays_and_capital_is_free(game,
 
 
 def test_central_bank_order_buys_foreign_bonds_over_turns(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     # 中央銀行の外貨は、貿易の段で商社の輸入の支払いにも売られる（国債の段より前）。その分を
     # 売っても残る額を渡す（建国から 40 ターンの世界の輸入の多さで、200,000 では尽きることがある）
@@ -1360,7 +1359,7 @@ def test_central_bank_order_buys_foreign_bonds_over_turns(game, base):
 
 
 def test_world_check_finds_foreign_bond_mismatch(game, base):
-    world = copy.deepcopy(base)
+    world = base
     holder, issuer = _pair(world)
     abroad._add(holder, ledger.GOV, issuer.id, 10, 10)
     problems = abroad.reconcile(world)
@@ -1410,7 +1409,7 @@ def test_island_order_does_not_change_the_bond_stage(game, base, monkeypatch):
 
 
 def test_new_policy_fields_survive_saving_and_old_saves_load(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = world.islands[1]
     island.policy.tariffs = {"coal": 100}
     island.policy.embargoes = {"2": ["coal"]}
@@ -1437,7 +1436,7 @@ def test_balance_of_payments_items_add_up(game, base):
 
 def test_shipment_arriving_after_the_port_is_lost_is_unloaded(game, base):
     """港をなくした島に荷が届いても落ちない（戦争で港を失った後など）。"""
-    world = copy.deepcopy(base)
+    world = base
     run_checked(game, world, 6)
     transit = [s for s in world_state(world)["shipments"] if s["arrive"] > world.turn]
     assert transit, "運んでいる荷がない"
@@ -1475,7 +1474,7 @@ def _near(a, b, slack=40):  # 稼ぎを自国通貨に直す丸めの分
 def test_debt_over_the_line_is_relieved_once_a_year_in_proportion(game, base, monkeypatch):
     """FX-92: 1 年に 1 度、基準日の借りが、その後 1 年の輸出の稼ぎの 1.5 倍を超えた分を、貸し手
     ごとの貸しの割合で帳消しにする。区切りでないターンは何もしない。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
     room = swap.quota_room(borrower, game.config)
     world.turn += 1
@@ -1503,7 +1502,7 @@ def test_debt_over_the_line_is_relieved_once_a_year_in_proportion(game, base, mo
 
 def test_relief_waits_out_the_guard_years(game, base, monkeypatch):
     """帳消しを受けた国は 3 年のあいだ次の帳消しを受けない（借りが線を超えたままでも）。"""
-    world = copy.deepcopy(base)
+    world = base
     _, borrower, other, c = _relief_world(world, game, monkeypatch)
     swap.relieve(world, game.config)
     after = swap.debt_in(borrower, c)
@@ -1522,7 +1521,7 @@ def test_relief_waits_out_the_guard_years(game, base, monkeypatch):
 def test_relief_ignores_borrowing_and_repaying_after_the_base_date(game, base, monkeypatch):
     """帳消しの額は基準日の借りで決まる。基準日の後に借り増しても増えず、返しても減らない（返した後の
     借りと手元の外貨の差は、返さなかったときと同じになる）。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
     swap._book(world, other.id, borrower.id, c, 5_000)  # 区切りの前の借り増し
     swap._book(world, c, borrower.id, c, -2_000)  # 区切りの前の返済
@@ -1536,7 +1535,7 @@ def test_relief_ignores_borrowing_and_repaying_after_the_base_date(game, base, m
 def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
     """基準日の後に、帳消しの分より多く返していた貸し手の分は、今の借りまで消し、残りは消せなかった
     額として残す。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
     swap._book(world, c, borrower.id, c, -25_000)
     swap.relieve(world, game.config)
@@ -1549,7 +1548,7 @@ def test_relief_that_was_already_repaid_lapses(game, base, monkeypatch):
 def test_relief_leaves_a_lender_left_out_of_trade_alone(game, base, monkeypatch):
     """計算し直しで貿易から外した国（GT-54）が貸した分は、この年は消さない。返し終えていて消せなかった
     額（RELIEF_LAPSED）にも数えず、ほかの貸し手の分は、いつもと同じだけ消す。"""
-    world = copy.deepcopy(base)
+    world = base
     issuer, borrower, other, c = _relief_world(world, game, monkeypatch)
     usual = copy.deepcopy(world)
     swap.relieve(usual, game.config)
@@ -1568,7 +1567,7 @@ def test_relief_writes_down_the_state_traders_deposit_claims_in_proportion(game,
     """貸し手が計画経済で、国営の商社が外貨を中央銀行に預けていた（FX-83）なら、帳消しで中央銀行が
     失った分のうち預かりが占める割合（帳消しの前の、その通貨の持ち高と貸しの合計に対する割合）
     だけ、商社の請求も減らす。主体ごとの請求の割合で分ける。"""
-    world = copy.deepcopy(base)
+    world = base
     _, borrower, other, c = _relief_world(world, game, monkeypatch)
     claims = {"a": {str(c): 6_000}, "b": {str(c): 2_000}}
     export_plan.state_of(other)[export_plan.DEPOSIT] = copy.deepcopy(claims)
@@ -1587,7 +1586,7 @@ def test_relief_writes_down_the_state_traders_deposit_claims_in_proportion(game,
 def test_writing_down_deposit_claims_splits_and_clears_them(base):
     """請求の減らし: 預かりが資産の全部なら損の分だけ、半分なら損の半分だけ減らし、請求より多くは
     減らさない。0 になった主体と請求の記録は消す。"""
-    world = copy.deepcopy(base)
+    world = base
     one = world.islands[world.island_ids()[0]]
     export_plan.state_of(one)[export_plan.DEPOSIT] = {"a": {"7": 300}, "b": {"7": 100, "8": 50}}
     assert export_plan.write_down_deposits(one, 7, 200, 800) == 100  # 預かり 400 ÷ 資産 800
@@ -1603,7 +1602,7 @@ def test_writing_down_deposit_claims_splits_and_clears_them(base):
 def test_relief_needs_a_base_date_a_full_year_of_earnings_and_the_switch(game, base, monkeypatch):
     """基準日の記録と 1 年分の稼ぎの記録がそろわない借り手と、切り替えが切のときは帳消しにしない。
     切でも基準日は毎年残す。"""
-    world = copy.deepcopy(base)
+    world = base
     _, borrower, _, c = _relief_world(world, game, monkeypatch)
     state = swap.island_state(borrower)
     state[swap.EARNED] = state[swap.EARNED][:11]
@@ -1624,7 +1623,7 @@ def test_relief_needs_a_base_date_a_full_year_of_earnings_and_the_switch(game, b
 def test_export_earnings_are_kept_for_a_year(game, base):
     """貿易の段の終わりに、輸出の稼ぎ（自国通貨、すべての圏への輸出の合計）を直近 1 年分残す（切り
     替えが切でも）。"""
-    world = copy.deepcopy(base)
+    world = base
     _, borrower, _ = _bloc_trio(world)
     swap.island_state(borrower).pop(swap.EARNED, None)
     for n in range(14):
@@ -1636,7 +1635,7 @@ def test_export_earnings_are_kept_for_a_year(game, base):
 def test_dealer_sells_up_to_private_demand_when_switched_on(game, base):
     """FX-93: 民間の買いが市場の厚みを超えたら、中央銀行は超えた分も、持っている外貨と融通で借り
     られる分まで、いちばん近い段で売る。切なら厚みの分だけ。"""
-    world = copy.deepcopy(base)
+    world = base
     island = next(
         world.islands[i] for i in world.island_ids() if len(fxrates.rates(world.islands[i])) > 0
     )

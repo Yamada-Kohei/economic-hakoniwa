@@ -11,12 +11,12 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-import yaml
 from django.db.models import Max, Q
 from django.templatetags.static import static
 from django.utils import timezone
 from django.utils.translation import get_language, gettext
 
+from hakoniwa_core.defs.yamlio import load_yaml
 from server.turns.models import TurnLog
 from server.web import display
 from server.web.models import SiteUpdate, UpdateMark
@@ -115,7 +115,7 @@ UPDATE_NEW_DAYS = 7  # この日数のうちの更新履歴に NEW! の印を付
 @cache
 def _yaml() -> dict[str, Any]:
     path = Path(__file__).with_name("top.yaml")
-    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    return load_yaml(path.read_text(encoding="utf-8")) or {}
 
 
 BANNER = "img/banner-88x31.svg"  # 当サイトのバナー（88×31。server/static/img/）

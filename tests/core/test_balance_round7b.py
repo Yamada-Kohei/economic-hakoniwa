@@ -6,8 +6,6 @@
 
 from __future__ import annotations
 
-import copy
-
 import pytest
 
 import hakoniwa_core.modules.companies as companies
@@ -23,9 +21,9 @@ from hakoniwa_core.modules.firms import EntryExit, open_bank
 from hakoniwa_core.modules.labor import furlough_share
 from hakoniwa_core.modules.upgrade import fix_recipes
 from hakoniwa_core.state import OWNER_PRIVATE, Facility, MarketRecord
-from hakoniwa_core.state.generate import generate_world
 from hakoniwa_core.state.model import FacilityBook
 from hakoniwa_core.units import BASIS
+from tests.core.grown import grown
 from tests.core.test_balance_round7 import market_island, private_members
 from tests.core.test_balance_round7 import merge as join
 from tests.core.test_finance import books_ok, context, open_books
@@ -41,12 +39,10 @@ def game():
     return load_game()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def base(game):
     """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    world = generate_world(1, 6, game.config, game.defs)
-    run_checked(game, world, BASE_TURNS)
-    return world
+    return grown(game, 1, 6, BASE_TURNS, run_checked)
 
 
 # --- 企業の中のお金の融通 -------------------------------------------------------------
@@ -65,7 +61,7 @@ def two_plants(game, world):
 def test_short_plant_draws_on_sibling_cash_when_the_firm_has_none(game, base):
     """企業の預金が 0 でも、返済に足りない施設には、同じ企業のほかの施設の手元の余りから回す。
     回す施設には次の支払いの firms.pool_floor_turns ターン分を残す。帳簿は合う。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     open_books(island)
@@ -85,7 +81,7 @@ def test_short_plant_draws_on_sibling_cash_when_the_firm_has_none(game, base):
 
 def test_sibling_keeps_its_own_next_payments(game, base):
     """ほかの施設の手元は、次の支払いの分を超えた分しか回さない。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     for m in co.members(island, co.firm_of(a)):
@@ -99,7 +95,7 @@ def test_sibling_keeps_its_own_next_payments(game, base):
 def test_plant_supported_by_siblings_too_long_is_closed(game, base):
     """ほかの施設の手元から firms.restructure_turns ターン続けて回してもらった施設は、企業が
     閉める。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     b.economy[co.POOLED] = game.config.get("firms.restructure_turns")
@@ -112,7 +108,7 @@ def test_plant_supported_by_siblings_too_long_is_closed(game, base):
 def test_a_plant_losing_money_at_todays_prices_gets_no_sibling_cash(game, base, monkeypatch):
     """今の値段で変動費の利益が出ない施設には、返済の不足をほかの施設の手元から回さない（企業の
     預金からだけ。FM-65。採算の合わない施設に兄弟の手元を注いで倒れるのを遅らせない）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     calls: dict[int, object] = {}
@@ -135,7 +131,7 @@ def test_a_plant_losing_money_at_todays_prices_gets_no_sibling_cash(game, base, 
 
 
 def test_pool_count_resets_when_not_supported(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     b.economy[co.POOLED] = 5
@@ -147,7 +143,7 @@ def test_pool_count_resets_when_not_supported(game, base):
 def test_restructuring_waits_while_a_plant_is_closing(game, base, monkeypatch):
     """連結の現金収支が赤字続きでも、企業の施設に閉鎖の途中のものがあれば、次の施設を閉めない
     （FM-54。閉める施設の赤字がまだ連結に数えられていて、島でただ1つの漁港まで閉めた）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     island.books = [FacilityBook(a.id, {"profit": -(10**12)})]
@@ -167,7 +163,7 @@ def test_restructuring_waits_while_a_plant_is_closing(game, base, monkeypatch):
 def test_restructuring_keeps_the_only_profitable_maker(game, base, monkeypatch):
     """立て直しで閉める施設に、島でただ1つの作り手で変動費の利益が出ている施設は選ばない（FM-54。
     閉めても企業の現金収支は良くならず、島からその物が消える）。"""
-    world = copy.deepcopy(base)
+    world = base
     island, a, b = two_plants(game, world)
     ctx = context(game, world)
     outputs = set(fac.recipe_of(game.defs, b)["outputs"])
@@ -192,7 +188,7 @@ def test_furlough_pays_part_of_the_wage_only_for_power_and_input_shortages(game,
     """電気・送電網・原料が足りずに動けなかった分の働き手には、賃金の labor.furlough_pay だけ払う。
     原料が高い・買うお金がないのは施設の都合なので満額。電力が高い・買うお金がない（PR #303 で
     「電力不足」から分けたわけ）は、電力不足と同じ休業手当。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     able = fac.labor_ratio(game.defs, f)
@@ -213,7 +209,7 @@ def test_furlough_pays_part_of_the_wage_only_for_power_and_input_shortages(game,
 
 def test_furloughed_workers_stay_and_books_balance(game, base):
     """停電の島でターンを回しても帳簿が合い、休んだ人を数える。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     # 工事中の発電所も止める（2 ターンのうちにでき上がると停電にならない。2026-11-08 の商人の値段の
     # 直しの後、この島の水力発電所がちょうどでき上がった）
@@ -230,7 +226,7 @@ def test_furloughed_workers_stay_and_books_balance(game, base):
 def test_households_get_used_to_a_higher_price_halfway(game, base):
     """売りに出ていたのに家計が買わないターンが household.reprice_turns 続くと、いつもの値段を
     その間の一番安い売りの値段との半ばまで上げる。買えば、買った値段の平均が届くまで残る。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     economy = island.economy
     good = next(g for g, h in sorted(economy.bought_history.items()) if any(h))
@@ -276,7 +272,7 @@ def test_parts_plant_and_assembly_share_the_experience_of_one_car(game):
 def test_maker_of_a_missing_input_is_found_for_a_bundle_entry(game, base):
     """原料が島で作られていなくても、島にある原料で作れる施設があれば、その施設を先に建てる（組の
     参入）。作り方は原料を多く使う方（アルミのある島ならアルミの作り方）。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     every = set(game.defs.goods)
@@ -304,7 +300,7 @@ def test_maker_of_a_short_input_joins_the_entry(game, base):
     """原料が品切れ続きで参入できない工場のために、原料の工場を候補にする（売れる見込みは「足りない
     量の平均 ＋ 新しい工場の使う量」÷ 原料の工場の全力の産出）。原料の工場が建っている途中の原料と、
     原料の工場の原料も品切れ続きなら候補にしない。2026-11-02。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     defs, settings = game.defs, game.config.get("firms")
@@ -331,7 +327,7 @@ def test_capitalists_found_a_new_firm_outside_the_firms_trades(game, base):
     """同じ種類の施設を持つ企業がなければ、資本家階級が新しい企業を起こす（預金で出せるとき）。
     同じ種類の施設を持つ企業と資本家階級は、出資に使える預金の多い方が出す。資本家階級の預金で
     足りなければ、預金のある企業が出す（系列・垂直統合・財閥）。2026-11-02。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     number = co.firm_of(f)
@@ -362,7 +358,7 @@ def test_capitalists_found_a_new_firm_outside_the_firms_trades(game, base):
 
 
 def test_old_aluminium_recipe_moves_to_assembly(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = private_members(game, island)[0]
     kind, recipe = f.kind, f.recipe
@@ -385,7 +381,7 @@ def test_standard_plan_builds_assembly_and_parts_plants_together(game, base, mon
     """標準の計画は、部品を島で作っていなくても、部品の材料が手元にあれば自動車工場を建て、次に部品
     工場を余裕がなくても1つ目だけ建てる（どちらも相手を待って建たなかった。回7 後半の測り）。"""
     _import_steel_inputs(monkeypatch)
-    world = copy.deepcopy(base)
+    world = base
     defs, config = game.defs, game.config
     inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]
 
@@ -423,7 +419,7 @@ def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, m
     手元にあれば、自動車工場より先に部品工場を候補に挙げる（前は自動車工場が建ってから部品工場の工事が始まり、
     資材の取り合いで 36 ターン遅れた）。切では今までどおり自動車工場が先。"""
     _import_steel_inputs(monkeypatch)
-    world = copy.deepcopy(base)
+    world = base
     defs, config = game.defs, game.config
     inputs = defs.facilities["auto_parts_plant"]["recipes"]["default"]["inputs"]
     power = config.get("power.good")
@@ -470,7 +466,7 @@ def test_supplier_first_starts_the_parts_plant_before_the_assembly(game, base, m
 
 
 def test_losing_bank_cuts_staff_below_the_floor_until_it_earns_again(game, base):
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     f = banks.facility_of(island, banks.bank_list(island)[0])
     f.economy["profits"] = [-1] * 12
@@ -487,7 +483,7 @@ def test_losing_bank_cuts_staff_below_the_floor_until_it_earns_again(game, base)
 def test_merger_pays_shareholders_and_moves_everything(game, base):
     """合併: 引き取る銀行は株主に値段を払い、弱った銀行の預金・融資などをすべて引き継ぐ。帳簿は
     合う。合併の後 1 年は新しい銀行が入らない。"""
-    world = copy.deepcopy(base)
+    world = base
     island = market_island(world)
     ctx = context(game, world)
     target = banks.bank_list(island)[0]
