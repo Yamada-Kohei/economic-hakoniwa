@@ -121,7 +121,7 @@ def committed_extra(island: IslandState, f: Facility, good: str) -> int:
 
 
 def _can_make(defs: Defs, config: GameConfig, f: Facility, good: str) -> bool:
-    if not f.built or not is_self_supporting(f) or not fac.on_map(f):
+    if not f.built or not is_self_supporting(f) or not fac.on_map(f) or fac.is_paused(f):
         return False
     if "closing" in f.economy or is_trader(config, f):
         return False

@@ -253,13 +253,13 @@ def catchment(
 def water_share(island: IslandState, defs: Defs, spec: Mapping[str, Any], x: int, y: int) -> float:
     """(x, y) の水力発電所が使える水の量（山のマス何個分か）。同じマスの水は、集水域の重なる
     ほかの水力発電所（工事中も数える）と等分に分け合う。(x, y) に今ある施設は数えない。"""
-    from hakoniwa_core.economy import is_stopped  # economy は nature を使うので、ここで読む
+    from hakoniwa_core.economy import is_shut  # economy は nature を使うので、ここで読む
 
     mine = catchment(island, spec, x, y)
     rivals = []
     for f in island.facilities:
-        if f.x < 0 or f.y < 0 or (f.x, f.y) == (x, y) or is_stopped(f):
-            continue  # 閉鎖中・差し押さえ中の発電所は水を使わない
+        if f.x < 0 or f.y < 0 or (f.x, f.y) == (x, y) or is_shut(f):
+            continue  # 閉鎖中・差し押さえ中・休止中（FM-102）の発電所は水を使わない
         other = water_spec(defs.facilities[f.kind]["recipes"][f.recipe])
         if other is not None:
             rivals.append(catchment(island, other, f.x, f.y))

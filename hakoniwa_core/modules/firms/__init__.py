@@ -103,6 +103,7 @@ from hakoniwa_core.economy import (
     is_private_site,
     is_public_service,
     is_self_supporting,
+    is_shut,
     is_stopped,
     is_transport,
     owner_entity,
@@ -2207,14 +2208,14 @@ class EntryExit(IslandStage):
         *,
         with_productivity: bool = False,
     ) -> dict[str, int]:
-        """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
-        使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、続けて集められる
-        くずで動ける割合の分だけ数える（FM-88。recycling.outlook。全力で数えると、くずが集まらないの
-        に電炉が建つ。たまった量 × reach で数えると、たまった分を集め終えた後のくずの足りなさが見え
-        ない。ネオンの見直し #9589）。"""
+        """財ごとの、動いている施設（閉鎖中・差し押さえ中と、国が休止にした施設 FM-102 を除く）の
+        全力の産出（side が "inputs" なら使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える
+        （回6）。回収業者は、続けて集められるくずで動ける割合の分だけ数える（FM-88。
+        recycling.outlook。全力で数えると、くずが集まらないのに電炉が建つ。たまった量 × reach で
+        数えると、たまった分を集め終えた後のくずの足りなさが見えない。ネオンの見直し #9589）。"""
         total: dict[str, int] = {}
         for f in island.facilities:
-            if not f.built or is_stopped(f):
+            if not f.built or is_shut(f):
                 continue
             worn = fac.equipment_cap(f)
             if recycling.is_yard(ctx.defs, f):
@@ -2238,7 +2239,7 @@ class EntryExit(IslandStage):
         recent = ctx.turn - ctx.config.get("firms.price_turns")
         out: list[tuple[int, int | None]] = []
         for f in island.facilities:
-            if is_stopped(f) or not kinds(f):
+            if is_shut(f) or not kinds(f):
                 continue
             qty = fac.recipe_of(ctx.defs, f)["outputs"].get(good, 0)
             if not qty:
@@ -2651,7 +2652,7 @@ class EntryExit(IslandStage):
         """動いている施設が作っている財。"""
         goods: set[str] = set()
         for f in island.facilities:
-            if f.built and not is_stopped(f):
+            if f.built and not is_shut(f):
                 goods |= set(ctx.defs.facilities[f.kind]["recipes"][f.recipe].get("outputs", {}))
         return goods
 
@@ -4541,7 +4542,7 @@ def _sole_food(island: IslandState, defs: Defs, f: Facility) -> set[str]:
     if not made:
         return set()
     for other in island.facilities:
-        if other is f or not other.built or not fac.located(other):
+        if other is f or not other.built or not fac.located(other) or fac.is_paused(other):
             continue
         made -= set(fac.recipe_of(defs, other)["outputs"])
         if not made:

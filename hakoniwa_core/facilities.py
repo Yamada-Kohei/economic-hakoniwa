@@ -82,6 +82,9 @@ FERTILIZER_SHARE = "fertilizer_share"
 # 買う印（1。なければ買わない）
 CHARGE_SHARE = "charge_share"
 CHARGE_ORDER = "charge_order"
+# 国の休止（FM-102）: ext の PAUSED は、国が命令で休止にした国営の施設の印
+# {"turn": 休止にしたターン, "crew": 残す見回りの人の、定員に対する割合（1000 分の 1）}
+PAUSED = "paused"
 
 
 def ratio(have: int, need: int) -> int:
@@ -1021,9 +1024,29 @@ def equipment_cap(f: Facility) -> int:
     return f.economy.get("condition", FULL)
 
 
+def is_paused(f: Facility) -> bool:
+    """国が休止にしている国営の施設か（FM-102。民営にすると、休止ではなくなる）。"""
+    return PAUSED in f.ext and f.owner == OWNER_STATE
+
+
+def pause_share(config: GameConfig) -> int:
+    """これから休止にする施設に残す見回りの人の、定員に対する割合（1000 分の 1。FM-102）。"""
+    return round(config.get("firms.pause_crew") * FULL)
+
+
+def watch_crew(defs: Defs, f: Facility, share: int) -> int:
+    """施設 f の定員に対する割合 share（1000 分の 1）の見回りの人の数（切り上げ。FM-102）。"""
+    return -(-workers_of(defs, f) * share // FULL)
+
+
+def pause_crew(defs: Defs, f: Facility) -> int:
+    """休止にした施設に残す見回りの人の数（FM-102）。"""
+    return watch_crew(defs, f, f.ext[PAUSED]["crew"])
+
+
 def is_halted(f: Facility, turn: int) -> bool:
-    """災害などで止まっているか。"""
-    return f.ext.get("halted_until", 0) >= turn
+    """災害・暴動・攻撃で止まっているか、国が休止にしているか（FM-102）。"""
+    return is_paused(f) or f.ext.get("halted_until", 0) >= turn
 
 
 def labor_share(defs: Defs, island: IslandState) -> float:
@@ -1205,6 +1228,8 @@ def labor_demand(
         if fit and left > 0:
             rate = min(rate, left)
         return -(-labor * rate // FULL)  # 切り上げ
+    if is_paused(f):
+        return pause_crew(defs, f)  # 災害で止まっている間も、見回りの人は残す
     if is_halted(f, turn):
         return 0
     # 設備が傷んで作れない分の人は雇わない（回6）

@@ -210,6 +210,18 @@ change_recipe:                            # 国営施設の作り方の変更（
       y: {type: integer, minimum: 0}
       recipe: {type: string, pattern: "^[a-z][a-z0-9_]*$"}
 
+pause_facility:                           # 国営の施設の休止と再開（FM-102。台帳 W-347）
+  admin_cost: 1
+  secret: true
+  payload:
+    type: object
+    required: [x, y]
+    additionalProperties: false
+    properties:
+      x: {type: integer, minimum: 0}
+      y: {type: integer, minimum: 0}
+      resume: {type: boolean}               # true で再開する
+
 # --- お金の経済（フェーズ2） ---
 
 set_taxes:

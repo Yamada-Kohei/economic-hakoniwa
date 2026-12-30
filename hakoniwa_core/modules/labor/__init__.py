@@ -473,6 +473,8 @@ class Payroll(IslandStage):
         for f in island.facilities:
             if not is_plant(ctx.defs, f) or f.workers <= 0 or not has_own_wage(ctx.defs, f):
                 continue
+            if fac.is_paused(f):  # 休止にした発電所は、見回りの人だけでよい（FM-102）
+                continue
             wage, skilled = paid[f.id]
             need = min(scale_price(wage, up), wage_to_fill(island, ctx, f))
             if need > f.economy["wage"]:

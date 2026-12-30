@@ -494,7 +494,8 @@ def urban_facilities(island: IslandState, ctx: StageContext) -> list[Facility]:
 def police_coverage(island: IslandState, ctx: StageContext) -> float:
     """警察の人手が足りている割合（0〜1）。
 
-    警察で働く人 ÷（住民 × politics.riot.police_per_person）。"""
+    警察で働く人（休止にした警察の見回りの人は除く。FM-102）÷（住民 ×
+    politics.riot.police_per_person）。"""
     want = sum(t.population for t in island.tiles) * ctx.config.get(
         "politics.riot.police_per_person"
     )
@@ -503,7 +504,7 @@ def police_coverage(island: IslandState, ctx: StageContext) -> float:
     have = sum(
         f.workers
         for f in island.facilities
-        if f.built and ctx.defs.facilities[f.kind].get("police")
+        if f.built and ctx.defs.facilities[f.kind].get("police") and not fac.is_paused(f)
     )
     return min(1.0, have / want)
 

@@ -191,6 +191,21 @@ def test_reorder_does_not_ask_again_and_irreversible_orders_ask(client, world):
     assert order_confirm.confirmations(None, "fire_missile", {"nuclear": False}) == []
 
 
+def test_pausing_asks_with_the_people_who_leave(client, world):
+    """国営の施設の休止（FM-102）は、離れた人が再開してもすぐには戻らないので聞く。再開は聞かない。"""
+    island = _own_island(client)
+    office = island.facilities.get(kind="government_office")
+    here = {"x": office.x, "y": office.y}
+    res = _put(client, island, [("pause_facility", here)])
+    assert res.status_code == 428
+    [note] = res.json()["confirm"][0]["notes"]
+    assert "を休止します。" in note and "仕事を離れます" in note
+    assert _put(client, island, [("pause_facility", here)], confirm=True).status_code == 200
+    office.ext = {**office.ext, "paused": {"turn": 1, "crew": 50}}
+    office.save()
+    assert _put(client, island, [("pause_facility", {**here, "resume": True})]).status_code == 200
+
+
 def test_mcp_set_orders_returns_confirm_and_saves_with_confirm(played):
     """AI も同じ確かめを受ける: set_orders は並べずに saved: false と確かめの文を返し、confirm=true
     で出し直すと並べる。check_order も確かめの文を返す。"""

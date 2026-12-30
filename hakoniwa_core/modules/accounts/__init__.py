@@ -310,8 +310,9 @@ class Accounts(IslandStage):
 
     @staticmethod
     def _watch_losses(island: IslandState, ctx: StageContext, f: Facility, profit: int) -> None:
-        """国営の独立採算の施設が赤字続きなら、プレイヤーに知らせる（続いている間は1度だけ）。"""
-        if f.owner != OWNER_STATE or profit >= 0:
+        """国営の独立採算の施設が赤字続きなら、プレイヤーに知らせる（続いている間は1度だけ）。国が
+        休止にした施設（FM-102）の赤字は、国が決めた事なので知らせない。"""
+        if f.owner != OWNER_STATE or profit >= 0 or fac.is_paused(f):
             f.economy.pop("loss_turns", None)
             return
         turns = f.economy.get("loss_turns", 0) + 1

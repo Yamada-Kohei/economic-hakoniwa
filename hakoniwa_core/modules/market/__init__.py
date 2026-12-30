@@ -81,6 +81,7 @@ from hakoniwa_core.economy import (
     is_public_service,
     is_seized,
     is_self_supporting,
+    is_shut,
     is_stopped,
     is_transport,
     needs,
@@ -2055,12 +2056,12 @@ class Market(IslandStage):
         for f in island.facilities:
             outputs = fac.recipe_of(defs, f)["outputs"]
             if f.built and not outputs and f.economy.get("target", fac.FULL) < fac.FULL:
-                if not is_stopped(f):
+                if not is_shut(f):
                     # 物を作らない施設は売れ行きを見ないので、操業目標はいつも全力（前の版で
                     # 建て増した学校の目標が半分のまま残っていたのを戻す）。雇う人は予算の許す分まで
                     f.economy["target"] = fac.FULL
             if f.built and "target" in f.economy and any(g != power for g in outputs):
-                if not is_stopped(f):
+                if not is_shut(f):  # 休止の間は、休止の前の目標のまま置く（FM-102）
                     # 計画経済の国営施設は、採算ではなく生産目標に合わせて動く（フェーズ3-4）
                     goal = planning.target(island, f, defs, config) if official else None
                     if goal is None:
@@ -7729,8 +7730,8 @@ class Market(IslandStage):
             # 閉鎖の途中か、差し押さえて止めている施設は作らない（2026-11-02。差し押さえた漁港の
             # 変動費が
             # 値段のすぐ下にあると、作らないのに魚の値段が上がらず、飢えが続いた）。管財人が動かして
-            # いる施設は作るので入れる（FM-59）
-            if is_stopped(f):
+            # いる施設は作るので入れる（FM-59）。国が休止にした施設も作らない（FM-102）
+            if is_shut(f):
                 continue
             wage = f.economy.get("wage", 0)
             rate = rates.get(f.id, 0)

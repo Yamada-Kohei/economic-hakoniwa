@@ -188,6 +188,8 @@ class _Terms:
 
 BOUND_PLAN = "plan"  # 雇いたい人数の下限: 計画経済の国営施設の抱え込み（PL-57）
 BOUND_DISMISSAL = "dismissal"  # 雇いたい人数の下限: 解雇の決まり（LB-43）
+# 国の休止（FM-102）: 下限はかけずに見回りの人だけを残し、辞める人に手当を払う
+BOUND_PAUSE = "pause"
 
 
 def staff_of(f: Facility) -> dict[Pos, int]:
@@ -212,6 +214,8 @@ class Employment(IslandStage):
                 # 計画経済をやめた・民営化したら人員の枠は消える（雇わない施設の枠も。PL-59）
                 f.ext.pop(planning.STAFF_CAP, None)
                 f.ext.pop(STAFF_CAPPED, None)
+            if fac.PAUSED in f.ext and not fac.is_paused(f):
+                f.ext.pop(fac.PAUSED)  # 民営にしたら、国の休止の印は消える（FM-102）
         idle.refresh(island, defs, config)  # 止まっている畑は安く作れるほうで動き始める（FM-95）
         share = fac.labor_share(defs, island)
         labor = {
@@ -508,6 +512,8 @@ class Employment(IslandStage):
                     contracts.flex_peak(config, f, f.workers - mobilized.get(f.id, 0))
             else:
                 f.economy.pop(dismissal.HELD, None)
+                if bounds[f.id] == BOUND_PAUSE:  # 辞めるのは有期の人から（FM-102）
+                    dismissal.track_fixed_term(config, f, before[f.id][0], f.workers)
             employed_total += f.workers
             for pos, n in mine.items():
                 employed[pos] = employed.get(pos, 0) + n
@@ -1185,6 +1191,7 @@ class Employment(IslandStage):
             and not is_public_service(defs, f)
             and not is_bank(config, f)
             and staff_module.wanted(config, defs, f) is None
+            and not fac.is_paused(f)  # 国が休止にした施設は見回りの人だけ（FM-102）
             and fac.recipe_of(defs, f).get("outputs")
         ]
         chosen.sort(key=lambda f: (-fac.priority_of(defs, config, f), f.id))
@@ -1225,10 +1232,13 @@ class Employment(IslandStage):
     ) -> tuple[int, int]:
         """施設の全力の技術者の数と、技術者の賃金が一般より高い分を働き手1人あたりにした額。
 
-        技術者を雇うのは、お金の経済のある島の、建っていてマスを持つ公務でない施設だけ。
+        技術者を雇うのは、お金の経済のある島の、建っていてマスを持つ公務でない施設だけ（国が
+        休止にした施設の見回りに技術者の席はない。FM-102）。
         """
         defs = ctx.defs
         if not island.has_economy or not f.built or is_public_service(defs, f):
+            return 0, 0
+        if fac.is_paused(f):
             return 0, 0
         engineers = fac.engineers_of(defs, f)
         if engineers <= 0:
@@ -1386,6 +1396,8 @@ class Employment(IslandStage):
             return stocks.staff_wanted(island, config, ctx.defs, f)
         fit = config.get("labor.pay_finishing_crew")  # 仕上がる工事は残りの分だけ（LB-51）
         need = fac.labor_demand(ctx.defs, f, ctx.turn, config.get("power.good"), fit)
+        if fac.is_paused(f):  # 国の休止: 見回りの人だけ（FM-102）
+            return need
         if f.built and recycling.enabled(config) and recycling.is_yard(ctx.defs, f):
             # 回収業者は手の届くくずに合わせて（FM-88。全力まで届けばふだんの決め方）。縛った人数は
             # 生産の段の止まったわけのために残す（ネオンの見直し #9589）
@@ -1409,6 +1421,7 @@ class Employment(IslandStage):
         - 計画経済の島の国営施設（PL-57）: 前のターンの人から辞める人の分だけ減らす（抱え込み）。
         - それ以外の解雇の決まりにかかる施設（LB-43）: 前のターンの人数から、決まりの割合と自然に
           辞める人の分までしか減らさない（economy/dismissal.py）。閉鎖に入った施設は雇わない（_wage）。
+          国が休止にした施設（FM-102）は、割合によらず見回りの人数まで減らす。
         - 上限: 計画経済の人員の枠（PL-59。plan.staff_limit）。枠で生産目標に要る人を雇えない施設は
           ext["staff_capped"] に残す（状態に「人員の枠」と出す）。"""
         demand, kind = self._floor(island, ctx, f, need)
@@ -1440,6 +1453,10 @@ class Employment(IslandStage):
             f.economy.pop(dismissal.NEEDS, None)
             f.economy.pop(dismissal.FIXED_TERM, None)
             return need, ""
+        if fac.is_paused(f):
+            f.economy.pop(dismissal.CARRY, None)
+            f.economy.pop(dismissal.NEEDS, None)
+            return need, BOUND_PAUSE
         prior = f.workers - f.economy.get("mobilized", 0)
         # 有期の人は割合の上限の外（全員を更新しないでよい）。決まりは期間の定めのない人にかける
         regular = max(0, prior - dismissal.fixed_term(f))
@@ -1481,20 +1498,17 @@ class Employment(IslandStage):
         defs, config = ctx.defs, ctx.config
         f.economy.pop("dismissed", None)
         f.economy.pop("dismissed_engineers", None)
-        prior, prior_engineers = before
-        if prior <= 0 or not dismissal.covered(island, defs, config, f, ctx.turn):
+        if before[0] <= 0 or not dismissal.covered(island, defs, config, f, ctx.turn):
             return
-        cut = prior - dismissal.natural_leavers(config, prior) - quits.get(f.id, 0) - kept
-        # 有期の人（新しい人から）は更新しないで辞めてもらう（解雇でなく、手当もない）
-        ended = max(0, min(cut, dismissal.fixed_term(f)))
+        ended, general, skilled = dismissal.leavers(
+            config, f, before, kept, seats, quits.get(f.id, 0)
+        )
         if ended:
             island.stats["labor.term_ended"] = island.stats.get("labor.term_ended", 0) + ended
-            cut -= ended
+        cut = general + skilled
         if cut <= 0:
             return
-        skilled = prior_engineers - dismissal.natural_leavers(config, prior_engineers) - seats
-        skilled = max(0, min(cut, skilled))
-        f.economy["dismissed"] = cut - skilled
+        f.economy["dismissed"] = general
         if skilled:
             f.economy["dismissed_engineers"] = skilled
         island.stats["labor.dismissed"] = island.stats.get("labor.dismissed", 0) + cut
@@ -1523,7 +1537,7 @@ class Employment(IslandStage):
     @staticmethod
     def _power_per_worker(island: IslandState, ctx: StageContext, f: Facility) -> int:
         """全力で動いたときの電気代を、働き手1人あたりにした額（値幅の上端の値段で）。"""
-        if not f.built:
+        if not f.built or fac.is_paused(f):  # 休止の間は電気を買わない（FM-102）
             return 0
         power = ctx.config.get("power.good")
         use = fac.recipe_of(ctx.defs, f)["inputs"].get(power, 0)
