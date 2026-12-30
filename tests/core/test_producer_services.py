@@ -1185,6 +1185,10 @@ def test_a_state_office_sells_at_the_official_price(state_office):
     record = next(m for m in island.markets if m.good == GOOD)
     assert record.price == planning.official(island)[GOOD] and record.volume > 0
     assert island.stats["upkeep.paid"] > 0
+    # 指値を付けずに出すので、施設の売れ行きは late_sales に残る（画面の文が読む）
+    offered, sold = office.economy["late_sales"][GOOD]
+    assert GOOD not in office.economy.get("sales", {})
+    assert offered >= sold == record.volume
 
 
 def test_switching_on_in_a_running_world(plain, game):

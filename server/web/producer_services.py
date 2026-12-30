@@ -2,7 +2,8 @@
 
 地図のマスの窓・施設のページ・JSON API・MCP の道具が、ここで作る同じ数と文を出す。計算はせず、
 市場の段と決算の段が施設に残した数（hakoniwa_core/economy/producer_services.py の UPKEEP と、
-売れ行き sales）だけを読む。切り替え producer_services.enabled が切の世界では何も出さない。
+売れ行き sales・late_sales）だけを読む。切り替え producer_services.enabled が切の世界では何も
+出さない。
 """
 
 from __future__ import annotations
@@ -122,9 +123,10 @@ def _upkeep(island: IslandState, f: Facility, note: dict[str, int], currency: st
 
 def _office(island: IslandState, f: Facility, currency: str) -> dict[str, Any]:
     """事業所の直近のターンの料金（1 人月。島のどの事業所も同じ）と、売りに出した手間・売れた手間
-    （人月）。"""
+    （人月）。公定価格の国では指値を付けずに出すので、売れ行きは sales でなく late_sales に残る。"""
     good = _good()
-    offered, sold = (f.economy.get("sales", {}).get(good) or [0, 0])[:2]
+    seen = [f.economy.get(key, {}).get(good, [0, 0]) for key in ("sales", "late_sales")]
+    offered, sold = (sum(entry[i] for entry in seen) for i in (0, 1))
     price = island.economy.prices.get(good, 0)
     out = {
         "price": display.price_text(good, price, currency),
