@@ -72,6 +72,11 @@ class Scene:
         )
         self.trader = traders_of(self.buyer, game.config)[0]
         self.exporter = traders_of(self.seller, game.config)[0]
+        # 回した世界の荷が残っていると、試験で買う荷の仕入れ値と混ざるので、荷を空にして始める
+        world_state(self.world)["shipments"] = []
+        for f in (self.trader, self.exporter):
+            f.stock.clear()
+            traders.goods_of(f).clear()
         self.entity = entity_of(game.config, self.trader)
         self.buyer.policy.corporate_tax = 2000
         ledger.pay(self.buyer, ledger.CB, self.entity, 10 * BLOC_PRICE, "trade")
