@@ -258,7 +258,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 101 個、うち仮の決まりの表にあるもの 0 個。
+決まり 102 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -362,6 +362,7 @@
 | FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み | tests/core/test_engineer_pay.py |
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 | FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定で入（2026-12-31 | tests/core/test_fuel_pays_ask.py |
+| FM-105 | 計画経済の島でも、発電所の燃料の備えの買いを、国営の商社に見せる（2026-12-31、台帳 W… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_fuel_reserve.py |
 | FM-106 | 燃料を作る施設の自家発電（2026-12-31、台帳 W-468 | 実装済み・既定は切 | tests/core/test_own_fuel_power.py |
 
 ## [6 国の財政と政策](06-finance.md)
@@ -520,7 +521,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 122 個、うち仮の決まりの表にあるもの 6 個。
+決まり 123 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -646,6 +647,7 @@
 | FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_capital.py |
 | FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_payments.py |
 | FX-126 | 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷は、扱える重さを使わない（2026-… | 実装済み・既定で入（2026-12-31 | tests/core/test_unsold_frees_capacity.py |
+| FX-131 | 計画経済の国営の商社の扱える重さが足りないターンは、後から来る燃料と主食の分を先に空ける（202… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_weight_share.py |
 
 ## [10 政治と体制](10-politics.md)
 
