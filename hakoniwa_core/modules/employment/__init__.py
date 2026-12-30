@@ -214,8 +214,6 @@ class Employment(IslandStage):
                 # 計画経済をやめた・民営化したら人員の枠は消える（雇わない施設の枠も。PL-59）
                 f.ext.pop(planning.STAFF_CAP, None)
                 f.ext.pop(STAFF_CAPPED, None)
-            if fac.PAUSED in f.ext and not fac.is_paused(f):
-                f.ext.pop(fac.PAUSED)  # 民営にしたら、国の休止の印は消える（FM-102）
         idle.refresh(island, defs, config)  # 止まっている畑は安く作れるほうで動き始める（FM-95）
         share = fac.labor_share(defs, island)
         labor = {

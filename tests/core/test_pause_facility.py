@@ -7,17 +7,26 @@ import pytest
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, nature, stock, stops
+from hakoniwa_core.defs.kinds import ELECTRONICS
 from hakoniwa_core.economy import (
+    OWNERS,
     arrears,
+    banks,
+    companies,
     dismissal,
     facility_entity,
     household,
+    in_receivership,
     is_shut,
     is_stopped,
     plan,
 )
 from hakoniwa_core.economy.households import jobless_layer
-from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.economy.start import next_payments
+from hakoniwa_core.modules.employment import Employment
+from hakoniwa_core.modules.failures import bankrupt
+from hakoniwa_core.modules.firms import EntryExit, privatize, privatize_firm
+from hakoniwa_core.modules.market import input_cost
 from hakoniwa_core.modules.planning import admin_power
 from hakoniwa_core.modules.politics import police_coverage
 from hakoniwa_core.orders import check_order
@@ -43,11 +52,11 @@ def _pause(game, f, turn=1):
 def _mill(game, regime="mixed", **stock_of):
     """町の横の国営の製鉄所が、全力の人数で働いている島。"""
     island = make_island(game)
+    island.regime["economy"] = regime
     home(game, island, 5, 6, 20000)
     have = {"iron_ore": 400_000, "coal": 200_000, "steel": 30_000}
     mill = add(island, "steel_mill", 6, 6, accounting=ACCOUNTING_SELF, stock={**have, **stock_of})
     with_economy(game, island)
-    island.regime["economy"] = regime
     full = fac.workers_of(game.defs, mill)
     mill.workers = full
     mill.economy["staff"] = {"5,6": full}
@@ -200,15 +209,176 @@ def test_severance_the_facility_cannot_pay_is_owed_to_its_people(game):
     assert arrears.total(island, entity) >= island.stats["labor.severance"] > 0
 
 
-def test_making_it_private_ends_the_pause(game):
+@pytest.mark.parametrize("later", [False, True])
+def test_demolishing_a_paused_facility_still_pays_severance(game, later):
+    """休止の後の取り壊しでも、その時にいる人の全員に手当を払う（同じターンに休止と取り壊しを
+    並べて、手当を無しにすることはできない）。"""
+    island, mill, full = _mill(game)
+    mill.economy["wage"] = 1000
+    months = dismissal.terms(island, game.defs, game.config)["months"]
+    demolish = ("demolish", {"x": mill.x, "y": mill.y})
+    people = full
+    if later:
+        run(game, island, STAGES, orders=[_order(mill)])
+        people = fac.pause_crew(game.defs, mill)
+        assert people < full
+    else:
+        _pause(game, mill)  # このターンに休止の命令が済んで、まだ全員いる
+    run(game, island, STAGES, orders=[demolish])
+    assert mill not in island.facilities
+    left = people - dismissal.natural_leavers(game.config, people)
+    wage = mill.economy["wage"]
+    assert left * wage * months <= island.stats["labor.severance"] <= people * wage * months
+
+
+def test_fixed_term_workers_leave_first_without_severance(game):
+    island, mill, full = _mill(game)
+    config = game.config
+    newcomers = full // 2
+    mill.economy[dismissal.FIXED_TERM] = [newcomers]
+    mill.economy["wage"] = 1000
+    run(game, island, STAGES, orders=[_order(mill)])
+    crew = fac.pause_crew(game.defs, mill)
+    months = dismissal.terms(island, game.defs, config)["months"]
+    cut = full - dismissal.natural_leavers(config, full) - crew
+    assert island.stats["labor.term_ended"] == newcomers
+    assert island.stats["labor.dismissed"] == cut - newcomers
+    assert island.stats["labor.severance"] == round((cut - newcomers) * 1000 * months)
+    assert dismissal.FIXED_TERM not in mill.economy
+
+
+# --- 休止の間のお金 ---------------------------------------------------------------------------
+
+
+def test_a_paused_facility_needs_only_the_watch_crews_wages(game):
+    """次の支払いの見込みは見回りの人の賃金だけ。国の予算を分ける時の材料の見込みも 0（どちらも
+    全力の分のままだと、要らない運転資金を借りたり、学校の教育費を食べたりする）。"""
     island, mill, _ = _mill(game)
+    school = add(island, "school", 7, 7)
+    ctx = context(game)
+    home(game, island, 6, 7, 20000)
+    run(game, island, STAGES)
+    assert next_payments(island, game.defs, game.config, mill) > 0
+    whole = next_payments(island, game.defs, game.config, mill)
+    assert input_cost(island, ctx, school, 0, on_hand=False) > 0
+    _pause(game, school)
+    run(game, island, STAGES, orders=[_order(mill)])
+    assert school.workers == fac.pause_crew(game.defs, school)
+    crew = fac.pause_crew(game.defs, mill)
+    payments = next_payments(island, game.defs, game.config, mill)
+    assert payments == crew * mill.economy["wage"] < whole
+    assert input_cost(island, ctx, school, 0, on_hand=False) == 0
+    assert Employment._power_per_worker(island, ctx, school) == 0
+
+
+def test_the_state_carries_a_paused_facility_through_its_debts(game):
+    """休止の間は稼がないので、払い残した手当も、借入の返済も、国が出資して払わせる。新しくは
+    借りず、返済の遅れで差し押さえられて休止が終わる事も無い。"""
+    island, mill, _ = _mill(game)
+    entity = facility_entity(mill.id)
+    mill.stock.clear()  # 売る物も無い
+    ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
+    bank = banks.active_banks(island)[0]
+    amount = 1_000_000
+    turns = game.config.get("loans.arrears_limit") + 1
+    banks.lend(island, bank, entity, amount, banks.WORKING, turns, 0, 0)
+    ledger.pay(island, entity, ledger.GOV, amount, "equity_return")
+    stages = [*STAGES, "banking", "failures"]
+    run(game, island, stages, orders=[_order(mill)])
+    owed = [arrears.total(island, entity)]
+    debt = [banks.debt_of(island, entity)]
+    assert owed[0] > 0
+    for _ in range(turns):
+        run(game, island, stages)
+        owed.append(arrears.total(island, entity))
+        debt.append(banks.debt_of(island, entity))
+        assert fac.is_paused(mill)
+        assert mill.workers == fac.pause_crew(game.defs, mill)
+    assert debt == sorted(debt, reverse=True) and debt[-1] == 0  # 借り足さずに返し終わる
+    assert owed[1:] == [0] * len(owed[1:])  # 次のターンに、国の出資で払い終わる
+
+
+def test_resuming_brings_the_money_to_start_with(game):
+    """休止の間は見回りの人の賃金しか持たないので、再開の時に、国が次の支払いの分を出資する。"""
+    island = make_island(game)
+    home(game, island, 5, 6, 20000)
+    camp = add(island, "lumber_camp", 6, 6, accounting=ACCOUNTING_SELF)
+    with_economy(game, island)
+    run(game, island, STAGES)
+    workers = camp.workers
+    run(game, island, STAGES, orders=[_order(camp)])
+    entity = facility_entity(camp.id)
+    ledger.pay(island, entity, ledger.GOV, ledger.money(island, entity), "equity_return")
+    run(game, island, STAGES, orders=[_order(camp, resume=True)])
+    assert camp.workers == workers and camp.operating_rate > 0
+    assert arrears.total(island, entity) == 0
+
+
+def test_the_engineers_wage_waits_for_the_resumption(game):
+    """休止の間は技術者の席が無いので、物価が上がっても、技術者の賃金は動かさない。一般の賃金より
+    下がらないのは、ほかの施設と同じ。"""
+    island, mill, _ = _mill(game)
+    run(game, island, STAGES)
+    wage = mill.economy["engineer_wage"] = 2 * mill.economy["wage"]
+    island.economy.cpi_history = [100.0] * 12 + [120.0]  # 1 年で 2 割の値上がり
+    _pause(game, mill)
+    run(game, island, STAGES, turns=4)
+    assert mill.economy["engineer_wage"] == wage
+    mill.economy["wage"] = wage + 100
+    run(game, island, STAGES)
+    assert mill.economy["engineer_wage"] == mill.economy["wage"] >= wage + 100
+    wage = mill.economy["engineer_wage"] = 2 * mill.economy["wage"]
+    mill.ext.pop(fac.PAUSED)
+    run(game, island, STAGES)
+    assert mill.economy["engineer_wage"] > wage
+
+
+def test_the_recipe_does_not_fall_back_while_paused(game):
+    """電子機器で動かす作り方の施設は、休止の間に電子機器が無くても、作り方を戻さない。"""
+    from hakoniwa_core.modules.production import Production
+
+    island, mill, _ = _mill(game)
+    fac.switch_recipe(game.defs, mill, "automated", 1)
+    assert not stock.total(mill.stock, ELECTRONICS)
+    ctx = context(game, 2 + game.config.get("automation.grace_turns"))
+    _pause(game, mill)
+    Production._fall_back(island, mill, ctx)
+    assert mill.recipe == "automated"
+    mill.ext.pop(fac.PAUSED)
+    Production._fall_back(island, mill, ctx)
+    assert mill.recipe == "default"
+
+
+# --- 休止の終わり -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("kind", ["privatize", "privatize_firm"])
+def test_making_it_private_ends_the_pause(game, kind):
+    sell = {"privatize": privatize, "privatize_firm": privatize_firm}[kind]
+    island, mill, _ = _mill(game, regime="market")
     run(game, island, STAGES, orders=[_order(mill)])
     assert fac.is_paused(mill) and is_shut(mill) and not is_stopped(mill)
-    mill.owner = OWNER_PRIVATE
-    assert not fac.is_paused(mill) and not is_shut(mill)
+    owners = household(OWNERS)
+    bank = ledger.bank_of(island, owners)
+    ledger.create(island, owners, ledger.DEPOSIT, bank, 10**12, "test_top_up")
+    payload = {"x": mill.x, "y": mill.y}
+    if kind == "privatize_firm":
+        firm = companies.state_firm(island, game.defs, mill.kind, 1)
+        mill.economy[companies.FIRM] = firm
+        payload = {"firm": firm}
+    sell(island, payload, context(game, 2))
+    assert mill.owner == OWNER_PRIVATE and fac.PAUSED not in mill.ext
     run(game, island, STAGES)
-    assert fac.PAUSED not in mill.ext
     assert mill.workers > fac.watch_crew(game.defs, mill, fac.pause_share(game.config))
+
+
+def test_bankruptcy_ends_the_pause(game):
+    """返済が遅れて倒産したら、休止は終わり、差し押さえた銀行が動かしながら売る（FM-59）。"""
+    island, mill, _ = _mill(game)
+    run(game, island, STAGES, orders=[_order(mill)])
+    bankrupt(island, context(game, 2), mill)
+    assert fac.PAUSED not in mill.ext and in_receivership(mill)
+    assert not fac.is_paused(mill) and not is_shut(mill)
 
 
 def test_capacity_counts_leave_out_a_paused_facility(game):

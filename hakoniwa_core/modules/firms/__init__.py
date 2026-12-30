@@ -4245,6 +4245,7 @@ def privatize(island: IslandState, payload: dict[str, Any], ctx: StageContext) -
     funds.pay(island, owners, ledger.GOV, price, "privatization")
     _move_equity(island, entity, ledger.GOV, household(OWNERS))
     f.owner = OWNER_PRIVATE
+    f.ext.pop(fac.PAUSED, None)  # 国の休止は、民営にすると終わる（FM-102）
     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
     island.log.append(LogEntry("privatized", {**fac.where(f), "price": price}))
 
@@ -4415,6 +4416,7 @@ def privatize_firm(island: IslandState, payload: dict[str, Any], ctx: StageConte
     for f in sold:
         _move_equity(island, facility_entity(f.id), ledger.GOV, household(OWNERS))
         f.owner = OWNER_PRIVATE
+        f.ext.pop(fac.PAUSED, None)  # 国の休止は、民営にすると終わる（FM-102）
         power_fuel.reset_book(ctx.defs, f, island.economy.prices)
         companies.leave(island, f)
         companies.join(island, f, firm, ctx.config.get("stocks.par"))

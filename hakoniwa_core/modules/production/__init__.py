@@ -43,6 +43,7 @@ from hakoniwa_core.dates import is_year_end, month_of
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, OPTIONAL_RECIPES
 from hakoniwa_core.economy import (
+    STATE_FACILITIES,
     Payer,
     banks,
     books,
@@ -69,6 +70,7 @@ from hakoniwa_core.economy import (
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.dismissal import HELD
 from hakoniwa_core.economy.prices import input_limit, production_subsidy_rate, subsidized_floor
+from hakoniwa_core.economy.start import fund_resume
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, within
 from hakoniwa_core.market import auction
@@ -1298,6 +1300,7 @@ def pause_facility(island: IslandState, payload: dict[str, Any], ctx: StageConte
     assert f is not None
     if payload.get("resume"):
         f.ext.pop(fac.PAUSED, None)
+        fund_resume(island, ctx.defs, ctx.config, f, Payer(ledger.GOV, STATE_FACILITIES))
     else:
         f.ext[fac.PAUSED] = {"turn": ctx.turn, "crew": fac.pause_share(ctx.config)}
 

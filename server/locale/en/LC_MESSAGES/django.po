@@ -6613,6 +6613,10 @@ msgstr "Furlough Allowance"
 msgid "休止"
 msgstr "Suspension"
 
+#: server/templates/web/help.html:1171
+msgid "休止した施設を民営にすると、休止は終わり、新しい持ち主が動かします。"
+msgstr "If you privatize a suspended facility, the suspension ends and the new owner runs it."
+
 #: server/web/display.py:2041
 msgid "休止する"
 msgstr "Suspend"
@@ -8236,9 +8240,9 @@ msgstr "The pie chart divides ratios only among items with positive amounts (neg
 msgid "再読み込み"
 msgstr "Reload"
 
-#: server/templates/web/help.html:1169
-msgid "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。"
-msgstr "From the turn it resumes, it hires people to match the operating target it had before, and starts with what the materials on hand allow."
+#: server/templates/web/help.html:1170
+msgid "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。独立採算の施設に、次のターンの支払いの分の預金が無ければ、足りない分を国が出します。"
+msgstr "From the turn it resumes, it hires people to match the operating target it had before, and starts with what the materials on hand allow. If a self-supporting facility does not have enough deposits for the next turn's payments, the state covers the shortfall."
 
 #: server/web/display.py:2624
 msgid "再開する"
@@ -18848,6 +18852,10 @@ msgstr "Facilities with independent accounting have starting funds from founding
 #: server/templates/web/help.html:241
 msgid "独立採算の施設は、今の値段で採算が合わなくなる賃金までは上げません。"
 msgstr "Facilities with independent accounting do not raise wages beyond the point where profitability at current prices is lost."
+
+#: server/templates/web/help.html:1169
+msgid "独立採算の施設は、見回りの人の賃金と前からの借入の返済を自分の預金から払い、足りない分は国が「国営施設の運転資金」から出します。休止の間は、銀行から新しく借りません。"
+msgstr "A self-supporting facility pays the watch crew's wages and the repayments on its existing loans from its own deposits, and the state covers any shortfall from \"State Facility Working Capital\". While suspended, it takes no new bank loans."
 
 #: server/templates/web/help.html:211
 msgid "独立採算の施設（民営と、独立採算の国営）は、作った物の在庫がふだん持っておく量の %(ratio)s 倍を超えたまま %(turns)s ターン続くと、超えた分だけを値引きして売ります。"

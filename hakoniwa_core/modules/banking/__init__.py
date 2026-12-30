@@ -43,6 +43,7 @@ from hakoniwa_core.economy import (
     OWNERS,
     STATE_FACILITIES,
     Payer,
+    arrears,
     banks,
     books,
     companies,
@@ -482,6 +483,10 @@ class Banking(IslandStage):
                 continue
             entity = facility_entity(f.id)
             payments = next_payments(island, ctx.defs, ctx.config, f)
+            if fac.is_paused(f):
+                # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
+                payments += arrears.total(island, entity)
+                payments += arrears.total(island, entity, arrears.TAX_ARREARS)
             short = payments - ledger.money(island, entity)
             if short <= 0:
                 continue
@@ -709,7 +714,10 @@ class Banking(IslandStage):
         amount: int,
         offers: list[tuple[int, str]],
     ) -> bool:
-        """運転資金の借り手の審査（返済の力と借入の割合。金利はいちばん低い銀行の金利で見る）。"""
+        """運転資金の借り手の審査（返済の力と借入の割合。金利はいちばん低い銀行の金利で見る）。国が
+        休止にした施設には貸さない（稼がない。足りない分は国が出資する。FM-102）。"""
+        if fac.is_paused(f):
+            return False
         config = ctx.config
         settings = config.get("loans")
         entity = facility_entity(f.id)

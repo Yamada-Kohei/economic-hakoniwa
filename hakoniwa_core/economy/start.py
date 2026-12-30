@@ -176,8 +176,10 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
     平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。船の燃料の代金も足す
     （SH-08。trade.contract_carriage が入のとき）。設備を持つ民営の施設は、設備の保守の料金も足す
-    （設計書 17 PS-09）。"""
+    （設計書 17 PS-09）。国が休止にした施設は、見回りの人の賃金だけ（FM-102）。"""
     wage = f.economy.get("wage", 0)
+    if fac.is_paused(f):
+        return fac.pause_crew(defs, f) * wage
     if is_transport(config, f):
         return max(f.economy.get("wanted", 0) * wage, freight_rates.payroll(island, config))
     if services.is_services(config, f):  # 商業・サービス業は雇う人数の目安の賃金（バランス調整）
@@ -431,7 +433,24 @@ def fund_facility(
 
     工事が済んだときと、会計の形を国庫直轄から独立採算に変えたときに使う。出資した額を返す。
     """
-    amount = operating_capital(island, defs, config, f, payer)
+    return _endow(island, f, payer, operating_capital(island, defs, config, f, payer))
+
+
+def fund_resume(
+    island: IslandState, defs: Defs, config: GameConfig, f: Facility, payer: Payer
+) -> int:
+    """国が休止をやめた独立採算の施設（FM-102）に、次の支払いに足りない分を出資する。休止の間は
+    見回りの人の賃金しか持たないので、そのままでは、再開した月に人を雇えず、原料も買えない。
+    出資した額を返す。"""
+    if not island.has_economy or not is_self_supporting(f):
+        return 0
+    need = next_payments(island, defs, config, f)
+    short = need - ledger.money(island, facility_entity(f.id))
+    return _endow(island, f, payer, min(short, funds.available(island, payer)))
+
+
+def _endow(island: IslandState, f: Facility, payer: Payer, amount: int) -> int:
+    """政府が国営の施設に amount を出資し、出資した額を返す。"""
     if amount > 0:
         funds.pay(island, payer, facility_entity(f.id), amount, "capital_injection")
         ledger.create(
@@ -442,7 +461,7 @@ def fund_facility(
             amount,
             "capital_injection",
         )
-    return amount
+    return max(0, amount)
 
 
 def invest(island: IslandState, owner: str, target: str, amount: int) -> None:
