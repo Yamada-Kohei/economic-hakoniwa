@@ -218,14 +218,19 @@ def add_sell(
     reference: int,
     width: int,
     floor: int | None = None,
+    single: bool = False,
 ) -> int:
     """通貨を qty 売る注文を段に分けて足す（qty は持ち高までにしておくこと）。指値は前のレートから、
-    値幅の下端か floor（受け取ってよい一番低いレート）の高いほうまで。"""
+    値幅の下端か floor（受け取ってよい一番低いレート）の高いほうまで。
+
+    single は商社がこのターンの賃金と銀行への払いに要る分（FX-125）: 段に分けず、下端の 1 つの指値に
+    する。段の一番上は前のレートちょうどで、中央銀行の受け身の買いに届かないので、買いが中央銀行だけの
+    板では約定が 8 割で止まる（買いの FX-102 と同じ形）。"""
     if qty <= 0:
         return 0
     low = auction.band(reference, width)[0]
     bottom = low if floor is None else max(low, floor)
-    if bottom >= reference:
+    if single or bottom >= reference:
         book.sells.append((Order(qty, bottom), entity, payer))
         return qty
     for j, part_qty in _split(qty):
