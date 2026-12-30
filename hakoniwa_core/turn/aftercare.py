@@ -72,6 +72,7 @@ NOT_CARRIED = (
     "population.fled_to_villages",
     "population.relocated",
     "population.returned_to_towns",
+    "population.went_home",
     "receivership.relapsed",
     "receivership.unfunded",
     "trade.ships_exited",
