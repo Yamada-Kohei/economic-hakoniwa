@@ -25,11 +25,12 @@ from hakoniwa_core.game import load_game
 from hakoniwa_core.modules import trade as trade_stage
 from hakoniwa_core.state import MarketRecord
 from hakoniwa_core.state.generate import generate_world
-from hakoniwa_core.trade import blocs, traders, traders_of
+from hakoniwa_core.trade import blocs, island_state, traders, traders_of
 from hakoniwa_core.units import BASIS, part, round_money, to_basis
 
 from .test_trade import run
-from .test_trader_ask import _importer, _round
+from .test_trader_ask import _round
+from .trader_helpers import ensure_trader, set_market
 
 
 @pytest.fixture(scope="module")
@@ -56,11 +57,26 @@ def switched_on(game, monkeypatch):
 
 @pytest.fixture
 def importer(game, traded):
-    """輸入している財がある市場経済の島と商社、その財と財の状態（値下げや輸出し直しの途中でない）。"""
+    """市場経済の島の商社が、圏で鋼鉄を仕入れて島で売る。"""
     world = copy.deepcopy(traded)
-    island, f, good, item = _importer(game, world)
-    for key in (traders.OUTLET, traders.REEXPORT, traders.REEXPORT_BLOC, traders.STEADY):
-        item.pop(key, None)
+    island = next(i for i in world.islands.values() if not traders.is_planned(i))
+    f = ensure_trader(game, island, world.turn + 1)
+    good = "steel"
+    [bloc] = blocs.blocs(world)
+    bloc["currency"] = island.id
+    bloc["prices"][good] = 100_000
+    view = dict(currency=island.id, members=len(bloc["members"]), cells=1, supply=[good])
+    view["prices"] = {good: bloc["prices"][good]}
+    island_state(island)["blocs"] = {str(bloc["id"]): view}
+    island_state(island).pop(traders.PRICE_AVERAGE, None)
+    island.economy.prices[good] = 200_000
+    island.markets = [MarketRecord(good, 200_000, 1000, 5000, 1500, "trade")]
+    # 運賃を引いた手取りを見分けられるように、商社の運賃を 2% にする。
+    freight.facility_rates(island, game.defs, game.config)[f.id] = to_basis(0.02)
+    traders.goods_of(f).pop(good, None)
+    f.stock.pop(good, None)
+    item = traders.entry(f, good)
+    item.update(dir=traders.IMPORT, bm=bloc["id"], m=1000)
     return world, island, f, good, item
 
 
@@ -187,47 +203,53 @@ def test_a_scrap_under_one_unit_is_also_offered_in_the_outlet(game, importer, mo
     assert item[traders.STEADY] == game.config.get("trade.clearance_turns")
 
 
-def test_a_scrap_sold_in_the_outlet_does_not_move_the_price(game, traded, monkeypatch, switched_on):
+def test_a_scrap_sold_in_the_outlet_does_not_move_the_price(
+    game, importer, monkeypatch, switched_on
+):
     """ふだんの指値で売れなかった端数はそのターンのうちにアウトレットで売れ、島の値段は、端数を
     アウトレットに出さなかったときと同じ。"""
     record, orders = traders.record_home_sales, traders.home_orders
+    _, home, _, good, _ = importer
+    price = home.economy.prices[good]
 
-    def turn(where, good, outlet):
-        """端数 0.5 単位だけを持たせて 1 ターン進める: (値引きで売れた量, 島の値段)。"""
-        world = copy.deepcopy(traded)
-        island = world.islands[where[0]]
-        f = island.facility(where[1])
-        item = traders.goods_of(f)[good]
-        for key in (traders.OUTLET, traders.REEXPORT, traders.REEXPORT_BLOC):
-            item.pop(key, None)
-        hold_stock(game, world, f, good, item, 500, island.economy.prices[good])
-        seen = [0, 0]
+    def turn(outlet):
+        world, island, f, _, item = copy.deepcopy(importer)
+        # 通常の値段で買う 1 単位は倉庫から。商社の端数には半額の買いだけが残る。
+        stock.add(island.warehouse, good, 1000, world.turn, game.defs.goods)
+        hold_stock(game, world, f, good, item, 500, 2 * price)
+        seen = []
 
-        def recorded(island_, defs, config, f_, good_, sales):
-            if (island_.id, f_.id, good_) == (*where, good):
-                seen[:] = sales[3], island_.economy.prices[good]
-            return record(island_, defs, config, f_, good_, sales)
+        def recorded(here, defs, config, trader, g, sales):
+            if trader is f and g == good:
+                seen.append(tuple(sales))
+            return record(here, defs, config, trader, g, sales)
 
         def offered(*args):
-            return [o for o in orders(*args) if outlet or not o.clearance]
+            return [
+                o for o in orders(*args) if o.facility is not f or o.good != good or not o.clearance
+            ]
 
-        monkeypatch.setattr(traders, "record_home_sales", recorded)
-        monkeypatch.setattr(traders, "home_orders", offered)
-        game.engine.run_turn(world)
-        return seen
+        with monkeypatch.context() as patch:
+            bids = [(1000, price), (500, price // 2)]
+            set_market(patch, island, f, good, price, bids=bids)
+            # 仕入れ直しの値が安くても、端数が通常の板で売れないようにする。
+            floor = traders.sell_floor
 
-    for island in traded.islands.values():
-        if traders.is_planned(island):
-            continue
-        for f in traders_of(island, game.config):
-            for good, item in sorted(traders.goods_of(f).items()):
-                if item.get("dir") != traders.IMPORT or not item.get("m"):
-                    continue
-                sold, price = turn((island.id, f.id), good, True)
-                if sold:
-                    assert price == turn((island.id, f.id), good, False)[1]
-                    return
-    pytest.skip("ふだんの指値で売れない端数がない")
+            def sell_floor(trader, g, *args):
+                return 2 * price if trader is f and g == good else floor(trader, g, *args)
+
+            patch.setattr(traders, "sell_floor", sell_floor)
+            patch.setattr(traders, "record_home_sales", recorded)
+            if not outlet:
+                patch.setattr(traders, "home_orders", offered)
+            game.engine.run_turn(world)
+        cut = 500 if outlet else 0
+        assert seen == [(500, 0, cut, cut)]
+        if outlet:
+            assert 0 < island.stats[f"clearance.paid.{good}"] <= price // 4
+        return island.economy.prices[good]
+
+    assert turn(True) == turn(False) == price
 
 
 def test_the_cut_is_given_up_when_nothing_sells_at_it(game, importer, monkeypatch, switched_on):
@@ -681,8 +703,10 @@ def test_goods_without_a_margin_are_ordered_after_the_others(
     r.ids = [island.id]
     bloc = blocs.find(world, item["bm"])
     bloc["currency"] = next(i for i in world.islands if i != island.id)  # 外貨で払う
-    weights = {g: traders.unit_weight(game.defs, g) for g in game.defs.goods}
-    other = next(g for g in sorted(weights) if g != good and weights[g] == weights[good])
+    # どちらも 1 単位が 1 トンで、端数まで注文できる財を使う。
+    other = "iron_ore"
+    weight_per_unit = traders.unit_weight(game.defs, good)
+    assert weight_per_unit == traders.unit_weight(game.defs, other) == 1000
     for x in traders_of(island, game.config):
         traders.goods_of(x).clear()
     for g in (good, other):  # 引き合う財 other と、儲けの残らない財 good だけを扱う
@@ -701,7 +725,7 @@ def test_goods_without_a_margin_are_ordered_after_the_others(
     def alloc(units):
         """決済通貨か扱える重さが units 単位分だけのときの (引き合う財, 儲けの残らない財) の量。"""
         out = []
-        for money, weight in ((units, 10**9), (10**9, units * weights[good] // 1000)):
+        for money, weight in ((units, 10**9), (10**9, units)):
             monkeypatch.setattr(trade_stage.fxmoney, "holding", lambda *a, m=money: m)
             monkeypatch.setattr(traders, "capacity", lambda *a, w=weight: w)
             r._allocate()

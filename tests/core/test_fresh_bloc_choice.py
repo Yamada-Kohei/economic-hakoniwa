@@ -18,6 +18,7 @@ from hakoniwa_core.trade import money as fxmoney
 from tests.core.test_finance import island_of
 from tests.core.test_finance import warmed as warmed  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_trade import game, traded  # noqa: F401
+from tests.core.trader_helpers import ensure_trader
 
 TURNS = 6
 SECOND_ID = 99
@@ -51,7 +52,7 @@ def _scene(game, warmed, economy="market"):  # noqa: F811
     }
     for f in traders_of(island, game.config):
         traders.goods_of(f).clear()
-    f = traders_of(island, game.config)[0]
+    f = ensure_trader(game, island)
     traders.entry(f, "steel").update(dir=traders.IMPORT, m=4_000, bm=2)
     traders.entry(f, "wood").update(dir=traders.EXPORT, x=3_000, bx=1)
     return world, island, f
@@ -261,6 +262,7 @@ def _run(game, world, turns, fresh, monkeypatch):  # noqa: F811
 def test_the_trade_stage_leaves_no_stale_bloc(game, traded, monkeypatch):  # noqa: F811
     """貿易の段を通すと、入なら次のターンの輸入の注文はどれも、書いたばかりの圏の様子で選ぶ圏に出る。
     切では、先月の様子で選んだ圏が残る注文がある。"""
+    _seesaw(monkeypatch)
     old, new = copy.deepcopy(traded[0]), copy.deepcopy(traded[0])
     _overlap(old)
     _overlap(new)
@@ -305,20 +307,29 @@ def test_leaving_a_bloc_leaves_no_trace_of_it(game, traded, monkeypatch):  # noq
     world = copy.deepcopy(traded[0])
     _overlap(world)
     _run(game, world, 2, True, monkeypatch)
-    used = 0
     second = blocs.find(world, SECOND_ID)
     second["leaving"] = [m for m in second["members"] if m != second["rep"]]
-    for island_id in second["leaving"]:
-        for f in traders_of(world.islands[island_id], game.config):
-            for row in _rows(f).values():
-                used += SECOND_ID in (row[3] if row[0] == traders.EXPORT else None, row[4])
     left = list(second["leaving"])
+    # 抜ける前の鋼鉄の売りは第 2 圏だけ。狙う量の見直しでも前月の様子なら
+    # 第 2 圏を選ぶので、抜けた後の選び直しが必要になる。
+    assert left
+    for island_id in left:
+        island = world.islands[island_id]
+        f = ensure_trader(game, island, world.turn + 1)
+        for key, view in traders.views(island).items():
+            if int(key) == SECOND_ID:
+                view["prices"]["steel"] = island.economy.prices["steel"] // 2
+                view["supply"] = ["steel"]
+            else:
+                view["supply"] = [g for g in view["supply"] if g != "steel"]
+        traders.entry(f, "steel").update(dir=traders.IMPORT, m=4000, x=0, bm=SECOND_ID)
     _run(game, world, 1, True, monkeypatch)
-    assert used > 0
     for island_id in left:
         island = world.islands[island_id]
         assert str(SECOND_ID) not in traders.views(island)
-        for f in traders_of(island, game.config, world.turn):
+        firms = traders_of(island, game.config, world.turn)
+        assert any("steel" in traders.goods_of(f) for f in firms)
+        for f in firms:
             for _, _, _, bx, bm in _rows(f).values():  # 使っていない向きの欄にも残らない
                 assert SECOND_ID not in (bx, bm)
 
