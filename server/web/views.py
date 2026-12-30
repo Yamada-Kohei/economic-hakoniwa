@@ -1507,12 +1507,14 @@ def _trade_help(game) -> dict:
         "port_capacity": config.get("trade.port_capacity") * defs.weight_scale(),
         "trader_cut": f"{config.get('trade.trader_cut') * 100:g}",
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
-        # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）
+        # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）・
+        # 元手を残す形（FX-124）
         "steady_turns": config.get("trade.clearance_turns") * config.get("trade.steady_import"),
         "steady_not": gettext("・").join(
             defs.name("goods", g, display.defs_lang(defs)) for g in can_wait
         ),
         "trader_expand": config.get("trade.trader_expand"),
+        "trader_keeps_capital": config.get("trade.trader_keeps_capital"),
         "trade_rollover": config.get("loans.trade_rollover"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),
         "min_shipment": f"{least:g}" if least > 0 else "",  # 圏の荷の最低の量（MK-53。切なら空）
