@@ -184,8 +184,9 @@ def test_returned_cargo_does_not_pull_the_island_price_down(game, base, monkeypa
     alone = prices(True, False)
 
     def pulled(found):
-        """荷のせいで下がったターン: 荷のない世界の値段よりも、前のターンの値段よりも安い。"""
-        return [t for t in range(1, len(found)) if found[t] < min(alone[t], found[t - 1])]
+        """荷のせいで下がったターン: 荷のない世界の値段より、前のターンの値段より、1% を超えて安い
+        （前は 1 ターンに 1 割ずつ下がった。買い手の少しの違いで、0.01% ほどは動く）。"""
+        return [t for t in range(1, len(found)) if found[t] < min(alone[t], found[t - 1]) * 0.99]
 
     assert pulled(prices(True, True)) == []
     assert pulled(prices(False, True))

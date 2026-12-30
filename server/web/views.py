@@ -14,7 +14,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
-from hakoniwa_core.economy import producer_services, receivership
+from hakoniwa_core.economy import needs, producer_services, receivership
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade import orders as ship_orders
@@ -1189,6 +1189,7 @@ def _help_context() -> dict:
         # 小さく建てる（FM-85）: 全力の 1 つ分に対する大きさの刻み（%）。切なら出さない
         "small_unit": _small_unit(game.config),
         "entry_counts_imports": game.config.get("firms.entry_counts_imports"),  # FM-96
+        "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),
@@ -1235,11 +1236,13 @@ def _small_unit(config) -> str:
 
 
 def _staffing_help(config) -> dict:
-    """手引きに出す、発電所の雇い方（MK-57）の余裕と、1 ターンに上げる賃金の上限（%）。切なら空。"""
+    """手引きに出す、発電所の雇い方（MK-57）の余裕と、1 ターンに上げる賃金の上限（%）と、技術者も
+    同じに集めるか。切なら空。"""
     spec = config.get("power.staffing")
     if not spec["enabled"]:
         return {}
-    return {key: f"{spec[key] * 100:g}" for key in ("reserve", "max_raise")}
+    shown = {key: f"{spec[key] * 100:g}" for key in ("reserve", "max_raise")}
+    return {**shown, "engineers": spec["engineers"]}
 
 
 def _grade_help(game) -> dict:
@@ -1464,6 +1467,10 @@ def _trade_help(game) -> dict:
     config, defs = game.config, game.defs
     settings = config.get("foreign_merchant")
     least = float(config.get("trade").get("min_shipment", 0) or 0)
+    # 仕入れを続ける形（FX-111）で、島に作り手がいれば続けない、買うのを後に回せる物（W-430）
+    can_wait = [*needs.goods_of(defs, needs.LUXURY), *needs.goods_of(defs, needs.DURABLE)]
+    if not (config.get("trade.steady_import") and config.get("trade.steady_luxury_cover")):
+        can_wait = []
     return {
         "ship_speed": config.get("trade.ship_speed"),
         "ship_capacity": config.get("trade.ship_capacity") * defs.weight_scale(),
@@ -1477,6 +1484,9 @@ def _trade_help(game) -> dict:
         "trader_max": defs.facilities[config.get("trade.trader_facility")].get("max_per_island"),
         # 切なら手引きに出さない: 仕入れを続ける形（FX-111）・建て増し（W-308）・借り換え（BK-59）
         "steady_turns": config.get("trade.clearance_turns") * config.get("trade.steady_import"),
+        "steady_not": gettext("・").join(
+            defs.name("goods", g, display.defs_lang(defs)) for g in can_wait
+        ),
         "trader_expand": config.get("trade.trader_expand"),
         "trade_rollover": config.get("loans.trade_rollover"),
         "trader_capacity": config.get("trade.trader_capacity") * defs.weight_scale(),

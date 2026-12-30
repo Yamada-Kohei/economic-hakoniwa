@@ -1,5 +1,5 @@
-"""手引きの、既定が切の直し（商社の仕入れ W-364・発電所の雇い方 W-254）の説明は、その切り替えが
-入のときだけ出る。"""
+"""手引きの、商社の仕入れ（W-364）と発電所の雇い方（W-254）の説明は、その切り替えが入のときだけ
+出る（どれも 2026-12-30 から既定で入）。"""
 
 from __future__ import annotations
 
@@ -14,14 +14,25 @@ from server.game import get_game
     [
         (
             "trade.steady_import",
-            ("狙う量を減らさずに仕入れを続けます", "その下限に取り分（5%）を乗せた値段から"),
+            (
+                "狙う量を減らさずに仕入れを続けます",
+                "消費財・嗜好品・自動車のように、買うのを後に回せる物は、島に作り手がいれば続けません",
+                "その下限に取り分（5%）を乗せた値段から",
+            ),
         ),
+        ("trade.steady_luxury_cover", ("のように、買うのを後に回せる物は",)),
         ("trade.trader_expand", ("今ある商社が支店と倉庫を足して",)),
         ("loans.trade_rollover", ("荷や外貨を担保に借り直して返せます",)),
         (
             "power.staffing.enabled",
-            ("送電網の需要に30%の余裕を足した量", "1ターンに10%まで、費用を払える範囲で"),
+            (
+                "送電網の需要に30%の余裕を足した量",
+                "1ターンに10%まで、費用を払える範囲で",
+                "技術者が足りない発電所も、同じように技術者の賃金を上げ",
+            ),
         ),
+        ("power.staffing.engineers", ("技術者が足りない発電所も、同じように",)),
+        ("power.fuel_reserve_in_demand", ("商社は、発電所が備えに買い足す分も見て",)),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
     ],
 )
@@ -31,6 +42,6 @@ def test_the_manual_explains_a_switch_only_while_it_is_on(client, world, monkeyp
     for key in head:
         node = node[key]
     for on in (False, True):
-        monkeypatch.setitem(node, last, on)
+        monkeypatch.setitem(node, last, type(node[last])(on))
         page = client.get("/help/").content.decode()
         assert [text in page for text in texts] == [on] * len(texts)

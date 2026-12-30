@@ -10,7 +10,7 @@ w254-dig2-1222）。入なら:
   取り分を引かずに見る。trade.steady_keep_cut が入なら、指値は取り分を引いたまま）。扱っていない
   財を始めるのは、取り分が残るときだけ
 - trade.steady_goods に書いた財だけに当てる形と、島の作り手で足りる財には当てない形
-  （trade.steady_home_cover）もある
+  （trade.steady_home_cover。家計が買うのを後に回せる財は trade.steady_luxury_cover）もある
 """
 
 from __future__ import annotations
@@ -36,8 +36,9 @@ from .test_trader_ask import _importer, _round
 def game():
     """FX-111 の切り替えを、どれも切にそろえた設定。試験ごとに、見る物だけを入にする。"""
     game = load_game()
-    off = {"steady_import": False, "steady_keep_cut": False, "steady_home_cover": 0.0}
-    game.config.raw["trade"].update(off)
+    off = {"steady_import": False, "steady_keep_cut": False}
+    covers = {"steady_home_cover": 0.0, "steady_luxury_cover": 0.0}
+    game.config.raw["trade"].update(off | covers)
     return game
 
 
@@ -97,11 +98,16 @@ def home_for(game, p):
     return p.import_floor * (BASIS - cut) // BASIS, p.import_floor
 
 
+def test_the_defaults_keep_the_goods_the_island_cannot_make():
+    """2026-12-30 から既定で入（W-364）: どの財にも当て、指値の取り分は残す。島の作り手で足りる
+    財と、島に作り手のいる消費財・嗜好品・自動車は続けない。"""
+    trade = load_game().config.get("trade")
+    assert (trade["steady_import"], trade["steady_goods"]) == (True, [])
+    assert trade["steady_keep_cut"] is True
+    assert (trade["steady_home_cover"], trade["steady_luxury_cover"]) == (1.0, 0.01)
+
+
 # --- 切なら前のまま ---------------------------------------------------------------------------
-
-
-def test_the_switch_is_off_by_default():
-    assert load_game().config.get("trade.steady_import") is False
 
 
 def test_switched_off_sales_leave_no_mark(game, importer):
@@ -883,6 +889,37 @@ def test_a_good_the_home_makers_can_cover_is_not_kept(game, traded, switched_on,
     assert not left_out(1)
 
 
+def test_a_good_that_can_wait_is_not_kept_where_it_is_made(game, traded, switched_on, monkeypatch):
+    """家計が買うのを後に回せる財（ぜいたく品と耐久財）は、島の作り手が買いたい量の
+    trade.steady_luxury_cover 倍を作れれば続けない。必需品と原料は trade.steady_home_cover のまま
+    （W-430）。0 なら、どの財も同じ倍率で見る。"""
+    world = copy.deepcopy(traded)
+    island = next(i for i in world.islands.values() if not traders.is_planned(i))
+
+    def left_out(good, cover, times):
+        """島の買いたい量が作り手の力の times 倍のとき、続ける決まりから外れるか。"""
+        monkeypatch.setitem(game.config.raw["trade"], "steady_luxury_cover", cover)
+        _, full = _makers(game, island, good)
+        island.economy.finance["demand"] = {good: [full * times] * 6}
+        return good in traders.not_kept(island, game.defs, game.config)
+
+    for home in (0.0, 1.0):
+        monkeypatch.setitem(game.config.raw["trade"], "steady_home_cover", home)
+        for good in ("consumer_goods", "automobile"):
+            assert left_out(good, 0.01, 1) and left_out(good, 0.01, 100)
+            assert not left_out(good, 0.01, 101)  # 百分の 1 に届かない作り手は、いないのと同じ
+            assert left_out(good, 0.0, 1) is bool(home)
+            assert not left_out(good, 0.0, 2)
+        for good in ("steel", "coal"):
+            assert left_out(good, 0.01, 1) is bool(home)
+            assert not left_out(good, 0.01, 2)
+    # 作り手のいない財は、どの倍率でも続ける
+    island.facilities = []
+    island.economy.finance["demand"] = {"automobile": [1000] * 6}
+    monkeypatch.setitem(game.config.raw["trade"], "steady_luxury_cover", 0.01)
+    assert not traders.not_kept(island, game.defs, game.config)
+
+
 def test_a_month_without_buyers_does_not_make_a_small_maker_enough(
     game, traded, switched_on, monkeypatch
 ):
@@ -909,7 +946,7 @@ def test_a_month_without_buyers_does_not_make_a_small_maker_enough(
     "extra",
     [
         {},
-        {"steady_keep_cut": True, "steady_home_cover": 1.0},
+        {"steady_keep_cut": True, "steady_home_cover": 1.0, "steady_luxury_cover": 0.01},
         {"steady_goods": ["coal", "fuel", "food"]},
     ],
 )

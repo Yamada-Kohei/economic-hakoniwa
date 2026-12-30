@@ -163,6 +163,10 @@ msgstr " Uses %(times)s times as much %(good)s as the previous stage."
 msgid "%(good)sを探鉱中（%(percent)s%%）"
 msgstr "Prospecting for %(good)s (%(percent)s%%)"
 
+#: server/templates/web/help.html:2027
+msgid "%(goods)sのように、買うのを後に回せる物は、島に作り手がいれば続けません。値段が引き合う月だけ仕入れます（計画経済の島を除く）。"
+msgstr "Goods that people can put off buying (%(goods)s) are not kept up if the island has its own producers. The trader buys them only in months when the price pays (except in planned economies)."
+
 #: server/templates/web/trade_fleet.html:66
 msgid "%(h)s トン（1ターンに %(c)s トンまで）"
 msgstr "%(h)s tons (up to %(c)s tons per turn)"
@@ -9921,6 +9925,10 @@ msgstr "Trading company imports"
 msgid "商社の輸入には、中央銀行の外貨を直接回しません。"
 msgstr "Central bank foreign currency is not routed directly to trading company imports."
 
+#: server/templates/web/help.html:1131
+msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます（計画経済の島を除く）。"
+msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves (except in planned economies)."
+
 #: server/templates/web/help.html:1515
 msgid "商社は、返す運転資金の元金の分までなら、荷や外貨を担保に借り直して返せます。荷がまだ船の上にある間に、返すお金が尽きるのを防ぎます。利子の分は借り直せません（計画経済の島を除く）。"
 msgstr "A trader can borrow again against its cargo and foreign currency, up to the working capital principal it is repaying. This keeps it from running out of cash while its cargo is still at sea. Interest cannot be paid this way (except in planned economies)."
@@ -14604,6 +14612,10 @@ msgstr "Not Enough Engineers"
 #: server/web/views.py:844
 msgid "技術者が足りない分だけ稼働が下がります（いなくても6割は動く）。"
 msgstr "Operation drops by the shortage of engineers (it still runs at 60% with none)."
+
+#: server/templates/web/help.html:295
+msgid "技術者が足りない発電所も、同じように技術者の賃金を上げ、島のほかの施設から技術者が移ります。"
+msgstr "A power plant that is short of engineers raises its engineers' wages in the same way, and engineers move there from other facilities on the island."
 
 #: server/templates/web/help.html:1868
 msgid "技術者と労働者階級が持つ株は、毎月その %(t)s%% ほどが持ち主を替えます（同じ層の中にも、お金が要って手放す人と、貯えで買う人がいるためです）。手放す人は前の月の値段（層の値踏みのほうが低ければ値踏み）で売りを出し、ほかの層が買わなかった分は、同じ層の人がその月の値段で引き受けます。同じ層の中で動いた分は、手数料だけが取引所に入ります。資本家階級の持ち株（創業者の持ち分）は、暮らしや出資にお金が要るときと、値踏みより高くなったときだけ売りに出ます。"
