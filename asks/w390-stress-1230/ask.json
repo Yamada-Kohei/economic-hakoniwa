@@ -1,0 +1,352 @@
+{
+ "name": "w390-stress-1230",
+ "commit": "c6e3bac059d5911834f53da22de07957b8e2aaae",
+ "pool": "any",
+ "files": [
+  "forms_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [
+  "by_use2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "stress-lite20-plan-s301",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-plan-s301"
+   ],
+   "summary": [
+    "stress-lite20-plan-s301.json",
+    "stress-lite20-plan-s301.dig.json",
+    "stress-lite20-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-plan-s301",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-plan-s301"
+   ],
+   "summary": [
+    "stress-lite30-plan-s301.json",
+    "stress-lite30-plan-s301.dig.json",
+    "stress-lite30-plan-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-plan-s302",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-plan-s302"
+   ],
+   "summary": [
+    "stress-lite20-plan-s302.json",
+    "stress-lite20-plan-s302.dig.json",
+    "stress-lite20-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-plan-s302",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-plan-s302"
+   ],
+   "summary": [
+    "stress-lite30-plan-s302.json",
+    "stress-lite30-plan-s302.dig.json",
+    "stress-lite30-plan-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-plan-s303",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-plan-s303"
+   ],
+   "summary": [
+    "stress-lite20-plan-s303.json",
+    "stress-lite20-plan-s303.dig.json",
+    "stress-lite20-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-plan-s303",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-plan-s303"
+   ],
+   "summary": [
+    "stress-lite30-plan-s303.json",
+    "stress-lite30-plan-s303.dig.json",
+    "stress-lite30-plan-s303.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-plan-s304",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-plan-s304"
+   ],
+   "summary": [
+    "stress-lite20-plan-s304.json",
+    "stress-lite20-plan-s304.dig.json",
+    "stress-lite20-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-plan-s304",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-plan-s304"
+   ],
+   "summary": [
+    "stress-lite30-plan-s304.json",
+    "stress-lite30-plan-s304.dig.json",
+    "stress-lite30-plan-s304.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-open-s301",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-open-s301"
+   ],
+   "summary": [
+    "stress-lite20-open-s301.json",
+    "stress-lite20-open-s301.dig.json",
+    "stress-lite20-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-open-s301",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-open-s301"
+   ],
+   "summary": [
+    "stress-lite30-open-s301.json",
+    "stress-lite30-open-s301.dig.json",
+    "stress-lite30-open-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-open-s302",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-open-s302"
+   ],
+   "summary": [
+    "stress-lite20-open-s302.json",
+    "stress-lite20-open-s302.dig.json",
+    "stress-lite20-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-open-s302",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-open-s302"
+   ],
+   "summary": [
+    "stress-lite30-open-s302.json",
+    "stress-lite30-open-s302.dig.json",
+    "stress-lite30-open-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-small-s301",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-small-s301"
+   ],
+   "summary": [
+    "stress-lite20-small-s301.json",
+    "stress-lite20-small-s301.dig.json",
+    "stress-lite20-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-small-s301",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-small-s301"
+   ],
+   "summary": [
+    "stress-lite30-small-s301.json",
+    "stress-lite30-small-s301.dig.json",
+    "stress-lite30-small-s301.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite20-small-s302",
+   "args": [
+    "--arm",
+    "lite20",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite20-small-s302"
+   ],
+   "summary": [
+    "stress-lite20-small-s302.json",
+    "stress-lite20-small-s302.dig.json",
+    "stress-lite20-small-s302.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "stress-lite30-small-s302",
+   "args": [
+    "--arm",
+    "lite30",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "360",
+    "--name",
+    "stress-lite30-small-s302"
+   ],
+   "summary": [
+    "stress-lite30-small-s302.json",
+    "stress-lite30-small-s302.dig.json",
+    "stress-lite30-small-s302.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 8bc8cc782..90fd1a867 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -129,7 +129,8 @@ def needs_repair(defs: Defs, config: GameConfig, f: Facility) -> bool:
+     """設備を直したいか: 設備の割合が直したい割合に届かないか、機械が新品でない（機械は傷んだ分だけ
+     人手が戻るので、操業目標でなく新品まで直す）。"""
+     return condition(f) < level(config, f) or (
+-        bool(machine_goods(defs, f)) and fac.machine_ratio(f) < FULL
++        bool(machine_goods(defs, f))
++        and fac.machine_ratio(f) < (level(config, f) if fac.by_use(f) else FULL)
+     )
+ 
+ 
+@@ -218,7 +219,7 @@ def wants(
+     out = {}
+     for good, qty in sorted(kit_of(defs, f).items()):
+         if good in machines:  # 機械は新品まで（手に入る量まで）
+-            need = qty - have.get(good, 0)
++            need = (fac.scale(qty, level(config, f)) if fac.by_use(f) else qty) - have.get(good, 0)
+             if room is not None:
+                 need = min(need, room.get(good, 0))
+         else:
+@@ -270,7 +271,7 @@ def install(defs: Defs, f: Facility, good: str, qty: int, cost: int) -> None:
+ 
+ def keep(f: Facility) -> dict[str, int]:
+     """作り直す前の施設の経済の状態から、引き継ぐ設備（差し押さえた施設の売却など）。"""
+-    return {k: f.economy[k] for k in (EQUIPMENT, CONDITION, fac.MACHINES) if k in f.economy}
++    return {k: f.economy[k] for k in (EQUIPMENT, CONDITION, fac.MACHINES, fac.BY_USE_MARK) if k in f.economy}
+ 
+ 
+ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index b2eaa856a..f6caf73de 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -70,6 +70,9 @@ HOOKUP = "hookup"
+ # {"materials": {財: 量（1000 分の 1）}, "labor": 1 ターンに足す人手}
+ OWN_MATERIALS = "own_materials"
+ MACHINES = "machines"
++BY_USE = 0  # 試し: 1 = 機械は使う分だけ持ち、動かす分から先に機械で動かす。2 = 使う分だけで段階を上げた施設だけ
++BY_USE_MARK = "machines_by_use"
++STRESS = 0.0  # 試し: 段階を上げる融資は、作る物の値段がこの割合だけ下がっても返せること
+ FUEL = "fuel"  # 機械化した畑が毎ターン使う燃料の財
+ FUEL_SHARE = (
+     "fuel_share"  # economy: 機械の畑のうち、燃料が手元にある割合（1000 分の 1。なければ全部）
+@@ -224,6 +227,11 @@ def machine_ratio(f: Facility) -> int:
+     return f.economy.get(MACHINES, FULL)
+ 
+ 
++def by_use(f: Facility) -> bool:
++    """試し: 機械を使う分だけ持つ施設か。"""
++    return BY_USE == 1 or (BY_USE == 2 and BY_USE_MARK in f.economy)
++
++
+ def grade_kit(defs: Defs, f: Facility) -> dict[str, int]:
+     """農場が今の段階までの工事で足した設備の資材（機械か、用水路の建材）。"""
+     out: dict[str, int] = {}
+@@ -368,6 +376,8 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
+     まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
+     fields = f.economy.get(FIELDS)
+     share = machine_ratio(f) if GRADE in f.ext else FULL
++    if share < FULL and by_use(f):
++        share = min(FULL, share * FULL // max(1, f.economy.get("target", FULL)))
+     if fuelled and GRADE in f.ext:
+         share = min(share, f.economy.get(FUEL_SHARE, FULL))
+     fertilized = f.economy.get(FERTILIZER_SHARE, FULL) if fuelled else FULL
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index f265fc9fd..b1ce0e34a 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -648,6 +648,14 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         # 足すのは工事の後と前の新品の設備の差（工事の資材と同じ量）。段階の工事でも足す: 林業場の
+         # 近代化のように、前の段階と同じ資材（機械・鋼鉄）を足す段階がある（W-208）
+         equipment.grow(defs, target, had)
++        part = fac.part_of(site)
++        if grade is not None and part < fac.FULL:  # 使う分だけの機械
++            have = equipment.holdings(defs, target)
++            for g, q in fac.grade_steps(defs, target.kind)[int(grade) - 1]["materials"].items():
++                have[g] = max(0, have.get(g, 0) - fac.scale(q * fac.size_of(target), fac.FULL - part))
++            equipment._store(defs, target, have)
++            if fac.BY_USE == 2:
++                target.economy[fac.BY_USE_MARK] = 1
+     else:
+         equipment.expand(defs, target)
+     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index f62d032e6..05fc396fa 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -1964,6 +1964,15 @@ class EntryExit(IslandStage):
+                 continue
+             wage = f.economy.get("wage", island.economy.average_wage)
+             capital = round_money(self._grade_cost(defs, f, step, prices, wage))
++            portion = fac.FULL
++            if fac.BY_USE and step["machines"]:
++                portion = self._last_part
++                capital = round_money(capital * portion / fac.FULL)
++            self._stress = None
++            if fac.STRESS:  # 試し: 作る物の値段が下がっても返せるか
++                outs = set(fac.outputs_of(defs, self._graded(f, upper, step)))
++                low = prices | {g: round_money(prices[g] * (1 - fac.STRESS)) for g in outs if g in prices}
++                self._stress = self._grade_return(island, ctx, f, upper, step, low, rate, room)[1]
+             failure = self._build(
+                 island,
+                 ctx,
+@@ -1974,7 +1983,9 @@ class EntryExit(IslandStage):
+                 prices,
+                 rate,
+                 grade=(grade + 1, after),
++                portion=portion,
+             )
++            self._stress = None
+             if failure is None:
+                 stats = island.stats
+                 stats["firms.graded"] = stats.get("firms.graded", 0) + 1
+@@ -2039,6 +2050,13 @@ class EntryExit(IslandStage):
+             for g, q in step["materials"].items()
+         )
+         cost = self._grade_cost(defs, f, step, prices, wage)
++        self._last_part = fac.FULL
++        if fac.BY_USE and expected_sales and step["machines"]:
++            used = max((fac.ratio(min(q, sales.get(g, 0)), q) for g, q in future.items() if q > 0), default=0)
++            extra = round_money(config.get("market.target_step") * fac.FULL + 0.5)
++            self._last_part = max(1, min(fac.FULL, used + extra))
++            cost = cost * self._last_part / fac.FULL
++            worn = worn * self._last_part / fac.FULL
+         if cost <= 0:
+             return (float("inf") if gain > 0 else 0.0), later
+         keep = 1.0
+@@ -3112,6 +3130,9 @@ class EntryExit(IslandStage):
+             service += ledger.interest(piece, rate) + -(-piece // turns)
+         if target is not None:
+             service += banks.debt_service(island, facility_entity(target.id), ctx.turn)
++        if getattr(self, "_stress", None) is not None and self._stress < service:
++            island.stats["firms.stress_refused"] = island.stats.get("firms.stress_refused", 0) + 1
++            return ("loan_short_when_cheap", {"earnings": self._stress, "service": service, "coverage": 1})
+         coverage = config.get("loans.coverage")
+         if earnings < coverage * service:  # 何倍の余裕が要るかも書く（試し遊びで分からなかった）
+             args = {"earnings": earnings, "service": service, "coverage": coverage}
