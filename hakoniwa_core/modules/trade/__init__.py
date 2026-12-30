@@ -37,7 +37,7 @@ GDP: 輸出は売り手の島の商社の売上（契約は国の倉庫の売り
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
@@ -2789,7 +2789,7 @@ class _Round:
                     no_seller_hold and not waiting,
                     [order for order, _ in tails],
                 )
-                self._idle_tails(key, price if result.demand > 0 else None)
+                self._idle_tails(key, buys, sells, reference, 0 if fixed else width)
                 for order, bid, got in zip(buys, bids, result.bought, strict=True):
                     item = traders.entry(bid.facility, good)
                     if got < order.quantity:
@@ -2821,15 +2821,26 @@ class _Round:
                 sellers[key] = len({id(a.facility) for a in asks}) + waiting
         return unmet, sellers
 
-    def _idle_tails(self, key: tuple[int, str], price: int | None = None) -> None:
-        """1 口に足りない端（MK-53）のうち、切なら売れなかった物は、たまるのを待っているのでなく
-        売れ残り: 圏に買いの注文が 1 つもない（price が None）か、指値が圏の値段 price より高い端の
-        わけを「圏の買いが足りない」にする（traders.update_targets が売れ残ったターンに数える）。"""
-        for order, ask in self.tails.get(key, ()):
-            if price is not None and (order.limit is None or order.limit <= price):
-                continue
-            item = traders.entry(ask.facility, key[1])
-            item["why"] = item[MARKET_WHY] = WHY_BUYERS
+    def _idle_tails(
+        self,
+        key: tuple[int, str],
+        buys: Sequence[Order] = (),
+        sells: Sequence[Order] = (),
+        reference: int = 1,
+        width: int = 0,
+    ) -> None:
+        """1 口に足りない端（MK-53）も一緒に売りに出した板寄せ（切と同じ形）をしてみて、全部は
+        売れなかった端は、たまるのを待っているのでなく売れ残りとみる: わけを「圏の買いが足りない」に
+        する（traders.update_targets が売れ残ったターンに数える）。買いの注文が 1 つもなければ、
+        どの端も売れ残り。"""
+        tails = self.tails.get(key, [])
+        if not tails:
+            return
+        tried = auction.clear(buys, [*sells, *(order for order, _ in tails)], reference, width)
+        for (order, ask), got in zip(tails, tried.sold[len(sells) :], strict=True):
+            if got < order.quantity:
+                item = traders.entry(ask.facility, key[1])
+                item["why"] = item[MARKET_WHY] = WHY_BUYERS
 
     def _far_buyers(self) -> dict[int, list[int]]:
         """W-324: 圏 → その圏に入っていないのに、商社がその圏から輸入する島（番号の順）。

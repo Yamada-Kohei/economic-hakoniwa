@@ -1994,15 +1994,15 @@ def update_targets(
                     # 買えなかったターンは、海外に売れなかったのではないので、狙う量を下げない
                     waits = stock.expiring(f.stock, good, now + 1, defs.goods) <= 0
                 if waits and item.get("why") == WHY_BUYERS and sold_x <= 0:
-                    # 切でも売れなかった端（圏に買いの注文が 1 つもないか、指値が圏の値段より高い）:
-                    # 少し待ち（小さな買い手も、1 口たまるまで注文を出さない）、続くなら売れ残りと
-                    # みて狙う量を下げる
+                    # 売りに出していても売れなかった端（圏の買いが足りないか、指値が高い）: 少し
+                    # 待ち（小さな買い手も、1 口たまるまで注文を出さない）、続くなら売れ残りとみて
+                    # 狙う量を下げる
                     waits = item["age"] < config.get("trade.clearance_turns")
                 sold = sold_x  # 次は多めに狙うかを見る、売れた量
                 if waits:
                     # 圏に出せない端（MK-53）だけが残った: 売り切ったとみて、端も売れた量に入れる。
-                    # 1 口たまるのを待っているターンは、狙う量を下げない（切なら売れた端なので、
-                    # 次は多めに狙うのも切と同じ）
+                    # 1 口たまるのを待っているターンは、狙う量を下げない（売りに出していれば全部
+                    # 売れた端なので、次は多めに狙うのも切と同じ）
                     if sold_x <= 0 and item.get("why") == WHY_LOT:
                         sold = left
                     sold_x = sold_x + left if sold_x > 0 else item["x"]

@@ -590,6 +590,33 @@ def test_a_tail_above_the_price_is_unsold(game, traded, monkeypatch, whole):  # 
     assert why(10**9) == trade_stage.WHY_BUYERS
 
 
+def test_a_tail_is_sold_out_only_if_all_of_it_would_sell(game, traded, whole):  # noqa: F811
+    """端も一緒に売りに出した板寄せをしてみて、全部売れる端だけを「売り切った」とみる。買いの指値が
+    届かない端も、売りが余って一部しか売れない端も、売れ残り（指値と圏の値段を比べるだけだと、余った
+    売りと量で分ける端まで、売り切ったと読む）。"""
+    world, good, bloc, item = _stage(game, traded, LOT - 1)
+    [(seller, f)] = _traders_in(world, game, good, traders.EXPORT)
+    stage, key = _round(game, world), (bloc["id"], good)
+    tail = trade_stage._Bid(seller.id, f, "x", good)
+
+    def why(limit, buys, sells):
+        stage.tails[key] = [(auction.Order(LOT - 1, limit), tail)]
+        item.update(why=trade_stage.WHY_LOT)
+        stage._idle_tails(key, buys, sells, 1_000, 1_000)
+        return item["why"]
+
+    buys, few, many = (
+        [auction.Order(10 * LOT, 1_050)],
+        [auction.Order(5 * LOT, 900)],
+        [auction.Order(100 * LOT, 900)],
+    )
+    for limit in (900, 1_000, None):
+        assert why(limit, buys, few) == why(limit, buys, []) == trade_stage.WHY_LOT
+        assert why(limit, buys, many) == trade_stage.WHY_BUYERS  # 値段が値幅の下端で、量で分ける
+        assert why(limit, [], few) == trade_stage.WHY_BUYERS  # 買いが 1 つもない
+    assert why(1_080, buys, []) == trade_stage.WHY_BUYERS  # 買いの指値が届かない
+
+
 def test_a_buyer_under_an_embargo_sees_the_tail(game, traded, whole):  # noqa: F811
     """禁輸をしている国の買いも、端を持って待つ売り手と組める（組める売り手がいないとみて注文を
     外すと、買いのない圏に見えて値段が上がらない）。"""
