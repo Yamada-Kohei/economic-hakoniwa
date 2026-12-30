@@ -258,7 +258,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 99 個、うち仮の決まりの表にあるもの 0 個。
+決まり 100 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -361,6 +361,7 @@
 | FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定で入（2026-12-30 | tests/core/test_site_by_return.py |
 | FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み・既定は切 | tests/core/test_engineer_pay.py |
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
+| FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定は切（短い試しだけ | tests/core/test_fuel_pays_ask.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
@@ -640,7 +641,7 @@
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
 | FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定で入（2026-12-30 | tests/core/test_trader_leftover.py |
-| FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定は切（短い試しだけ | tests/core/test_plan_import_hold.py |
+| FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定で入（2026-12-30 | tests/core/test_plan_import_hold.py |
 | FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_capital`） | tests/core/test_trader_capital.py |
 | FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み・既定は切（切り替え `trade.trader_keeps_payments`） | tests/core/test_trader_payments.py |
 
@@ -713,7 +714,7 @@
 | PL-62 | 輸出の計画（2026-11-13、計画経済の電気不足の案 3）: 国が、外貨を使う順の 1 段の… | 決定（2026-11-13、本人の表の 1-2・2-2・3-1 と B | tests/core/test_export_plan.py |
 | PL-63 | 運営からの告知の知らせ（2026-11-15、セビーリャさん「運営からのメッセージ…赤い印を出し… | 決定 | tests/server/test_site_notices.py |
 | PL-64 | 返事の添え書きと、NPC ユーザーへの公電（2026-12-05）: 条約の署名と断り（`sig`… | 決定 | tests/core/test_npc_replies.py、tests/server/test_letters.py |
-| PL-65 | 計画経済の行列に、取り分で止まった食料も数える（2026-12-30、台帳 W-444 | 実装済み・既定は切（短い試しだけ | tests/core/test_planned_food_queue.py |
+| PL-65 | 計画経済の行列に、取り分で止まった食料も数える（2026-12-30、台帳 W-444 | 実装済み・既定で入（2026-12-30 | tests/core/test_planned_food_queue.py |
 
 ## [11 画面と統計](11-ui.md)
 
