@@ -69,3 +69,27 @@ def test_a_line_longer_than_the_notice_holds_is_caught():
     assert "201 字" in why and line.startswith("更新履歴:")
     fixes = "update_fixes:\n  - text: " + "あ" * 199 + "い\n    to: 短くした文\n"
     assert check_changelog.problems_in_message(long, fixes) == []
+
+
+def test_a_line_that_says_nothing_is_caught():
+    """「更新履歴: なし（〜）」と書くと、「なし（〜）」というお知らせが本番に出る（2026-12-30、
+    #1006 の行）。書かないときは行そのものを書かない。もう入った行は、top.yaml の update_fixes に
+    同じ文があれば通す。"""
+    for text in ("なし", "なし（既定は切のまま。説明の文だけ）"):
+        for mark in ("更新履歴: ", "更新履歴："):
+            message = f"切のまま直す\n\n{mark}{text}\n"
+            assert [w for _, w in check_changelog.problems_in_message(message)] == ["なし"]
+    fixes = "update_fixes:\n  - text: なし（既定は切のまま。説明の文だけ）\n    hide: true\n"
+    known = "切のまま直す\n\n更新履歴: なし（既定は切のまま。説明の文だけ）\n"
+    assert check_changelog.problems_in_message(known, fixes) == []
+    assert check_changelog.problems_in_message("直す\n\n更新履歴: なし\n", fixes)
+    # 文の中の「なし」は、遊ぶ人に向けた普通の言葉なので通す
+    ok = "直し\n\n更新履歴: 持ち主なしの国の港にも、荷を下ろせるようにしました。\n"
+    assert check_changelog.problems_in_message(ok) == []
+
+
+def test_the_lines_that_say_nothing_are_hidden_in_top_yaml():
+    """もう main に入った「なし」の行は、本番のお知らせに出ないよう top.yaml で隠してある。"""
+    fixes = (REPO / "server" / "web" / "top.yaml").read_text(encoding="utf-8")
+    for text in ("なし（試験だけ）", "なし（既定は切のまま。説明の文だけ）"):
+        assert f"  - text: {text}\n    hide: true\n" in fixes
