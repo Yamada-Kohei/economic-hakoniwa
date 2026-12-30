@@ -1,0 +1,769 @@
+{
+ "name": "fish-why-1231",
+ "commit": "0f48bd4b842463c3ee0877b44e7a912d08416a66",
+ "pool": "any",
+ "files": [
+  "fish_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "fw-base-full-plan-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-plan-s1"
+   ],
+   "summary": [
+    "fw-base-full-plan-s1.json",
+    "fw-base-full-plan-s1.w444.json",
+    "fw-base-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-plan-s1",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-plan-s1"
+   ],
+   "summary": [
+    "fw-all4-full-plan-s1.json",
+    "fw-all4-full-plan-s1.w444.json",
+    "fw-all4-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-plan-s1",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-plan-s1"
+   ],
+   "summary": [
+    "fw-pay-full-plan-s1.json",
+    "fw-pay-full-plan-s1.w444.json",
+    "fw-pay-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-plan-s1",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-plan-s1"
+   ],
+   "summary": [
+    "fw-keep-full-plan-s1.json",
+    "fw-keep-full-plan-s1.w444.json",
+    "fw-keep-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-plan-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-plan-s1"
+   ],
+   "summary": [
+    "fw-food-full-plan-s1.json",
+    "fw-food-full-plan-s1.w444.json",
+    "fw-food-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-plan-s1",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-plan-s1"
+   ],
+   "summary": [
+    "fw-w456-full-plan-s1.json",
+    "fw-w456-full-plan-s1.w444.json",
+    "fw-w456-full-plan-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-base-full-plan-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-plan-s2"
+   ],
+   "summary": [
+    "fw-base-full-plan-s2.json",
+    "fw-base-full-plan-s2.w444.json",
+    "fw-base-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-plan-s2",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-plan-s2"
+   ],
+   "summary": [
+    "fw-all4-full-plan-s2.json",
+    "fw-all4-full-plan-s2.w444.json",
+    "fw-all4-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-plan-s2",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-plan-s2"
+   ],
+   "summary": [
+    "fw-pay-full-plan-s2.json",
+    "fw-pay-full-plan-s2.w444.json",
+    "fw-pay-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-plan-s2",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-plan-s2"
+   ],
+   "summary": [
+    "fw-keep-full-plan-s2.json",
+    "fw-keep-full-plan-s2.w444.json",
+    "fw-keep-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-plan-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-plan-s2"
+   ],
+   "summary": [
+    "fw-food-full-plan-s2.json",
+    "fw-food-full-plan-s2.w444.json",
+    "fw-food-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-plan-s2",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-plan-s2"
+   ],
+   "summary": [
+    "fw-w456-full-plan-s2.json",
+    "fw-w456-full-plan-s2.w444.json",
+    "fw-w456-full-plan-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-base-full-plan-s3",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-plan-s3"
+   ],
+   "summary": [
+    "fw-base-full-plan-s3.json",
+    "fw-base-full-plan-s3.w444.json",
+    "fw-base-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-plan-s3",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-plan-s3"
+   ],
+   "summary": [
+    "fw-all4-full-plan-s3.json",
+    "fw-all4-full-plan-s3.w444.json",
+    "fw-all4-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-plan-s3",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-plan-s3"
+   ],
+   "summary": [
+    "fw-pay-full-plan-s3.json",
+    "fw-pay-full-plan-s3.w444.json",
+    "fw-pay-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-plan-s3",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-plan-s3"
+   ],
+   "summary": [
+    "fw-keep-full-plan-s3.json",
+    "fw-keep-full-plan-s3.w444.json",
+    "fw-keep-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-plan-s3",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-plan-s3"
+   ],
+   "summary": [
+    "fw-food-full-plan-s3.json",
+    "fw-food-full-plan-s3.w444.json",
+    "fw-food-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-plan-s3",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-plan-s3"
+   ],
+   "summary": [
+    "fw-w456-full-plan-s3.json",
+    "fw-w456-full-plan-s3.w444.json",
+    "fw-w456-full-plan-s3.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-base-full-plan-s4",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-plan-s4"
+   ],
+   "summary": [
+    "fw-base-full-plan-s4.json",
+    "fw-base-full-plan-s4.w444.json",
+    "fw-base-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-plan-s4",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-plan-s4"
+   ],
+   "summary": [
+    "fw-all4-full-plan-s4.json",
+    "fw-all4-full-plan-s4.w444.json",
+    "fw-all4-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-plan-s4",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-plan-s4"
+   ],
+   "summary": [
+    "fw-pay-full-plan-s4.json",
+    "fw-pay-full-plan-s4.w444.json",
+    "fw-pay-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-plan-s4",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-plan-s4"
+   ],
+   "summary": [
+    "fw-keep-full-plan-s4.json",
+    "fw-keep-full-plan-s4.w444.json",
+    "fw-keep-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-plan-s4",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-plan-s4"
+   ],
+   "summary": [
+    "fw-food-full-plan-s4.json",
+    "fw-food-full-plan-s4.w444.json",
+    "fw-food-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-plan-s4",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-plan-s4"
+   ],
+   "summary": [
+    "fw-w456-full-plan-s4.json",
+    "fw-w456-full-plan-s4.w444.json",
+    "fw-w456-full-plan-s4.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-base-full-open-s1",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-open-s1"
+   ],
+   "summary": [
+    "fw-base-full-open-s1.json",
+    "fw-base-full-open-s1.w444.json",
+    "fw-base-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-open-s1",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-open-s1"
+   ],
+   "summary": [
+    "fw-all4-full-open-s1.json",
+    "fw-all4-full-open-s1.w444.json",
+    "fw-all4-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-open-s1",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-open-s1"
+   ],
+   "summary": [
+    "fw-pay-full-open-s1.json",
+    "fw-pay-full-open-s1.w444.json",
+    "fw-pay-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-open-s1",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-open-s1"
+   ],
+   "summary": [
+    "fw-keep-full-open-s1.json",
+    "fw-keep-full-open-s1.w444.json",
+    "fw-keep-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-open-s1",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-open-s1"
+   ],
+   "summary": [
+    "fw-food-full-open-s1.json",
+    "fw-food-full-open-s1.w444.json",
+    "fw-food-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-open-s1",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-open-s1"
+   ],
+   "summary": [
+    "fw-w456-full-open-s1.json",
+    "fw-w456-full-open-s1.w444.json",
+    "fw-w456-full-open-s1.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-base-full-open-s2",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-base-full-open-s2"
+   ],
+   "summary": [
+    "fw-base-full-open-s2.json",
+    "fw-base-full-open-s2.w444.json",
+    "fw-base-full-open-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-all4-full-open-s2",
+   "args": [
+    "--arm",
+    "all4",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-all4-full-open-s2"
+   ],
+   "summary": [
+    "fw-all4-full-open-s2.json",
+    "fw-all4-full-open-s2.w444.json",
+    "fw-all4-full-open-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-pay-full-open-s2",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-pay-full-open-s2"
+   ],
+   "summary": [
+    "fw-pay-full-open-s2.json",
+    "fw-pay-full-open-s2.w444.json",
+    "fw-pay-full-open-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-keep-full-open-s2",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-keep-full-open-s2"
+   ],
+   "summary": [
+    "fw-keep-full-open-s2.json",
+    "fw-keep-full-open-s2.w444.json",
+    "fw-keep-full-open-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-food-full-open-s2",
+   "args": [
+    "--arm",
+    "food",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-food-full-open-s2"
+   ],
+   "summary": [
+    "fw-food-full-open-s2.json",
+    "fw-food-full-open-s2.w444.json",
+    "fw-food-full-open-s2.fish.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "fw-w456-full-open-s2",
+   "args": [
+    "--arm",
+    "w456",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "fw-w456-full-open-s2"
+   ],
+   "summary": [
+    "fw-w456-full-open-s2.json",
+    "fw-w456-full-open-s2.w444.json",
+    "fw-w456-full-open-s2.fish.json"
+   ],
+   "large": []
+  }
+ ]
+}
