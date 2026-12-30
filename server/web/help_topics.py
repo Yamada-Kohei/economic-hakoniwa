@@ -27,6 +27,7 @@ LEFT_OUT = ("first-steps", "ai")
 # 節の中の行のうち、ほかの画面からリンクで開く物（行の番号: 行のある節）
 ROWS = {
     "standing": "flow",
+    "clearance": "island",
     "electronics": "goods",
     "stocks": "money",
     "trade-tenders": "trade",
