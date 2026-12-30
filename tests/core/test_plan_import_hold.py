@@ -149,6 +149,6 @@ def test_the_order_keeps_going_out_while_earlier_cargo_is_at_sea(game, base, hol
     assert not any(k[:2] == (island.id, f.id) for k in r.alloc)  # 財の間で割り振らない（前のまま）
     buys, _, bids, _ = r._bloc_orders(bloc, members, "coal", {}, {key: money})
     got = sum(o.quantity for o, b in zip(buys, bids, strict=True) if b.facility is f)
-    lot = lots.parcel(game.config, game.defs.goods, "coal")
-    assert (want - lot <= got <= want) if on else got == 0
+    least = lots.parcel(game.config, game.defs.goods, "coal").least
+    assert (want - least <= got <= want) if on else got == 0
     assert "why" not in item
