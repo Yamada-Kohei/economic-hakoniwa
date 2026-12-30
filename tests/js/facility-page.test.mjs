@@ -3,10 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TilePanel } from "../../server/static/js/island/panel.js";
+import { catalogStubs } from "./island-catalog.mjs";
 
-// /jsi18n/ のカタログ（Django の JavaScriptCatalog）の代わり。訳が無い文言は原文のまま出る
-globalThis.gettext = (msgid) => msgid;
-globalThis.interpolate = (fmt, obj, named) => (named ? fmt.replace(/%\((\w+)\)s/g, (_m, k) => String(obj[k] ?? "")) : fmt);
+Object.assign(globalThis, catalogStubs());
 
 test("マスの窓の施設に、施設のページへのリンクを添える", () => {
   const panel = Object.create(TilePanel.prototype);

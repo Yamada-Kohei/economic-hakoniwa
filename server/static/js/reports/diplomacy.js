@@ -141,14 +141,14 @@ export function syncProposal(form) {
     // 相手を変えても、その相手を払う国・通貨とする選択を引き継ぐ。
     const selected = option.selected;
     option.value = partner.value;
-    option.textContent = partner.value ? partner.selectedOptions[0].textContent : "相手の国（先に相手を選択）";
+    option.textContent = partner.value ? partner.selectedOptions[0].textContent : gettext("相手の国（先に相手を選択）");
     option.disabled = !partner.value;
     if (selected) option.selected = true;
   }
 
   let error = "";
-  if (!chosen.length) error = "条項を1つ以上選んでください。";
-  else if (peace && ceasefire) error = "停戦と講和は一緒に選べません。";
+  if (!chosen.length) error = gettext("条項を1つ以上選んでください。");
+  else if (peace && ceasefire) error = gettext("停戦と講和は一緒に選べません。");
   else if (ceasefire && chosen.some((type) => type !== "ceasefire")) {
     error = form.dataset.ceasefireError;
   }
@@ -202,13 +202,13 @@ document.addEventListener("submit", async (e) => {
   try {
     await ordersReady;
     if (!orders) {
-      if (notice) notice.textContent = "命令の欄を読み込めませんでした。画面を開き直してください。";
+      if (notice) notice.textContent = gettext("命令の欄を読み込めませんでした。画面を開き直してください。");
       return;
     }
     await orders.add(form.dataset.order, payloadOf(form));
     if (notice) notice.textContent = orders.message;
   } catch {
-    if (notice) notice.textContent = "命令を追加できませんでした。通信を確かめてください。";
+    if (notice) notice.textContent = gettext("命令を追加できませんでした。通信を確かめてください。");
   } finally {
     if (button) button.disabled = false;
   }

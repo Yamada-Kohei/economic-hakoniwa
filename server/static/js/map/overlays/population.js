@@ -4,8 +4,8 @@ import { heat } from "./scale.js";
 
 const overlay = {
   id: "population",
-  label: "人口",
-  scale: "棒の高さは人口の平方根で、この島でいちばん人の多いマスを最も高くしています（人口が 4 倍で高さが 2 倍）。",
+  label: gettext("人口"),
+  scale: gettext("棒の高さは人口の平方根で、この島でいちばん人の多いマスを最も高くしています（人口が 4 倍で高さが 2 倍）。"),
   color(map, i) {
     const p = map.population[i];
     if (!p) return null;

@@ -35,32 +35,49 @@ if (detail) {
     try {
       data = await getJson(url);
     } catch {
-      if (request === state.request) slot("title").textContent = "読み込めませんでした";
+      if (request === state.request) slot("title").textContent = gettext("読み込めませんでした");
       return;
     }
     if (request !== state.request) return; // 待つ間に期間が変わった
     const unit = data.unit ? ` ${data.unit}` : "";
-    slot("title").textContent = `${data.name}の推移`;
-    freshChart("price", "money", `${data.name}の値段`).setData(data.turns, [
-      { key: "price", label: `値段（1${data.unit}）`, values: data.price },
+    const name = { name: data.name };
+    slot("title").textContent = interpolate(gettext("%(name)sの推移"), name, true);
+    freshChart("price", "money", interpolate(gettext("%(name)sの値段"), name, true)).setData(data.turns, [
+      { key: "price", label: interpolate(gettext("値段（1%(unit)s）"), { unit: data.unit }, true), values: data.price },
     ]);
-    freshChart("volume", unit, `${data.name}の量`).setData(data.turns, [
-      { key: "volume", label: "売買量", values: data.volume },
-      { key: "demand", label: "買い注文", values: data.demand },
-      { key: "supply", label: "売り注文", values: data.supply },
+    freshChart("volume", unit, interpolate(gettext("%(name)sの量"), name, true)).setData(data.turns, [
+      { key: "volume", label: gettext("売買量"), values: data.volume },
+      { key: "demand", label: gettext("買い注文"), values: data.demand },
+      { key: "supply", label: gettext("売り注文"), values: data.supply },
     ]);
-    const l = data.latest;
-    const kind = l && l.price_kind !== "trade"
-      ? `（${escapeHtml(l.price_kind_name)}${l.observed_turn != null ? `。最後の約定 ${escapeHtml(turnDate(l.observed_turn))}` : "。約定なし"}）`
-      : "";
-    slot("latest").innerHTML = l
-      ? `<p>${escapeHtml(turnDate(l.turn))}: 値段 ${escapeHtml(formatValue(l.price, "money", currency, true))}${kind}・売買量 ${escapeHtml(formatValue(l.volume, unit, "", true))}（買い注文 ${escapeHtml(formatValue(l.demand, unit, "", true))}・売り注文 ${escapeHtml(formatValue(l.supply, unit, "", true))}）</p>`
-      : `<p class="muted">この資源の市場の記録はありません。</p>`;
+    slot("latest").innerHTML = latestHtml(data.latest, unit);
     if (mine) {
       slot("trades").innerHTML = tradesHtml(data, unit);
       slot("groups").innerHTML = groupsHtml(data.groups || [], data.groups_total, unit) + reservedHtml(data.contract_reserved, unit);
       slot("short").innerHTML = shortHtml(data.short || []);
     }
+  }
+
+  function latestHtml(latest, unit) {
+    if (!latest) return `<p class="muted">${escapeHtml(gettext("この資源の市場の記録はありません。"))}</p>`;
+    let text;
+    if (latest.price_kind === "trade") {
+      text = gettext("%(date)s: 値段 %(price)s・売買量 %(volume)s（買い注文 %(demand)s・売り注文 %(supply)s）");
+    } else if (latest.observed_turn != null) {
+      text = gettext("%(date)s: 値段 %(price)s（%(kind)s。最後の約定 %(last)s）・売買量 %(volume)s（買い注文 %(demand)s・売り注文 %(supply)s）");
+    } else {
+      text = gettext("%(date)s: 値段 %(price)s（%(kind)s。約定なし）・売買量 %(volume)s（買い注文 %(demand)s・売り注文 %(supply)s）");
+    }
+    const values = {
+      date: turnDate(latest.turn),
+      price: formatValue(latest.price, "money", currency, true),
+      kind: latest.price_kind_name ?? "",
+      last: turnDate(latest.observed_turn),
+      volume: formatValue(latest.volume, unit, "", true),
+      demand: formatValue(latest.demand, unit, "", true),
+      supply: formatValue(latest.supply, unit, "", true),
+    };
+    return `<p>${escapeHtml(interpolate(text, values, true))}</p>`;
   }
 
   // 買い手と売り手の別ごとの注文と約定（W-72・W-258）。誰が買えなかったかを見る。買えなかった量は
@@ -129,7 +146,7 @@ if (detail) {
   }
 
   function tradesHtml(data, unit) {
-    if (!data.trades?.length) return `<p class="muted">約定はありません。</p>`;
+    if (!data.trades?.length) return `<p class="muted">${escapeHtml(gettext("約定はありません。"))}</p>`;
     const rows = data.trades
       .map((t) => `<tr><td>${escapeHtml(t.buyer_name)}</td><td>${escapeHtml(t.seller_name)}</td>
         <td>${escapeHtml(formatValue(t.quantity, unit, "", true))}</td>
@@ -137,16 +154,25 @@ if (detail) {
         <td>${escapeHtml(formatValue(t.price, "money", currency, true))}</td>
         <td>${t.note ? `<small class="muted">${escapeHtml(t.note)}</small>` : ""}</td></tr>`)
       .join("");
+    const head = [
+      gettext("買い手"), gettext("売り手"), gettext("量"), gettext("代金"),
+      interpolate(gettext("1%(unit)sあたり"), { unit: data.unit ?? "" }, true), gettext("中身"),
+    ].map((label) => `<th>${escapeHtml(label)}</th>`).join("");
     return `<table class="goods trades-table">
-      <thead><tr><th>買い手</th><th>売り手</th><th>量</th><th>代金</th><th>1${escapeHtml(data.unit)}あたり</th><th>中身</th></tr></thead>
+      <thead><tr>${head}</tr></thead>
       <tbody>${rows}</tbody></table>`;
   }
 
   function shortHtml(list) {
-    if (!list.length) return `<p class="muted">ありません。</p>`;
+    if (!list.length) return `<p class="muted">${escapeHtml(gettext("ありません。"))}</p>`;
     const base = detail.dataset.islandUrl;
     return `<ul class="plain-list">${list
-      .map((f) => `<li><a href="${base}?x=${f.x}&amp;y=${f.y}">${escapeHtml(f.name)}</a>（${escapeHtml(f.owner_name)}） ・ ${escapeHtml(f.status_text)}${f.hint ? `<br><small class="hint">${escapeHtml(f.hint)}</small>` : ""}</li>`)
+      .map((f) => {
+        const status = interpolate(gettext("（%(owner)s） ・ %(status)s"), {
+          owner: f.owner_name ?? "", status: f.status_text ?? "",
+        }, true);
+        return `<li><a href="${base}?x=${f.x}&amp;y=${f.y}">${escapeHtml(f.name)}</a>${escapeHtml(status)}${f.hint ? `<br><small class="hint">${escapeHtml(f.hint)}</small>` : ""}</li>`;
+      })
       .join("")}</ul>`;
   }
 

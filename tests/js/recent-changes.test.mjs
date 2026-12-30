@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { catalogStubs } from "./island-catalog.mjs";
 
 const source = readFileSync(new URL("../../server/static/js/island/recent-changes.js", import.meta.url), "utf8")
   .replace(/^import .*;\r?\n/gm, "")
@@ -34,6 +35,7 @@ function environment({ data, fails = false, mounted = true } = {}) {
   };
   const requests = [];
   const context = vm.createContext({
+    ...catalogStubs(),
     document: {
       getElementById(id) {
         assert.equal(id, "recent-changes");

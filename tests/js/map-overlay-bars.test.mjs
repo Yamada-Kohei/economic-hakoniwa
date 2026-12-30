@@ -6,11 +6,11 @@ import {
   BARS, buildingNote, FILL, OVERLAY_MODE_KEY, barPixels, barsBackToFront, drawsBars, overlayLegend, readOverlayMode,
   solidColor, writeOverlayMode,
 } from "../../server/static/js/map/overlays/bars.js";
-import { overlayList } from "../../server/static/js/map/overlays/index.js";
+import { catalogStubs } from "./island-catalog.mjs";
 import { drawIsland } from "../../server/static/js/map/renderer.js";
 
-globalThis.gettext = (msgid) => msgid; // /jsi18n/ のカタログの代わり（訳が無ければ原文）
-globalThis.interpolate = (fmt, obj) => fmt.replace(/%\(\w+\)s/g, (m) => String(obj[m.slice(2, -2)]));
+Object.assign(globalThis, catalogStubs());
+const { overlayList } = await import("../../server/static/js/map/overlays/index.js");
 
 const defs = {
   infrastructure: { road: { name: "道路" }, grid: { name: "送電網", role: "power", grid: 0.5 } },
