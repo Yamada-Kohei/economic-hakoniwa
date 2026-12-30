@@ -258,7 +258,7 @@
 
 ## [5 施設と企業](05-firms.md)
 
-決まり 99 個、うち仮の決まりの表にあるもの 0 個。
+決まり 100 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -361,10 +361,11 @@
 | FM-100 | 民営の施設を建てる場所を、見込みの利益率で選ぶ（2026-12-30、台帳 W-440 | 実装済み・既定で入（2026-12-30 | tests/core/test_site_by_return.py |
 | FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み・既定は切 | tests/core/test_engineer_pay.py |
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
+| FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定は切（短い試しだけ | tests/core/test_fuel_pays_ask.py |
 
 ## [6 国の財政と政策](06-finance.md)
 
-決まり 31 個、うち仮の決まりの表にあるもの 0 個。
+決まり 32 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -399,6 +400,7 @@
 | FS-29 | 備蓄の設定: 目安の量・買い入れの上限の値段・放出の値段（買い入れの上限より高く）を決める | 決定（2026-11-03 実装） | tests/core/test_warehouse_standing.py |
 | FS-30 | 閉じた施設から国が引き取った在庫（FM-22 の後）は、国が持つと決めた分を倉庫に残し、残りだけ… | 決定（2026-11-08 実装） | tests/core/test_report9_warehouse_contract.py |
 | FS-31 | 輸出の上限（2026-12-19、W-348 | 決定 | tests/core/test_export_plan.py、tests/core/test_phase3_3.py |
+| FS-32 | 国が自分で決めた値段の売りと、市場に出す荷（2026-12-30、台帳 W-455）: 国が自分… | 決定（2026-12-30 実装） | tests/core/test_own_price_sale.py |
 
 ## [7 お金と銀行](07-banking.md)
 
@@ -638,8 +640,8 @@
 | FX-118 | 初めの値段に掛ける物価の高さに、家計が払った代金で上限を付ける（2026-12-27、台帳 W-… | 実装済み・既定は入（切り替え `records.paid_level_turns` 3、2026… | tests/core/test_paid_price_level.py |
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
-| FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定は切（2026-12-30 | tests/core/test_trader_leftover.py |
-| FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定は切（短い試しだけ | tests/core/test_plan_import_hold.py |
+| FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定で入（2026-12-30 | tests/core/test_trader_leftover.py |
+| FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定で入（2026-12-30 | tests/core/test_plan_import_hold.py |
 | FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_capital.py |
 | FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_payments.py |
 
@@ -712,7 +714,7 @@
 | PL-62 | 輸出の計画（2026-11-13、計画経済の電気不足の案 3）: 国が、外貨を使う順の 1 段の… | 決定（2026-11-13、本人の表の 1-2・2-2・3-1 と B | tests/core/test_export_plan.py |
 | PL-63 | 運営からの告知の知らせ（2026-11-15、セビーリャさん「運営からのメッセージ…赤い印を出し… | 決定 | tests/server/test_site_notices.py |
 | PL-64 | 返事の添え書きと、NPC ユーザーへの公電（2026-12-05）: 条約の署名と断り（`sig`… | 決定 | tests/core/test_npc_replies.py、tests/server/test_letters.py |
-| PL-65 | 計画経済の行列に、取り分で止まった食料も数える（2026-12-30、台帳 W-444 | 実装済み・既定は切（短い試しだけ | tests/core/test_planned_food_queue.py |
+| PL-65 | 計画経済の行列に、取り分で止まった食料も数える（2026-12-30、台帳 W-444 | 実装済み・既定で入（2026-12-30 | tests/core/test_planned_food_queue.py |
 
 ## [11 画面と統計](11-ui.md)
 

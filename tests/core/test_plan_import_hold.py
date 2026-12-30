@@ -28,7 +28,11 @@ NEED = 20 * Q  # 毎月ほしい石炭（商社 1 社の扱える重さの内）
 
 @pytest.fixture
 def hold(game, monkeypatch):  # noqa: F811
-    """trade.plan_import_hold を替える。"""
+    """trade.plan_import_hold を替える。
+
+    圏の値段が上がり過ぎた時の歯止め（W-329）は切る。育った世界の値段しだいで、輸入するはずの
+    燃料の注文が出なくなるため。"""
+    monkeypatch.setitem(game.config.get("trade"), "planned_import_cap", False)
 
     def change(on: bool) -> None:
         monkeypatch.setitem(game.config.get("trade"), "plan_import_hold", on)
@@ -154,7 +158,8 @@ def test_loans_are_only_for_goods_with_a_queue(game, base, hold, monkeypatch, on
     asked = []
 
     def borrow(world, island, config, entity, currency, need, out):
-        asked.append(need)
+        if (island.id, entity, currency) == key:  # ほかの計画経済の島の借りは数えない
+            asked.append(need)
         return 0, None
 
     monkeypatch.setattr(trade_stage.export_plan, "borrow_for_imports", borrow)
@@ -231,7 +236,8 @@ def test_what_was_paid_back_is_not_borrowed_again_in_the_same_turn(  # noqa: PLR
     asked = []
 
     def borrow(world, island, config, entity, currency, need, out):
-        asked.append(need)
+        if (island.id, entity, currency) == key:  # ほかの計画経済の島の借りは数えない
+            asked.append(need)
         return 0, None
 
     monkeypatch.setattr(trade_stage.export_plan, "borrow_for_imports", borrow)
