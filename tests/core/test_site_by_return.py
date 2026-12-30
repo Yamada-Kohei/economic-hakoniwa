@@ -13,7 +13,7 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature
 from hakoniwa_core.economy import freight
-from hakoniwa_core.economy.prices import construction_cost, site_cost
+from hakoniwa_core.economy.prices import construction_cost, site_cost, unit_cost
 from hakoniwa_core.modules.firms import (
     EntryExit,
     average_prices,
@@ -91,6 +91,16 @@ def _sell_at(island, game, kind, price):  # noqa: F811
         island.economy.price_history[good] = [price] * 12
 
 
+def _sell_dear(island, game, kind):  # noqa: F811
+    """施設 kind の作る財を原価の 5 倍の値段にして、黒字のマスがある場面にする（育った世界の値段には
+    頼らない）。"""
+    prices = average_prices(island, game.config.get("firms.price_turns"))
+    wage = island.economy.average_wage
+    recipe = game.defs.facilities[kind]["recipes"]["default"]
+    cost = unit_cost(game.defs, game.config, kind, recipe, prices, wage)
+    _sell_at(island, game, kind, round(5 * cost))
+
+
 def test_off_takes_the_cheapest_freight(game, warmed):  # noqa: F811
     """切なら前のまま: 運賃の率が一番低いマス。土の良しあしは見ない。"""
     world, island = _free(warmed)
@@ -129,6 +139,7 @@ def test_on_picks_the_highest_return(by_return, warmed, kind):  # noqa: F811
     ctx = context(game, world)
     spots = _spots(game, island, kind)
     assert spots
+    _sell_dear(island, game, kind)
     rates = freight.candidate_rates(island, game.defs, game.config, kind, "default", spots)
     pos = EntryExit._best_spot(island, ctx, kind, "default", rates, fac.FULL)
     every = {p: r for p, (r, _) in _returns(game, ctx, island, kind, rates).items()}
@@ -148,6 +159,7 @@ def test_off_grid_tile_pays_for_the_line(by_return, warmed):  # noqa: F811
     spots = _spots(game, island, "food_factory", open_land=True)
     lengths = hookup_lengths(island, game.defs, game.config)
     assert len({lengths.get(p) for p in spots}) > 2  # 線の長さの違うマスが並んでいる
+    _sell_dear(island, game, "food_factory")
     rates = dict.fromkeys(spots, 0)  # 運賃の差をなくす
     pos = EntryExit._best_spot(island, ctx, "food_factory", "default", rates, fac.FULL)
     every = _returns(game, ctx, island, "food_factory", rates)

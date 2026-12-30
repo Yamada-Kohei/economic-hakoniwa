@@ -8,6 +8,7 @@ import copy
 
 import pytest
 
+from hakoniwa_core.economy import freight
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules.firms import EntryExit, average_prices, entry_price
 from hakoniwa_core.state import ZONE_INDUSTRIAL
@@ -29,8 +30,9 @@ def base():
 
 @pytest.fixture
 def one(base, monkeypatch):
-    """食品工場だけに参入の合図があり、原料と資材がそろっていて、運賃の安い場所が 1 つある市場経済の
-    島（試験のため差し替える）。工事を始める所まで来たら "reached" をわけに残す。"""
+    """食品工場だけに参入の合図があり、原料と資材がそろっていて、運賃が島の平均（1 割）より安い場所
+    が 1 つある市場経済の島（試験のため差し替える）。工事を始める所まで来たら "reached" をわけに
+    残す。"""
     game = load_game()  # 切り替えを替えるので、試験ごとに読む
     game.config.get("firms")["grid_hookup"] = False  # 送電線の費用は test_grid_hookup.py で見る
     world = copy.deepcopy(base)
@@ -49,6 +51,7 @@ def one(base, monkeypatch):
     }
     for name, func in settings.items():
         monkeypatch.setattr(EntryExit, name, staticmethod(func))
+    monkeypatch.setattr(freight, "facility_rates", lambda i, *_: {f.id: 1000 for f in i.facilities})
     monkeypatch.setattr(EntryExit, "_site", lambda *_: (pos, 0))
     monkeypatch.setattr(EntryExit, "_build", lambda *_, **__: ("reached", {}))
     return game, island, ctx, pos
