@@ -7652,6 +7652,10 @@ class Market(IslandStage):
         state_cap = bool(ctx.config.get("market").get("quote_without_state_firms", False))
         state_rising: dict[str, tuple[int, int | None, MarketRecord]] = {}
         wanted = dict(island.scratch.get(WANTED, {}))  # 売りに出ていなくて注文しなかった量
+        # MK-69（W-470）: 安い指値の買いで気配が付いても、注文しなかった買い手もいるので上げ探りを
+        # 続ける財 → 気配の前の値段
+        past_bids = bool(ctx.config.get("market").get("search_past_bids", False))
+        searching: dict[str, int] = {}
         for good in sorted(set(results) | set(wanted)):
             result = results.get(good)
             if result is None:  # 売りも買いの注文もなかったが、あれば買いたい人がいた
@@ -7678,6 +7682,11 @@ class Market(IslandStage):
                 if quote is not None:
                     price, kind = quote, PRICE_QUOTE
                     quoted.add(good)
+                    if past_bids and result.supply <= 0 and wanted.get(good, 0) > 0:
+                        # 売りに出れば今の値段でも買いたい人がいるので、注文の指値へは下げない
+                        searching[good] = before
+                        if quote <= before:
+                            price, kind = before, PRICE_CARRY
             record = MarketRecord(good, price, result.volume, demand, result.supply, kind)
             if state_cap and good in quoted and quote != private and price > before:
                 state_rising[good] = (before, private, record)
@@ -7768,6 +7777,9 @@ class Market(IslandStage):
             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
             entering = entry_price(island, ctx, good)
             if entering is not None:
+                if past_bids:  # 銀行の返済の余裕の審査にも届く値段まで（MK-69）
+                    more = ctx.config.get("market.initial_prices.markup")
+                    entering = round_money(entering * (1 + more))
                 floors.append(entering)
             return floors
 
@@ -7798,12 +7810,13 @@ class Market(IslandStage):
             price = producer_services.standing_quote(island, ctx.defs, ctx.config, ctx.turn)
             prices[onsite] = Market._within_controls(island, ctx, onsite, price)
         for good in sorted(wanted):
-            if good in quoted or supply.get(good, 0) > 0:
+            if (good in quoted and good not in searching) or supply.get(good, 0) > 0:
                 continue
             price = prices.get(good, 1)
-            floors = candidates(good, price)
-            if floors and min(floors) >= price:
-                price = auction.band(price, width)[1]
+            start = searching.get(good, price)  # 気配で上がった月も、合わせて値幅 1 つ分まで
+            floors = candidates(good, start)
+            if floors and min(floors) >= start:
+                price = max(price, auction.band(start, width)[1])
             # 上限（price_cap）より上の値段は売り手が付けられないので、探る先は上限まで
             # （不具合報告 #16: 上限を見ずに1ターンに1割ずつ上がり、魚が上限の 800 を超えて
             # 1,065 まで上がった）。上限が売り手の候補の値段より低くて売り手が出てこないときは、
