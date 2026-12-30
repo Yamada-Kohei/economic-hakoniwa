@@ -1,0 +1,607 @@
+{
+ "name": "w446-judge-1230",
+ "commit": "1546a98c0cefc8f3818d609267355b045a8bae91",
+ "pool": "any",
+ "files": [
+  "scene_probe.py"
+ ],
+ "patches": [
+  "w444.diff",
+  "home2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "poor-off-s9",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "9",
+    "--name",
+    "poor-off-s9"
+   ],
+   "summary": [
+    "poor-off-s9.json",
+    "poor-off-s9.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s9",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "9",
+    "--name",
+    "poor-on-s9"
+   ],
+   "summary": [
+    "poor-on-s9.json",
+    "poor-on-s9.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s10",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "10",
+    "--name",
+    "poor-off-s10"
+   ],
+   "summary": [
+    "poor-off-s10.json",
+    "poor-off-s10.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s10",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "10",
+    "--name",
+    "poor-on-s10"
+   ],
+   "summary": [
+    "poor-on-s10.json",
+    "poor-on-s10.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s11",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "11",
+    "--name",
+    "poor-off-s11"
+   ],
+   "summary": [
+    "poor-off-s11.json",
+    "poor-off-s11.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s11",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "11",
+    "--name",
+    "poor-on-s11"
+   ],
+   "summary": [
+    "poor-on-s11.json",
+    "poor-on-s11.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s12",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "12",
+    "--name",
+    "poor-off-s12"
+   ],
+   "summary": [
+    "poor-off-s12.json",
+    "poor-off-s12.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s12",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "12",
+    "--name",
+    "poor-on-s12"
+   ],
+   "summary": [
+    "poor-on-s12.json",
+    "poor-on-s12.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s13",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "13",
+    "--name",
+    "poor-off-s13"
+   ],
+   "summary": [
+    "poor-off-s13.json",
+    "poor-off-s13.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s13",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "13",
+    "--name",
+    "poor-on-s13"
+   ],
+   "summary": [
+    "poor-on-s13.json",
+    "poor-on-s13.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s14",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "14",
+    "--name",
+    "poor-off-s14"
+   ],
+   "summary": [
+    "poor-off-s14.json",
+    "poor-off-s14.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s14",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "14",
+    "--name",
+    "poor-on-s14"
+   ],
+   "summary": [
+    "poor-on-s14.json",
+    "poor-on-s14.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s15",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "15",
+    "--name",
+    "poor-off-s15"
+   ],
+   "summary": [
+    "poor-off-s15.json",
+    "poor-off-s15.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s15",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "15",
+    "--name",
+    "poor-on-s15"
+   ],
+   "summary": [
+    "poor-on-s15.json",
+    "poor-on-s15.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-off-s16",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "16",
+    "--name",
+    "poor-off-s16"
+   ],
+   "summary": [
+    "poor-off-s16.json",
+    "poor-off-s16.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor-on-s16",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "16",
+    "--name",
+    "poor-on-s16"
+   ],
+   "summary": [
+    "poor-on-s16.json",
+    "poor-on-s16.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s9",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "9",
+    "--name",
+    "poor47-off-s9",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s9.json",
+    "poor47-off-s9.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s9",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "9",
+    "--name",
+    "poor47-on-s9",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s9.json",
+    "poor47-on-s9.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s10",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "10",
+    "--name",
+    "poor47-off-s10",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s10.json",
+    "poor47-off-s10.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s10",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "10",
+    "--name",
+    "poor47-on-s10",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s10.json",
+    "poor47-on-s10.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s11",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "11",
+    "--name",
+    "poor47-off-s11",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s11.json",
+    "poor47-off-s11.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s11",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "11",
+    "--name",
+    "poor47-on-s11",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s11.json",
+    "poor47-on-s11.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s12",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "12",
+    "--name",
+    "poor47-off-s12",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s12.json",
+    "poor47-off-s12.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s12",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "12",
+    "--name",
+    "poor47-on-s12",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s12.json",
+    "poor47-on-s12.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s13",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "13",
+    "--name",
+    "poor47-off-s13",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s13.json",
+    "poor47-off-s13.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s13",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "13",
+    "--name",
+    "poor47-on-s13",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s13.json",
+    "poor47-on-s13.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s14",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "14",
+    "--name",
+    "poor47-off-s14",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s14.json",
+    "poor47-off-s14.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s14",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "14",
+    "--name",
+    "poor47-on-s14",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s14.json",
+    "poor47-on-s14.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s15",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "15",
+    "--name",
+    "poor47-off-s15",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s15.json",
+    "poor47-off-s15.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s15",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "15",
+    "--name",
+    "poor47-on-s15",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s15.json",
+    "poor47-on-s15.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-off-s16",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "off",
+    "--seed",
+    "16",
+    "--name",
+    "poor47-off-s16",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-off-s16.json",
+    "poor47-off-s16.scene.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "poor47-on-s16",
+   "args": [
+    "--scene",
+    "poor",
+    "--arm",
+    "on",
+    "--seed",
+    "16",
+    "--name",
+    "poor47-on-s16",
+    "--curve"
+   ],
+   "summary": [
+    "poor47-on-s16.json",
+    "poor47-on-s16.scene.json"
+   ],
+   "large": []
+  }
+ ]
+}

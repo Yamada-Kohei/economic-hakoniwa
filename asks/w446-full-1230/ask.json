@@ -1,0 +1,320 @@
+{
+ "name": "w446-full-1230",
+ "commit": "1546a98c0cefc8f3818d609267355b045a8bae91",
+ "pool": "any",
+ "files": [
+  "home_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "w444.diff",
+  "home2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w446-on-full-plan-s107",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "107",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-plan-s107"
+   ],
+   "summary": [
+    "w446-on-full-plan-s107.json",
+    "w446-on-full-plan-s107.w444.json",
+    "w446-on-full-plan-s107.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-open-s113",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "113",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-open-s113"
+   ],
+   "summary": [
+    "w446-on-full-open-s113.json",
+    "w446-on-full-open-s113.w444.json",
+    "w446-on-full-open-s113.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-small-s81",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "81",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-small-s81"
+   ],
+   "summary": [
+    "w446-on-full-small-s81.json",
+    "w446-on-full-small-s81.w444.json",
+    "w446-on-full-small-s81.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-independent-s123",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "123",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-independent-s123"
+   ],
+   "summary": [
+    "w446-on-full-independent-s123.json",
+    "w446-on-full-independent-s123.w444.json",
+    "w446-on-full-independent-s123.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-none-s33",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "33",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-none-s33"
+   ],
+   "summary": [
+    "w446-on-full-none-s33.json",
+    "w446-on-full-none-s33.w444.json",
+    "w446-on-full-none-s33.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-war-s39",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "39",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-war-s39"
+   ],
+   "summary": [
+    "w446-on-full-war-s39.json",
+    "w446-on-full-war-s39.w444.json",
+    "w446-on-full-war-s39.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-plan-s108",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "108",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-plan-s108"
+   ],
+   "summary": [
+    "w446-on-full-plan-s108.json",
+    "w446-on-full-plan-s108.w444.json",
+    "w446-on-full-plan-s108.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-open-s114",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "114",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-open-s114"
+   ],
+   "summary": [
+    "w446-on-full-open-s114.json",
+    "w446-on-full-open-s114.w444.json",
+    "w446-on-full-open-s114.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-small-s82",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "82",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-small-s82"
+   ],
+   "summary": [
+    "w446-on-full-small-s82.json",
+    "w446-on-full-small-s82.w444.json",
+    "w446-on-full-small-s82.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-independent-s124",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "124",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-independent-s124"
+   ],
+   "summary": [
+    "w446-on-full-independent-s124.json",
+    "w446-on-full-independent-s124.w444.json",
+    "w446-on-full-independent-s124.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-none-s34",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "34",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-none-s34"
+   ],
+   "summary": [
+    "w446-on-full-none-s34.json",
+    "w446-on-full-none-s34.w444.json",
+    "w446-on-full-none-s34.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-war-s40",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "40",
+    "--turns",
+    "300",
+    "--name",
+    "w446-on-full-war-s40"
+   ],
+   "summary": [
+    "w446-on-full-war-s40.json",
+    "w446-on-full-war-s40.w444.json",
+    "w446-on-full-war-s40.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-plan-s109",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "109",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-plan-s109"
+   ],
+   "summary": [
+    "w446-on-full-plan-s109.json",
+    "w446-on-full-plan-s109.w444.json",
+    "w446-on-full-plan-s109.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-small-s83",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "83",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-small-s83"
+   ],
+   "summary": [
+    "w446-on-full-small-s83.json",
+    "w446-on-full-small-s83.w444.json",
+    "w446-on-full-small-s83.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-plan-s110",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "110",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-plan-s110"
+   ],
+   "summary": [
+    "w446-on-full-plan-s110.json",
+    "w446-on-full-plan-s110.w444.json",
+    "w446-on-full-plan-s110.home.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w446-on-full-small-s84",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "84",
+    "--turns",
+    "500",
+    "--name",
+    "w446-on-full-small-s84"
+   ],
+   "summary": [
+    "w446-on-full-small-s84.json",
+    "w446-on-full-small-s84.w444.json",
+    "w446-on-full-small-s84.home.json"
+   ],
+   "large": []
+  }
+ ]
+}
