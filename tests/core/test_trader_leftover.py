@@ -22,8 +22,6 @@ from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import GROUP_PRIVATE, GROUP_TRADER
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
 from hakoniwa_core.trade import traders
-from tests.core.grown import grown
-from tests.core.test_phase3_3 import run_checked
 from tests.core.test_trade import run
 
 GOOD = "machinery"
@@ -43,8 +41,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    return grown(game, 1, 6, 30, run_checked)
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した 6 島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 @pytest.fixture

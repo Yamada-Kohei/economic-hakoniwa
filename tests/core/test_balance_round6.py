@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import copy
 import random
 from types import SimpleNamespace
 
@@ -29,11 +30,8 @@ from hakoniwa_core.state import (
 )
 from hakoniwa_core.trade import blocs, orders, shipping_of, ships
 from hakoniwa_core.units import QUANTITY_SCALE, money_of
-from tests.core.grown import grown
 from tests.core.test_finance import context
 from tests.core.test_phase3_3 import run_checked
-
-BASE_TURNS = 30
 
 
 @pytest.fixture(scope="module")
@@ -44,9 +42,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    return grown(game, 1, 6, BASE_TURNS, run_checked)
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 def worn_facility(game, island, owner):

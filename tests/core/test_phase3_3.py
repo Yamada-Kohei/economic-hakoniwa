@@ -41,11 +41,8 @@ from hakoniwa_core.trade import (
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, to_basis
-from tests.core.grown import grown
 from tests.core.test_finance import books_ok, context, open_books
 from tests.core.test_trade import run
-
-BASE_TURNS = 40
 
 
 @pytest.fixture(scope="module")
@@ -56,9 +53,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
-    return grown(game, 1, 6, BASE_TURNS, run_checked)
+def base(six_islands_40):
+    """標準の計画で 40 ターン回した6島（市場・混合・計画経済が2つずつ）。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_40)
 
 
 def run_checked(game, world, turns, each_turn=None, extra=None):

@@ -12,7 +12,7 @@ from django.db.models.signals import post_migrate
 from django.utils import translation
 
 import server.game
-from hakoniwa_core.i18n import set_language
+from hakoniwa_core.i18n import get_language, set_language
 from server.game import get_game
 from server.world import services
 from server.world.models import World
@@ -53,7 +53,8 @@ def sample_islands():
 def world(db, sample_islands) -> World:
     """初回の建国・開業後、DB が番号を振る前の島を保存。行の作成は毎回行う。"""
     game = get_game()
-    key = (json.dumps(game.config.raw, ensure_ascii=False), translation.get_language())
+    raw = json.dumps(game.config.raw, ensure_ascii=False)
+    key = (raw, translation.get_language(), get_language())  # 画面の言葉と、計算の側の言葉
     saved = sample_islands.get(key)
     if World.objects.exists():
         call_command("create_sample_world", islands=3, seed=1, stdout=_Null())

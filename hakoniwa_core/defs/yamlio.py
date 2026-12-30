@@ -62,5 +62,7 @@ def read_yaml(path: Path) -> YamlFile:
     try:
         root = yaml.compose(text, Loader=_LOADER)
     except yaml.YAMLError:
+        if _LOADER is yaml.SafeLoader:
+            raise
         root = yaml.compose(text, Loader=yaml.SafeLoader)
     return YamlFile(path=path, data=data, root=root)

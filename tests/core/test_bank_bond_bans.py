@@ -20,12 +20,10 @@ from hakoniwa_core.state.serialize import world_from_dict, world_to_dict
 from hakoniwa_core.trade import abroad, policy
 from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.units import to_basis
-from tests.core.grown import grown
 from tests.core.test_finance import context
 from tests.core.test_phase3_3 import _give_fx, _pair, run_checked
 from tests.core.test_trade import run
 
-BASE_TURNS = 40
 BANK = ledger.bank_entity(0)
 
 
@@ -37,9 +35,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した 6 島（市場・混合・計画経済が 2 つずつ）。"""
-    return grown(game, 1, 6, BASE_TURNS, run_checked)
+def base(six_islands_40):
+    """標準の計画で 40 ターン回した 6 島（市場・混合・計画経済が 2 つずつ）。"""
+    return copy.deepcopy(six_islands_40)
 
 
 @pytest.fixture

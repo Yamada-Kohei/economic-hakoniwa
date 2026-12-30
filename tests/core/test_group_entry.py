@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import copy
 import math
 
 import pytest
@@ -25,12 +26,9 @@ from hakoniwa_core.modules.firms import (
     inner_cost,
 )
 from hakoniwa_core.units import round_money
-from tests.core.grown import grown
 from tests.core.test_balance_round7 import market_island, private_members
 from tests.core.test_finance import context
-from tests.core.test_phase3_3 import run_checked
 
-BASE_TURNS = 24
 AUTO, PARTS = "automobile_plant", "auto_parts_plant"
 
 
@@ -42,9 +40,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    """標準の計画で BASE_TURNS ターン回した6島。試験ごとに写す。"""
-    return grown(game, 1, 6, BASE_TURNS, run_checked)
+def base(six_islands_24):
+    """標準の計画で 24 ターン回した6島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_24)
 
 
 def no_auto_island(game, world, monkeypatch):

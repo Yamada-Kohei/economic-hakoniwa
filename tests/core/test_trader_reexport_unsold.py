@@ -18,8 +18,6 @@ from hakoniwa_core import stock
 from hakoniwa_core.game import load_game
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
 from hakoniwa_core.trade import traders
-from tests.core.grown import grown
-from tests.core.test_phase3_3 import run_checked
 
 GOOD = "cotton"
 HOME = 100  # 島の値段（下がりきった綿花）
@@ -33,8 +31,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    return grown(game, 1, 6, 30, run_checked)
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した 6 島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 @pytest.fixture

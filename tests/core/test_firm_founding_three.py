@@ -17,10 +17,8 @@ from hakoniwa_core.economy.households import living_keep, owners_spare, wealth_p
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.firms import ENTRY_PLEDGE, EntryExit
 from hakoniwa_core.units import round_money
-from tests.core.grown import grown
 from tests.core.test_balance_round7 import market_island, private_members
 from tests.core.test_finance import books_ok, context, open_books
-from tests.core.test_phase3_3 import run_checked
 
 
 @pytest.fixture(scope="module")
@@ -31,9 +29,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
+def base(six_islands_24):
     """標準の計画で 24 ターン回した6島。試験ごとに写す。"""
-    return grown(game, 1, 6, 24, run_checked)
+    return copy.deepcopy(six_islands_24)
 
 
 def _setup(game, base):

@@ -16,8 +16,6 @@ from hakoniwa_core.modules.market import FACILITY, Book, Market, Party
 from hakoniwa_core.state import Facility
 from hakoniwa_core.trade import traders
 from hakoniwa_core.units import QUANTITY_SCALE
-from tests.core.grown import grown
-from tests.core.test_phase3_3 import run_checked
 from tests.core.test_trade import run
 from tests.core.trader_helpers import ensure_trader, set_market
 
@@ -31,8 +29,9 @@ def game():
 
 
 @pytest.fixture
-def base(game):
-    return grown(game, 1, 6, 30, run_checked)
+def base(six_islands_30):
+    """標準の計画で 30 ターン回した 6 島。試験ごとに写す。"""
+    return copy.deepcopy(six_islands_30)
 
 
 def _empty_trader(world, game):
