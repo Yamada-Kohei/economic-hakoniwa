@@ -8,19 +8,28 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import arrears, banks, export_plan, facility_entity, receivership
+from hakoniwa_core.economy import (
+    arrears,
+    banks,
+    books,
+    export_plan,
+    facility_entity,
+    receivership,
+)
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.start import next_payments
 from hakoniwa_core.modules import trade as trade_stage
+from hakoniwa_core.modules.accounts import Accounts
 from hakoniwa_core.modules.banking import Banking
 from hakoniwa_core.modules.market import Market
 from hakoniwa_core.trade import blocs, traders, traders_of
 from hakoniwa_core.trade import money as fxmoney
-from hakoniwa_core.units import QUANTITY_SCALE, money_of
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, part
 from tests.core.test_export_plan import (  # noqa: F401  （部品を使い回す）
     base,
     game,
@@ -85,10 +94,36 @@ def test_orders_at_the_official_price_set_aside_only_that_price(
     _wants(monkeypatch, f, qty)
     price = planning.official(island)[GOOD]
     ledger.pay(island, ledger.CB, entity, money_of(price, qty), "test")
-    books: dict = {}
-    Market()._trade_orders(island, _context(game, world), books, {}, 0)
-    [ordered] = [o.quantity for o, p in books[GOOD].buys if p.facility is f]
+    ordered = _ordered(game, world, island, f, {})
     assert (ordered == qty) if on else (ordered < qty // 2)
+
+
+@pytest.mark.parametrize("rate", [0, 1_500])
+def test_the_estimate_is_the_money_the_market_sets_aside(game, scene, monkeypatch, rate):  # noqa: F811
+    """見込みは、島の中の運賃も入れて市場の段が取り置く額と同じ: 見込んだ額ちょうどのお金で、
+    買いたい量の全部を注文でき、1 つ少なければ足りない。"""
+    world, island, f, entity = scene
+    _switch(game, monkeypatch, True)
+    qty = 20 * QUANTITY_SCALE
+    _wants(monkeypatch, f, qty)
+    rates = {f.id: rate}
+    monkeypatch.setitem(island.scratch, "freight_rates", rates)
+    traders.note_buying(island, game.defs, game.config, 31)
+    cost = money_of(planning.official(island)[GOOD], qty)
+    noted = traders.state_of(f)[traders.BUYING]
+    assert noted == cost + part(cost, rate)
+    ledger.pay(island, ledger.CB, entity, noted, "test")
+    assert _ordered(game, world, island, f, rates) == qty
+    ledger.pay(island, entity, ledger.CB, ledger.money(island, entity) - noted + 1, "test")
+    assert 0 < _ordered(game, world, island, f, rates) < qty
+
+
+def _ordered(game, world, island, f, rates) -> int:  # noqa: F811
+    """市場の段で、商社 f が GOOD を注文した量（ほかの注文のお金はまだ取り置いていない）。"""
+    island.scratch.pop("committed", None)
+    board: dict = {}
+    Market()._trade_orders(island, _context(game, world), board, rates, 0)
+    return sum(o.quantity for o, p in board[GOOD].buys if p.facility is f)
 
 
 def _borrowed(game, world, island, f) -> int:  # noqa: F811
@@ -115,7 +150,7 @@ def test_the_shortage_is_borrowed_from_the_banks(game, scene, monkeypatch, on): 
     _switch(game, monkeypatch, on)
     _wants(monkeypatch, f, 700 * QUANTITY_SCALE)
     traders.note_buying(island, game.defs, game.config, world.turn + 1)
-    monkeypatch.setattr(receivership, "tax_ahead", lambda _, __, g: 4000 if g is f else 0)
+    monkeypatch.setattr(receivership, "tax_ahead", lambda _, __, g, *___: 4000 if g is f else 0)
     monkeypatch.setattr(
         arrears, "total", lambda _, e, kind=arrears.WAGE_ARREARS: 300 if e == entity else 0
     )
@@ -124,6 +159,34 @@ def test_the_shortage_is_borrowed_from_the_banks(game, scene, monkeypatch, on): 
     extra = 300 + 300 + 4000 if on else 0
     assert _borrowed(game, world, island, f) == need + extra - 1000 > 0
     assert ledger.money(island, entity) == need + extra
+
+
+@pytest.mark.parametrize("gain", [-3_000_000, 0, 3_000_000])
+def test_the_tax_estimate_is_the_tax_of_the_month(game, scene, gain):  # noqa: F811
+    """荷を買い足した月も売り減らした月も、銀行の段で見込む法人税は、その月の決算で払う税と同じ（荷の
+    増減も決算と同じに数える。減価償却だけは入れないので、その分だけ多めに見る）。"""
+    world, island, f, entity = scene
+    island.journal.clear()
+    island.books.clear()
+    island.scratch["opening_accounts"] = dict(island.accounts)
+    island.scratch[traders.CARGO_OPENING] = {f.id: traders.cargo_book(f) - gain}
+    f.economy.pop("losses", None)
+    items = books.facility_items(island).get(f.id, {})
+    profit = books.operating_margin(items) + gain
+    profit += items.get(books.INTEREST, 0) + items.get(books.FX_REALIZED, 0)
+    # 荷の増減まで数えたもうけが 1,000,000 になる売上
+    books.add(island, f.id, books.SALES, 1_000_000 - profit)
+    island.policy.corporate_tax = 2_000
+    ctx = _context(game, world)
+    assert traders.cargo_gain(island, game.config, f) == gain
+    estimate = receivership.tax_ahead(island, ctx, f, gain)
+    assert estimate == 200_000
+    ledger.pay(island, ledger.CB, entity, 10 * estimate, "test")
+    Accounts().run_island(island, replace(ctx, stage="accounts"))
+    [book] = [b for b in island.books if b.facility == f.id]
+    assert book.items.get(books.INVENTORY, 0) == gain
+    worn = part(book.items.get(books.DEPRECIATION, 0), 2_000)
+    assert 0 < book.items[books.TAX] <= estimate <= book.items[books.TAX] + worn + 1
 
 
 def test_no_foreign_money_is_sold(game, scene, monkeypatch):  # noqa: F811
@@ -148,6 +211,34 @@ def test_no_foreign_money_is_sold(game, scene, monkeypatch):  # noqa: F811
     # 蓄えの目標を超えた分の全部が、商社の請求で残る（次の月に戻って輸入に使える）
     assert export_plan.deposited(island) == {str(currency): held - held // 4}
     assert trade_stage.check(world) == []
+
+
+def test_the_estimate_sees_the_foreign_money_of_the_next_market(game, base, monkeypatch):  # noqa: F811
+    """見込みを数える時に商社の手元に見える外貨は、次のターンの市場の段と同じ（蓄えの目標を超えた分を
+    中央銀行に預けた後に数える。燃料と主食の輸入に取り置く重さは、買える量までなので）。"""
+    _switch(game, monkeypatch, True)
+    world = copy.deepcopy(base)
+    seen: dict[tuple[int, int], list[dict]] = {}
+    deposits = 0
+    real = traders.home_orders
+
+    def spy(island, defs, config, turn):
+        nonlocal deposits
+        if traders.is_planned(island):
+            held = {
+                (f.id, currency): fxmoney.holding(island, facility_entity(f.id), currency)
+                for f in traders_of(island, config)
+                for currency in {b["currency"] for b in blocs.member_of(world, island.id)}
+            }
+            seen.setdefault((island.id, turn), []).append(held)
+            deposits += sum(export_plan.deposited(island).values())
+        return real(island, defs, config, turn)
+
+    monkeypatch.setattr(traders, "home_orders", spy)
+    run(game, world, 3)
+    pairs = [held for held in seen.values() if len(held) == 2]
+    assert pairs and all(first == second for first, second in pairs)
+    assert deposits > 0  # 預けた月がある（預ける前に数えると、上が合わない）
 
 
 def test_only_the_state_traders_of_planned_economies_use_it(game, base, monkeypatch):  # noqa: F811

@@ -493,7 +493,8 @@ class Banking(IslandStage):
                 # お金を先に取られて、輸出の荷を買えない月が続く）
                 payments += arrears.total(island, entity)
                 payments += arrears.total(island, entity, arrears.TAX_ARREARS)
-                payments += receivership.tax_ahead(island, ctx, f)
+                gain = traders.cargo_gain(island, ctx.config, f)
+                payments += receivership.tax_ahead(island, ctx, f, gain)
             short = payments - ledger.money(island, entity)
             if short <= 0:
                 continue
