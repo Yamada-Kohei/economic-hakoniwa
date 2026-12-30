@@ -1371,6 +1371,13 @@ def food_unmet_signal_on(config: GameConfig) -> bool:
     return bool(config.get("market").get("food_unmet_signal", False))
 
 
+def food_queue_on(config: GameConfig) -> bool:
+    """計画経済の島でも、取り分で止まった食料（MK-54 と同じ量）を、行列・需要・買えなかった量に
+    数える切り替え（PL-65・W-444、planning.food_queue）。MK-54 が入のときだけ効く。古い設定では
+    切。"""
+    return food_unmet_signal_on(config) and bool(config.get("planning").get("food_queue", False))
+
+
 # island.scratch: 家計が売りに出た量で止まって注文しなかった食料（MK-54）の、注文していれば付けた
 # 指値（財 → 指値）。売り手の値上げの上限（買えなかった買い手の一番高い指値）に足す
 FOOD_UNPLACED_LIMIT = "food_unplaced_limit"
@@ -4606,7 +4613,8 @@ class Market(IslandStage):
         luxuries = needs.goods_of(defs, needs.LUXURY)
         plans = island.scratch.setdefault(needs.PLAN, {})
         # 計画経済（フェーズ3-4）: 売りに出ていない物を、売りに出ていれば買った量（行列と生産
-        # 目標に使う）。売りに出ている物は、出した注文で数える（_plan_record）
+        # 目標に使う）。売りに出ている物は、出した注文と、取り分で止まった分（食料は PL-65）で
+        # 数える（_plan_record）
         desire: dict[str, int] | None = None
         if planning.is_planned(island, defs):
             desire = island.scratch.setdefault(planning.DESIRE, {})
@@ -4725,7 +4733,7 @@ class Market(IslandStage):
         # 止まって注文しなかった好みの食料（財 → 量）と、層が注文した食料の合計（飢えた層の段も
         # 含む）。数える財は、MK-54 が入なら売りに出ている食料の全部、入でなければ指値を欲しい量で
         # 決める売り（船で国の倉庫に届いた物 MK-56、商社と施設の売り MK-59）のある食料
-        food_signal = desire is None and food_unmet_signal_on(config)
+        food_signal = food_unmet_signal_on(config) if desire is None else food_queue_on(config)
         priced: list[str] = []
         if desire is None:
             priced = [g for g in foods if priced_by_demand(config, books_by_good.get(g), True)]
@@ -5022,7 +5030,14 @@ class Market(IslandStage):
         if held_back:
             island.scratch[FOOD_HELD_BACK] = held_back
         if food_signal:
-            self._food_unplaced(island, menu, food_more, food_ordered, left_for_households)
+            self._food_unplaced(
+                island,
+                menu,
+                food_more,
+                food_ordered,
+                left_for_households,
+                priced=desire is None,
+            )
         self._housing_orders(island, ctx, books_by_good, rate, offered)
 
     @staticmethod
@@ -5032,6 +5047,7 @@ class Market(IslandStage):
         more: dict[str, int],
         ordered: dict[str, int],
         left: dict[str, int],
+        priced: bool = True,
     ) -> None:
         """飢えていない層が取り分で止まって注文しなかった好みの食料 more のうち、家計に残る売りの量
         left のほかの層の使い残しで埋まらない分を、買えなかった量（scratch の UNPLACED）に足す
@@ -5043,7 +5059,9 @@ class Market(IslandStage):
         足りないときに工場だけが買えずに止まった（公開の世界の島 2、T308〜T319）。消費財の上限で
         ほかの物に回した分と同じく、買えなかった量として値段の見直し・売れ行きの見込み・品不足の
         合図に数える。注文していれば付けた指値（値幅の上端）は、売り手の値上げの上限に足し、ほかの層
-        の使い残しの量は、売れ残りを売れたとみるかの見極め（held_back_buys_leftover）に残す。"""
+        の使い残しの量は、売れ残りを売れたとみるかの見極め（held_back_buys_leftover）に残す。
+        計画経済の島（priced が偽。PL-65）は、公定価格が売り切れで動かないので、この 2 つを残さず、
+        行列・需要・買えなかった量にだけ数える。"""
         limits = island.scratch.setdefault(FOOD_UNPLACED_LIMIT, {})
         spares = island.scratch.setdefault(FOOD_UNPLACED_SPARE, {})
         for good, qty in sorted(more.items()):
@@ -5052,8 +5070,9 @@ class Market(IslandStage):
             if extra <= 0:
                 continue
             _leave_out(island, UNPLACED, good, extra, GROUP_HOUSEHOLD)
-            limits[good] = max(limits.get(good, 0), menu.limits[good])
-            spares[good] = spare
+            if priced:
+                limits[good] = max(limits.get(good, 0), menu.limits[good])
+                spares[good] = spare
             island.stats[f"market.{good}.food_unmet"] = extra
 
     def _service_buys(
