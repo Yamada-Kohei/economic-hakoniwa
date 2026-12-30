@@ -79,6 +79,7 @@ from hakoniwa_core.economy import (
     entity_of,
     funds,
     is_seized,
+    is_shut,
     is_stopped,
     payer_of,
 )
@@ -125,14 +126,15 @@ def builds_ships(defs: Defs, config: GameConfig, f: Facility) -> bool:
 
 
 def yards(island: IslandState, defs: Defs, config: GameConfig) -> list[Facility]:
-    """新しい注文を受けられる造船所（差し押さえ・閉鎖の途中・止めた造船所は受けない）。"""
+    """新しい注文を受けられる造船所（差し押さえ・閉鎖の途中・止めた・休止にした造船所は
+    受けない）。"""
     return [
         f
         for f in sorted(island.facilities, key=lambda f: f.id)
         if builds_ships(defs, config, f)
         and SEIZED not in f.economy
         and "closing" not in f.economy
-        and not is_stopped(f)
+        and not is_shut(f)
     ]
 
 

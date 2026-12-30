@@ -20,6 +20,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import (
     books,
     companies,
+    dismissal,
     entity_of,
     equipment,
     facility_entity,
@@ -579,6 +580,12 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             )
     if f.ext.get("halted_until") is not None:
         info["halted_until"] = f.ext["halted_until"]
+    if fac.is_paused(f):  # 国の休止（FM-102）
+        info["paused"] = paused_info(f)
+    if mine:
+        pause = pause_info(island, f, row.island)
+        if pause is not None:
+            info["pause"] = pause
     if is_private_site(f):
         info["private_site"] = True  # 民間の資本が自分のお金で建てている
     if f.built:
@@ -1033,6 +1040,93 @@ def recipe_choices(island: IslandState, f: Facility) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def paused_info(f: Facility) -> dict[str, Any]:
+    """国が休止にしている施設（FM-102）の「休止」の行: 休止にしたターン（since）・残している見回りの
+    人の数（crew）・見出し（label）と文（text）。だれにでも見せる。"""
+    crew = fac.pause_crew(get_game().defs, f)
+    since = f.ext[fac.PAUSED]["turn"]
+    text = gettext("{since}から休止しています（見回りの {crew} 人を残しています）")
+    return {
+        "since": since,
+        "crew": crew,
+        "label": gettext("休止"),
+        "text": text.format(since=turn_text(since), crew=f"{crew:,}"),
+    }
+
+
+def _pause_effect(f: Facility) -> str:
+    """施設 f を休止にすると止まる物の文。"""
+    game = get_game()
+    fdef = game.defs.facilities[f.kind]
+    if fdef.get("admin_power"):
+        return gettext(
+            "この施設の分の行政力は無くなります（国の行政力は {base} より下がりません）。"
+        ).format(base=game.config.get("orders.base_admin_power"))
+    if fdef.get("police"):
+        return gettext("この施設の分の治安の働きは無くなります。")
+    if fdef.get("education"):
+        return gettext("この施設の分の教育は止まります。")
+    if game.config.get("power.good") in fac.recipe_of(game.defs, f)["outputs"]:
+        return gettext("電気を作らず、燃料も買いません。")
+    return gettext("物を作らず、原料も電気も買いません。できた物の在庫は売り続けます。")
+
+
+def pause_info(island: IslandState, f: Facility, row: m.Island) -> dict[str, Any] | None:
+    """国営の施設の休止と再開の命令（pause_facility。FM-102）の欄: 出せるのが再開か（resume）と、
+    命令の前に読む文（text）。休止なら、残る見回りの人（crew）・離れる人（leaving）・解雇手当の
+    見込み（severance）・見回りの人の 1 ターンの賃金（wages）も添える。row は島の行で、次に回る
+    ターンは、休止を出せる施設の時だけ読む。どちらの命令も通らない施設（民営・工事中・休止できない
+    種類）は None。"""
+    place = {"x": f.x, "y": f.y}
+    game = get_game()
+    defs, config = game.defs, game.config
+    if order_ok(island, f, "pause_facility", {**place, "resume": True}):
+        if fac.recipe_of(defs, f)["inputs"]:
+            text = gettext(
+                "次の更新から、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から"
+                "動かします。"
+            )
+        else:
+            text = gettext("次の更新から、休止の前の操業目標に合わせて人を雇い、動かします。")
+        return {"resume": True, "text": text}
+    if not order_ok(island, f, "pause_facility", place):
+        return None
+    turn = row.world.turn + 1  # 次に回るターン
+    crew, leaving, severance = dismissal.pause_outlook(island, defs, config, f, turn)
+    wages = crew * f.economy.get("wage", 0)
+    currency = (island.names or {}).get("currency_symbol", "")
+    if leaving > 0:
+        staff = gettext("見回りの {crew} 人だけを残し、ほかの {leaving} 人は仕事を離れます。")
+        back = gettext("いつでも再開できますが、離れた人がすぐに戻るとは限りません。")
+    else:  # 人手不足などで、今いる人が見回りの人数より多くない
+        staff = gettext("働く人は、見回りの {crew} 人だけにします。")
+        back = gettext("いつでも再開できます。")
+    parts = [
+        gettext("建物と設備を残したまま、次の更新から止めます。"),
+        _pause_effect(f),
+        staff.format(crew=f"{crew:,}", leaving=f"{leaving:,}"),
+    ]
+    if severance > 0:
+        paid = gettext("解雇手当の見込みは {amount} です。")
+        parts.append(paid.format(amount=money_text(severance, currency)))
+    if equipment.has_equipment(defs, config, f):
+        cost = gettext(
+            "休止の間も、見回りの人の賃金（1 ターンに約 {wages}）と、設備を直す代金がかかります。"
+        )
+    else:
+        cost = gettext("休止の間も、見回りの人の賃金（1 ターンに約 {wages}）がかかります。")
+    parts.append(cost.format(wages=money_text(wages, currency)))
+    parts.append(back)
+    return {
+        "resume": False,
+        "crew": crew,
+        "leaving": leaving,
+        "severance": severance,
+        "wages": wages,
+        "text": run_on(parts),
+    }
 
 
 def ownership_target(island: IslandState, f: Facility) -> str | None:
@@ -1519,6 +1613,9 @@ STATUS_HINTS = {
     ),
     "no_grid": gettext_lazy("「インフラの工事」の送電線で発電所と施設をつなげられます。"),
     "halted": gettext_lazy("停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"),
+    "paused": gettext_lazy(
+        "「国営施設の休止・再開」で再開できます。休止の間も、見回りの人の賃金がかかります。"
+    ),
     "riot": gettext_lazy(
         "「予算の変更」で治安費を見直し、食料や失業などの不満の原因を減らせます。"
     ),
@@ -1833,6 +1930,7 @@ FACILITY_ORDERS = frozenset(
         "demolish",
         "set_priority",
         "change_recipe",
+        "pause_facility",
         "set_accounting",
         "nationalize",
         "privatize",
@@ -1946,6 +2044,9 @@ def describe_order(
         return f"{name}: {where} → {payload.get('priority')}"
     if kind == "set_accounting":
         return f"{name}: {where} → {message('accounting_' + payload.get('accounting', ''))}"
+    if kind == "pause_facility":
+        what = gettext("再開する") if payload.get("resume") else gettext("休止する")
+        return f"{name}: {where} → {what}"
     if kind == "change_recipe":
         # 命令には施設の種類がないので、マスの施設（labels）から引く。分からなければ、その名前の
         # 方式を持つ施設が1種類だけのときに限ってそこから引く（「default」などは多くの施設にあり、

@@ -349,6 +349,8 @@ export class TilePanel {
     // 生産調整中・生産停止中は、わけと一緒に打てる手を下の欄に出す（W-250）
     if (f.hint && !f.slowdown) rows.push([gettext("できること"), f.hint]);
     if (f.halted_until != null) rows.push([gettext("停止期間"), interpolate(gettext("%(date)sまで"), { date: turnDate(f.halted_until) }, true)]);
+    // 国の休止（FM-102。見出しも文もサーバーが作る）
+    if (f.paused) rows.push([f.paused.label, f.paused.text]);
     if (f.closing != null) {
       const c = f.closing_sale;
       const date = turnDate(f.closing);

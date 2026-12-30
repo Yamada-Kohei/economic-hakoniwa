@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics
 from hakoniwa_core.orders import CURRENT, check_order
 from hakoniwa_core.registry import IslandStage, OrderFailed, Registry
@@ -31,14 +32,15 @@ def admin_power(island: IslandState, ctx: StageContext) -> int:
     """そのターンに使える行政力（1ターンに実行できる命令の数）。
 
     中央省庁で働く公務員の数 × 係数（施設の定義の admin_power、働く人1人あたり）の整数部分で、
-    最低 orders.base_admin_power、最大 orders.max_admin_power。人数は前のターンに雇えた人数。
+    最低 orders.base_admin_power、最大 orders.max_admin_power。人数は前のターンに雇えた人数で、
+    休止にした中央省庁の見回りの人は数えない（FM-102）。
     体制（権威主義 +1。上限も同じだけ上がる）と政情（デモ −1・暴動は半分・反乱の前触れは 4 分の 1。
     最低 base_admin_power）で足し引きする（フェーズ3-4。hakoniwa_core/politics.py）。
     """
     power = 0.0
     for f in island.facilities:
         per_worker = ctx.defs.facilities[f.kind].get("admin_power", 0)
-        if f.built and per_worker:
+        if f.built and per_worker and not fac.is_paused(f):
             power += f.workers * per_worker
     low = ctx.config.get("orders.base_admin_power")
     high = ctx.config.get("orders.max_admin_power")

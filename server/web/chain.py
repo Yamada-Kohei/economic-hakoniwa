@@ -48,7 +48,7 @@ CAUSE_NAMES = {
     stops.SALES: gettext_lazy("売れ行きに合わせて減らしている"),
     stops.G_HALTED: gettext_lazy("災害で止まっている"),
     stops.WAR: gettext_lazy("戦争・暴動で止まっている"),
-    stops.OTHER: gettext_lazy("生産方式の切り替え・その他"),
+    stops.OTHER: gettext_lazy("生産方式の切り替え・国の休止・その他"),
     "construction": gettext_lazy("工事が資材や資金を待っている"),
 }
 CAUSE_ORDER = [g for g in stops.GROUPS if g in CAUSE_NAMES] + ["construction"]

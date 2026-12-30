@@ -81,6 +81,7 @@ from hakoniwa_core.economy import (
     is_public_service,
     is_seized,
     is_self_supporting,
+    is_shut,
     is_stopped,
     is_transport,
     needs,
@@ -2082,12 +2083,12 @@ class Market(IslandStage):
         for f in island.facilities:
             outputs = fac.recipe_of(defs, f)["outputs"]
             if f.built and not outputs and f.economy.get("target", fac.FULL) < fac.FULL:
-                if not is_stopped(f):
+                if not is_shut(f):
                     # 物を作らない施設は売れ行きを見ないので、操業目標はいつも全力（前の版で
                     # 建て増した学校の目標が半分のまま残っていたのを戻す）。雇う人は予算の許す分まで
                     f.economy["target"] = fac.FULL
             if f.built and "target" in f.economy and any(g != power for g in outputs):
-                if not is_stopped(f):
+                if not is_shut(f):  # 休止の間は、休止の前の目標のまま置く（FM-102）
                     # 計画経済の国営施設は、採算ではなく生産目標に合わせて動く（フェーズ3-4）
                     goal = planning.target(island, f, defs, config) if official else None
                     if goal is None:
@@ -3128,7 +3129,8 @@ class Market(IslandStage):
         """設備の保守（設計書 17 PS-07〜PS-09）を頼みたい（順, 施設, 手間, 払える値段）を、順の
         大きいものから。料金 price で引き合う段だけ。直して使い続ける採算の合わない民営の施設は、
         稼ぎで賄える割合まで設備の値打ちを割り引く（国営は採算を比べない。直しと同じ _repairs）。
-        暴動・災害・占領で止まっている施設には出向けないので頼まない。施設ごとの全部の手間を
+        暴動・災害・占領で止まっている施設には出向けないので頼まない。国が休止にした施設（FM-102）
+        は、設備の傷みも直しも続くので、動いている施設と同じに頼む。施設ごとの全部の手間を
         scratch に残す。"""
         # firms は market を読むので、ここで読み込む
         from hakoniwa_core.modules.firms import average_prices
@@ -3145,7 +3147,7 @@ class Market(IslandStage):
                 not producer_services.has_upkeep(defs, config, f)
                 or is_stopped(f)
                 or is_seized(f)
-                or fac.is_halted(f, ctx.turn)
+                or fac.is_struck(f, ctx.turn)
             ):
                 continue
             producer_services.note_level(config, f)
@@ -7778,8 +7780,8 @@ class Market(IslandStage):
             # 閉鎖の途中か、差し押さえて止めている施設は作らない（2026-11-02。差し押さえた漁港の
             # 変動費が
             # 値段のすぐ下にあると、作らないのに魚の値段が上がらず、飢えが続いた）。管財人が動かして
-            # いる施設は作るので入れる（FM-59）
-            if is_stopped(f):
+            # いる施設は作るので入れる（FM-59）。国が休止にした施設も作らない（FM-102）
+            if is_shut(f):
                 continue
             wage = f.economy.get("wage", 0)
             rate = rates.get(f.id, 0)

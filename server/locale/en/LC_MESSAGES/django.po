@@ -401,6 +401,10 @@ msgstr "%(when)s no. %(id)s (%(good)s of %(buyer)s): %(state)s"
 msgid "%(when)s に取り消し"
 msgstr "Revoked on %(when)s"
 
+#: server/web/order_confirm.py:438
+msgid "({x}, {y}) の{name}を休止します。"
+msgstr "Suspend {name} at ({x}, {y})."
+
 #: server/web/order_confirm.py:417
 msgid "({x}, {y}) の{name}を取り壊します。働いている人は解雇され、建て直すには建設費と工期がかかります。戻せません。"
 msgstr "Demolish {name} at ({x}, {y}). Workers there are dismissed, and rebuilding costs construction funds and time. This cannot be undone."
@@ -2236,6 +2240,10 @@ msgstr "{side}: {partner}: {item}"
 msgid "{side}・{partner}（{route}の経路）"
 msgstr "{side}: {partner} (via {route})"
 
+#: server/web/display.py:1050
+msgid "{since}から休止しています（見回りの {crew} 人を残しています）"
+msgstr "Suspended since {since} (a watch crew of {crew} stays on)"
+
 #: server/web/display.py:357
 msgid "{size}（建て増しの工事 {count} 件）"
 msgstr "{size} ({count} expansion works)"
@@ -2656,6 +2664,10 @@ msgstr "You can buy up with \"State Warehouse Trading (This Turn)\", export with
 msgid "「国名で書く」を選ぶと自分の国の名前で書け、国のページへ飛べます。"
 msgstr "Choosing \"Write under country name\" lets you write under your own country's name, and links to the country page."
 
+#: server/web/display.py:1609
+msgid "「国営施設の休止・再開」で再開できます。休止の間も、見回りの人の賃金がかかります。"
+msgstr "You can resume it with \"Suspend/Resume State Facility\". The watch crew is still paid while it is suspended."
+
 #: server/templates/web/help.html:75
 msgid "「地図」でマスを選び、施設の建設などの命令を足します。優先度・生産方式・撤去など施設ごとの命令は、施設のページ（地図の施設のマスの窓や施設の一覧から開きます）で出します。ほかの命令は、市場・財政などの各ページの右の欄から足します。足した命令は1件ずつ保存され、ページの上の「命令の列」の帯から、並べ替え・取り消しと前のターンまでの結果を見られます。"
 msgstr "On the \"Map\", select a tile and add orders such as building a facility. Orders per facility, such as priority, production method and demolition, are given on the facility page (opened from the facility tile popup on the map or the facility list). Other orders are added from the right column of pages such as Market and Finance. Added orders are saved one by one, and from the \"Order queue\" strip at the top of the page you can reorder, cancel, and see results up to the previous turn."
@@ -2941,6 +2953,14 @@ msgstr "Any time"
 #: server/templates/web/help.html:4144
 msgid "いつでも。絵（PNG）を国のページで上げられます（管理者が不適切と判断すると仮の絵に戻ります）。上げた絵は国のページとマスの欄に出て、島の地図ではどの自作の碑も同じ石碑の絵です"
 msgstr "Any time. An image (PNG) can be uploaded on the country page (if the administrator judges it inappropriate, it returns to a temporary image). The uploaded image appears on the country page and in the tile panel; on the island map, every custom monument shares the same stone monument picture"
+
+#: server/web/display.py:1105
+msgid "いつでも再開できます。"
+msgstr "You can resume it at any time."
+
+#: server/web/display.py:1114
+msgid "いつでも再開できますが、離れた人がすぐに戻るとは限りません。"
+msgstr "You can resume it at any time, but the people who left may not come back right away."
 
 #: server/web/server_status.py:386
 #: server/templates/web/country.html:30
@@ -3440,6 +3460,18 @@ msgstr "There are no orders that can be given to this facility."
 #: server/templates/web/facility.html:89
 msgid "この施設に出ている命令"
 msgstr "Orders given to this facility"
+
+#: server/web/display.py:1070
+msgid "この施設の分の教育は止まります。"
+msgstr "The education this facility provides stops."
+
+#: server/web/display.py:1068
+msgid "この施設の分の治安の働きは無くなります。"
+msgstr "This facility stops keeping public order."
+
+#: server/web/display.py:1064
+msgid "この施設の分の行政力は無くなります（国の行政力は {base} より下がりません）。"
+msgstr "The Administrative Power this facility provides is lost (the country never has less than {base})."
 
 #: server/web/urban_mine.py:100
 msgid "この施設は全力で 1 ターンに{good}を {need} {unit}使います。この島で集まる見込みは {supply} {unit}で、今ある施設の分が {used} {unit}です。足りない分は、島の外から買えなければ動けません。"
@@ -6585,6 +6617,30 @@ msgstr "Closed"
 msgid "休業手当"
 msgstr "Furlough Allowance"
 
+#: server/web/display.py:1054
+msgid "休止"
+msgstr "Suspension"
+
+#: server/templates/web/help.html:1171
+msgid "休止した施設を民営にすると、休止は終わり、新しい持ち主が動かします。"
+msgstr "If you privatize a suspended facility, the suspension ends and the new owner runs it."
+
+#: server/web/display.py:2041
+msgid "休止する"
+msgstr "Suspend"
+
+#: server/templates/web/facility.html:151
+msgid "休止する（命令に追加）"
+msgstr "Suspend (Add to Orders)"
+
+#: server/templates/web/help.html:1165
+msgid "休止できるのは、国営の農林水産業・鉱業・工業の施設と、発電所・中央省庁・警察署・学校・大学です。"
+msgstr "You can suspend state farms, forestry, fisheries, mines and factories, power plants, central government offices, police stations, schools and universities."
+
+#: server/templates/web/facility.html:145
+msgid "休止と再開"
+msgstr "Suspend and Resume"
+
 #: server/web/overview.py:783
 msgid "休止の間に、停戦・講和を代わりに {count} 件結んでいます（外交の画面）"
 msgstr "Ceasefires and peace settlements concluded on your behalf while you were away: {count} (see the diplomacy screen)"
@@ -6592,6 +6648,22 @@ msgstr "Ceasefires and peace settlements concluded on your behalf while you were
 #: server/web/overview.py:822
 msgid "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
 msgstr "Contracts concluded on your behalf while you were away: {count} (see the trade screen)"
+
+#: server/templates/web/help.html:1166
+msgid "休止の間は、物や電気を作らず、原料も電気も買いません。中央省庁の行政力、警察署の治安、学校と大学の教育も止まります。できた物の在庫は売り続けます。"
+msgstr "While suspended, a facility makes no goods or electricity and buys no materials or electricity. The Administrative Power of central government offices, the public order kept by police stations, and the education at schools and universities also stop. Finished stock keeps being sold."
+
+#: server/templates/web/help.html:1168
+msgid "休止の間も、見回りの人の賃金と、設備の直しと保守の代金がかかります。"
+msgstr "While suspended, you still pay the wages of the watch crew and the cost of repairing and maintaining the equipment."
+
+#: server/web/display.py:1112
+msgid "休止の間も、見回りの人の賃金（1 ターンに約 {wages}）がかかります。"
+msgstr "While it is suspended, the wages of the watch crew (about {wages} per turn) are still paid."
+
+#: server/web/display.py:1108
+msgid "休止の間も、見回りの人の賃金（1 ターンに約 {wages}）と、設備を直す代金がかかります。"
+msgstr "While it is suspended, the wages of the watch crew (about {wages} per turn) and equipment repairs are still paid."
 
 #: server/templates/web/top.html:74
 msgid "休止中"
@@ -6934,6 +7006,10 @@ msgstr "Guide to What Cannot Be Fully Used"
 #: server/templates/web/help_chain.html:26
 msgid "使い道"
 msgstr "Use"
+
+#: server/templates/web/help.html:1164
+msgid "使い道の少なくなった国営の施設は、壊さずに休止できます。施設のページの「休止と再開」から命令を足し、後で同じ所から再開できます（命令の名前は「国営施設の休止・再開」です）。"
+msgstr "A state facility that is no longer much needed can be suspended instead of demolished. Add the order from \"Suspend and Resume\" on the facility's page, and resume it later from the same place (the order is named \"Suspend/Resume State Facility\")."
 
 #: server/templates/web/chain.html:44
 #: server/templates/web/market_good.html:40
@@ -7532,6 +7608,14 @@ msgstr "The ratio of working people increases by 5 points."
 #: server/web/help_topics.py:58
 msgid "働く人の集まり方、賃金と失業手当、電力と水力発電、人口と住宅、幸福度、食べ物の不足、移民など、島の中で毎月起きることの決まりです。"
 msgstr "Rules for what happens on an island every month: how workers are hired, wages and unemployment benefits, power and hydropower, population and housing, happiness, food shortages, and migration."
+
+#: server/templates/web/help.html:1167
+msgid "働く人は、定員の %(share)s%% の見回りの人だけを残して、休止にしたターンに全員が離れます。離れる人には、解雇の決まりの段のとおりに手当を払います（「弱い」の国と、計画経済の国営施設では手当がありません）。"
+msgstr "Everyone leaves on the turn it is suspended, except a watch crew of %(share)s%% of full staff. Those who leave receive severance pay according to the country's dismissal rules (there is none in countries with the \"Weak\" rules or at state facilities in a planned economy)."
+
+#: server/web/display.py:1104
+msgid "働く人は、見回りの {crew} 人だけにします。"
+msgstr "Only the watch crew of {crew} will work there."
 
 #: server/templates/web/facility.html:128
 #: server/templates/web/plan.html:100
@@ -8168,9 +8252,17 @@ msgstr "The pie chart divides ratios only among items with positive amounts (neg
 msgid "再読み込み"
 msgstr "Reload"
 
+#: server/templates/web/help.html:1170
+msgid "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。独立採算の施設の預金が、払い残しと次のターンの支払いに足りなければ、足りない分を国が出します。"
+msgstr "From the turn it resumes, it hires people to match the operating target it had before, and starts with what the materials on hand allow. If a self-supporting facility's deposits do not cover its unpaid amounts and the next turn's payments, the state covers the shortfall."
+
 #: server/web/display.py:2624
 msgid "再開する"
 msgstr "Resume"
+
+#: server/templates/web/facility.html:149
+msgid "再開する（命令に追加）"
+msgstr "Resume (Add to Orders)"
 
 #: server/web/models.py:84
 msgid "写した元"
@@ -10090,6 +10182,10 @@ msgstr "Fixed Exchange Rate (Foreign Exchange)"
 msgid "国"
 msgstr "Country"
 
+#: server/web/views.py:902
+msgid "国が命令で休止にしています。見回りの人だけを残し、再開の命令を出すまで動きません。"
+msgstr "The state has suspended it by order. Only a watch crew stays, and it does not run until it is ordered to resume."
+
 #: server/templates/web/help_hakoniwa.html:54
 msgid "国ごとの通貨と、多くの品目があります。穀物・魚・衣料・建材・機械などを市場で売買し、工場の産物が次の工場の原料になります。"
 msgstr "Each country has its own currency and many items. Grain, fish, clothing, building materials, machinery and more are traded on markets, and one plant's product becomes the next plant's raw material."
@@ -10576,6 +10672,14 @@ msgstr "Issuing an order to build the same facility on a tile where a state faci
 #: server/templates/web/help.html:1641
 msgid "国営の施設のお金は施設ごとで、民営企業のように自動でまとめて回しません。会計の形は、売上も費用も国庫に入れる「国庫直轄」か、自分の預金で動く「独立採算」かです（下の2つ）。"
 msgstr "State facility money is per facility and is not pooled automatically like a private firm. The accounting form is either \"direct treasury control\", where sales and costs both go into the treasury, or \"independent accounting\", moving with its own deposits (the two below)."
+
+#: server/templates/web/help.html:274
+msgid "国営の施設の休止では、見回りの人を残して、上限にかかわらず一度に解雇し、手当を払います。"
+msgstr "When a state facility is suspended, everyone except a watch crew is dismissed at once regardless of the cap, with severance pay."
+
+#: server/templates/web/help.html:1161
+msgid "国営の施設の休止と再開"
+msgstr "Suspending and Resuming State Facilities"
 
 #: server/templates/web/help.html:1845
 msgid "国営の施設の分は、インフラの維持の後に「公共事業費」から払います。民営の施設は、原料と同じ毎月の経費として自分のお金で払います。"
@@ -13815,6 +13919,10 @@ msgstr "Founding Era"
 #: server/templates/web/help.html:4145
 msgid "建国記念碑"
 msgstr "Founding Monument"
+
+#: server/web/display.py:1100
+msgid "建物と設備を残したまま、次の更新から止めます。"
+msgstr "It stops from the next update, keeping the building and equipment."
 
 #: server/templates/web/island.html:117
 msgid "建立"
@@ -17195,6 +17303,14 @@ msgstr "If not chosen by the next turn, it becomes \"Takeover\" (or \"Rescue\" i
 msgid "次の命令は議会の採決が要ります。賛成の割合は、与党の議席の割合に、選挙のときからの支持率の伸び × %(s)s を足したものです。税率の命令は、どれかの税を大きく変えるときだけ採決します。否決されても行政力は使います。"
 msgstr "The next order requires a parliamentary vote. The share in favor is the ruling party's seat share plus the growth in approval since the election × %(s)s. Tax-rate orders are voted on only when some tax changes greatly. Even if rejected, Administrative Power is used."
 
+#: server/web/display.py:1091
+msgid "次の更新から、休止の前の操業目標に合わせて人を雇い、動かします。"
+msgstr "From the next update, it hires people to match the operating target it had before and runs again."
+
+#: server/web/display.py:1086
+msgid "次の更新から、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から動かします。"
+msgstr "From the next update, it hires people to match the operating target it had before, and starts with what the materials on hand allow."
+
 #: server/web/display.py:1472
 msgid "次の更新で動き出します。原料と電力の供給を確かめてください。"
 msgstr "It starts moving at the next update. Check the supply of raw materials and electricity."
@@ -18636,6 +18752,10 @@ msgstr "Goods are carried as a contract with no payment, by the other country's 
 msgid "物は代金のない契約として、相手の承諾なしに次のターンから運びます。船は送る国が手配し、運賃も送る国が払います。"
 msgstr "Goods are carried from the next turn as a contract with no payment, without the other side's consent. The sending country arranges the ships and pays the freight."
 
+#: server/web/display.py:1073
+msgid "物を作らず、原料も電気も買いません。できた物の在庫は売り続けます。"
+msgstr "It makes nothing and buys no materials or electricity. Finished stock keeps being sold."
+
 #: server/templates/web/help.html:1913
 msgid "物を運び、取引を始める"
 msgstr "Carry goods and start trading"
@@ -18748,6 +18868,10 @@ msgstr "Facilities with independent accounting have starting funds from founding
 #: server/templates/web/help.html:241
 msgid "独立採算の施設は、今の値段で採算が合わなくなる賃金までは上げません。"
 msgstr "Facilities with independent accounting do not raise wages beyond the point where profitability at current prices is lost."
+
+#: server/templates/web/help.html:1169
+msgid "独立採算の施設は、見回りの人の賃金と前からの借入の返済を自分の預金から払い、足りない分は国が「国営施設の運転資金」から出します。休止の間は、銀行から新しく借りません。"
+msgstr "A self-supporting facility pays the watch crew's wages and the repayments on its existing loans from its own deposits, and the state covers any shortfall from \"State Facility Working Capital\". While suspended, it takes no new bank loans."
 
 #: server/templates/web/help.html:211
 msgid "独立採算の施設（民営と、独立採算の国営）は、作った物の在庫がふだん持っておく量の %(ratio)s 倍を超えたまま %(turns)s ターン続くと、超えた分だけを値引きして売ります。"
@@ -18891,8 +19015,8 @@ msgid "生産方式の切り替え"
 msgstr "Switching production methods"
 
 #: server/web/chain.py:51
-msgid "生産方式の切り替え・その他"
-msgstr "Switching production methods / other"
+msgid "生産方式の切り替え・国の休止・その他"
+msgstr "Switching production methods / suspended by the state / other"
 
 #: server/web/views.py:917
 msgid "生産方式を切り替えたターンだけ、新しい方式のまま稼働が半分になります。次のターンからは通常どおり動きます。"
@@ -22045,6 +22169,10 @@ msgstr "Identifier (hash of the connection source)"
 msgid "見合わなければ直さずに使い続け、設備の割合が3割を切ると閉じます。"
 msgstr "If it does not pay, it keeps operating without repairs, and closes when the equipment ratio falls below 30%."
 
+#: server/web/display.py:1098
+msgid "見回りの {crew} 人だけを残し、ほかの {leaving} 人は仕事を離れます。"
+msgstr "Only a watch crew of {crew} stays; the other {leaving} leave their jobs."
+
 #: server/templates/web/help.html:3916
 #: server/templates/web/military_text.html:44
 msgid "見張り"
@@ -22125,6 +22253,10 @@ msgstr "Surplus People Kept by Dismissal Rules (1 Turn)"
 #: server/templates/web/help.html:138
 msgid "解雇の決まりで雇ったままになっている余った人は、賃金が同じか高い、人手の足りない施設へ移ることがあります。移るのは1か月に、その施設の働き手の1割までです。"
 msgstr "Surplus people kept employed under dismissal rules may move to a facility that is short of workers and pays the same or higher wages. At most 10% of a facility's workers move per month."
+
+#: server/web/display.py:1105
+msgid "解雇手当の見込みは {amount} です。"
+msgstr "Expected severance pay is {amount}."
 
 #: server/templates/web/help.html:272
 msgid "解雇手当を払えない分は、未払い賃金として残ります（下の「未払い賃金」）。"
@@ -25943,6 +26075,10 @@ msgstr "Electricity cannot be stocked, so the amount made is set to the amount t
 #: server/web/reports.py:493
 msgid "電気や原料が足りず休業した人（1ターン）"
 msgstr "People who stopped work due to shortages of electricity or raw materials (1 turn)"
+
+#: server/web/display.py:1072
+msgid "電気を作らず、燃料も買いません。"
+msgstr "It makes no electricity and buys no fuel."
 
 #: server/web/display.py:1307
 msgid "電気代"
