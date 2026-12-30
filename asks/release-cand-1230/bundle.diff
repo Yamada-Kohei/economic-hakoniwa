@@ -1,0 +1,490 @@
+diff --git a/game.yaml b/game.yaml
+index 79fff0e37..c172ff37f 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -379,11 +379,11 @@ market:
+   # 目安に戻す分しか増やさない（全力の 1% まで絞った漁港は、止まったままになる。firms.entry_spare が、絞った
+   # 残りを使い残しの力と数えるので、新しい施設も建ちにくい）
+   food_share_sold_out: true
+-  # MK-64（W-420、既定は切）: 国の倉庫の、軍の施設・軍需の工場・現場（森の伐採と埋め立て）だけが工事に使う財
++  # MK-64（W-420、12-30 入）: 国の倉庫の、軍の施設・軍需の工場・現場（森の伐採と埋め立て）だけが工事に使う財
+   # （電子機器・石油燃料）は、国の工事がこれから使う分（工事中の残りと、命令の列の工事の分）だけを残し、残りを
+   # 国営の施設の原料に渡し（MK-38）、備蓄の放出の決まりでも売りに出す（MK-39）。切なら丸ごと残すので、倉庫に
+   # 電子機器が 1,800 トンあっても、自動化した国営の製鉄所が 1 トンも使えない（公開世界の島 2、T360）
+-  works_keep_needed: false
++  works_keep_needed: true
+   # MK-56（W-359、12-23 入）: 船で国の倉庫に届いて売りに出た傷みやすい食料（契約で買った魚・肉など）の売りの
+   # 指値を、欲しい量（今の値段以上の買い ＋ 家計が取り分で止まって頼まなかった量）と売りの量で決める。足りなけ
+   # れば売り切れた売り手と同じ式（price_speed）で上げ、余れば余る割合だけ（band まで）下げる。島の漁港や牧場の
+@@ -1045,6 +1045,8 @@ firms:
+   # （FM-92。W-208 のネオンの見直し #9830）: 入なら、もうけ率を法人税を引いた後で見て、上の段階の燃料や肥料が
+   # 品切れ続きの島では上げない。2026-12-23 に既定で入（測り clgr-flow-1223）
+   grade_checks: true
++  # 民営の段階工事の採算と融資の審査で、売れ行きと市場の余地に応じた利益を見る（FM-99、W-390）
++  grade_expected_sales: false
+   operating_turns: 2    # 独立採算の施設に、出資で初めに持たせる手元の資金（支払いのターン数分）
+   # 民営の工事が、動き出すときの手元の資金として、建設費と一緒に集める支払いのターン数分（FM-98）。
+   # labor.pay_finishing_crew（LB-51）が入のときだけ使い、切なら上の operating_turns を使う
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index 9492807fd..27338863d 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -2030,7 +2030,7 @@ def plan_trade(
+     # 北と南に分けず、貿易の始まった島ぜんぶで1つの誰でも入れる圏（作るのは人口の一番多い島）。
+     # 圏が2つだと、同じ財の売りと買いが別の圏に分かれて約定しなかった
+     sides = (ready,)
+-    existing = {b["name"]: b for b in trade_blocs.blocs(world)}
++    existing = trade_blocs.blocs(world)
+     waiting = {  # 前の加盟の命令がまだ済んでいない島（行政力が足りず繰り越したときなど）
+         i
+         for i in ready
+@@ -2040,7 +2040,7 @@ def plan_trade(
+     for name, members in zip(BLOC_NAMES, sides, strict=True):
+         if len(members) < 2:
+             continue
+-        bloc = existing.get(name)
++        bloc = trade_blocs.find_by_name(existing, name)
+         if bloc is None:
+             if any(
+                 o.kind == "create_bloc"
+diff --git a/hakoniwa_core/diplomacy/economic.py b/hakoniwa_core/diplomacy/economic.py
+index bb6b4dd1f..efbc44959 100644
+--- a/hakoniwa_core/diplomacy/economic.py
++++ b/hakoniwa_core/diplomacy/economic.py
+@@ -151,9 +151,13 @@ def check(
+         return contracts.currency_reason(clause["currency"], a, b, settled)
+     if kind == cl.PEG and world.islands[clause["pegger"]].policy.cb_independent:
+         return "reason_peg_independent"
+-    if kind == cl.BLOC and clause["bloc"] is not None:
++    if kind == cl.BLOC:
+         from hakoniwa_core.trade import blocs
+ 
++        if clause["bloc"] is None:  # 新しく作る圏の名前（作る命令 create_bloc と同じ見方。FX-12）
++            if blocs.find_by_name(blocs.blocs(world), clause["name"]) is not None:
++                return "reason_bloc_name_taken"
++            return None
+         bloc = blocs.find(world, clause["bloc"])
+         if bloc is None or bloc["rep"] != a or b in bloc["members"]:
+             return "reason_clause_bloc"
+diff --git a/hakoniwa_core/economy/export_plan.py b/hakoniwa_core/economy/export_plan.py
+index 03e79af48..b08d5d31e 100644
+--- a/hakoniwa_core/economy/export_plan.py
++++ b/hakoniwa_core/economy/export_plan.py
+@@ -230,6 +230,30 @@ def _pay_loan(
+     return pay
+ 
+ 
++def close_loan(world: WorldState, island: IslandState, entity: str) -> None:
++    """FX-86・FX-116: 閉じた商社（国庫直轄の商社のなくなった島では、貿易の分と政府）の手元から
++    通貨ごとに融通を返し、返しきれない分のメモも消す。中央銀行どうしの融通の残高と、預けた外貨の
++    請求は変えない。"""
++    loans = island.ext.get(planning.KEY, {}).get(KEY, {}).get(LOAN, {})
++    for key in sorted(loans.get(entity, {})):
++        currency = int(key)
++        if currency == island.id or currency not in world.islands:
++            continue
++        held = fxmoney.holding(island, entity, currency)
++        _pay_loan(world, island, entity, currency, held)
++    forget_loan(island, entity)
++
++
++def forget_loan(island: IslandState, entity: str) -> None:
++    """FX-86・FX-116: 閉じた商社の、もう返せない融通のメモを消す（外貨を 1 つも残さずに閉じた
++    商社は、閉じたときにここだけを通る）。"""
++    state = island.ext.get(planning.KEY, {}).get(KEY, {})
++    loans = state.get(LOAN, {})
++    loans.pop(entity, None)
++    if not loans:
++        state.pop(LOAN, None)
++
++
+ def pay_to_central_bank(
+     world: WorldState, island: IslandState, entity: str, currency: int, amount: int
+ ) -> int:
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index 68093a04d..554517b01 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -1887,7 +1887,7 @@ class EntryExit(IslandStage):
+         増える収穫の売上は、市場が引き取れる分だけ見込む。直近の買いたい量の平均から、今ある施設の
+         全力の産出と、上げている途中の農場（や今ターン上げると決めた農場）の増える分を引いた余地
+         が、増える収穫に足りなければ、足りない割合の売上は見込まない（みなが同じ値段を見て一斉に
+-        上げ、売れ残りで潰れるのを避ける。賃金や燃料で浮く分は需要によらない）。"""
++        上げ、売れ残りで潰れるのを避ける）。FM-99 が入なら、浮く賃金も売れる分だけ見込む。"""
+         defs, config = ctx.defs, ctx.config
+         threshold = self._threshold(island, ctx)
+         if threshold == float("inf"):
+@@ -1978,15 +1978,32 @@ class EntryExit(IslandStage):
+         """段階を上げたときの年のもうけ率: (増える変動費の利益の1年分 − 足す資材の傷みの1年分) ÷
+         工事の費用と、上げた後の変動費の利益（銀行の審査に使う）。上げた後の農場は、機械が新品で、
+         畑がみな上の段階の同じ作物の作り方で動く。room（財ごとの市場の余地。_market_room）を渡すと、
+-        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。firms.grade_checks が
+-        入なら、もうけ率は法人税を引いた後（FM-92）。"""
++        増える収穫のうち市場が引き取れない割合の売上は、もうけに数えない。FM-99 が入なら、
++        工事の前後とも売れる量に応じた利益で採算と返済を見る。firms.grade_checks が入なら、
++        もうけ率は法人税を引いた後（FM-92）。"""
+         defs, config = ctx.defs, ctx.config
+         wage = f.economy.get("wage", island.economy.average_wage)
+         now = variable_profit(defs, config, f, prices, wage, rate)
+         after = self._graded(f, upper, step)
+         later = variable_profit(defs, config, after, prices, wage, rate)
++        expected_sales = config.get("firms.grade_expected_sales")
++        if expected_sales:
++            current = fac.outputs_of(defs, fac.steady(f))
++            future = fac.outputs_of(defs, after)
++            expected = f.economy.get("expected", {})
++            target = f.economy.get("target", fac.FULL)
++            sales = {}
++            for g, full in current.items():
++                qty = expected.get(g, fac.scale(full, target))
++                qty += offtake.committed_extra(island, f, g) + trade_traders.contract_taken(f, g)
++                sales[g] = max(0, min(full, qty))
++            now = self._profit_at_sales(now, current, sales)
++            for g, extra in self._extra_outputs(defs, f, upper, step).items():
++                accepted = extra if room is None else max(0, min(extra, room.get(g, 0)))
++                sales[g] = sales.get(g, 0) + accepted
++            later = self._profit_at_sales(later, future, sales)
+         gain = later - now
+-        if room is not None:
++        if not expected_sales and room is not None:
+             for g, extra in self._extra_outputs(defs, f, upper, step).items():
+                 unsold = extra - max(0, min(extra, room.get(g, 0)))
+                 value = money_of(prices.get(g, 0), unsold)
+@@ -2005,6 +2022,16 @@ class EntryExit(IslandStage):
+             keep -= island.policy.corporate_tax / BASIS
+         return (gain * YEAR - worn) * keep / cost, later
+ 
++    @staticmethod
++    def _profit_at_sales(profit: int, outputs: dict[str, int], sales: dict[str, int]) -> int:
++        """操業目標と同じく、売れる割合が最大の財に合わせる。割合は丸めず、利益で切り捨てる。"""
++        sold, full = 0, 1
++        for g, qty in outputs.items():
++            amount = min(qty, sales.get(g, 0))
++            if qty > 0 and amount * full > sold * qty:
++                sold, full = amount, qty
++        return profit * sold // full
++
+     @staticmethod
+     def _graded(f: Facility, upper: str, step: dict[str, Any]) -> Facility:
+         """段階を上げた後の農場（機械が新品で、畑がみな上の段階の同じ作物の作り方で動く）。"""
+@@ -2028,7 +2055,8 @@ class EntryExit(IslandStage):
+         defs = ctx.defs
+         demand = island.economy.finance.get("demand", {})
+         room = {g: sum(h) // len(h) for g, h in demand.items() if h}
+-        for g, q in self._capacity(island, ctx).items():
++        productivity = ctx.config.get("firms.grade_expected_sales")
++        for g, q in self._capacity(island, ctx, with_productivity=productivity).items():
+             room[g] = room.get(g, 0) - q
+         for site in island.facilities:
+             target_id = fac.expansion_of(site)
+@@ -2146,7 +2174,13 @@ class EntryExit(IslandStage):
+         return small, portion
+ 
+     @staticmethod
+-    def _capacity(island: IslandState, ctx: StageContext, side: str = "outputs") -> dict[str, int]:
++    def _capacity(
++        island: IslandState,
++        ctx: StageContext,
++        side: str = "outputs",
++        *,
++        with_productivity: bool = False,
++    ) -> dict[str, int]:
+         """財ごとの、動いている施設（閉鎖中と差し押さえ中を除く）の全力の産出（side が "inputs" なら
+         使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える（回6）。回収業者は、続けて集められる
+         くずで動ける割合の分だけ数える（FM-88。recycling.outlook。全力で数えると、くずが集まらないの
+@@ -2159,7 +2193,13 @@ class EntryExit(IslandStage):
+             worn = fac.equipment_cap(f)
+             if recycling.is_yard(ctx.defs, f):
+                 worn = min(worn, recycling.outlook(island, ctx.defs, ctx.config, f))
+-            for g, qty in fac.recipe_of(ctx.defs, f).get(side, {}).items():
++            # 段階工事の余地だけ、増産分と同じく施設の生産性を含める（FM-99）。
++            amounts = (
++                fac.outputs_of(ctx.defs, f)
++                if with_productivity and side == "outputs"
++                else fac.recipe_of(ctx.defs, f).get(side, {})
++            )
++            for g, qty in amounts.items():
+                 total[g] = total.get(g, 0) + fac.scale(qty, worn)
+         return total
+ 
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 4f00d38d1..ca4dc10ed 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -416,6 +416,10 @@ class _Round:
+         bloc_unmet, bloc_sellers = self._blocs()
+         if self.carriage is not None:  # 自分の船に載らなかった契約の荷を、空いた船に載せる
+             self.carriage.finish()
++        # 借りた船の運賃の記録は、抜ける国の片付けより先に書く（決済通貨の国が抜けると圏の通貨が
++        # 替わり、記録も新しい通貨に直す。W-370）
++        for i in self.ids:
++            self._keep_charter(self.world.islands[i], self.islands[i])
+         blocs.settle_leaves(self.world)
+         contracts.close(self.world, self.turn)
+         self.tenders.close()
+@@ -832,7 +836,12 @@ class _Round:
+                 elif kind == "send_aid":
+                     reason = self._aid(island, req)
+                 elif kind == "create_bloc":
+-                    blocs.create(self.world, island, req["name"], req.get("open", True), self.turn)
++                    if blocs.find_by_name(blocs.blocs(self.world), req["name"]) is not None:
++                        reason = "reason_bloc_name_taken"
++                    else:
++                        blocs.create(
++                            self.world, island, req["name"], req.get("open", True), self.turn
++                        )
+                 elif kind in ("propose_contract",):
+                     if not tradable(self.defs, req["good"]):
+                         reason = "reason_not_tradable"
+@@ -1059,7 +1068,10 @@ class _Round:
+         resting = self.ctx.relief.resting
+         ids = sorted(self.ids)
+         for i in ids:
+-            self._split_treasury(self.world.islands[i], dues.get(i, {}), monthly.get(i, {}))
++            island = self.world.islands[i]
++            # 国庫直轄への付け替え（FX-115）や為替の売りより先に、閉じた商社の融通を返す。
++            closed.repay_loans(self.world, island)
++            self._split_treasury(island, dues.get(i, {}), monthly.get(i, {}))
+         # 全島で契約の支払いに使う外貨を先に確保し、残りから板寄せ中の融通の枠を決める。
+         for i in ids:
+             for currency, amount in sorted(dues.get(i, {}).items()):
+@@ -1608,18 +1620,20 @@ class _Round:
+         monthly は、計算し直しで外した国との契約も入れた 1 ターン分の払い（_fx。前もって持つ分は
+         こちらで数える）。
+         国庫直轄の商社がなくなったターンと、切り替えを切に戻したターンには、全部を政府に戻す。
++        国庫直轄の商社が 1 つもない島（取り壊した、壊れて直している、独立採算や民営に替えた）では、
++        政府が余りとして売る前に、商社のために中央銀行から借りた分を返し、返しきれない分のメモは
++        消す（FX-86。切り替えが切でも同じ）。
+         独立採算から国庫直轄に替わった商社が自分の名前で持っている外貨は、貿易の分に入れる。ただし、
+         代金を国庫より先に渡す相手（口座を閉じたときに払いきれなかった請求など）がいる間は、今までどおり
+         商社の名前のまま売って、代金をその相手に渡す（closed.owes・closed.settle。FX-116）。"""
+         state = island_state(island)
+-        direct = []
+-        if self.config.get("fx.split_treasury_trade"):
+-            direct = [
+-                f
+-                for f in traders_of(island, self.config)
+-                if entity_of(self.config, f) == ledger.GOV
+-            ]
++        direct = [
++            f for f in traders_of(island, self.config) if entity_of(self.config, f) == ledger.GOV
++        ]
+         if not direct:
++            for entity in (fxmoney.GOV_POCKET, ledger.GOV):
++                export_plan.close_loan(self.world, island, entity)
++        if not direct or not self.config.get("fx.split_treasury_trade"):
+             marked = state.pop(fxmoney.SPLIT, None) is not None
+             if marked or fxmoney.GOV_POCKET in fxmoney.holdings(island):
+                 self._move_fx(island, fxmoney.GOV_POCKET, ledger.GOV, {})
+@@ -3176,6 +3190,9 @@ class _Round:
+         view = traders.view_for(island, bloc["id"])
+         if view is None:
+             return None, None
++        # 買う圏を選び直さなかった商社も、圏の外から買えるのは様子に値段のある財だけ（FX-89）。
++        if good not in view.get("prices", {}) and traders.is_far(island, bloc["id"]):
++            return None, WHY_NO_PRICE
+         currency = bloc["currency"]
+         price = bloc["prices"].get(good) or view.get("prices", {}).get(good)
+         if not price:
+@@ -3776,7 +3793,6 @@ class _Round:
+                 island, self.defs, self.config, bloc_unmet, bloc_sellers, self.turn
+             )
+             fxrates.keep_turnover(island, self.config, here.turnover)
+-            self._keep_charter(island, here)
+             state = island_state(island)
+             before = set(traders.views(island))
+             state["blocs"] = {
+diff --git a/hakoniwa_core/trade/blocs.py b/hakoniwa_core/trade/blocs.py
+index 6364d0baf..f519803cf 100644
+--- a/hakoniwa_core/trade/blocs.py
++++ b/hakoniwa_core/trade/blocs.py
+@@ -31,12 +31,13 @@ trade.bloc_take_over_unowned が入なら代表の島が持ち主のいない島
+ 
+ from __future__ import annotations
+ 
++import unicodedata
+ from collections.abc import Collection
+ from typing import Any
+ 
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.state import IslandState, LogEntry, WorldState
+-from hakoniwa_core.trade import cells, currency_label, distance, next_id, world_state
++from hakoniwa_core.trade import KEY, cells, currency_label, distance, next_id, world_state
+ from hakoniwa_core.trade import fx as fxrates
+ from hakoniwa_core.trade.caretaker import UNATTENDED
+ from hakoniwa_core.units import BASIS, part
+@@ -96,6 +97,23 @@ def _new_rep(world: WorldState, bloc: dict[str, Any], rep: int) -> None:
+     _tell(world, bloc, "bloc_rep_changed", {"country": island.name}, skip=rep)
+ 
+ 
++def _name_key(name: str) -> str:
++    """貿易圏の名前を照合するときだけ表記をそろえる。"""
++    return " ".join(unicodedata.normalize("NFKC", name).casefold().split())
++
++
++def find_by_name(existing: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
++    """既存の圏が重なるときは、標準の計画がこれまで選んでいた最後の完全一致を優先する。"""
++    key = _name_key(name)
++    match = None
++    for bloc in reversed(existing):
++        if bloc["name"] == name:
++            return bloc
++        if match is None and _name_key(bloc["name"]) == key:
++            match = bloc
++    return match
++
++
+ def create(world: WorldState, island: IslandState, name: str, open_: bool, turn: int) -> None:
+     state = world_state(world)
+     bloc = {
+@@ -191,23 +209,55 @@ def settle_leaves(world: WorldState) -> None:
+ 
+ 
+ def change_currency(world: WorldState, bloc: dict[str, Any], currency: int) -> None:
+-    """決済通貨を変える。圏の値段は今のレートで新しい通貨に直す。"""
++    """決済通貨を変える。圏の値段と、各島が次の計算に使う額を同じレートで直す。"""
+     old = bloc["currency"]
+     if old == currency:
+         return
+     holder = world.islands[currency]
+     fxrates.ensure(world, holder, old)
+     e = fxrates.rate(holder, old)  # 古い通貨 1 単位が新しい通貨でいくらか
+-    bloc["prices"] = {g: max(1, p * e // BASIS) for g, p in bloc["prices"].items()}
+-    if bloc.get("fixed"):
+-        bloc["fixed"] = {g: max(1, p * e // BASIS) for g, p in bloc["fixed"].items()}
++    _convert_prices(bloc, e)
+     bloc["history"] = {}
+     bloc["currency"] = currency
+     for member in bloc["members"]:
+         fxrates.ensure(world, world.islands[member], currency)
++    _convert_observations(world, str(bloc["id"]), currency, e)
+     _tell(world, bloc, "bloc_currency_changed", {"currency": currency_label(world, currency)})
+ 
+ 
++def _convert_amount(amount: int, e: int) -> int:
++    """圏の値段と同じく正の額は最低 1。運賃のない月の 0 は残す。"""
++    return max(1, amount * e // BASIS) if amount else 0
++
++
++def _convert_prices(record: dict[str, Any], e: int) -> None:
++    # 計画経済の輸入の目安は複数の島で同じ辞書を参照する。元の辞書は書き換えない。
++    for field in ("prices", "fixed", PLANNED_IMPORT_REFERENCES, "charter"):
++        if amounts := record.get(field):
++            record[field] = {g: _convert_amount(p, e) for g, p in amounts.items()}
++
++
++def _convert_observations(world: WorldState, key: str, currency: int, e: int) -> None:
++    from hakoniwa_core.trade import traders
++
++    # 圏外から買う島や、今は買っていなくても運賃の記録が残っている島も見る。
++    for island in world.islands.values():
++        state = island.ext.get(KEY, {})
++        for field in ("blocs", traders.FAR):
++            view = state.get(field, {}).get(key)
++            if view is not None:
++                fxrates.ensure(world, island, currency)
++                view["currency"] = currency
++                _convert_prices(view, e)
++        averages = state.get(traders.PRICE_AVERAGE, {})
++        if key in averages:
++            averages[key] = {g: _convert_amount(p, e) for g, p in averages[key].items()}
++        for name, history in state.get(traders.CHARTER, {}).items():
++            if name.startswith(f"{key}:"):
++                for row in history:
++                    row[0] = _convert_amount(row[0], e)
++
++
+ def settings(
+     world: WorldState, bloc: dict[str, Any], open_: bool | None, currency: int | None
+ ) -> str | None:
+diff --git a/hakoniwa_core/trade/closed.py b/hakoniwa_core/trade/closed.py
+index f8c63406c..84d314286 100644
+--- a/hakoniwa_core/trade/closed.py
++++ b/hakoniwa_core/trade/closed.py
+@@ -10,6 +10,7 @@
+ 売れます。前はその代金が、もう使う人のいない口座に入ったままでした。
+ 
+ - leave: 口座を閉じるとき、外貨が残っていれば、払いきれなかった請求と持ち主を島の記録に書き残す。
++- repay_loans: 為替で売る前に、国営の商社が中央銀行から渡された融通の分を手元の外貨から返す。
+ - settle: 貿易の段の終わりに、書き残した施設の口座に入った代金を、残った請求に同じ順で払い、余りを
+   持ち主（もういなければ国庫）に渡す。外貨が一度に売りきれなければ、売れるたびに渡す。自国通貨で
+   1 単位に満たない端数と、為替の板に firms.sale_turns 回出ても売れない外貨は、国庫が外貨のまま
+@@ -55,6 +56,8 @@ def leave(island: IslandState, f: Facility, owner: str, claims: dict[str, Any])
+     if _abroad(island, entity):
+         record = {"owner": owner, "claims": claims, "turns": 0}
+         island_state(island).setdefault(CLOSED, {})[entity] = record
++    else:  # 返す外貨が残っていない
++        export_plan.forget_loan(island, entity)
+ 
+ 
+ def _recorded(island: IslandState) -> dict[str, Any]:
+@@ -106,6 +109,13 @@ def _present(island: IslandState, owner: str) -> bool:
+     return layer is None or layer in island.economy.households
+ 
+ 
++def repay_loans(world: WorldState, island: IslandState) -> None:
++    """閉じたままの口座だけ、貿易の段で融通の外貨を中央銀行に返す（FX-86）。"""
++    if records := _recorded(island):
++        for entity in without_account(island, records):
++            export_plan.close_loan(world, island, entity)
++
++
+ def settle(world: WorldState, island: IslandState, config: GameConfig) -> None:
+     """書き残した施設の口座に入った代金を、残った請求と持ち主（いなければ国庫）に渡す。口座を閉じた
+     ときに預金は全部払い終えているので、口座にあるのはその後に入った代金だけ。"""
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index cdf798dfe..98d39b8cb 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -708,7 +708,7 @@ def prospects(
+         # 輸入の圏の選び方（禁輸でないか, 売りがあったか, 払えるか, 指値との開き）
+         best: tuple[bool, bool, bool, float] | None = None
+         sources: list[tuple[float, int, int]] = []  # (指値との開き, 圏, レート)（FX-108）
+-        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −値段）
++        # 計画経済の圏の選び方（禁輸でないか, 払えるか, −自国通貨に直した圏の値段）
+         plan_best: tuple[bool, bool, int] = (False, False, 0)
+         home_views = sorted(views(island).items(), key=lambda kv: int(kv[0]))
+         seen = [(key, view, False) for key, view in home_views]
+@@ -788,7 +788,8 @@ def prospects(
+                 p.import_floor = landed
+             can_pay = currency in payable  # W-273: 決済通貨の手持ちか稼ぎがある圏を先に選ぶ
+             if planned:  # 計画経済: 売りのある圏のうち、払える圏、値段の一番安い圏から輸入する
+-                plan_rank = (is_open, can_pay, -import_price)
++                # 決済通貨の違う圏は今のレートで比べる（1 単位に満たない差も見分けるよう、割らずに）
++                plan_rank = (is_open, can_pay, -import_price * e)
+                 if on_sale and (p.import_bloc is None or plan_rank > plan_best):
+                     plan_best = plan_rank
+                     p.import_bloc, p.import_currency = int(key), currency
+@@ -885,7 +886,7 @@ def payable_currencies(island: IslandState, config: GameConfig) -> set[int]:
+     for entity, held in fxmoney.holdings(island).items():
+         if entity in names:
+             out |= {int(k) for k, (amount, _) in held.items() if amount > 0}
+-    seen = {**far_views(island), **views(island)}
++    seen = views(island)  # 輸出で稼げるのは入っている圏だけ（FX-89）
+     for f in traders_of(island, config):
+         for item in goods_of(f).values():
+             if (
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index f64ee6586..adb621be9 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -238,6 +238,7 @@ reason_carriage_off: "Contracts carried by the selling country's ships cannot be
+ reason_contract_change_unknown: "There is no longer a proposal with that number to change the terms (withdrawn, replaced, already answered, expired, etc.)"
+ reason_contract_change_own: "You cannot refuse your own proposal to change the terms (to withdraw it, propose a change without filling in any item)"
+ reason_bloc_unknown: "There is no trade bloc with that number"
++reason_bloc_name_taken: "A trade bloc with this name already exists. Choose another name."
+ reason_bloc_member: "Already a member of that trade bloc"
+ reason_bloc_no_application: "That country has not applied for membership"
+ reason_bloc_not_member: "Not a member of that trade bloc"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 626fca7ff..ccb3dd2a5 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -238,6 +238,7 @@ reason_carriage_off: "この世界では、売る国の船で運ぶ契約はま
+ reason_contract_change_unknown: "その番号の条件の変更の申し込みは、もうありません（取り下げ・出し直し・返事済み・時間切れなど）"
+ reason_contract_change_own: "自分の出した条件の変更の申し込みは断れません（取り下げるには、変える項目を何も書かずに変更を申し込みます）"
+ reason_bloc_unknown: "その番号の貿易圏はありません"
++reason_bloc_name_taken: "同じ名前の貿易圏がもうあります。別の名前を付けてください"
+ reason_bloc_member: "既にその貿易圏に加盟しています"
+ reason_bloc_no_application: "その国からの加盟の申し込みはありません"
+ reason_bloc_not_member: "その貿易圏に加盟していません"
