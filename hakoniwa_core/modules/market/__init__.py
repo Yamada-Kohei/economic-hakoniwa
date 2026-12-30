@@ -298,6 +298,16 @@ class Book:
     sells: list[tuple[Order, Party]] = field(default_factory=list)
 
 
+def unsold_stock(book: Book, sold: list[int]) -> dict[str, int]:
+    """売り手ごとの、板寄せの後の売れ残り。値引きの売り（MK-41）は、ふだんの売りに出した在庫の
+    出し直しなので、出した量は数えず、売れた量だけ引く。"""
+    left: dict[str, int] = {}
+    for i, (order, party) in enumerate(book.sells):
+        offered = 0 if party.clearance else order.quantity
+        left[party.name] = left.get(party.name, 0) + offered - sold[i]
+    return left
+
+
 # 市場の記録に残す、注文を出した者の別（W-72・W-258。画面の品目のページで、誰が買えなかったかを
 # 見せる。計算には使わない）。施設は国営と民営に分け、商社と海外の商人は輸出入として分ける
 GROUP_STATE = "state"  # 国営の施設（その工事・修理の資材を含む）
@@ -2174,10 +2184,18 @@ class Market(IslandStage):
         first = results[good]
         reference = island.economy.prices.get(good, 1)
         low, _ = auction.band(reference, to_basis(ctx.config.get("market.band")))
+        # 値引きの売りは、ふだんの売りと在庫を分け合う。両方の残りをそのまま足すと、無い荷まで買う
+        remaining = unsold_stock(book, first.sold)
+        rest: dict[int, int] = {}
+        for j, (o, p) in sorted(
+            enumerate(book.sells), key=lambda row: auction.sell_limit(row[1][0])
+        ):
+            rest[j] = max(0, min(o.quantity - first.sold[j], remaining[p.name]))
+            remaining[p.name] -= rest[j]
         left = [
-            (j, replace(o, quantity=o.quantity - first.sold[j]), p)
+            (j, replace(o, quantity=rest[j]), p)
             for j, (o, p) in enumerate(book.sells)
-            if o.quantity > first.sold[j]
+            if rest[j] > 0
         ]
         second = Book([book.buys[k] for k in held], [(o, p) for _, o, p in left])
         top = max(auction.buy_limit(o, first.high) for o, _ in second.buys)
@@ -3808,10 +3826,7 @@ class Market(IslandStage):
         first = results.get(good)
         sold = first.sold if first is not None else [0] * len(book.sells)
         # アウトレットの売りは通常の売りと在庫を共有するので、売り手ごとの残量で止める。
-        remaining: dict[str, int] = {}
-        for i, (order, party) in enumerate(book.sells):
-            before = 0 if party.clearance else order.quantity
-            remaining[party.name] = remaining.get(party.name, 0) + before - sold[i]
+        remaining = unsold_stock(book, sold)
         for _, party in book.sells:
             if party.kind not in (MERCHANT, SUBSISTENCE):
                 # MK-38 が1巡目の後に倉庫から取り出した分も、2巡目では売れない。
