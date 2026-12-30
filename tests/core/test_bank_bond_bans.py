@@ -135,8 +135,8 @@ def test_only_new_purchases_by_the_banks_of_that_country_stop(game, world):
 
 
 def test_banks_send_no_order_for_a_banned_country_but_keep_what_they_hold(game, world):
-    """国債の段の注文: 買い止めた国の国債へは、その国の外貨を持っていても注文を出さない。持っている
-    国債は売らず、満期まで持つ。政府の注文は変わらない。"""
+    """国債の段の注文: 購入を止めた国の国債へは、その国の外貨を持っていても注文を出さない。持って
+    いる国債は売らず、満期まで持つ。政府の注文は変わらない。"""
     holder, issuer, _ = _trio(world)
     from hakoniwa_core.economy import banks
 
@@ -198,7 +198,7 @@ def test_the_list_is_saved_and_old_saves_load(world):
 
 
 def test_banks_buy_no_more_bonds_of_banned_countries_while_the_world_runs(game, world, monkeypatch):
-    """世界を回す: 買い止めた国の国債を、市中銀行が持つ額は増えない（何もしない世界では増える）。
+    """世界を回す: 購入を止めた国の国債を、市中銀行が持つ額は増えない（何もしない世界では増える）。
     お金と国債の突き合わせは、どちらの世界でも毎ターン合う（run_checked）。"""
     # 利回りの差は世界の道筋で変わるので、差がなくても外国の国債を買うことにする
     monkeypatch.setitem(game.config.raw["banking"], "foreign_margin", -1.0)

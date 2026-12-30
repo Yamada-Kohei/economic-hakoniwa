@@ -2673,7 +2673,7 @@ msgid "「工業団地・オフィス街の指定」で地形・資源・通勤�
 msgstr "With \"Designate Industrial Park / Office District\" you can make vacant land matching terrain, resources and commuting range into an industrial park."
 
 #: server/templates/web/help.html:2459
-msgid "「市中銀行の国債の買い止め」の命令で国を選ぶと、市中銀行はその国の国債を新しく買わず、残りの国から選びます。持っている国債は満期まで持つので、減り方はゆっくりです。その国との貿易も、政府と中央銀行の売り買いも止まりません。議会の採決は要りません。"
+msgid "「市中銀行の国債の購入停止」の命令で国を選ぶと、市中銀行はその国の国債を新しく買わず、残りの国から選びます。持っている国債は満期まで持つので、減り方はゆっくりです。その国との貿易も、政府と中央銀行の売り買いも止まりません。議会の採決は要りません。"
 msgstr "If you choose a country with the \"Bank Bond Purchase Ban\" order, commercial banks stop buying that country's government bonds and choose from the remaining countries. They keep the bonds they hold until maturity, so the amount falls slowly. Trade with that country, and purchases and sales by the government and the central bank, do not stop. No parliamentary vote is needed."
 
 #: server/templates/web/help_start.html:110
@@ -13225,7 +13225,7 @@ msgstr "Foreign Government Bonds Held by Commercial Banks (Market Value)"
 
 #: server/templates/web/fx.html:135
 #: server/templates/web/help_fx.html:137
-msgid "市中銀行の国債の買い止め"
+msgid "市中銀行の国債の購入停止"
 msgstr "Bank Bond Purchase Ban"
 
 #: server/templates/web/help.html:2440
@@ -22804,10 +22804,6 @@ msgstr "The amount of passive orders is decided in line with the depth of tradin
 msgid "買い支えと売り支えをするのは、その島の中央銀行だけです。"
 msgstr "The only one that trades passively is that island's central bank."
 
-#: server/templates/web/fx.html:137
-msgid "買い止めを"
-msgstr "Purchase ban"
-
 #: server/templates/web/bloc_goods.html:8
 #: server/templates/web/households.html:31
 #: server/templates/web/market.html:15
@@ -23508,6 +23504,10 @@ msgstr "Quality"
 #: server/board/models.py:25
 msgid "質問"
 msgstr "Questions"
+
+#: server/templates/web/fx.html:137
+msgid "購入停止を"
+msgstr "Purchase ban"
 
 #: server/country/flag_maker.py:60
 msgid "赤"

@@ -2858,7 +2858,7 @@ orders:
     ru: Ограничения на движение капитала
     de: Kapitalverkehrskontrollen
   set_bank_bond_ban:
-    ja: 市中銀行の国債の買い止め
+    ja: 市中銀行の国債の購入停止
     en: Bank Bond Purchase Ban
     zh: 禁止银行购买国债
     ko: 은행의 국채 매입 중지

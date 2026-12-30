@@ -132,9 +132,9 @@
   </form>
   {% if p.issuers %}
   <form class="actions" data-order="set_bank_bond_ban">
-    <strong>{% translate "市中銀行の国債の買い止め" %}</strong>
+    <strong>{% translate "市中銀行の国債の購入停止" %}</strong>
     <label>{% translate "国債を出した国" %} <select name="issuer" required>{% for i in p.issuers %}<option value="{{ i.id }}">{{ i.name }}</option>{% endfor %}</select></label>
-    <label>{% translate "買い止めを" %} <select name="lift"><option value="false">{% translate "始める" %}</option><option value="true">{% translate "やめる" %}</option></select></label>
+    <label>{% translate "購入停止を" %} <select name="lift"><option value="false">{% translate "始める" %}</option><option value="true">{% translate "やめる" %}</option></select></label>
     <p class="hint">{% translate "選んだ国の国債だけ、市中銀行が新しく買わなくなり、残りの国から選びます。持っている国債は満期まで持ちます。その国との貿易も、政府と中央銀行の国債の売り買いも止まりません。資本取引が「自由」のときに効きます。" %}</p>
     <button type="submit">{% translate "命令に追加" %}</button>
   </form>

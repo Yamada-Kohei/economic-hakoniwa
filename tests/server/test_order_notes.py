@@ -119,7 +119,7 @@ def test_lighter_island_gets_a_lighter_note(client, world, monkeypatch):
 
 
 def test_bank_bond_ban_gets_a_note_while_capital_is_not_free(client, world):
-    """市中銀行の国債の買い止め（FX-120）: 資本取引が自由でない国の市中銀行は、外国の国債をもともと
+    """市中銀行の国債の購入停止（FX-120）: 資本取引が自由でない国の市中銀行は、外国の国債をもともと
     買わないので、「自由にした後で効く」と添える。やめる命令には添えない。"""
     island = _own_island(client)
     other = m.Island.objects.exclude(pk=island.pk).order_by("id").first()

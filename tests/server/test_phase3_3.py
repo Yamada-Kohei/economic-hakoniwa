@@ -460,12 +460,12 @@ def test_describe_policy_orders_with_countries(world):
         (
             "set_bank_bond_ban",
             {"issuer": second.id},
-            f"市中銀行の国債の買い止めを始める: {second.name}",
+            f"市中銀行の国債の購入停止を始める: {second.name}",
         ),
         (
             "set_bank_bond_ban",
             {"issuer": second.id, "lift": True},
-            f"市中銀行の国債の買い止めをやめる: {second.name}",
+            f"市中銀行の国債の購入停止をやめる: {second.name}",
         ),
         (
             "set_fx_intervention",
