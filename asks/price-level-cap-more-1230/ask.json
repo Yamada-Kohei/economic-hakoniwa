@@ -1,0 +1,654 @@
+{
+ "name": "price-level-cap-more-1230",
+ "commit": "ebd5eff3caa16adce0053e1e1c10cfbb1d7061ca",
+ "pool": "any",
+ "files": [
+  "price_level_probe.py"
+ ],
+ "patches": [
+  "price_level_cap.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "plc-off-full-plan-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-plan-s5"
+   ],
+   "summary": [
+    "plc-off-full-plan-s5.json",
+    "plc-off-full-plan-s5.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-plan-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-plan-s5"
+   ],
+   "summary": [
+    "plc-on-full-plan-s5.json",
+    "plc-on-full-plan-s5.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-plan-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-plan-s6"
+   ],
+   "summary": [
+    "plc-off-full-plan-s6.json",
+    "plc-off-full-plan-s6.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-plan-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-plan-s6"
+   ],
+   "summary": [
+    "plc-on-full-plan-s6.json",
+    "plc-on-full-plan-s6.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-plan-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-plan-s7"
+   ],
+   "summary": [
+    "plc-off-full-plan-s7.json",
+    "plc-off-full-plan-s7.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-plan-s7",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-plan-s7"
+   ],
+   "summary": [
+    "plc-on-full-plan-s7.json",
+    "plc-on-full-plan-s7.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-plan-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-plan-s8"
+   ],
+   "summary": [
+    "plc-off-full-plan-s8.json",
+    "plc-off-full-plan-s8.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-plan-s8",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-plan-s8"
+   ],
+   "summary": [
+    "plc-on-full-plan-s8.json",
+    "plc-on-full-plan-s8.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-small-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-small-s5"
+   ],
+   "summary": [
+    "plc-off-full-small-s5.json",
+    "plc-off-full-small-s5.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-small-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-small-s5"
+   ],
+   "summary": [
+    "plc-on-full-small-s5.json",
+    "plc-on-full-small-s5.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-small-s6",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-small-s6"
+   ],
+   "summary": [
+    "plc-off-full-small-s6.json",
+    "plc-off-full-small-s6.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-small-s6",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "6",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-small-s6"
+   ],
+   "summary": [
+    "plc-on-full-small-s6.json",
+    "plc-on-full-small-s6.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-small-s7",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-small-s7"
+   ],
+   "summary": [
+    "plc-off-full-small-s7.json",
+    "plc-off-full-small-s7.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-small-s7",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "7",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-small-s7"
+   ],
+   "summary": [
+    "plc-on-full-small-s7.json",
+    "plc-on-full-small-s7.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-small-s8",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-small-s8"
+   ],
+   "summary": [
+    "plc-off-full-small-s8.json",
+    "plc-off-full-small-s8.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-small-s8",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "8",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-small-s8"
+   ],
+   "summary": [
+    "plc-on-full-small-s8.json",
+    "plc-on-full-small-s8.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-open-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-open-s3"
+   ],
+   "summary": [
+    "plc-off-full-open-s3.json",
+    "plc-off-full-open-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-open-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-open-s3"
+   ],
+   "summary": [
+    "plc-on-full-open-s3.json",
+    "plc-on-full-open-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-open-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "plc-off-full-open-s4"
+   ],
+   "summary": [
+    "plc-off-full-open-s4.json",
+    "plc-off-full-open-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-open-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "plc-on-full-open-s4"
+   ],
+   "summary": [
+    "plc-on-full-open-s4.json",
+    "plc-on-full-open-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-none-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-none-s3"
+   ],
+   "summary": [
+    "plc-off-full-none-s3.json",
+    "plc-off-full-none-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-none-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-none-s3"
+   ],
+   "summary": [
+    "plc-on-full-none-s3.json",
+    "plc-on-full-none-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-none-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-none-s4"
+   ],
+   "summary": [
+    "plc-off-full-none-s4.json",
+    "plc-off-full-none-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-none-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-none-s4"
+   ],
+   "summary": [
+    "plc-on-full-none-s4.json",
+    "plc-on-full-none-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-independent-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-independent-s3"
+   ],
+   "summary": [
+    "plc-off-full-independent-s3.json",
+    "plc-off-full-independent-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-independent-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-independent-s3"
+   ],
+   "summary": [
+    "plc-on-full-independent-s3.json",
+    "plc-on-full-independent-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-independent-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-independent-s4"
+   ],
+   "summary": [
+    "plc-off-full-independent-s4.json",
+    "plc-off-full-independent-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-independent-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-independent-s4"
+   ],
+   "summary": [
+    "plc-on-full-independent-s4.json",
+    "plc-on-full-independent-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-war-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-war-s3"
+   ],
+   "summary": [
+    "plc-off-full-war-s3.json",
+    "plc-off-full-war-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-war-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "3",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-war-s3"
+   ],
+   "summary": [
+    "plc-on-full-war-s3.json",
+    "plc-on-full-war-s3.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-off-full-war-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-off-full-war-s4"
+   ],
+   "summary": [
+    "plc-off-full-war-s4.json",
+    "plc-off-full-war-s4.pl.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "plc-on-full-war-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "4",
+    "--turns",
+    "300",
+    "--name",
+    "plc-on-full-war-s4"
+   ],
+   "summary": [
+    "plc-on-full-war-s4.json",
+    "plc-on-full-war-s4.pl.json"
+   ],
+   "large": []
+  }
+ ]
+}
