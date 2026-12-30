@@ -163,6 +163,7 @@ def test_keep_follows_last_turns_share_of_the_food_on_sale(game, base):
     prices = island.economy.prices
     foods = [g for g, d in game.defs.goods.items() if "food" in d and prices.get(g, 0) > 0]
     cheapest = min(foods, key=lambda g: (prices[g] / game.defs.goods[g]["food"]["nutrition"], g))
+    prices[cheapest] = prices[cheapest] * 8 // 10  # 運賃の差で一番安い食料が替わらないようにする
     plenty = 10**15
     island.economy.ext[OWNERS_FOOD_CAPS] = {g: plenty for g in foods}
     whole = owners_food_keep(island, ctx)

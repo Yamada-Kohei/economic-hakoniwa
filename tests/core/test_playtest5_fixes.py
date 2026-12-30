@@ -354,6 +354,7 @@ def test_contract_goods_go_to_the_market_by_default(game, traded, monkeypatch):
     world = copy.deepcopy(traded[0])
     seller, buyer = world.islands[1], world.islands[2]
     good = "steel"
+    to_market(buyer).pop(good, None)  # 前からある売り物（閉じた施設から引き取った在庫）は除く
     stock.add(seller.warehouse, good, 20 * QUANTITY_SCALE, world.turn, game.defs.goods)
     c = _contract(world, seller, buyer, good, 1, 2)
     assert contracts.delivery_of(c) == contracts.MARKET
