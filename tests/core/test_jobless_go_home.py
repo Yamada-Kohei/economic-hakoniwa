@@ -15,8 +15,9 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger
 from hakoniwa_core.economy import JOBLESS, household
-from hakoniwa_core.economy.households import food_cost
+from hakoniwa_core.economy.households import SUPPORT, food_cost
 from hakoniwa_core.log import format_log
+from hakoniwa_core.modules import population
 from hakoniwa_core.modules.population import (
     FED,
     FLED,
@@ -77,8 +78,8 @@ def test_share_of_homes_without_a_month_of_food(game, months):  # noqa: F811
 
 
 def test_income_that_buys_the_food_keeps_people_in_town(game, monkeypatch):  # noqa: F811
-    """失業手当と家族の支え合いで食べ物の代に届けば、貯金がなくても帰らない。届かなければ、足りない分だけを
-    貯金で出す月数で見る。"""
+    """失業手当で食べ物の代に届けば、貯金がなくても帰らない。届かなければ、足りない分だけを貯金で出す
+    月数で見る。"""
     _switch(monkeypatch, game, True)
     island, ctx = _place(game, 1, income=0.75)
     assert broke_share(island, ctx.defs, ctx.config) == pytest.approx(1 - math.exp(-1), rel=1e-3)
@@ -89,6 +90,22 @@ def test_income_that_buys_the_food_keeps_people_in_town(game, monkeypatch):  # n
     island.economy.households[JOBLESS]["persons"] = 0
     island.scratch["income"][JOBLESS] = 0
     assert broke_share(island, ctx.defs, ctx.config) == 0
+
+
+@pytest.mark.parametrize("months", [0, 0.1, 1])
+def test_family_support_does_not_hold_people_in_town(game, monkeypatch, months):  # noqa: F811
+    """家族の支え合いは貯金の足りない分だけ届くので、所得に数えない。数えると、貯金が 0.1 か月分なら
+    ほぼ全部が帰るのに、0 になった月は誰も帰らなくなる。"""
+    _switch(monkeypatch, game, True)
+    island, ctx = _place(game, months)
+    if months <= 0:
+        island.accounts[household(JOBLESS)] = 0
+    alone = broke_share(island, ctx.defs, ctx.config)
+    assert alone == pytest.approx(1 - math.exp(-1 / months) if months else 1, rel=1e-3)
+    given = round(food_cost(island, ctx.defs, ctx.config, 2000) * max(0, 1 - months))
+    island.scratch["income"][JOBLESS] += given
+    island.scratch[SUPPORT] = {JOBLESS: given}
+    assert broke_share(island, ctx.defs, ctx.config) == pytest.approx(alone)
 
 
 def test_only_the_jobless_of_the_town_go_to_the_nearest_village(game, monkeypatch):  # noqa: F811
@@ -139,3 +156,25 @@ def test_hunger_first_then_the_rest(game, monkeypatch):  # noqa: F811
     assert island.stats["population.fled_to_villages"] == fled > 0
     assert island.stats["population.went_home"] == went > 0
     assert [e.kind for e in island.log[-2:]] == ["famine_flight_jobless", "jobless_went_home"]
+
+
+def test_newcomers_to_a_town_with_jobs_stay(game, monkeypatch):  # noqa: F811
+    """仕事の空いた町へこのターンに移った人は、雇われるのが次の月なので、村へ送り返さない。"""
+    _switch(monkeypatch, game, True)
+    island, ctx = _place(game, 0)
+    island.accounts[household(JOBLESS)] = 0
+    town, village = island.tile(*TOWN), island.tile(*NEAR)
+    town.ext["employed"] = fac.labor_force(game.defs, island, town)  # 町の人はみな勤めている
+    village.ext[FLED] = 600
+    ctx.turn = 2
+    monkeypatch.setattr(population, "vacancies_of", lambda *a: [(TOWN, 3, 5000, 1)])
+    homes = {(f.x, f.y): f for f in island.facilities if f.kind == "housing"}
+    people = sum(t.population for t in island.tiles)
+    Population()._migrate(island, ctx, random.Random(1), homes)
+    back = island.stats["population.returned_to_towns"]
+    assert back == pytest.approx(600 * game.config.get("population.hunger")["return_share"], abs=1)
+    assert town.population > 4000 + back  # 遠い村からも、仕事を探しに移ってくる
+    assert tile_jobless(game.defs, island, town) > 0  # 来たばかりの人は、まだ雇われていない
+    assert "population.went_home" not in island.stats
+    assert village.ext[FLED] == 600 - back
+    assert sum(t.population for t in island.tiles) == people
