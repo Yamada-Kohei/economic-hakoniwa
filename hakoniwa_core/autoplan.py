@@ -569,8 +569,13 @@ def _budget_order(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> tuple[str, dict] | None:
     """公共事業費・教育費・治安費・医療費を見直す命令（変えるほどの差がなければ None）。"""
-    if not island.has_economy or turn % BUDGET_TURNS:
+    if not island.has_economy:
         return None
+    if turn % BUDGET_TURNS:
+        # 医療費は建国のとき 0。初めの病院を建て始めたら、見直しのターンを待たずに決める（GT-61）
+        waits = health.enabled(config) and not island.policy.budget.get("health")
+        first = _service_cost(island, defs, config, "health") if waits else 0
+        return ("set_budget", {"health": first}) if first else None
     stats = island.stats
     scale = 1.0
     scale += UNEMPLOYMENT_RESPONSE * (stats.get("unemployment", 0) - NATURAL_UNEMPLOYMENT)
@@ -1615,8 +1620,6 @@ def _candidates(
 
     yield from _education(island, defs, config)
 
-    yield from _health(island, defs, config)
-
     yield from _security(island, defs, config, turn)
 
     def spare(kind: str, rname: str) -> bool:
@@ -1743,6 +1746,10 @@ def _candidates(
                 for c in _producers(defs, config, island, good)
                 if _inputs_at_hand(defs, config, *c, at_hand)
             )
+
+    # 病院（GT-61）は、食べ物・電力・資材・学校と、家計の買う物の施設の後。先に建てると、食品工場や
+    # 牧場の工事が遅れて食事の質が落ち、亡くなる人がかえって増える
+    yield from _health(island, defs, config)
 
     # 人手の足りない施設が多いか、雇える人（失業者と店で働く人）が少ないうちは増やさない
     # （住宅が育って人が移ってくるのを待つ）

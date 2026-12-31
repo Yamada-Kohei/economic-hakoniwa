@@ -123,8 +123,8 @@
 | PO-73 | 建国の工場が持つ化学品（2026-12-20、W-200 の残り・台帳 C6）: `foundi`… | 実装済み・既定は入（30 ターン分、2026-12-22 から、13 個を一緒に入にした測り s… | tests/core/test_founding.py |
 | PO-74 | 補償つきの立ち退き（W-287）: 切り替えが入のとき、体制の特色 `compensated_e`… | 実装済み・既定は入（2026-12-22 から、本人 12-21「適切なタイミングでオンにしてく… | tests/core/test_eviction.py、tests/server/test_order_confirm.py |
 | PO-75 | 貯金の尽きた失業者は、飢える前に村へ帰る（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `population.jobless_go_home`） | tests/core/test_jobless_go_home.py |
-| PO-76 | 病院（台帳 W-510 | 設計（ネオンの見直し待ち | （作るときに書く） |
-| PO-77 | 子育ての手当（台帳 W-510、同じカード | 設計（ネオンの見直し待ち | （作るときに書く） |
+| PO-76 | 病院（台帳 W-510 | 実装済み・既定は切（切り替え `population.health.enabled`） | tests/core/test_hospital.py、tests/server/test_population_care_screens.py |
+| PO-77 | 子育ての手当（台帳 W-510、同じカード | 実装済み・既定は切（切り替え `population.child_allowance.enabl`… | tests/core/test_child_allowance.py、tests/server/test_population_care_screens.py |
 
 ## [3 物と市場と値段](03-market.md)
 
@@ -413,7 +413,7 @@
 | FS-30 | 閉じた施設から国が引き取った在庫（FM-22 の後）は、国が持つと決めた分を倉庫に残し、残りだけ… | 決定（2026-11-08 実装） | tests/core/test_report9_warehouse_contract.py |
 | FS-31 | 輸出の上限（2026-12-19、W-348 | 決定 | tests/core/test_export_plan.py、tests/core/test_phase3_3.py |
 | FS-32 | 国が自分で決めた値段の売りと、市場に出す荷（2026-12-30、台帳 W-455）: 国が自分… | 決定（2026-12-30 実装） | tests/core/test_own_price_sale.py |
-| FS-34 | 医療費と子育ての手当（2027-01-01、台帳 W-510 | 設計（ネオンの見直し待ち | （作るときに書く） |
+| FS-34 | 医療費と子育ての手当（2027-01-01、台帳 W-510 | 実装済み・既定は切（切り替え `population.health.enabled`・`popu`… | tests/core/test_child_allowance.py、tests/core/test_hospital.py |
 
 ## [7 お金と銀行](07-banking.md)
 
@@ -882,7 +882,7 @@
 | UI-135 | 貿易圏に入っていない国の持ち主に、海外の商人が去った後の輸入手段を案内する（FX-27、台帳 W… | 決定 | tests/core/test_merchant_events.py、tests/server/test_bloc_notices.py |
 | UI-136 | 国が値段を決めている財は、GDP に、その値段と原価（原価＋1割 | 実装済み | tests/core/test_gdp_at_cost.py |
 | UI-137 | 電力が足りない注意に、いちばん大きいわけと打てる手を 1 つずつ足す（2026-12-31、台帳… | 決定 | tests/server/test_power_why.py |
-| UI-145 | 病院と子育ての手当の画面（2027-01-01、台帳 W-510 | 設計（ネオンの見直し待ち | （作るときに書く） |
+| UI-145 | 病院と子育ての手当の画面（2027-01-01、台帳 W-510 | 実装済み・既定は切（切り替え `population.health.enabled`・`popu`… | tests/server/test_population_care_screens.py |
 
 ## [12 確かめ方](12-checks.md)
 
@@ -950,7 +950,7 @@
 | GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
 | GT-59 | 標準の計画だけが、電力以外の原料の品切れ・割高が `firms.price_turns`（6 タ… | 実装済み・既定は切 | tests/core/test_plan_inputs.py |
 | GT-60 | 1 島 300 ターンの関門の試験の、人手の尽きた島の品不足（GT-52 の隣 | 決定 | tests/core/test_gate.py |
-| GT-61 | 標準の計画が病院を建てる（2027-01-01、台帳 W-510 | 設計（ネオンの見直し待ち | （作るときに書く） |
+| GT-61 | 標準の計画が病院を建てる（2027-01-01、台帳 W-510 | 実装済み・既定は切（切り替え `population.health.enabled`） | tests/core/test_hospital.py |
 
 ## [15 軍事と戦争](15-military.md)
 

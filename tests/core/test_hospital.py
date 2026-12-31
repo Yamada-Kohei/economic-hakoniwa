@@ -323,6 +323,18 @@ def test_the_standard_plan_builds_one_at_a_time_until_enough_people_are_reached(
     assert _wanted(game, island) == []  # 8 割に届いた
 
 
+def test_the_standard_plan_makes_food_and_household_goods_before_the_hospital(game, island):
+    """病院を先に建てると、食品工場や牧場の工事が遅れて食事の質が落ち、かえって人が亡くなる。"""
+    _ready(game, island)
+    kinds = [k for k, _ in autoplan._candidates(island, game.defs, game.config, WARMUP + 1)]
+    makers = {
+        kind
+        for good in ("food", "meat")
+        for kind, _ in autoplan._producers(game.defs, game.config, island, good)
+    }
+    assert makers & set(kinds[: kinds.index(KIND)])
+
+
 def test_the_standard_plan_waits_for_schools_and_engineers(game, plain, island):
     _ready(game, island)
     island.economy.workers[fac.ENGINEER] = 0
@@ -366,6 +378,21 @@ def test_the_standard_plan_sets_the_health_budget(game, plain, island):
     kind, payload = autoplan._budget_order(island, game.defs, game.config, turn)
     month = fac.workers_of(game.defs, f) * island.economy.average_wage
     assert kind == "set_budget" and payload[HEALTH] > month * TURNS_PER_YEAR
+
+
+def test_the_standard_plan_funds_its_first_hospital_without_waiting_for_the_review(
+    game, plain, island
+):
+    """医療費は建国のとき 0 なので、見直しのターンまで待つと、建った病院が何か月も動けない。"""
+    turn = autoplan.BUDGET_TURNS * 10 + 1
+    assert autoplan._budget_order(island, game.defs, game.config, turn) is None  # 病院が無い
+    f = _hospital(island, _site(game, island))
+    f.built = False
+    kind, payload = autoplan._budget_order(island, game.defs, game.config, turn)
+    assert kind == "set_budget" and list(payload) == [HEALTH] and payload[HEALTH] > 0
+    island.policy.budget[HEALTH] = payload[HEALTH]
+    assert autoplan._budget_order(island, game.defs, game.config, turn) is None  # 次は見直しの時
+    assert autoplan._budget_order(island, plain.defs, plain.config, turn) is None  # 切の世界
 
 
 # --- 国の大きさ ----------------------------------------------------------------------------
