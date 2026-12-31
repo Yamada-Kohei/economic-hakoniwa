@@ -1035,7 +1035,7 @@ military_why_budget_defense_personnel: "国防費の「兵の賃金と食べ物�
 military_why_budget_defense_procurement: "国防費の「装備の買い入れと編成」の月割りが足りず、注文を減らしました。国防費の額か、分け方（賃金と食べ物の割合）を見直してください"
 military_why_treasury: "国庫のお金が足りず、注文を減らしました"
 military_why_limit: "買い注文の指値が、市場の約定の値段に届きませんでした"
-military_why_wait: "値段が高いので、備蓄の買いは待っています。売りがあるのに買えない月が続けば、今の相場で買い直します"
+military_why_wait: "値段が高いので、備蓄や輸送船の買いは待っています。売りがあるのに買えない月が続けば、今の相場で買い直します"
 military_why_no_sellers: "島の市場に売りに出ている物がありませんでした"
 military_why_few_sellers: "島の市場に売りに出ている物が足りませんでした"
 military_deserted: "士気が低く、兵が {count:,} 人逃げて家計に戻りました"

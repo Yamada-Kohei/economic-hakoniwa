@@ -10,7 +10,7 @@ from hakoniwa_core.economy import Payer, facility_entity, funds
 from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.economy.prices import SITE_USUAL, material_limit
 from hakoniwa_core.game import load_game
-from hakoniwa_core.market.auction import Order
+from hakoniwa_core.market.auction import Order, clear
 from hakoniwa_core.military import army, forces, supply
 from hakoniwa_core.military.forces import BUDGET_PERSONNEL, BUDGET_PROCUREMENT
 from hakoniwa_core.modules.market import (
@@ -65,15 +65,15 @@ def _sell(qty, ask):
     return Order(qty, ask, 1), Party(MERCHANT, MERCHANT, Payer(ledger.CB))
 
 
-def _factory(game, island, qty, limit):
-    """軍のほかの買い手（燃料を買う工場）。"""
+def _factory(game, island, qty, limit, rank=1):
+    """軍のほかの買い手（燃料を買う工場）。rank は注文の優先順位（軍の注文は 0）。"""
     f = add(island, "food_factory", 7, 7)
     payer = Payer(facility_entity(f.id))
     ledger.pay(island, ledger.CB, payer.entity, 10 * gross_cost(limit, qty, 0, 0), "trade")
     party = Party(FACILITY, payer.entity, payer, 0, 0, f)
     party.reserved = gross_cost(limit, qty, 0, 0)
     funds.commit(island, payer, party.reserved)
-    return Order(qty, limit, 1), party
+    return Order(qty, limit, rank), party
 
 
 def _turn(game, island, good, sells, buys=(), turn=1):
@@ -310,6 +310,61 @@ def test_official_prices_and_price_caps_hold(game, on):
     _order(game, island, AMMUNITION, 10_000)
     result = _turn(game, island, AMMUNITION, [_sell(4_000, 1_200), _sell(4_000, 1_300)])
     assert (result.price, result.volume) == (1_200, 4_000)
+
+
+@pytest.mark.parametrize(("rank", "army"), [(0, 1_000), (5, 0)])
+def test_buyers_at_the_price_cap_share_with_the_army(game, arm, rank, army):
+    """値段の上限を決めた財を、ほかの買い手が上限で買うとき、軍も上限で指し、切と同じ割当ルール
+    （優先順位の高い順、同じ順位の中は量に比例）で分け合う。積算の値段のまま、1 つも買えずに
+    終わらない。"""
+    island = _island(game)
+    island.regime["economy"] = "mixed"
+    island.policy.price_cap[FUEL] = 1_200
+    _order(game, island, FUEL, 3_000)
+    rival = _factory(game, island, 9_000, 1_500, rank)
+    result = _turn(game, island, FUEL, [_sell(4_000, PRICE)], [rival])
+    assert (result.price, result.bought) == (1_200, [army, 4_000 - army])
+
+
+def test_the_army_matches_a_rival_at_its_highest_bid(game, on):
+    """値段の上限のない島で、ほかの買い手が軍の上限（今の値段の 2 倍）ちょうどで買うときも、同じ
+    指値まで上げて分け合う。もっと高く指す買い手には譲り、値段だけを上げる事はしない。"""
+    for bid, limit, bought in [(TOP, TOP, [1_000, 3_000]), (TOP + 1, PLAIN, [0, 4_000])]:
+        island = _island(game)
+        _order(game, island, FUEL, 3_000)
+        rival = _factory(game, island, 9_000, bid, rank=0)
+        ctx = context(game, 1)
+        books: dict[str, Book] = {}
+        Market()._warehouse_orders(island, ctx, books)
+        book = books[FUEL]
+        book.buys.append(rival)
+        Market._raise_army_bids(island, book, [_sell(4_000, PRICE)[0]], max(TOP, bid))
+        assert book.buys[0][0].limit == limit
+        cleared = clear([o for o, _ in book.buys], [Order(4_000, PRICE)], PRICE, bounds=(1, bid))
+        assert cleared.bought == bought
+
+
+@pytest.mark.parametrize(("wait", "left"), [(True, 571_428), (False, 400_000)])
+def test_what_is_needed_now_keeps_its_money(game, on, wait, left):
+    """値札まで上げるとお金が足りない月は、後に並べた備蓄の注文から減らす。積算の値段で待つ備蓄が
+    取り置いたお金も、いま要る分に回す。"""
+    island = _island(game, money=2_100_000)
+    _order(game, island, FUEL, 1_000_000)
+    _order(game, island, FUEL, 5_000_000, wait=wait)
+    books: dict[str, Book] = {}
+    Market()._warehouse_orders(island, context(game, 1), books)
+    book = books[FUEL]
+    assert [o.quantity for o, _ in book.buys] == [1_000_000, 1_000_000]
+    Market._raise_army_bids(island, book, [_sell(5_000_000, 1_500)[0]], TOP)
+    limits = [1_500, PLAIN if wait else 1_500]
+    assert [(o.limit, o.quantity) for o, _ in book.buys] == [
+        (limits[0], 1_000_000),
+        (limits[1], left),
+    ]
+    held = [gross_cost(o.limit, o.quantity, 0, 0) for o, _ in book.buys]
+    assert [party.reserved for _, party in book.buys] == held
+    payer = book.buys[0][1].payer
+    assert funds.available(island, payer) == 2_100_000 - sum(held)
 
 
 def test_the_price_of_ammunition_stays_near_its_cost_for_years():

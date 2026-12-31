@@ -2604,54 +2604,64 @@ class Market(IslandStage):
         だけの軍事品。MI-73）の指値を、上限 reach までで足りる一番低い値段へ上げる。積算の値段と
         上限は、同じ財のどの注文も同じ。
 
-        買える量は、その値段以下の売りから、同じか高い指値のほかの買い手の分を除いた残りまで。だから
-        上げる先は、売りの指値か、ほかの買い手の指値の 1 つ上になる。上限まで上げても足りなければ、
-        買える量が一番多い中で一番低い値段にする（買い手が国だけの弾薬は、売り手の値札まで。それより
-        上げても出てくる量は増えず、値段だけが上がる）。お金が足りなければ、その値段で買える量に
-        減らす。"""
+        買える量は、その値段以下の売りから、高い指値のほかの買い手の分を除いた残りまで。同じ指値の
+        買い手とは、板寄せの割当ルール（優先順位の高い順、同じ順位の中は量に比例）で分ける。値幅の
+        上端（値段の上限を決めた財では、その上限）では、もっと高く指した買い手も同じ指値とみる。
+        だから上げる先は、売りの指値か、ほかの買い手の指値の 1 つ上か、上限になる。上限まで上げて
+        も足りなければ、買える量が一番多い中で一番低い値段にする（買い手が国だけの弾薬は、売り手の
+        値札まで。それより上げても出てくる量は増えず、値段だけが上がる）。
+
+        お金が足りなければ、その値段で買える量に減らす。上げる時は、同じ財の軍の注文（待つ備蓄の
+        買いも）の取り置きをまとめて外し、注文の並びの順（部隊にいま要る物が先）に取り直す。備蓄
+        の注文がお金を持ったまま、いま要る分が減る事はない。"""
         army = [
             i
             for i, (order, party) in enumerate(book.buys)
-            if party.reach and order.limit is not None and order.quantity > 0
+            if party.kind == STORE and (party.reach or party.estimate) and order.quantity > 0
         ]
-        if not army:
+        keen = [i for i in army if book.buys[i][1].reach]
+        if not keen:
             return
-        plain = min(book.buys[i][0].limit or 0 for i in army)
-        top = min(high, max(book.buys[i][1].reach for i in army))
+        plain, rank = min((book.buys[i][0].limit or 0, book.buys[i][0].priority) for i in keen)
+        top = min(high, max(book.buys[i][1].reach for i in keen))
         rivals = [
-            (auction.buy_limit(order, high), order.quantity)
+            ((min(auction.buy_limit(order, high), high), order.priority), order.quantity)
             for i, (order, _) in enumerate(book.buys)
-            if i not in army and order.quantity > 0
+            if i not in keen and order.quantity > 0
         ]
         offers = [(auction.sell_limit(o), o.quantity) for o in sells if o.quantity > 0]
         wanted: dict[Payer, int] = {}
         purse: dict[Payer, int] = {}
         for i in army:
             order, party = book.buys[i]
-            wanted[party.payer] = wanted.get(party.payer, 0) + order.quantity
             held = purse.get(party.payer, funds.available(island, party.payer))
             purse[party.payer] = held + party.reserved
+            if party.reach:
+                wanted[party.payer] = wanted.get(party.payer, 0) + order.quantity
 
         def filled(price: int) -> int:
             offered = sum(qty for ask, qty in offers if ask <= price)
-            ahead = sum(qty for bid, qty in rivals if bid >= price)
             want = sum(min(qty, qty_for(purse[payer], price)) for payer, qty in wanted.items())
-            return min(want, max(0, offered - ahead))
+            left = max(0, offered - sum(qty for bid, qty in rivals if bid > (price, rank)))
+            beside = sum(qty for bid, qty in rivals if bid == (price, rank))
+            return want if want + beside <= left else left * want // (want + beside)
 
-        marks = {ask for ask, _ in offers} | {bid + 1 for bid, _ in rivals}
+        marks = {ask for ask, _ in offers} | {bid + 1 for (bid, _), _ in rivals} | {top}
         prices = [plain, *(p for p in marks if plain < p <= top)]
         limit = max(prices, key=lambda price: (filled(price), -price))
+        if limit <= plain:
+            return
+        for i in army:
+            party = book.buys[i][1]
+            funds.release(island, party.payer, party.reserved)
+            party.reserved = 0
         for i in army:
             order, party = book.buys[i]
-            if limit <= (order.limit or 0):
-                continue
-            money = party.reserved + funds.available(island, party.payer)
-            qty = min(order.quantity, qty_for(money, limit))
-            reserved = gross_cost(limit, qty, party.freight, party.tax)
-            funds.commit(island, party.payer, reserved - party.reserved)
-            funds.release(island, party.payer, party.reserved - reserved)
-            party.reserved = reserved
-            book.buys[i] = (replace(order, limit=limit, quantity=qty), party)
+            bid = limit if party.reach else order.limit or 0
+            qty = min(order.quantity, qty_for(funds.available(island, party.payer), bid))
+            party.reserved = gross_cost(bid, qty, party.freight, party.tax)
+            funds.commit(island, party.payer, party.reserved)
+            book.buys[i] = (replace(order, limit=bid, quantity=qty), party)
 
     def _outlet(
         self,
