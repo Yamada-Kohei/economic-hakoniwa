@@ -1,0 +1,719 @@
+{
+ "name": "w508-look-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "w508_probe.py",
+  "unmet_reference.py"
+ ],
+ "patches": [
+  "fx142.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w508k-off-plan-o-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-o-s1"
+   ],
+   "summary": [
+    "w508k-off-plan-o-s1.json",
+    "w508k-off-plan-o-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-o-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-o-s1"
+   ],
+   "summary": [
+    "w508k-on-plan-o-s1.json",
+    "w508k-on-plan-o-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-o-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-o-s2"
+   ],
+   "summary": [
+    "w508k-off-plan-o-s2.json",
+    "w508k-off-plan-o-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-o-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-o-s2"
+   ],
+   "summary": [
+    "w508k-on-plan-o-s2.json",
+    "w508k-on-plan-o-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-o-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-o-s3"
+   ],
+   "summary": [
+    "w508k-off-plan-o-s3.json",
+    "w508k-off-plan-o-s3.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-o-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-o-s3"
+   ],
+   "summary": [
+    "w508k-on-plan-o-s3.json",
+    "w508k-on-plan-o-s3.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-o-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-o-s4"
+   ],
+   "summary": [
+    "w508k-off-plan-o-s4.json",
+    "w508k-off-plan-o-s4.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-o-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-o-s4"
+   ],
+   "summary": [
+    "w508k-on-plan-o-s4.json",
+    "w508k-on-plan-o-s4.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-o-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-o-s5"
+   ],
+   "summary": [
+    "w508k-off-plan-o-s5.json",
+    "w508k-off-plan-o-s5.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-o-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-o-s5"
+   ],
+   "summary": [
+    "w508k-on-plan-o-s5.json",
+    "w508k-on-plan-o-s5.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-p-s1"
+   ],
+   "summary": [
+    "w508k-off-plan-p-s1.json",
+    "w508k-off-plan-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-p-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-p-s1"
+   ],
+   "summary": [
+    "w508k-on-plan-p-s1.json",
+    "w508k-on-plan-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-p-s2"
+   ],
+   "summary": [
+    "w508k-off-plan-p-s2.json",
+    "w508k-off-plan-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-p-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-p-s2"
+   ],
+   "summary": [
+    "w508k-on-plan-p-s2.json",
+    "w508k-on-plan-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-p-s3",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-p-s3"
+   ],
+   "summary": [
+    "w508k-off-plan-p-s3.json",
+    "w508k-off-plan-p-s3.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-p-s3",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-p-s3"
+   ],
+   "summary": [
+    "w508k-on-plan-p-s3.json",
+    "w508k-on-plan-p-s3.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-p-s4",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-p-s4"
+   ],
+   "summary": [
+    "w508k-off-plan-p-s4.json",
+    "w508k-off-plan-p-s4.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-p-s4",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-p-s4"
+   ],
+   "summary": [
+    "w508k-on-plan-p-s4.json",
+    "w508k-on-plan-p-s4.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-plan-p-s5",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-plan-p-s5"
+   ],
+   "summary": [
+    "w508k-off-plan-p-s5.json",
+    "w508k-off-plan-p-s5.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-plan-p-s5",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "plan",
+    "--seed",
+    "5",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-plan-p-s5"
+   ],
+   "summary": [
+    "w508k-on-plan-p-s5.json",
+    "w508k-on-plan-p-s5.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-open-o-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-open-o-s1"
+   ],
+   "summary": [
+    "w508k-off-open-o-s1.json",
+    "w508k-off-open-o-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-open-o-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "overlap3",
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-open-o-s1"
+   ],
+   "summary": [
+    "w508k-on-open-o-s1.json",
+    "w508k-on-open-o-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-open-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-off-open-p-s2"
+   ],
+   "summary": [
+    "w508k-off-open-p-s2.json",
+    "w508k-off-open-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-open-p-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "w508k-on-open-p-s2"
+   ],
+   "summary": [
+    "w508k-on-open-p-s2.json",
+    "w508k-on-open-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-independent-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-off-independent-p-s1"
+   ],
+   "summary": [
+    "w508k-off-independent-p-s1.json",
+    "w508k-off-independent-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-independent-p-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-on-independent-p-s1"
+   ],
+   "summary": [
+    "w508k-on-independent-p-s1.json",
+    "w508k-on-independent-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-independent-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-off-independent-p-s2"
+   ],
+   "summary": [
+    "w508k-off-independent-p-s2.json",
+    "w508k-off-independent-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-independent-p-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-on-independent-p-s2"
+   ],
+   "summary": [
+    "w508k-on-independent-p-s2.json",
+    "w508k-on-independent-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-war-p-s1",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-off-war-p-s1"
+   ],
+   "summary": [
+    "w508k-off-war-p-s1.json",
+    "w508k-off-war-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-war-p-s1",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-on-war-p-s1"
+   ],
+   "summary": [
+    "w508k-on-war-p-s1.json",
+    "w508k-on-war-p-s1.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-off-war-p-s2",
+   "args": [
+    "--arm",
+    "off",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-off-war-p-s2"
+   ],
+   "summary": [
+    "w508k-off-war-p-s2.json",
+    "w508k-off-war-p-s2.w508.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w508k-on-war-p-s2",
+   "args": [
+    "--arm",
+    "on",
+    "--pattern",
+    "public",
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "w508k-on-war-p-s2"
+   ],
+   "summary": [
+    "w508k-on-war-p-s2.json",
+    "w508k-on-war-p-s2.w508.json"
+   ],
+   "large": []
+  }
+ ]
+}
