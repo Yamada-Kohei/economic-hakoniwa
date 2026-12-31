@@ -19605,11 +19605,6 @@ msgstr "The guide amount is set per person, and satisfaction is set by the ratio
 msgid "目安より多く持っているときは、傷んだ分から多い分を差し引いて買います。多い分が傷んで減るまでは買い替えが少なくなります。"
 msgstr "When holding more than the guide, purchases subtract the surplus from the worn portion. Until the surplus wears away, replacements are fewer."
 
-#: server/templates/web/help.html:246
-#, python-format
-msgid "目安より高い技術者の賃金を払う独立採算の施設は、今の値段で採算が合わない月に、採算の合う所まで技術者の賃金を下げます。1か月に下げるのは%(share)s%%までで、目安より下げません。"
-msgstr "A self-supporting facility that pays engineers above the benchmark cuts their pay to the point where it breaks even, in any month it would lose money at today's prices. The cut is at most %(share)s%% a month and never goes below the benchmark."
-
 #: server/templates/web/help.html:245
 msgid "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。"
 msgstr "Engineer pay above the benchmark comes down a little every month as staff turn over, and faster on islands where many engineers are out of work."
