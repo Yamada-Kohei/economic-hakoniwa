@@ -4100,6 +4100,12 @@ msgstr "The speed of approach is normally one sixth of the difference from the t
 msgid "へ。"
 msgstr "first."
 
+#: server/templates/web/trade_blocs.html:158
+msgid "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgid_plural "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgstr[0] "%(n)s other trade bloc appears only in the table above."
+msgstr[1] "%(n)s other trade blocs appear only in the table above."
+
 #: server/templates/web/trade_fleet.html:64
 msgid "ほか %(n)s 港"
 msgstr "Other ports: %(n)s"
@@ -7446,6 +7452,10 @@ msgstr "Price (per unit. 0 stops the override)"
 #: server/templates/web/market_good.html:56
 msgid "値段（1単位）"
 msgstr "Price (per unit)"
+
+#: server/templates/web/trade_blocs.html:154
+msgid "値段（自国通貨）"
+msgstr "Price in your currency"
 
 #: server/templates/web/help.html:2750
 #: server/templates/web/help.html:3826
@@ -15107,6 +15117,10 @@ msgstr "Trends and Happiness"
 msgid "推移の「中央銀行が買った外貨」: マイナス（売り）が続くのは、通貨を支えている印です。"
 msgstr "In Trends, \"Foreign currency bought by the central bank\": continued negatives (selling) are a sign it is supporting the currency."
 
+#: server/templates/web/trade_blocs.html:160
+msgid "推移は、次の更新から貯まります。"
+msgstr "The charts will start showing trends after the next update."
+
 #: server/templates/base.html:49
 #: server/templates/board/forum.html:2
 #: server/templates/board/index.html:2
@@ -19693,6 +19707,10 @@ msgstr "In %(n)s of the last %(m)s turns, imports were reduced because ships wer
 msgid "直近 1 年に移した人の、住民に対する割合に応じて、政情の目標が下がります。出国を止められた人の割合と合わせて数え、合わせた分に上限があります。"
 msgstr "According to the ratio of people moved in the last 1 year to residents, the political stability target falls. It is counted together with the ratio of people stopped from leaving the country, with a cap on the combined amount."
 
+#: server/templates/web/trade_blocs.html:143
+msgid "直近 12 ターンの推移"
+msgstr "Trends over the last 12 turns"
+
 #: server/web/overview.py:753
 msgid "直近 {turns} ターンの損益が赤字の施設が {count} か所あります"
 msgstr "Facilities in the red over the last {turns} turns: {count}"
@@ -22001,6 +22019,10 @@ msgstr "Clothing wears out at %(wear)s%% per year, and households buy the worn-o
 #: server/templates/web/help.html:1048
 msgid "衣料（持ち物）"
 msgstr "Clothing (Belongings)"
+
+#: server/templates/web/help.html:2091
+msgid "表の下で、直近12ターンの値段と約定した量を、加盟している圏を先に6つまで比べられます。値段はどのターンも今の為替レートで自国通貨に直します。"
+msgstr "Below the table, you can compare prices and amounts traded over the last 12 turns for up to six blocs, starting with those you belong to. All prices use current exchange rates."
 
 #: server/templates/web/chart_range.html:1
 msgid "表示する期間"
@@ -24951,6 +24973,10 @@ msgstr "The transport industry, when the cost of using one truck for one turn (i
 #: server/web/politics.py:66
 msgid "過半数"
 msgstr "Majority"
+
+#: server/templates/web/trade_blocs.html:157
+msgid "過去のターンも、今の為替レートで自国通貨に直した値段です（為替の動きは入っていません）。"
+msgstr "Prices for all turns are converted to your currency at current exchange rates, so the chart excludes exchange rate movements."
 
 #: server/web/reports.py:941
 msgid "過去の飢えの残り"

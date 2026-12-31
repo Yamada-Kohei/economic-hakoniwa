@@ -32,6 +32,22 @@ class MarketRecordAdmin(admin.ModelAdmin):
     list_filter = ["island", "good"]
 
 
+@admin.register(m.BlocMarketRecord)
+class BlocMarketRecordAdmin(admin.ModelAdmin):
+    list_display = [
+        "world",
+        "turn",
+        "bloc",
+        "good",
+        "currency",
+        "price",
+        "volume",
+        "demand",
+        "supply",
+    ]
+    list_filter = ["world", "bloc", "good"]
+
+
 @admin.register(m.FacilityBook)
 class FacilityBookAdmin(admin.ModelAdmin):
     list_display = ["island", "turn", "facility", "deposit", "debt", "inventory"]

@@ -4,8 +4,7 @@
 save() で変わったものだけを書き戻す。トランザクションは呼ぶ側が張る。
 
 在庫（倉庫と施設の手持ち）と、お金の勘定・国債・融資は毎ターンほとんど変わるので、島ごとに消して
-書き直す。仕訳・約定・市場の記録・施設の帳簿はターンごとに足し、game.yaml の records の期間を
-過ぎた行を消す。
+書き直す。仕訳・約定・市場の記録・施設の帳簿はターンごとに足し、残す期間を過ぎた行を消す。
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ from datetime import datetime
 from typing import Any
 
 from django.conf import settings
+from django.db.models import Q
 
 from hakoniwa_core.modules.records import opening_stats
 from hakoniwa_core.state import (
@@ -31,7 +31,7 @@ from hakoniwa_core.state import (
     WorldState,
 )
 from hakoniwa_core.state.serialize import build
-from hakoniwa_core.trade import caretaker
+from hakoniwa_core.trade import KEY, caretaker
 from server.economy import models as em
 from server.game import get_game
 from server.orders.models import Order
@@ -172,6 +172,7 @@ class WorldRepository:
         write_stocks(islands, replace=True)
         write_money(islands, replace=True)
         write_records(islands, state.turn)
+        write_bloc_records(self.world, state)
 
         changed_orders = [
             order_row(o)
@@ -469,10 +470,39 @@ def write_records(islands: Iterable[IslandState], turn: int) -> None:
         model.objects.filter(island_id__in=ids, turn__lte=turn - records[key]).delete()
 
 
+def write_bloc_records(world: m.World, state: WorldState) -> None:
+    """値段のある財だけを圏ごとに記録する。古い行と、書き直すターン以降の行を一緒に消す。"""
+    keep = get_game().config.get("trade.history_turns")
+    world.bloc_market_records.filter(
+        Q(turn__lte=state.turn - keep) | Q(turn__gte=state.turn)
+    ).delete()
+    insert_rows(
+        em.BlocMarketRecord,
+        ["world_id", "turn", "bloc", "good", "currency", "price", "volume", "demand", "supply"],
+        (
+            (
+                world.id,
+                state.turn,
+                bloc["id"],
+                good,
+                bloc["currency"],
+                price,
+                bloc.get("volume", {}).get(good, 0),
+                bloc.get("demand", {}).get(good, 0),
+                bloc.get("supply", {}).get(good, 0),
+            )
+            for bloc in state.ext.get(KEY, {}).get("blocs", [])
+            for good, price in bloc.get("prices", {}).items()
+            if price
+        ),
+    )
+
+
 def delete_records_after(world: m.World, turn: int) -> None:
     """巻き戻し用: ターン turn より後の、お金と市場の記録を消す。"""
     for model in (em.JournalEntry, em.Trade, em.MarketRecord, em.FacilityBook):
         model.objects.filter(island__world=world, turn__gt=turn).delete()
+    world.bloc_market_records.filter(turn__gt=turn).delete()
 
 
 def create_island(world: m.World, island: IslandState, owner=None) -> m.Island:

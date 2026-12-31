@@ -5,7 +5,7 @@
 // 入力欄（form[data-order]）から、命令の列（右の欄か打てる手の箱。島の画面と同じ列）の後ろに足す。
 
 import { AmountNote, confirmAmounts, currencies } from "./amount-note.js";
-import { mountCharts } from "./common.js";
+import { makeChart, mountCharts } from "./common.js";
 import { currencyNumber, fillBlocCurrencies } from "./contract-currency.js";
 import { mountOrders } from "./orders.js";
 
@@ -24,6 +24,20 @@ const folded = location.hash ? document.getElementById(location.hash.slice(1)) :
 if (folded instanceof HTMLDetailsElement) folded.open = true;
 
 mountCharts();
+
+// 貿易圏の比べ（UI-134）。表と一緒に届いた値段と約定した量を、同じ圏の順で描く。
+const compare = document.getElementById("compare-charts");
+if (compare) {
+  const { turns, rows } = JSON.parse(document.getElementById("compare-recent").textContent);
+  const { currency, unit } = compare.dataset;
+  for (const figure of compare.querySelectorAll("figure[data-chart]")) {
+    const field = figure.dataset.chart;
+    const label = figure.querySelector("figcaption").textContent;
+    const measure = field === "price_own" ? "money" : unit ? ` ${unit}` : "";
+    const chart = makeChart(figure.querySelector(".line-chart"), measure, currency, label);
+    chart.setData(turns, rows.map((row) => ({ key: String(row.id), label: row.name, values: row[field] })));
+  }
+}
 
 // 契約の申し込みとお金の援助の額は、入れた後に相手の国を替えて通貨が替わったら知らせる（UI-131）。契約の
 // 通貨の欄は、相手を替えるたびに、選べる貿易圏の決済通貨も並べ直す（FX-112）

@@ -20,6 +20,7 @@ FREE = {
     "world.Stock",
     "world.StatRecord",
     "economy.MarketRecord",
+    "economy.BlocMarketRecord",
     "economy.FacilityBook",
     "orders.Order",
     "turns.TurnLog",
