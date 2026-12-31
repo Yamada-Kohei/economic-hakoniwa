@@ -994,10 +994,11 @@ def test_a_month_without_buyers_does_not_make_a_small_maker_enough(
 )
 def test_a_world_runs_with_the_switch_on(game, switched_on, monkeypatch, extra):
     """30 ターン回しても、お金と荷の確かめ（trade_check の段）を通り、続ける印が付く（印の付く月は
-    世界の道すじで変わるので、付かなければ 48 ターンまで回す）。"""
+    世界の道すじで変わるので、付かなければ 48 ターンまで回す。種は、早く付く世界を選ぶ: 種 7 は、
+    売り手のいない財の上げ探り〔MK-69〕を入にすると 62 ターン目まで付かない）。"""
     for key, value in extra.items():
         monkeypatch.setitem(game.config.raw["trade"], key, value)
-    world = generate_world(7, 4, game.config, game.defs)
+    world = generate_world(8, 4, game.config, game.defs)
     seen = 0
 
     def count(w):

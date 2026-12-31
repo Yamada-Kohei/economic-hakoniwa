@@ -79,6 +79,7 @@ merchant_export: Proceeds from Foreign Merchant Purchases
 tariff: Tariff
 export_subsidy: Export Subsidy
 price_gap_subsidy: Price Gap Subsidy
+trade_loss_subsidy: Trade Loss Subsidy
 contract_reserve: Contract Reserve Payment
 fx_intervention: FX Intervention
 aid: Aid

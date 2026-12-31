@@ -115,7 +115,7 @@ review_official_prices で今の原価に、島で作らず商社が輸入して
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any
 
 from hakoniwa_core import facilities as fac
@@ -124,7 +124,7 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
-from hakoniwa_core.economy import arrears, debt, equipment, needs, services
+from hakoniwa_core.economy import arrears, debt, equipment, is_shut, needs, services
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
@@ -141,12 +141,14 @@ from hakoniwa_core.state import (
     ZONE_COMMERCIAL,
     ZONE_INDUSTRIAL,
     ZONE_NONE,
+    Facility,
     IslandState,
     OrderState,
     WorldState,
 )
 from hakoniwa_core.trade import blocs as trade_blocs
 from hakoniwa_core.trade import merchant as trade_merchant
+from hakoniwa_core.trade import orders as ship_orders
 from hakoniwa_core.trade import traders as trade_traders
 from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, to_basis, to_milli
 
@@ -209,6 +211,7 @@ POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、�
 # 電気料金の上限の見直し（W-254。切り替え autoplan.power_cap_review、既定は切）
 # island.ext: [見直したターン, そのとき付けた上限, その前の上限]
 POWER_CAP_KEY = "autoplan_power_cap"
+RECIPE_REVIEW_KEY = "autoplan_recipe_review"  # 施設の番号（文字列）→ 原料待ちの初回
 # 上げ直す上限は、新しい火力の原価 × firms.cost_ratio のこの倍（値段の合図に余地を残す）
 POWER_CAP_ROOM = 1.25
 POWER_CAP_STEP = 1.5  # 1 回の見直しで上げるのは、今の上限のこの倍まで（料金の改定は少しずつ）
@@ -253,6 +256,7 @@ def plan_turn(
     return (
         _warehouse_sales(island, defs, config)
         + (food or _crop_orders(island, defs, config, turn))
+        + ([] if food else _recipe_orders(island, defs, config, turn))
         + _plan_rest(island, defs, config, turn)
     )
 
@@ -733,6 +737,87 @@ def _crop_orders(
         ("change_recipe", {"x": f.x, "y": f.y, "recipe": recipe})
         for f, recipe in state_crop_choices(island, defs, config, turn)
     ]
+
+
+def _recipe_orders(
+    island: IslandState, defs: Defs, config: GameConfig, turn: int
+) -> list[tuple[str, dict]]:
+    """原料の品切れ・割高が続いた国営工場を、同じ物を作る別の作り方へ回す（GT-59）。"""
+    if not config.get("autoplan.recipe_review") or not island.has_economy:
+        return []
+    power = config.get("power.good")
+    previous = island.ext.get(RECIPE_REVIEW_KEY, {})
+    waiting: dict[str, int] = {}
+    ready: list[Facility] = []
+    for f in island.facilities:
+        if (
+            f.owner != OWNER_STATE
+            or not f.built
+            or not fac.on_map(f)
+            or is_shut(f)
+            or stops.rule(config, f.status).key not in (stops.INPUT, stops.INPUT_PRICE)
+            or stops.short_good(f.status) == power
+            or fac.grow_turns(defs, f.kind, f.recipe)
+            or power in defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]
+            or fac.RECIPE_NEXT in f.ext
+            or (
+                fac.RECIPE_CHANGED in f.ext
+                and turn - f.ext[fac.RECIPE_CHANGED] < config.get("firms.recipe_turns")
+            )
+            or (ship_orders.priced(config) and ship_orders.backlog(f))
+        ):
+            continue
+        key = str(f.id)
+        waiting[key] = previous.get(key, turn)
+        if turn - waiting[key] + 1 >= config.get("firms.price_turns"):
+            ready.append(f)
+    # 選んだ工場より後ろの分も更新し、動き出した工場・無くなった工場の覚えを落とす。
+    if waiting:
+        island.ext[RECIPE_REVIEW_KEY] = waiting
+    else:
+        island.ext.pop(RECIPE_REVIEW_KEY, None)
+    if not ready:
+        return []
+
+    short = _bloc_short(island).union(
+        stops.short_good(f.status)
+        for f in island.facilities
+        if f.built and _waits_for_input(config, f, power)
+    )
+    traded = _traded(island, config)
+    supply, demand = _flows(island, defs, config)
+    prices, wage = _prices_wage(island, defs, config)
+
+    def _room(good: str, need: int, now: Mapping[str, int]) -> bool:
+        """島で作る原料が、替えた後に足りるか。使う量は建て増した規模の分で数え、増える分だけを足す
+        （今の分は demand に入っている）。増えない原料は、島で作っていれば足りると見る（民営の
+        見直しと同じ。止まるほど足りない原料は short で外す）。"""
+        more = need - now.get(good, 0)
+        return supply.get(good, 0) >= (demand.get(good, 0) + more if more > 0 else 1)
+
+    for f in sorted(ready, key=lambda f: f.id):
+        recipes = defs.facilities[f.kind]["recipes"]
+        product = next(iter(recipes[f.recipe]["outputs"]), None)
+        now = fac.recipe_of(defs, fac.unmixed(defs, f))["inputs"]  # 今の作り方で使う量（規模の分）
+        choices = []
+        for name, recipe in recipes.items():
+            if (
+                name == f.recipe
+                or product not in recipe["outputs"]
+                or is_variant(name, recipe)
+                or is_recycled(recipe)
+                or fac.switch_problem(defs, island, f, name)
+                or any(
+                    g in short or (g not in traded and not _room(g, fac.scaled(f, qty), now))
+                    for g, qty in recipe["inputs"].items()
+                    if g != power
+                )
+            ):
+                continue
+            choices.append((unit_cost(defs, config, f.kind, recipe, prices, wage), name))
+        if choices:
+            return [("change_recipe", {"x": f.x, "y": f.y, "recipe": min(choices)[1]})]
+    return []
 
 
 def _grain_recipe(defs: Defs, island: IslandState, f: Any) -> str | None:

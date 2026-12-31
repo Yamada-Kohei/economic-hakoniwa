@@ -418,6 +418,34 @@ def cover_price_gap(
     island.stats[PRICE_GAPS] = island.stats.get(PRICE_GAPS, 0) + paid
 
 
+LOSS_COVERS = "trade.loss_subsidies"  # 統計: 政府が国営の商社に払った赤字の補給金（1ターン）
+
+
+def cover_loss(island: IslandState, config: GameConfig, f: Facility, profit: int) -> int:
+    """計画経済の島の国営の商社（独立採算）の、この月の決算の赤字（profit がマイナス。値段の差の
+    補給金を受けた後で、運賃・賃金・利子・減価償却を引いた額）を、政府が貿易の項目から埋める
+    （払える分だけ。FX-133、W-472、trade.planned_loss_cover）。払った額を返す。
+
+    国の貿易の独占では、値段は公定、売り買いの量は計画で決まるので、商社は値段でも量でも赤字を減らせ
+    ない。値段の差だけを埋めていた時（FX-52）は、残りの運賃・賃金と利子を国の銀行から借りて払い、その
+    利子をまた借りて、稼ぎとかかりが釣り合っている商社でも借りがふくらみ続けた。借りた元のお金は減ら
+    ない（荷と外貨に替わっているので、売れた時に商社が返す）。国庫直轄の商社は国庫の中なので払わない。"""
+    if profit >= 0 or not config.get("trade").get("planned_loss_cover", False):
+        return 0
+    if not is_trader(config, f) or not is_planned(island) or owner_entity(f) != ledger.GOV:
+        return 0
+    entity = entity_of(config, f)
+    if entity == ledger.GOV:
+        return 0
+    payer = Payer(ledger.GOV, GOV_TRADE)
+    paid = min(-profit, funds.available(island, payer))
+    if paid <= 0:
+        return 0
+    funds.pay(island, payer, entity, paid, "trade_loss_subsidy")
+    island.stats[LOSS_COVERS] = island.stats.get(LOSS_COVERS, 0) + paid
+    return paid
+
+
 ANY_RATE = 10**15  # 計画経済の輸入: どのレートでも引き合う（外貨は持っている分だけ使い、買わない）
 # island.scratch: 財 → [島の外から来た売り（海外の商人と商社）の量, そのうち売れた量]
 # （市場の段が書く）
@@ -1825,6 +1853,15 @@ def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True
     }
 
 
+def cargo_gain(island: IslandState, config: GameConfig, f: Facility) -> int:
+    """決算の段で商社 f の損益に入る、このターンの荷の増減（決算の前に法人税を見込むのに使う。
+    FX-127）。入れないと、荷を買い足した月は仕入れの全部が損に、売り減らした月は売上の全部が
+    もうけに見える。"""
+    if config.get("trade.cargo_at_cost.profit"):
+        return cargo_changes(island, config).get(f.id, 0)
+    return books.inventory_changes(island, island.economy.prices).get(f.id, 0)
+
+
 # --- 狙う量と向き ------------------------------------------------------------------
 
 
@@ -2674,6 +2711,35 @@ def plan_spend(island: IslandState, f: Facility) -> int:
         if item.get(PLAN_X, 0) > 0 and want > 0:
             total += want * prices.get(good, 0) // QUANTITY_SCALE
     return total
+
+
+BUYING = "buying"  # state_of の印: 次のターンに島の市場で輸出に買いたい物の代金（FX-127）
+
+
+def keeps_export_cash(island: IslandState, config: GameConfig) -> bool:
+    """計画経済の島の国営の商社が、輸出する物を買う自国のお金を切らさない形か（FX-127、W-459）。"""
+    return is_planned(island) and bool(config.get("trade").get("planned_export_cash", False))
+
+
+def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
+    """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
+    まで）の代金を、商社ごとに、今の値段（公定価格）と島の中の運賃で書き残す（FX-127）。市場の段が
+    取り置く額と同じ数え方。貿易の段の終わり、輸出の計画を商社に分け、蓄えを超えた外貨を預けた
+    後（次のターンの市場の段で見る外貨の残りと同じ）に呼ぶ。運賃の率は、このターンの市場の段で
+    数えて残してある表（facility_rates）でなく、運ぶ財を書き直した今の様子から数え直す。
+
+    前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
+    に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
+    prices = island.economy.prices
+    rates = freight_rates.rates_of(island, defs, config, traders_of(island, config))
+    want: dict[int, int] = {}
+    for order in home_orders(island, defs, config, turn):
+        if order.side == "buy":
+            cost = money_of(prices.get(order.good, 0), order.qty)
+            cost += freight_rates.fee(cost, rates.get(order.facility.id, 0), order.good)
+            want[order.facility.id] = want.get(order.facility.id, 0) + cost
+    for f in traders_of(island, config):
+        state_of(f)[BUYING] = want.get(f.id, 0)
 
 
 def spend_estimate(f: Facility) -> int:

@@ -58,6 +58,20 @@ class Defs:
         """財ごとに、全力で一番多く作れる作り方の産出量。"""
         return self._max_outputs.get(good, 0)
 
+    @cached_property
+    def _makers(self) -> dict[str, tuple[str, ...]]:
+        # 参入の見積もりで全施設の建設費を出さずに済むよう、産出する財から施設を引く。
+        # 同じ施設が何通りで作っても 1 件。定義にある財と施設の組の数まで。
+        kinds: dict[str, list[str]] = {}
+        for kind, spec in sorted(self.facilities.items()):
+            for good in {g for recipe in spec["recipes"].values() for g in recipe["outputs"]}:
+                kinds.setdefault(good, []).append(kind)
+        return {g: tuple(names) for g, names in kinds.items()}
+
+    def makers_of(self, good: str) -> tuple[str, ...]:
+        """good を作る作り方がある施設の種類（名前順）。"""
+        return self._makers.get(good, ())
+
     @property
     def orders(self) -> Mapping[str, Mapping[str, Any]]:
         return self.tables["orders"]

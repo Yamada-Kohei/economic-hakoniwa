@@ -27,6 +27,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import replace
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
@@ -234,11 +235,25 @@ def shortfall(defs: Defs, f: Facility) -> dict[str, int]:
     return {g: q - have.get(g, 0) for g, q in kit_of(defs, f).items() if q > have.get(g, 0)}
 
 
+def as_repaired(config: GameConfig, f: Facility) -> Facility:
+    """直す採算を見る時の施設の姿（FM-108、台帳 W-476。equipment.judge_as_repaired）: 機械が新品で、
+    燃料と肥料もそろった姿。費用（yearly_cost）は機械も含めて直す代金で数えるので、得る利益も、直した
+    後の姿で見る。機械の傷んだ今の姿で見ると、手作業に戻った畑の人手がかさんで利益が小さく見え、直さない
+    まま機械がさらに傷む。切なら、今の姿のまま。"""
+    if not config.get("equipment").get("judge_as_repaired", False):
+        return f
+    f = fac.supplied(f)
+    if fac.MACHINES not in f.economy:
+        return f
+    return replace(f, economy={k: v for k, v in f.economy.items() if k != fac.MACHINES})
+
+
 def worthwhile(
     defs: Defs, config: GameConfig, f: Facility, profit: int, prices: Mapping[str, int]
 ) -> bool:
     """民営の持ち主が直すか: 全力の変動費の利益 profit の1年分が、直して持ち続ける年の費用
-    （yearly_cost）以上。値段は直近の平均を渡す（一時の安値で閉じない）。国営は採算を比べずに直す。"""
+    （yearly_cost）以上。値段は直近の平均を渡す（一時の安値で閉じない）。利益は as_repaired の姿で
+    見る。国営は採算を比べずに直す。"""
     if f.owner == OWNER_STATE:
         return True
     return profit * YEAR >= yearly_cost(defs, config, f, prices)
