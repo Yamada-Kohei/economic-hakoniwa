@@ -146,7 +146,7 @@ from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED
+from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED, free_price
 from hakoniwa_core.modules.production import (
     hookup_lengths,
     hookup_line,
@@ -189,6 +189,10 @@ ENTRY_POOL = "entry_pool"
 SPARE = "spare"
 # economy.finance: 財ごとの、海外の商人が売れ残した量（直近 firms.price_turns ターン。MK-61）
 ABROAD = "abroad"
+# economy.finance: 直近 firms.shortage_turns ターンに 1 度も売りに出なかった財の並び（MK-69。
+# market.search_past_bids が入のときだけ書く。公定価格の財と、国が上限や下限を決めた財は入れない）。
+# 値段の平均（average_prices）は、この財だけ今の値段
+ABSENT = "absent"
 
 NOT_PRIVATE = (
     "admin",
@@ -279,11 +283,13 @@ def grid_hookup(
 
 
 def average_prices(island: IslandState, turns: int) -> dict[str, int]:
-    """直近 turns ターンの値段の平均（記録がなければ今の値段）。"""
+    """直近 turns ターンの値段の平均（記録がなければ今の値段）。続けて売りに出ていない財（ABSENT。
+    MK-69）は、売り手がいた頃の値段を引きずらないように、今の値段。"""
     out = dict(island.economy.prices)
+    absent = island.economy.finance.get(ABSENT, ())
     for good, history in island.economy.price_history.items():
         tail = history[-turns:]
-        if tail:
+        if tail and good not in absent:
             out[good] = max(1, sum(tail) // len(tail))
     return out
 
@@ -825,6 +831,15 @@ class EntryExit(IslandStage):
             for good in list(history):
                 if good not in seen:
                     history[good] = [*history[good], 0][-keep:]
+        finance.pop(ABSENT, None)
+        if ctx.config.get("market.search_past_bids"):  # 続けて売りに出ていない財（MK-69）
+            short = ctx.config.get("firms.shortage_turns")
+            offers = finance["supply"]
+            finance[ABSENT] = sorted(
+                g
+                for g, h in offers.items()
+                if len(h) >= short and not any(h[-short:]) and free_price(island, ctx, g)
+            )
         if ctx.config.get("firms.recipe_steady_inputs"):  # 海外の商人が売れ残した量（MK-61）
             abroad = {m.good: m.sellers.get(GROUP_MERCHANT, (0, 0)) for m in island.markets}
             history = finance.setdefault(ABROAD, {})

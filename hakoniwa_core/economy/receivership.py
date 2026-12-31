@@ -340,17 +340,21 @@ def arrears_due(island: IslandState, f: Facility) -> int:
     return arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
 
 
-def tax_ahead(island: IslandState, ctx: Any, f: Facility) -> int:
+def tax_ahead(island: IslandState, ctx: Any, f: Facility, gain: int = 0) -> int:
     """この月の決算の段で払う法人税の見込み（銀行の段は決算の前なので、まだ預金から出ていない）:
     この月の売上から仕入れ・賃金・電気代・運賃・利子などを引き、まだ使える繰り越した赤字
     （firms.loss_carry_turns）を引いた利益 × 法人税率。決算で決まる在庫の増減と減価償却は入れない
     （減価償却の分だけ多めに見る。在庫が減価償却より大きく増えた月だけは、払う税が見込みを上回る）。
-    この月の決算が済んでいれば 0（倒産の段で差し押さえた月。税はもう払った）。"""
+    この月の決算が済んでいれば 0（倒産の段で差し押さえた月。税はもう払った）。
+
+    gain は、在庫の増減のうち銀行の段で分かる分（計画経済の国営の商社の荷。FX-127）。管財人の施設は
+    渡さない。"""
     if any(book.facility == f.id for book in island.books):
         return 0
     items = books.facility_items(island).get(f.id, {})
     profit = (
         books.operating_margin(items)
+        + gain
         + items.get(books.INTEREST, 0)
         + items.get(books.FX_REALIZED, 0)
     )

@@ -487,6 +487,14 @@ class Banking(IslandStage):
                 # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
                 payments += arrears.total(island, entity)
                 payments += arrears.total(island, entity, arrears.TAX_ARREARS)
+            elif is_trader(ctx.config, f) and traders.keeps_export_cash(island, ctx.config):
+                # 計画経済の国営の商社（FX-127）: もうけは外貨で入り、賃金と税は自国のお金で払う
+                # ので、未払いの分とこの月の決算の法人税まで見込んで借りる（足りないと、次に入った
+                # お金を先に取られて、輸出の荷を買えない月が続く）
+                payments += arrears.total(island, entity)
+                payments += arrears.total(island, entity, arrears.TAX_ARREARS)
+                gain = traders.cargo_gain(island, ctx.config, f)
+                payments += receivership.tax_ahead(island, ctx, f, gain)
             short = payments - ledger.money(island, entity)
             if short <= 0:
                 continue

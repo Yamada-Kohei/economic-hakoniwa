@@ -496,6 +496,7 @@ PLAN_STATS = [
     "trade.merchant_gap",
     "trade.merchant_premium",
     "trade.price_gap_subsidies",
+    "trade.loss_subsidies",
     "labor.mobilized",
     "labor.guaranteed",
 ]

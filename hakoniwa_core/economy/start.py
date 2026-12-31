@@ -194,13 +194,18 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
         spent = f.economy["trade"].get("spent", [])
         home = sum(spent) // len(spent) if spent else 0
         if traders.is_planned(island):
+            keeps = traders.keeps_export_cash(island, config)
             abroad = sum(
                 fx.to_own(island, int(c), traders.abroad_average(f, int(c)))
                 for c in f.economy["trade"].get("abroad", {})
+                # 外貨で払う輸入は、持っている外貨だけを使う（自国のお金は要らない。FX-127）
+                if not keeps or int(c) == island.id
             )
             # 輸出の計画（PL-62）の財を島の市場で買う代金も、計画の量で見込む（直近の平均だけでは、
             # 計画が増えた月に買うお金が足りない）
             home = max(home, traders.plan_spend(island, f))
+            if keeps:  # 買いたい量の代金（FX-127）
+                home = max(home, traders.state_of(f).get(traders.BUYING, 0))
         else:
             abroad = traders.import_need_own(island, f)
         return f.economy.get("wanted", 0) * wage + home + abroad

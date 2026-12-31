@@ -427,6 +427,11 @@ _EXTRA_STATS = [
         "money",
     ),
     (
+        "trade.loss_subsidies",
+        gettext_lazy("国営の商社の赤字（運賃・賃金・利子など）を政府が埋めた額（1ターン）"),
+        "money",
+    ),
+    (
         "trade.merchant_premium",
         gettext_lazy("海外の商人から政府が受け取った、公定価格との差（1ターン）"),
         "money",
