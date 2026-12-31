@@ -1397,6 +1397,8 @@ def _goods_help(game) -> dict:
             "turns": config.get("household.reprice_turns"),
             "slide": percent(config.get("market.works_price_slide")),
         },
+        # 軍のために国が買う指値の上限（MI-73）: 今の値段に対する倍率
+        "army_buy": {"times": f"{config.get('military.buy_limit'):g}"},
         "trucks": {
             "drivers": config.get("freight.trucks.drivers"),
             "share": percent(config.get("freight.trucks.max_share")),
