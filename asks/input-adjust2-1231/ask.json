@@ -1,0 +1,652 @@
+{
+ "name": "input-adjust2-1231",
+ "commit": "c03a6678860398dc99372a9c0830ae329345cde8",
+ "pool": "any",
+ "files": [
+  "input_adjust_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "ia-off-plan-s305",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "305",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-plan-s305"
+   ],
+   "summary": [
+    "ia-off-plan-s305.json",
+    "ia-off-plan-s305.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-plan-s306",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "306",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-plan-s306"
+   ],
+   "summary": [
+    "ia-off-plan-s306.json",
+    "ia-off-plan-s306.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-plan-s307",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "307",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-plan-s307"
+   ],
+   "summary": [
+    "ia-off-plan-s307.json",
+    "ia-off-plan-s307.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-plan-s308",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "308",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-plan-s308"
+   ],
+   "summary": [
+    "ia-off-plan-s308.json",
+    "ia-off-plan-s308.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-small-s305",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "305",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-small-s305"
+   ],
+   "summary": [
+    "ia-off-small-s305.json",
+    "ia-off-small-s305.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-small-s306",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "306",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-small-s306"
+   ],
+   "summary": [
+    "ia-off-small-s306.json",
+    "ia-off-small-s306.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-small-s307",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "307",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-small-s307"
+   ],
+   "summary": [
+    "ia-off-small-s307.json",
+    "ia-off-small-s307.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-small-s308",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "308",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-small-s308"
+   ],
+   "summary": [
+    "ia-off-small-s308.json",
+    "ia-off-small-s308.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-open-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-open-s303"
+   ],
+   "summary": [
+    "ia-off-open-s303.json",
+    "ia-off-open-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-open-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "ia-off-open-s304"
+   ],
+   "summary": [
+    "ia-off-open-s304.json",
+    "ia-off-open-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-none-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-none-s303"
+   ],
+   "summary": [
+    "ia-off-none-s303.json",
+    "ia-off-none-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-none-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-none-s304"
+   ],
+   "summary": [
+    "ia-off-none-s304.json",
+    "ia-off-none-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-independent-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-independent-s303"
+   ],
+   "summary": [
+    "ia-off-independent-s303.json",
+    "ia-off-independent-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-independent-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-independent-s304"
+   ],
+   "summary": [
+    "ia-off-independent-s304.json",
+    "ia-off-independent-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-war-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-war-s303"
+   ],
+   "summary": [
+    "ia-off-war-s303.json",
+    "ia-off-war-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-off-war-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-off-war-s304"
+   ],
+   "summary": [
+    "ia-off-war-s304.json",
+    "ia-off-war-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-plan-s305",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "305",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-plan-s305"
+   ],
+   "summary": [
+    "ia-mid-plan-s305.json",
+    "ia-mid-plan-s305.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-plan-s306",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "306",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-plan-s306"
+   ],
+   "summary": [
+    "ia-mid-plan-s306.json",
+    "ia-mid-plan-s306.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-plan-s307",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "307",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-plan-s307"
+   ],
+   "summary": [
+    "ia-mid-plan-s307.json",
+    "ia-mid-plan-s307.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-plan-s308",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "308",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-plan-s308"
+   ],
+   "summary": [
+    "ia-mid-plan-s308.json",
+    "ia-mid-plan-s308.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-small-s305",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "305",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-small-s305"
+   ],
+   "summary": [
+    "ia-mid-small-s305.json",
+    "ia-mid-small-s305.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-small-s306",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "306",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-small-s306"
+   ],
+   "summary": [
+    "ia-mid-small-s306.json",
+    "ia-mid-small-s306.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-small-s307",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "307",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-small-s307"
+   ],
+   "summary": [
+    "ia-mid-small-s307.json",
+    "ia-mid-small-s307.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-small-s308",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "308",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-small-s308"
+   ],
+   "summary": [
+    "ia-mid-small-s308.json",
+    "ia-mid-small-s308.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-open-s303",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-open-s303"
+   ],
+   "summary": [
+    "ia-mid-open-s303.json",
+    "ia-mid-open-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-open-s304",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "ia-mid-open-s304"
+   ],
+   "summary": [
+    "ia-mid-open-s304.json",
+    "ia-mid-open-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-none-s303",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-none-s303"
+   ],
+   "summary": [
+    "ia-mid-none-s303.json",
+    "ia-mid-none-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-none-s304",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-none-s304"
+   ],
+   "summary": [
+    "ia-mid-none-s304.json",
+    "ia-mid-none-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-independent-s303",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-independent-s303"
+   ],
+   "summary": [
+    "ia-mid-independent-s303.json",
+    "ia-mid-independent-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-independent-s304",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-independent-s304"
+   ],
+   "summary": [
+    "ia-mid-independent-s304.json",
+    "ia-mid-independent-s304.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-war-s303",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "303",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-war-s303"
+   ],
+   "summary": [
+    "ia-mid-war-s303.json",
+    "ia-mid-war-s303.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "ia-mid-war-s304",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "304",
+    "--turns",
+    "300",
+    "--name",
+    "ia-mid-war-s304"
+   ],
+   "summary": [
+    "ia-mid-war-s304.json",
+    "ia-mid-war-s304.ia.json"
+   ],
+   "large": []
+  }
+ ]
+}
