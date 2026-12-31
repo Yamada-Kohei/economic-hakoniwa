@@ -41,6 +41,6 @@ def test_imported_inputs_are_held_for_more_turns(game, monkeypatch):  # noqa: F8
     assert more["coal"] > plain["coal"]
     assert more["iron_ore"] == plain["iron_ore"]  # 輸入していない原料は今までどおり
     # 手元が 0 のとき: 使う分 u ＋ 目安（u × ターン数）× 埋める割合
-    turns, adjust = settings["inventory_turns"], settings["inventory_adjust"]
+    turns, adjust = settings["inventory_turns"], settings["input_adjust"]
     u = round(plain["coal"] / (1 + turns * adjust))
     assert abs(more["coal"] - (u + u * 4 * 0.5)) <= 2
