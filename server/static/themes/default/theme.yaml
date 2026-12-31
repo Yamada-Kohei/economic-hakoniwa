@@ -31,6 +31,7 @@ facilities:
   police:                   {color: "#3b5ba5", height: 2}     # フェーズ3-4
   school:                   {color: "#e4b94f", height: 2}     # フェーズ2-3（色の表に抜けていた）
   university:               {color: "#8e5aa6", height: 3}      # 同上
+  hospital:                 {color: "#a9e0c8", height: 3}     # 病院（W-510。設計書 2 の PO-76）
   bank:                     {color: "#d8c27a", height: 2.5}
   stock_exchange:           {color: "#b9a37c", height: 3}     # 証券取引所（設計書 16）
   port:                     {color: "#c8473a", height: 2.5}   # フェーズ3-1
@@ -108,6 +109,7 @@ sprite_variants:
   facility/department_store: 3   # 石張り（赤白の日よけ）・白い今ふうの店・れんがと丸屋根の塔
   facility/school: 2             # クリームの校舎と白い塔・白い今ふうの校舎と時計塔
   facility/university: 2         # レンガの本館と塔・今ふうのキャンパス
+  facility/hospital: 2           # 白い箱形の病棟・丸い病棟
   facility/monument_tower: 3     # 赤い鉄骨・コンクリートの柱と丸い展望台・銀青の格子
   housing/city: 3                # ビルと店の列・歓楽街・住宅の街
 # 建て増しの規模（FM-47）の絵の区切り: 規模がこの数以上なら facility/<名>@s2・@s3・@s4 の絵
@@ -166,6 +168,14 @@ sprites:
   facility/fishing_port@nw: sprites/facility/fishing_port@nw.svg
   facility/food_factory: sprites/facility/food_factory.svg
   facility/government_office: {file: sprites/facility/government_office.svg, flag_anchor: [32, 3]}
+  facility/hospital: sprites/facility/hospital.svg
+  facility/hospital@s2: sprites/facility/hospital@s2.svg
+  facility/hospital@s3: sprites/facility/hospital@s3.svg
+  facility/hospital@s4: sprites/facility/hospital@s4.svg
+  facility/hospital~2: sprites/facility/hospital-v2.svg
+  facility/hospital~2@s2: sprites/facility/hospital-v2@s2.svg
+  facility/hospital~2@s3: sprites/facility/hospital-v2@s3.svg
+  facility/hospital~2@s4: sprites/facility/hospital-v2@s4.svg
   facility/hydro_power_plant: sprites/facility/hydro_power_plant.svg
   facility/lumber_camp: sprites/facility/lumber_camp.svg
   facility/machinery_plant: sprites/facility/machinery_plant.svg

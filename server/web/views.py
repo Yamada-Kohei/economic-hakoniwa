@@ -14,7 +14,7 @@ from django.utils.translation import gettext, gettext_lazy
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
-from hakoniwa_core.economy import needs, producer_services, receivership
+from hakoniwa_core.economy import family, needs, producer_services, receivership
 from hakoniwa_core.economy import start as economy_start
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
@@ -41,6 +41,7 @@ from server.web import (
     founding,
     good_page,
     help_topics,
+    hospitals,
     households,
     military,
     overview,
@@ -795,9 +796,23 @@ def help_start_page(request):
             "base_queue": game.config.get("orders.base_queue"),
             "queue_months": game.config.get("orders.queue_months"),
             "power_fuel_turns": game.config.get("founding.power_fuel_turns"),
+            "care": hospitals.help_facts(),
             "careful": _careful_help(game.config),
         },
     )
+
+
+def _allowance_help(config) -> dict | None:
+    """手引きに出す子育ての手当（PO-77）の数（%）: 率の上限 max・その率を払った時に生まれる割合が
+    上がる分 more・住民のうち子どもとみなす割合 children。切り替えが切なら None。"""
+    if not family.enabled(config):
+        return None
+    top = config.get("population.child_allowance.max")
+    return {
+        "max": f"{top * 100:g}",
+        "more": f"{top * config.get('population.child_allowance.births') * 100:g}",
+        "children": f"{config.get('education.children') * 100:g}",
+    }
 
 
 def _careful_help(config) -> dict:
@@ -1235,6 +1250,8 @@ def _help_context() -> dict:
         "fuel_reserve_in_plan": game.config.get("power.fuel_reserve_in_plan"),  # FM-105
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
         "own_fuel_share": _own_fuel_share(game.config),  # FM-106
+        "care": hospitals.help_facts(),  # 病院（PO-76）
+        "allowance": _allowance_help(game.config),  # 子育ての手当（PO-77）
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
         "planned_loss_cover": game.config.get("trade.planned_loss_cover"),  # FX-133
         "connect_first": game.config.get("infrastructure.connect_first"),  # IN-47

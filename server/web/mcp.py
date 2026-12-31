@@ -46,7 +46,7 @@ from server import jsonbody
 from server.accounts import keys
 from server.game import get_game
 from server.letters import services as letter_services
-from server.web import carriage, chain_map, display, mcp_compact
+from server.web import carriage, chain_map, display, hospitals, mcp_compact
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -841,13 +841,17 @@ OVERLAYS = {
     "zone": gettext_lazy("工業団地・オフィス街"),
     "freight": gettext_lazy("運賃"),
     "works": gettext_lazy("工事中"),
+    "health": gettext_lazy("医療の届いた割合"),  # 病院のある世界だけ（_overlay_ids）
 }
+# 計算が重いので選んだときだけ地図の API に付ける問い
+OVERLAY_QUERY = {"freight": {"freight": 1}, "health": {"health": 1}}
 # 人口の重ね表示の段（この人数以上で数字が1つ上がる。画面の色と同じく桁で濃くなる）
 POPULATION_STEPS = (1, 3, 10, 30, 100, 300, 1000, 3000, 10000, 30000)
 
 
 def _overlay_ids() -> list[str]:
-    return [*OVERLAYS, *(f"infra:{kind}" for kind in get_game().defs.infrastructure)]
+    plain = [name for name in OVERLAYS if name != "health" or hospitals.enabled()]
+    return [*plain, *(f"infra:{kind}" for kind in get_game().defs.infrastructure)]
 
 
 def _digit(value: float, top: float) -> str:
@@ -897,6 +901,16 @@ def _overlay(data: dict[str, Any], overlay: str) -> tuple[list[list[str]], list[
             gettext(
                 "住民のいるマスが受け取れた電力の割合（0〜9 は 10% 刻み、* は足りている）。"
                 "= は送電線のマス"
+            )
+        ]
+    if overlay == "health":
+        for i, reached in enumerate(data["health"]):
+            if reached is not None:
+                put(i, "*" if reached >= 100 else _digit(reached, 100))
+        return grid, [
+            gettext(
+                "住民のうち病院の医療が届いた割合（0〜9 は 10% 刻み、* は全員に届いている）。"
+                "人の住まないマスには数字がない"
             )
         ]
     if overlay == "pollution":
@@ -974,7 +988,7 @@ def _map(request, args):
                     overlays=gettext("・").join(_overlay_ids())
                 )
             )
-        query = {"freight": 1} if overlay == "freight" else None
+        query = OVERLAY_QUERY.get(overlay)
         data = call_ok(request, "GET", f"/api/islands/{island_id}/map", query=query)
         grid, legend = _overlay(data, overlay)
         size = data["size"]

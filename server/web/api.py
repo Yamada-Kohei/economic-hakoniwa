@@ -26,7 +26,7 @@ from hakoniwa_core import nature, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.yamlio import load_yaml
-from hakoniwa_core.economy import freight
+from hakoniwa_core.economy import family, freight, funds
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
 from hakoniwa_core.modules import production, reclamation
@@ -46,6 +46,7 @@ from server.web import (
     carriage,
     display,
     helptext,
+    hospitals,
     hydro,
     order_confirm,
     order_notes,
@@ -209,6 +210,7 @@ def _order_schema(kind: str, schema: Any) -> Any:
         return schema
     if not carriage.on():
         schema = carriage.without_field(schema)
+    schema = _without_switched_off(kind, schema)
     spec = display.ORDER_UNITS.get(kind)
     if spec is not None:
         schema = _number_prices(schema, spec[2])
@@ -221,6 +223,18 @@ def _order_schema(kind: str, schema: Any) -> Any:
             items = _number_prices(array["items"], item_spec[2])
             properties[key] = {**array, "items": items}
             schema = {**schema, "properties": properties}
+    return schema
+
+
+def _without_switched_off(kind: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """切り替えが切の仕組みの項目を外す（書いても断られる項目を、AI や人に見せないため）。
+    予算の医療費（PO-76）と、労働の政策の子育ての手当（PO-77）。"""
+    config = get_game().config
+    if kind == "set_budget":
+        return {**schema, "propertyNames": {"enum": funds.budget_items(config)}}
+    if kind == "set_labor_policy" and not family.enabled(config):
+        kept = {k: v for k, v in schema["properties"].items() if k != "child_allowance"}
+        return {**schema, "properties": kept}
     return schema
 
 
@@ -324,6 +338,8 @@ def _facility_def(fid: str, f: Any) -> dict[str, Any]:
         # 原料に混ぜられる物（製鉄所の鉄くず。FM-88）: 産出のうち混ぜる物から作れる割合の上限、
         # 産出 1 に要る量、その分だけ減る原料、その分の人手（ふだんの作り方の分に比べた割合）
         **({"charge": _charge(f["charge"])} if f.get("charge") else {}),
+        # 病院（PO-76）: 全力で受け持てる人数と、届く範囲（マス）
+        **({"health": dict(f["health"])} if f.get("health") else {}),
         "recipes": {
             rid: {
                 "name": d.recipe_name(fid, rid, display.defs_lang(d)),
@@ -440,6 +456,8 @@ def island_map(request, island_id: int):
     ?freight=1 のときだけ、陸のマスごとの拠点までの運賃（freight。海は null。単位は freight_unit。
     _freight）も返す（計算が重いので、重ね表示で選んだときだけ読む）。
     ?changes=1 のときだけ、持ち主に、前のターンから変わったマス（changed）も返す。
+    ?health=1 のときだけ、マスごとの医療の届いた割合（health。%。人の住まないマスは null。病院の
+    ある世界だけ。UI-145）も返す。
     """
     island = get_object_or_404(m.Island, pk=island_id)
     columns = ["terrain", "population", "zone", "infra", "pollution", "ext"]
@@ -489,6 +507,8 @@ def island_map(request, island_id: int):
     data["infra_why"] = display.works_why(island.economy)
     if request.GET.get("freight"):
         data.update(_freight(island))
+    if request.GET.get("health") and hospitals.enabled():
+        data["health"] = hospitals.overlay(island)
     if request.GET.get("changes") and mine:
         # 前のターンから変わったマスの印（案3 の静止版）。前のターンの写しと比べるので、
         # 切り替えたときだけ読む。持ち主の地図だけに出す（他国の施設の変化は見せない）
@@ -659,6 +679,9 @@ def tile(request, island_id: int, x: int, y: int):
         water = hydro.plant(row.island, f) if f.built else None
     if water is not None:  # 水力発電所の見込み（W-148）と、建っている発電所の水（UI-127）
         data["water" if f is None else "facility_water"] = water
+    care = hospitals.hospital(row.island, f) if f is not None else None
+    if care is not None:  # 病院の受け持てる人数と、医療の届いた人（UI-145）
+        data["facility_health"] = care
     if mine and f is None and reclamation.reclaimable(d, row.terrain):
         data["reclaim"] = _reclaim(row)
     return _json(data)
@@ -1600,6 +1623,10 @@ def check(request, island_id: int):
         target = fac.expansion_target(state, kind, x, y)
         recipe = payload.get("recipe") or fac.default_recipe(get_game().defs, kind)
         data["notes"] += urban_mine.build_notes(state, kind, target.recipe if target else recipe)
+        # 病院: ここに建てると新しく医療の届く人と、届く人の多いマス（UI-145）
+        care = hospitals.site(state, kind, x, y)
+        if care is not None:
+            data["health"] = care
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
         # 休む決まった買い）への注意

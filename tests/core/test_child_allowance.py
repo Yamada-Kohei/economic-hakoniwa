@@ -167,9 +167,9 @@ def test_it_is_set_aside_before_public_works(switched, island):
 
 def test_births_rise_by_the_paid_rate_and_deaths_do_not(switched, world):
     game = switched
-    births, deaths = {}, {}
+    births, deaths, more = {}, {}, {}
     for paid in (0.0, game.config.get("population.child_allowance.max")):
-        births[paid] = deaths[paid] = 0
+        births[paid] = deaths[paid] = more[paid] = 0
         for turn in range(24):  # 端数のくじを変えて、2 年分を足す
             island = copy.deepcopy(world.islands[1])
             island.scratch[family.PAID] = paid
@@ -177,7 +177,10 @@ def test_births_rise_by_the_paid_rate_and_deaths_do_not(switched, world):
             Population().run_island(island, ctx)
             births[paid] += island.stats["population.births"]
             deaths[paid] += island.stats["population.deaths"]
+            more[paid] += island.stats["child_allowance.births"]
     assert births[0.1] == pytest.approx(births[0.0] * 1.1, rel=0.02) and births[0.0] > 0
+    # 統計「手当で増えた出生数」は、生まれた人のうち手当の分（1.1 倍なら 11 分の 1）
+    assert more[0.0] == 0 and more[0.1] == pytest.approx(births[0.1] / 11, rel=0.01)
     assert deaths[0.1] == pytest.approx(deaths[0.0], rel=0.01)
 
 

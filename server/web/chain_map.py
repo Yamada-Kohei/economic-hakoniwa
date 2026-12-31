@@ -148,7 +148,14 @@ def chain_data() -> dict[str, Any]:
     ships = {config.get("trade.ship_good"), *config.get("trade.ship_fuel")}
     move = {trucks["good"], *trucks["fuel"], *ships}
     arms = sorted(g for g, v in goods.items() if v["arms"] and g != "uranium_ore")
-    school = {g for f in facilities if f["cat"] == "education" for r in f["r"] for g, _ in r["in"]}
+
+    def used_by(category: str) -> list[str]:
+        """分類 category の施設（物を作らない国の施設）が使う財。"""
+        return sorted(
+            {g for f in facilities if f["cat"] == category for r in f["r"] for g, _ in r["in"]}
+        )
+
+    care = used_by("health")  # 病院（PO-76。切り替えが入の世界だけ）
     sinks = [
         (
             "house",
@@ -169,7 +176,8 @@ def chain_data() -> dict[str, Any]:
             gettext("トラック（自動車）と輸送船、その燃料"),
             sorted(move),
         ),
-        ("school", gettext("学校・大学"), gettext("教材"), sorted(school)),
+        ("school", gettext("学校・大学"), gettext("教材"), used_by("education")),
+        *([("hospital", gettext("病院"), gettext("薬と診療"), care)] if care else []),
         # 企業向けサービス（設計書 17。切り替えが入の世界だけ）
         *(
             [

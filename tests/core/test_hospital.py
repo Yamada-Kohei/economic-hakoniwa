@@ -284,19 +284,24 @@ def test_the_standard_plan_waits_for_schools_and_engineers(game, plain, island):
     assert _wanted(plain, island) == []  # 切の世界では建てない
 
 
+def _chosen(game, island):
+    """標準の計画が病院を建てるマス。"""
+    return autoplan._site_for(island, game.defs, game.config, KIND, "default")
+
+
 def test_the_standard_plan_picks_the_place_that_reaches_the_most_people(game, island):
     spec = game.defs.facilities[KIND]["health"]
     big = _site(game, island, (0, 0))
     small = _site(game, island, (island.size, island.size))
     assert distance(big, small) > 2 * spec["radius"]
     _people(island, {big: spec["capacity"], small: spec["capacity"] // 4})
-    first = autoplan._hospital_site(island, game.defs, KIND, "default")
+    first = _chosen(game, island)
     assert distance(first, big) <= spec["radius"]
     _hospital(island, first)
-    second = autoplan._hospital_site(island, game.defs, KIND, "default")
+    second = _chosen(game, island)
     assert distance(second, small) <= spec["radius"]
     _hospital(island, second)
-    assert autoplan._hospital_site(island, game.defs, KIND, "default") is None  # もう足りている
+    assert _chosen(game, island) is None  # もう足りている
 
 
 def test_the_standard_plan_sets_the_health_budget(game, plain, island):

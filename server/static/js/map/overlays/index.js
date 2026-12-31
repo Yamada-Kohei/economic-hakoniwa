@@ -11,6 +11,7 @@
 
 import freight from "./freight.js";
 import happiness from "./happiness.js";
+import health from "./health.js";
 import { infraOverlays } from "./infra.js";
 import pollution from "./pollution.js";
 import population from "./population.js";
@@ -20,7 +21,8 @@ import zone from "./zone.js";
 
 export const overlays = [population, happiness, power, pollution, zone];
 
-/** 定義データから作る重ね方（インフラの種類ごと）も含めた一覧。 */
+/** 定義データから作る重ね方（インフラの種類ごと）も含めた一覧。医療は、病院のある世界だけ。 */
 export function overlayList(defs) {
-  return [...overlays, ...infraOverlays(defs), freight, works];
+  const care = Object.values(defs.facilities || {}).some((f) => f.health) ? [health] : [];
+  return [...overlays, ...care, ...infraOverlays(defs), freight, works];
 }

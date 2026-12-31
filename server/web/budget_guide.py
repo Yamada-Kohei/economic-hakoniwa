@@ -11,8 +11,9 @@
 
 公共事業費（construction）の limit は、始めている国の工事の残りと、インフラの工事の列の残り、
 インフラの維持（傷みを戻す分）と国の施設の設備の修理の 1 年分の合計。命令で新しい工事を足すと
-増える。教育費（education）と治安費（security）の limit は、その予算で賃金を払う国営の施設を全力で
-動かす 1 年の費用（標準の計画の教育費と同じ考え。余裕は足さない）。住宅費（housing）の limit は、
+増える。教育費（education）・医療費（health。PO-76）・治安費（security）の limit は、その予算で
+賃金を払う国営の施設を全力で動かす 1 年の費用（標準の計画の教育費と同じ考え。余裕は足さない）。
+住宅費（housing）の limit は、
 命令の住宅の工事の残りの資材と、国の床の 1 年の手入れの合計。ほかの項目は去年の使った額だけ。
 """
 
@@ -26,7 +27,7 @@ from django.utils.translation import gettext
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import equipment, standing
+from hakoniwa_core.economy import equipment, funds, standing
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.state import OWNER_STATE, Tile
 from hakoniwa_core.units import money_of
@@ -34,7 +35,8 @@ from server.game import get_game
 from server.web import display
 from server.world import models as m
 
-STAFFED = ("education", "security")  # 賃金を払う国営の施設を全力で動かす費用が上限の項目
+# 賃金を払う国営の施設を全力で動かす費用が上限の項目
+STAFFED = ("education", "health", "security")
 
 
 def _unit_price(prices: dict[str, int], good: str, band: float) -> int:
@@ -168,7 +170,7 @@ def guide(island: m.Island) -> dict[str, dict[str, Any]]:
     """予算の項目ごとの目安（数は島の通貨の最小の単位）。"""
     game = get_game()
     defs, config = game.defs, game.config
-    items = list(config.get("fiscal.budget_items"))
+    items = funds.budget_items(config)
     state = display.island_for_naming(island)
     prices = dict(state.economy.prices)
     wage = state.economy.average_wage or config.get("labor.initial_wage")

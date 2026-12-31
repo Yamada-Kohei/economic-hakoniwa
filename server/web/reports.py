@@ -27,6 +27,9 @@ from hakoniwa_core.economy import (
     companies,
     debt,
     entity_of,
+    family,
+    funds,
+    health,
     is_public_service,
     producer_services,
     services,
@@ -84,6 +87,7 @@ BANK_FIELDS = {
 SPENT_NAMES = {
     "civil_servants": gettext_lazy("公務員の賃金"),
     "unemployment": gettext_lazy("失業手当"),
+    "child_allowance": gettext_lazy("子育ての手当"),
     "state_facilities": gettext_lazy("国営施設の運転資金"),
     "price_subsidy": gettext_lazy("価格の補助（取引税で埋まらない分）"),
     "bonds": gettext_lazy("国債の利払いと償還"),
@@ -1082,7 +1086,10 @@ def happiness_view(
 def economy_charts() -> list[dict[str, Any]]:
     """経済の画面のグラフ: 見出しと、描く統計の名前（末尾の * は、その頭の統計すべて）。pie は
     円グラフ（選んだ1つのターンの内訳）。"""
-    defs = get_game().defs
+    defs, config = get_game().defs, get_game().config
+    births = ["population.births", "population.deaths", "population.starved"]
+    births += ["health.saved"] if health.enabled(config) else []  # 病院で助かった人（UI-145）
+    births += ["child_allowance.births"] if family.enabled(config) else []
     return [
         {"title": gettext("GDP（1ターン）"), "names": ["gdp"]},
         {"title": gettext("物価上昇率（年率）"), "names": ["inflation"]},
@@ -1118,7 +1125,7 @@ def economy_charts() -> list[dict[str, Any]]:
         },
         {
             "title": gettext("出生数と死亡数（1ターン）"),
-            "names": ["population.births", "population.deaths", "population.starved"],
+            "names": births,
         },
         {
             "title": gettext("国際人口移動（1ターン）"),
@@ -1777,6 +1784,7 @@ SECTOR_NAMES = {
     "police": gettext_lazy("公務"),
     "school": gettext_lazy("教育"),
     "university": gettext_lazy("教育"),
+    "hospital": gettext_lazy("医療"),
     "bank": gettext_lazy("金融"),
     "transport": gettext_lazy("運輸"),
     "port": gettext_lazy("運輸"),
@@ -2002,7 +2010,7 @@ def fiscal_view(
     total_out = sum(r["amount"] for r in spending)
     policy = island.policy or {}
     budget = policy.get("budget", {})
-    items = config.get("fiscal.budget_items")
+    items = funds.budget_items(config)
     guides = budget_guide.guide(island) if mine else {}
     budget_rows = [
         {
@@ -2037,7 +2045,12 @@ def fiscal_view(
         "other_spent": other_spent,
         # 補助金の予算が 0 か足りず、出している補助が払われていない注意（持ち主だけ。UI-115）
         **(subsidy_budget.view(island, stats) if mine else {}),
-        "taxes": stat_rows_policy(policy, currency, display.dismissal_view(island)),
+        "taxes": stat_rows_policy(
+            policy,
+            currency,
+            display.dismissal_view(island),
+            allowance=family.enabled(config),
+        ),
         "position": stat_rows(
             stats,
             ["treasury", "debt", "bonds.central_bank", "net_public_debt", "debt_ratio"],
@@ -2060,9 +2073,13 @@ def fiscal_view(
 
 
 def stat_rows_policy(
-    policy: dict[str, Any], currency: str, dismissal: dict[str, Any] | None = None
+    policy: dict[str, Any],
+    currency: str,
+    dismissal: dict[str, Any] | None = None,
+    allowance: bool = False,
 ) -> list[dict[str, str]]:
-    """税率・最低賃金・失業手当（と、dismissal を渡せば解雇の決まり）の表の行。"""
+    """税率・最低賃金・失業手当（と、allowance が真なら子育ての手当、dismissal を渡せば解雇の
+    決まり）の表の行。"""
     rows = []
     for key in ("income_tax", "corporate_tax", "consumption_tax"):
         rows.append(
@@ -2084,6 +2101,16 @@ def stat_rows_policy(
             else gettext("なし"),
         }
     )
+    if allowance:  # 子育ての手当（PO-77）
+        rate = policy.get("child_allowance", 0) / 100
+        rows.append(
+            {
+                "label": display.message("policy_child_allowance"),
+                "text": gettext("子ども 1 人に平均賃金の {rate}%").format(rate=f"{rate:g}")
+                if rate
+                else gettext("なし"),
+            }
+        )
     if dismissal:  # 解雇の決まり（LB-43。display.dismissal_view）
         level = dismissal["dismissal"] or dismissal["dismissal_default"]
         terms = dismissal["dismissal_terms"].get(level, {})

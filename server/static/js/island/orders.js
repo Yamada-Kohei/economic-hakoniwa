@@ -46,6 +46,15 @@ function dismissalField(p) {
           <p class="hint">${interpolate(gettext("売れ行きが落ちても、施設が1か月に減らせる人は前の月の決まった割合と、自然に辞める人（月 %(attrition)s%）まで。余った人は雇ったまま賃金を払い、作る量だけ落とします。強いほど不況で失業が増えにくい代わりに、余った人の賃金と解雇手当で会社の採算が悪くなります。計画経済の国営施設、運送業・港・海運業・商社・銀行・店、畑の農場は外です。次のターンの雇用から効きます。"), { attrition: p.dismissal_attrition }, true)}</p>`;
 }
 
+/** 子育ての手当（PO-77）の入力欄と、上限まで払った時の 1 年の額。切り替えが切の世界では、今の政策に
+ * 手当の値がないので出さない。 */
+function allowanceField(p) {
+  if (p.child_allowance == null) return "";
+  const cost = p.child_allowance_text ? `
+          <p class="hint">${escapeHtml(p.child_allowance_text)}</p>` : "";
+  return `<label>${gettext("子育ての手当（子ども 1 人に平均賃金の %）")} <input name="child_allowance" type="number" min="0" max="${p.child_allowance_max}" step="0.1" placeholder="${p.child_allowance}"></label>${cost}`;
+}
+
 /** 予算の入力欄に添える目安（去年に使った額・いちばん使った月の年換算・使い切れない額の目安）。 */
 function budgetHint(guide) {
   if (!guide) return "";
@@ -432,6 +441,7 @@ export class OrderQueue {
           ${this.caution("set_labor_policy")}
           <label>${gettext("最低賃金（0 で決めない）")} ${num("minimum_wage", p.minimum_wage, 'step="1"')}</label>
           <label>${gettext("失業手当（平均賃金の %）")} ${num("unemployment_benefit", p.unemployment_benefit, 'max="100" step="1"')}</label>
+          ${allowanceField(p)}
           ${dismissalField(p)}
           <button type="submit">${gettext("命令に追加")}</button>
         </form>`,

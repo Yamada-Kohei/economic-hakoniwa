@@ -1833,7 +1833,7 @@ def _health(island: IslandState, defs: Defs, config: GameConfig) -> Iterator[tup
 
     学校がそろった後、医療の届く人（工事中の病院も全力で動いたとみて）が住民の HEALTH_TARGET に
     届かなければ建てる。工事中の病院があるターンと、新しい病院の職員の分まで数えると技術者が足りない
-    島では建てない。工事の資材の扱いは学校と同じ。場所は _hospital_site。
+    島では建てない。工事の資材の扱いは学校と同じ。場所は health.best_sites。
     """
     if not island.has_economy or not health.enabled(config) or HOSPITAL not in defs.facilities:
         return
@@ -2035,7 +2035,8 @@ def _site_for(
         busy = _busy_trader(island, defs, config)
         return (busy.x, busy.y) if busy is not None else None
     if kind == HOSPITAL:
-        return _hospital_site(island, defs, kind, recipe)
+        found = health.best_sites(island, defs, kind, 1)
+        return found[0][0] if found else None
     housing = fac.housing_kind(config)
     homes = [(f.x, f.y) for f in island.facilities if f.kind == housing]
     radius = fac.commute_radius(defs, config, kind)
@@ -2071,25 +2072,6 @@ def _site_for(
         if best_key is None or key < best_key:
             best, best_key = pos, key
     return best
-
-
-def _hospital_site(
-    island: IslandState, defs: Defs, kind: str, recipe: str
-) -> tuple[int, int] | None:
-    """病院を建てるマス（GT-61）: 空いた平地のうち、いちばん多くの人に新しく医療が届くマス。空いた
-    平地がなければ、今ある病院の建て増し。同じ人数なら首都に近いほう。"""
-    capital = island.capital or (0, 0)
-    fresh, bigger = [], []
-    for pos in within(island, capital, island.size):
-        if (
-            island.tile(*pos).zone != ZONE_NONE
-            or fac.placement_problem(defs, island, kind, *pos, recipe, expand=True) is not None
-        ):
-            continue
-        (fresh if fac.expansion_target(island, kind, *pos) is None else bigger).append(pos)
-    gains = health.newly_reached(island, defs, kind, fresh or bigger)
-    best = max(gains, key=gains.__getitem__, default=None)  # 並びは首都に近い順（同じなら先の物）
-    return best if best is not None and gains[best] > 0 else None
 
 
 def _clearing_order(

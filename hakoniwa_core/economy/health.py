@@ -20,10 +20,20 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import HEALTH
-from hakoniwa_core.geo import within
+from hakoniwa_core.geo import distance, within
 from hakoniwa_core.state import Facility, IslandState
 
-__all__ = ["HEALTH", "enabled", "newly_reached", "patients", "reach", "residents", "seats", "share"]
+__all__ = [
+    "HEALTH",
+    "best_sites",
+    "enabled",
+    "newly_reached",
+    "patients",
+    "reach",
+    "residents",
+    "seats",
+    "share",
+]
 
 Pos = tuple[int, int]
 SWITCH = "population.health.enabled"
@@ -97,3 +107,27 @@ def newly_reached(
             sum(people[p] * (min(1.0, now.get(p, 0.0) + more) - now.get(p, 0.0)) for p in near)
         )
     return out
+
+
+def best_sites(island: IslandState, defs: Defs, kind: str, count: int) -> list[tuple[Pos, int]]:
+    """病院 kind を建てると新しく医療の届く人が多いマスと、その人数（多い順に count か所まで）。
+
+    空いた平地がなければ、今ある病院の建て増し。隣り合うマスばかりにならないよう、2 か所目からは、
+    先に選んだマスから radius マスより離れた所だけ。同じ人数なら首都に近いほう。"""
+    fresh, bigger = [], []
+    for pos in within(island, island.capital or (0, 0), island.size):
+        if (
+            island.tile(*pos).zone != fac.ZONE_NONE
+            or fac.placement_problem(defs, island, kind, *pos, expand=True) is not None
+        ):
+            continue
+        (fresh if fac.expansion_target(island, kind, *pos) is None else bigger).append(pos)
+    radius = defs.facilities[kind]["health"]["radius"]
+    chosen: list[tuple[Pos, int]] = []
+    gains = newly_reached(island, defs, kind, fresh or bigger)  # 並びは首都に近い順
+    for pos, people in sorted(gains.items(), key=lambda item: -item[1]):
+        if people <= 0 or len(chosen) == count:
+            break
+        if all(distance(pos, other) > radius for other, _ in chosen):
+            chosen.append((pos, people))
+    return chosen

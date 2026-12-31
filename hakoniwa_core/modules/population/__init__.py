@@ -1147,6 +1147,8 @@ class Population(IslandStage):
         if health.enabled(config):
             stats["health.reach"] = round(100 * cared / people, 1) if people else 0
             stats["health.saved"] = round(saved, 1)
+        if family.enabled(config):
+            stats["child_allowance.births"] = round(born * (1 - 1 / more), 1)
         crowded = overcrowded(defs, island, homes)
         if crowded > 0:
             stats["population.overcrowded"] = crowded
