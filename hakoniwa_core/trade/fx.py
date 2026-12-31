@@ -160,6 +160,8 @@ class Book:
     # FX-93: 民間の買いが市場の厚みを超えた分も、持っている分と借りられる分まで、前のレートの近くで
     # 売る（fx.dealer_meets_demand）
     meets_demand: bool = False
+    # FX-134: 受け身の注文で決まったレートを、約定した量の分だけ動かす（fx.rate_moves_by_size）
+    by_size: bool = False
 
 
 def add_buy(
@@ -264,7 +266,7 @@ def clear(
     buys = [o for o, _, _ in book.buys]
     sells = [o for o, _, _ in book.sells]
     result = auction.clear(buys, sells, reference, width)
-    price = result.price
+    price = _by_size(book, result, reference) if book.by_size else result.price
     # 片側だけのときに動かす量は、中央銀行の受け身の注文を除いた量（中央銀行の注文はレートを
     # 動かさない）
     demand = sum(o.quantity for o, entity, _ in book.buys if entity not in _DEALERS)
@@ -501,6 +503,41 @@ def dealer_orders(
             book.sells.append(
                 (Order(extra, reference + (high - reference) // TIERS), ledger.CB, payer)
             )
+
+
+def _by_size(book: Book, result: auction.Result, reference: int) -> int:
+    """板寄せの値段が中央銀行の受け身の注文の段で決まったとき、その段の注文のうち約定した割合だけ、
+    一つ手前の段（いちばん近い段なら前のレート）から動かした値段（FX-134、台帳 W-475）。
+
+    受け身の注文は、市場の厚みの 1/TIERS ずつ、値幅の 1/TIERS おきに並ぶ。段のまま値段を決めると、
+    厚みの 1 億分の 1 の売りが 1 つあるだけで毎月 1 段（0.4%）動き、ほとんど売り買いのない通貨の組の
+    レートが、何年も同じ向きに動き続けた。民間の注文の指値は越えない（その値段なら約定していた注文が
+    残るか、約定した注文が指値より悪い値段になるため）。"""
+    price = result.price
+    if result.volume <= 0 or price == reference:
+        return price
+    down = price < reference
+    side, filled = (book.buys, result.bought) if down else (book.sells, result.sold)
+    size = got = 0
+    start = reference
+    for (order, entity, _), taken in zip(side, filled, strict=True):
+        if entity != ledger.CB or order.limit is None:
+            continue
+        if order.limit == price:
+            size += order.quantity
+            got += taken
+        elif (price < order.limit < start) if down else (start < order.limit < price):
+            start = order.limit
+    if size <= 0 or got >= size:
+        return price
+    # 民間の指値: 売りは受け取ってよい一番安い値段、買いは払ってよい一番高い値段
+    asks = [auction.sell_limit(o) for o, entity, _ in book.sells if entity != ledger.CB]
+    bids = [auction.buy_limit(o, result.high) for o, entity, _ in book.buys if entity != ledger.CB]
+    if down:
+        limits = [a for a in asks if a > price] + [b for b in bids if b >= price]
+        return min([start - (start - price) * got // size, *limits])
+    limits = [b for b in bids if b < price] + [a for a in asks if a <= price]
+    return max([start + (price - start) * got // size, *limits])
 
 
 def _step(reference: int, target: int, unmatched: int, depth: int) -> int:
