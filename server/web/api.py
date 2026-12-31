@@ -513,7 +513,7 @@ def island_map(request, island_id: int):
             "grade": (f.ext or {}).get("grade"),
             "size": (f.ext or {}).get("size", 1),
             # 小さく建てた施設（FM-85）の大きさ（全力の 1 つ分に対する %。ふつうの施設には付けない）
-            **({"share": display.size_share(f)} if fac.PART in (f.ext or {}) else {}),
+            **({"share": share} if (share := display.size_share(f)) is not None else {}),
             # 複数パターンの絵の番号（建てた時に決まり、あとから変わらない。docs/map-art.md）
             "look": facility_look(island.id, f.number, f.ext),
             "status": f.status,

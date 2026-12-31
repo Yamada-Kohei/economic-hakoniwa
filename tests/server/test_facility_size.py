@@ -102,6 +102,27 @@ def test_ordinary_facility_shows_only_a_scale_above_one(client, island):
     assert _tile(client, island, f)["size_text"] == "3（建て増しの工事 1 件）"
 
 
+@pytest.mark.parametrize("part", [300, 1000])
+def test_grade_part_is_not_a_small_facility(client, island, part):
+    """段階工事の割合は機械の分。施設の規模は変わらない（FM-104）。"""
+    farm = island.facilities.filter(kind="farm", built=True).order_by("number").first()
+    site = _site(island, farm, grade_to=1, part=part)
+    assert not {"share", "size_label"} & _listed(island, site).keys()
+    drawn = client.get(f"/api/islands/{island.id}/map").json()["facilities"]
+    # 工事自体はマスを持たず、地図に出るのは元の農場だけ。
+    assert all(r["number"] != site.number for r in drawn)
+    assert "share" not in next(r for r in drawn if r["number"] == farm.number)
+    assert display.size_share(site) is None
+    site.delete()
+    farm.ext.update(grade=1, machines_by_use=True)
+    farm.recipe = fac.regrade(get_game().defs, farm.kind, farm.recipe, 1)
+    farm.economy[fac.MACHINES] = 400
+    farm.save()
+    shown = _tile(client, island, farm)
+    assert shown["machines"] == 0.4 and shown["machines_by_use"]
+    assert "share" not in shown
+
+
 def test_growing_a_small_facility_shows_the_added_share(client, island):
     """小さく建てた施設の建て増し: 元の施設は今の大きさと工事の数、工事の行は足す分。"""
     f = _factory(island, part=375)

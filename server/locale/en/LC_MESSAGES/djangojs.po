@@ -499,6 +499,10 @@ msgstr "%(owner)s, %(accounting)s"
 msgid "%(pct)s%（傷んだ分は作れません）"
 msgstr "%(pct)s% (the worn part cannot produce)"
 
+#: server/static/js/island/panel.js:256
+msgid "%(pct)s%（使う分だけそろえています）"
+msgstr "%(pct)s% (only enough machinery for current use)"
+
 #: server/static/js/island/panel.js:255
 msgid "%(pct)s%（傷んだ分は手作業に戻ります）"
 msgstr "%(pct)s% (manual labor replaces worn machinery)"
