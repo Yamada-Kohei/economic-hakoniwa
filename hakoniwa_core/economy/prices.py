@@ -749,9 +749,10 @@ def expected_price(
     先物の値段は作付けの面積を見る。skip は見直している施設自身で、その分は shift で見る）。
 
     在庫が尽きて買いたい量に届かないターンは値段が上がり、在庫が目安を超えて余るターンは下がる。
-    どちらでもなければ動かさない（市場の決まりと同じ）。流れが釣り合っていれば p* は平均の値段の
-    まま。現実: 先物の値段は、作物が取れるころの在庫の見込み（在庫率）を映し、農家はそれを見て
-    作付けを決める（今の値段の平均だけを見ると、在庫が減り続けていても値段が止まっている間は
+    どちらでもなければ動かさない（市場の決まりと同じ。market.ask_follows_stock が入なら、これも
+    市場と同じく、在庫が減るターンは上がり、増えるターンは下がる。MK-71）。流れが釣り合っていれば
+    p* は平均の値段のまま。現実: 先物の値段は、作物が取れるころの在庫の見込み（在庫率）を映し、
+    農家はそれを見て作付けを決める（今の値段の平均だけを見ると、在庫が減り続けていても値段が止まっている間は
     気づけない。test_gate の種 2 で、穀物の在庫が尽きる 6 ターン前に島で一番大きい穀物の畑が
     嗜好作物に替えた）。
     """
@@ -784,27 +785,49 @@ def expected_price(
     keep = wanted * stock.target_turns(config.get("market.inventory_turns"), defs.goods, good)
     k = config.get("market.price_speed")
     width = config.get("market.band")
+    by_stock = ask_follows_stock(defs, config, good)  # MK-71
     held = float(carried)
     pending = [0.0] * ahead
     if turn is not None:
         pending = _pending_supply(island, defs, good, turn, ahead, skip)
     for step in range(ahead):
-        offered = held + max(0.0, inflow + pending[step])
+        fresh = max(0.0, inflow + pending[step])
+        offered = held + fresh
         if offered <= 0:
             continue  # 売りに出なければ値段は動かない（price_update）
         if offered <= wanted:
             short = (wanted - offered) / wanted  # 全部売れて、買えなかった割合だけ上げる
             change = k * short / (1 + short)
+            if by_stock and keep > 0:  # 持ち越した在庫を使い切った分も足す（stock_change_ask）
+                gone = offered * (1 + short)
+                change = k * (gone - fresh) / max(gone, fresh)
             held = 0.0
         else:
             unsold = offered - wanted
             held = unsold
-            if unsold <= keep:
+            if unsold <= keep and not by_stock:
                 continue
-            beyond = offered - keep
-            change = k * (wanted - beyond) / max(beyond, wanted)
+            if unsold <= keep:
+                change = k * (wanted - fresh) / max(wanted, fresh)
+            else:
+                beyond = offered - keep
+                change = k * (wanted - beyond) / max(beyond, wanted)
         price = scale_price(price, 1 + max(-width, min(width, change)))
     return max(1, price)
+
+
+def ask_follows_stock(defs: Defs, config: GameConfig, good: str) -> bool:
+    """売れ残りがふだん持つ在庫の内でも、その月に売れた量と作った量の差で値札を動かす財か（MK-71・
+    W-477、market.ask_follows_stock。古い設定では切）。
+
+    原料（tier 1。穀物・魚・木材・石・鉱石・石炭・原油など）と食べ物（肉・加工食品も）だけ。現実の
+    作り手の値段は、原料と食べ物はよく動き、ほかの工場の物はあまり動かない。工場は、値段より先に、
+    作る量と工場の数で品不足に応じる（参入と建て増しは、売り切れて売り逃した量を合図にする。
+    FM-14・FM-49）。"""
+    if not config.get("market").get("ask_follows_stock", False):
+        return False
+    spec = defs.goods.get(good, {})
+    return spec.get("tier") == 1 or "food" in spec
 
 
 def _input_need(island: IslandState, defs: Defs, config: GameConfig, good: str) -> float:
