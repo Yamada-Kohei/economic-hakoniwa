@@ -1236,6 +1236,7 @@ def _help_context() -> dict:
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
         "own_fuel_share": _own_fuel_share(game.config),  # FM-106
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
+        "planned_loss_cover": game.config.get("trade.planned_loss_cover"),  # FX-133
         # 値札の近い売り手で分け合う幅（%。MK-68。入の世界だけ行を出す）
         "near_ask_width": _near_ask_width(game.config),
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
