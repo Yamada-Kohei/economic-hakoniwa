@@ -12,7 +12,12 @@ import pytest
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, politics
 from hakoniwa_core.economy import dismissal, funds, payer_of
-from hakoniwa_core.modules.employment import GUARANTEED, POWER_HOLDS, Employment
+from hakoniwa_core.modules.employment import (
+    FACILITY_HOLDS,
+    GUARANTEED,
+    POWER_HOLDS,
+    Employment,
+)
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, OWNER_STATE
 from tests.core.test_job_guarantee import _half
 from tests.core.test_recession_round1 import context
@@ -148,6 +153,37 @@ def test_the_next_group_does_not_take_the_power_money(game, keeps):  # noqa: F81
     power = _power(game, island, first) + _power(game, island, second)
     assert left >= power if keeps else left < power
     assert not island.scratch.get(POWER_HOLDS)  # 雇用の段の間だけの取り置き
+
+
+def test_the_materials_hold_leaves_the_power_money_once(game, keeps):  # noqa: F811
+    """国庫の施設の原料の代金（LB-45）は、賃金と電気代を除いた残りから取り置く。電気代をもう
+    取り置いてあるとき（入）に、残りから電気代を 2 度引かない。"""
+    ctx = context(game)
+
+    def plant():
+        island = make_island(game)
+        island.regime["economy"] = "mixed"
+        home(game, island, 5, 6, 30000)
+        with_economy(game, island)
+        stock = {"wood": 9000}  # 今月の分の 4 分の 3 だけあり、次の月の分を買い足す
+        works = add(
+            island, "building_materials_plant", 6, 6, recipe="wood", stock=stock, owner=OWNER_STATE
+        )
+        return island, works, payer_of(game.defs, game.config, works)
+
+    island, works, payer = plant()  # お金の足りる国庫で、原料の代金の見込みを見ておく
+    assert payer.entity == ledger.GOV
+    Employment().run_island(island, ctx)
+    materials = island.scratch[FACILITY_HOLDS][works.id][1]
+    wages, power = works.workers * works.economy["wage"], _power(game, island, works)
+    assert materials > 2 * power > 0
+    island, works, payer = plant()  # 賃金と電気代と、原料の代金の半分だけがある国庫
+    spare = funds.available(island, payer) - (wages + power + materials // 2)
+    funds.commit(island, payer, spare)
+    Employment().run_island(island, ctx)
+    assert "unpaid" not in works.economy
+    assert island.scratch[FACILITY_HOLDS][works.id][1] == materials // 2
+    assert funds.available(island, payer) == power
 
 
 def test_guaranteed_jobs_leave_the_power_money(game, keeps):  # noqa: F811
