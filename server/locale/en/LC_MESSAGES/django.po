@@ -7915,6 +7915,10 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
 
+#: server/templates/web/help.html:695
+msgid "電線がつながらずに動けない施設（工事中の物も）へ届く送電線は、列に並べてあれば、並んだ順によらず維持の初めに引きます。並べていない線は引きません。"
+msgstr "Power lines that would connect a facility that cannot run without one (including one still under construction) are built at the start of upkeep, whatever their place in the works queue. Lines that are not in the queue are not built."
+
 #: server/web/producer_services.py:95
 msgid "公共事業費が足りない（{hours}）"
 msgstr "public works funds were short ({hours})"
