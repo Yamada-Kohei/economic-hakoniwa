@@ -180,6 +180,14 @@ def max_size(defs: Defs, kind: str) -> int:
     return int(fdef.get("max_size", DEFAULT_MAX_SIZE))
 
 
+def size_limit(defs: Defs, f: Facility) -> int:
+    """命令で建て増せる、施設 f の規模の上限。国営の商社は、定義の max_size（1）でなく、民営の商社が
+    育つ大きさ（trade.trader_max_size）まで（FX-137。切り替え trade.plan_trader_expand が入のとき、
+    定義の読み込みが state_max_size を書く）。"""
+    own = defs.facilities[f.kind].get("state_max_size") if f.owner == OWNER_STATE else None
+    return int(own or max_size(defs, f.kind))
+
+
 def expansion_factor(defs: Defs, kind: str, size: int) -> float:
     """規模 size（工事中の建て増しも数える）の施設をもう 1 つ建て増すときの、資材と人手の倍率。"""
     factors = defs.facilities[kind].get("expansion_factors")
@@ -326,7 +334,7 @@ def expansion_problem(
         return ("reason_small_expand", {"facility": kind})
     if grade_steps(defs, kind):  # 農場は規模でなく段階を上げる（W-190。FM-50）
         return grade_problem(defs, island, target)
-    limit = max_size(defs, kind)
+    limit = size_limit(defs, target)
     if limit <= 1:
         return ("reason_cannot_expand", {"facility": kind})
     if target.owner != OWNER_STATE:

@@ -69,6 +69,7 @@ class _Loader:
         }
         self._drop_gated_entries(tables)
         self._drop_gated_recipes(tables)
+        self._open_state_trader_growth(tables)
         self._cross_check(tables, origins)
 
         locales = self._load_locales([found[n] for n in order])
@@ -120,6 +121,15 @@ class _Loader:
                 for name, spec in recipes.items()
                 if name not in off and spec.get(AUTOMATES) not in off
             }
+
+    def _open_state_trader_growth(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
+        """game.yaml の trade.plan_trader_expand が入なら、国営の商社を命令で建て増せる規模の上限
+        （民営の商社が育つ大きさ trade.trader_max_size）を商社の定義に書く（FX-137）。切なら定義は
+        変わらない。"""
+        if self._setting_on("trade.plan_trader_expand"):
+            trader = tables["facilities"].get(self.config.get("trade.trader_facility"))
+            if trader is not None:
+                trader["state_max_size"] = self.config.get("trade.trader_max_size")
 
     def _drop_gated_grades(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
         """段階の requires_setting（game.yaml の設定の名前）が偽の段階を、その上の段階ごと定義から

@@ -224,6 +224,42 @@ def test_occupied_tile_offers_the_same_tile_build(client, world):
     assert "expand" not in data["facility"]
 
 
+def test_state_trader_tile_offers_the_build_while_the_rule_is_on(client, world, monkeypatch):
+    """国営の商社の建て増しの欄は、切り替え trade.plan_trader_expand が入の世界でだけ出る
+    （FX-137）。民営の商社には出さない（自分で育つ。W-308）。"""
+    user = _login(client)
+    island = Island.objects.order_by("id")[1]
+    island.owner = user
+    island.save()
+    used = set(island.facilities.values_list("x", "y"))
+    plains = [
+        t for t in Tile.objects.filter(island=island, terrain="plain") if (t.x, t.y) not in used
+    ]
+    urls = {}
+    pairs = zip(plains[:2], ("state", "private"), strict=True)
+    for number, (tile, owner) in enumerate(pairs, start=990):
+        Facility.objects.create(
+            island=island,
+            number=number,
+            kind="trading",
+            x=tile.x,
+            y=tile.y,
+            recipe="default",
+            owner=owner,
+            built=True,
+        )
+        urls[owner] = f"/api/islands/{island.id}/tiles/{tile.x},{tile.y}"
+    assert "expand" not in client.get(urls["state"]).json()["facility"]
+    # 切り替えが入のとき、定義の読み込みが書く値（tests/core/test_plan_trader_expand.py）
+    defs = get_game().defs
+    trading = {**defs.facilities["trading"], "state_max_size": 2}
+    monkeypatch.setitem(vars(defs), "facilities", {**defs.facilities, "trading": trading})
+    expand = client.get(urls["state"]).json()["facility"]["expand"]
+    assert expand["facility"] == "trading" and expand["label"].startswith("建て増し")
+    assert "2" in expand["label"] and expand["materials"] and expand["problem"] == ""
+    assert "expand" not in client.get(urls["private"]).json()["facility"]
+
+
 def test_accounting_order_is_not_offered_before_the_money_economy(client, world):
     island = Island.objects.order_by("id")[1]
     _make_phase1(island)
