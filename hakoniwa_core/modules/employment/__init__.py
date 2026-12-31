@@ -249,6 +249,7 @@ class Employment(IslandStage):
             f.economy["wage"] = wage
             plans.append((f, wage))
         planned = planning.is_planned(island, defs)
+        infrastructure.connect_first(island, ctx)  # 動けない施設への送電線を列の先頭へ（IN-47）
         # 公共事業が要る人手を土木業者に注文する（施設が雇いたい人数を決める前。IN-31）。施設の
         # 工事の人手も頼む（W-284。切り替えが入のとき、維持の後・新しいインフラの工事の前に）
         infrastructure.order_contracts(island, ctx, self._site_needs(island, ctx, plans))
