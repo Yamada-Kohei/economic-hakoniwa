@@ -365,7 +365,7 @@
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 | FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定で入（2026-12-31 | tests/core/test_fuel_pays_ask.py |
 | FM-105 | 計画経済の島でも、発電所の燃料の備えの買いを、国営の商社に見せる（2026-12-31、台帳 W… | 実装済み・既定で入（2026-12-31 | tests/core/test_plan_fuel_reserve.py |
-| FM-106 | 燃料を作る施設の自家発電（2026-12-31、台帳 W-468 | 実装済み・既定は切 | tests/core/test_own_fuel_power.py |
+| FM-106 | 燃料を作る施設の自家発電（2026-12-31、台帳 W-468 | 実装済み・既定で入（2026-12-31 | tests/core/test_own_fuel_power.py |
 
 ## [6 国の財政と政策](06-finance.md)
 

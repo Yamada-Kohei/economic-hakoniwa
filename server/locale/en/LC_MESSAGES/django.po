@@ -6649,6 +6649,10 @@ msgstr "Ceasefires and peace settlements concluded on your behalf while you were
 msgid "休止の間に、契約を代わりに {count} 件結んでいます（貿易の画面）"
 msgstr "Contracts concluded on your behalf while you were away: {count} (see the trade screen)"
 
+#: server/templates/web/help.html:1175
+msgid "休止の間に、技術者の賃金は島の目安に戻ります（計画経済の島を除く）。再開した時は、その賃金で技術者を雇い直します。"
+msgstr "While a facility is suspended, the pay it offers engineers goes back to the island benchmark (except on planned-economy islands). When it resumes, it rehires engineers at that pay."
+
 #: server/templates/web/help.html:1167
 msgid "休止の間は、物や電気を作らず、原料も電気も買いません。中央省庁の行政力、警察署の治安、学校と大学の教育も止まります。できた物の在庫は売り続けます。"
 msgstr "While suspended, a facility makes no goods or electricity and buys no materials or electricity. The Administrative Power of central government offices, the public order kept by police stations, and the education at schools and universities also stop. Finished stock keeps being sold."
@@ -9983,10 +9987,6 @@ msgstr "On an island where all trading companies are gone, a new trading company
 msgid "商社が1ターンに扱える重さのうち、輸出で使うのは、圏で売れて船に積んだ荷の分だけです。売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります。"
 msgstr "Of the weight a trading company can handle per turn, exports use up only the part for cargo that is sold in the trade bloc and loaded onto ships. The weight of unsold cargo goes to exporting or importing other goods in the same turn."
 
-#: server/templates/web/help.html:1137
-msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
-msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."
-
 #: server/templates/web/bloc_reach.html:3
 msgid "商社が売り買いするのは、加盟している貿易圏だけです。"
 msgstr "Trading companies buy and sell only in the trade blocs you belong to."
@@ -10042,6 +10042,10 @@ msgstr "Central bank foreign currency is not routed directly to trading company 
 #: server/templates/web/help.html:2052
 msgid "商社は、持ち主が開業の時に出した元手を配当に回さずに残します。荷のない国の商社も、貿易圏に入ればすぐに動き出せます。お金も荷も尽きて人を雇えなくなった商社には、12ターン後に持ち主が元手を出し直します。"
 msgstr "A trading company keeps the capital its owners put in when it opened and never pays it out as dividends, so even one with no cargo can start trading as soon as its country joins a trade bloc. If a company has run out of both money and cargo and cannot hire anyone, its owners put in capital again 12 turns later."
+
+#: server/templates/web/help.html:1137
+msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
+msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."
 
 #: server/templates/web/help.html:1134
 msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます（計画経済の島を除く）。"
@@ -19601,18 +19605,14 @@ msgstr "The guide amount is set per person, and satisfaction is set by the ratio
 msgid "目安より多く持っているときは、傷んだ分から多い分を差し引いて買います。多い分が傷んで減るまでは買い替えが少なくなります。"
 msgstr "When holding more than the guide, purchases subtract the surplus from the worn portion. Until the surplus wears away, replacements are fewer."
 
-#: server/templates/web/help.html:245
-msgid "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。"
-msgstr "Engineer pay above the benchmark comes down a little every month as staff turn over, and faster on islands where many engineers are out of work."
-
 #: server/templates/web/help.html:246
 #, python-format
 msgid "目安より高い技術者の賃金を払う独立採算の施設は、今の値段で採算が合わない月に、採算の合う所まで技術者の賃金を下げます。1か月に下げるのは%(share)s%%までで、目安より下げません。"
 msgstr "A self-supporting facility that pays engineers above the benchmark cuts their pay to the point where it breaks even, in any month it would lose money at today's prices. The cut is at most %(share)s%% a month and never goes below the benchmark."
 
-#: server/templates/web/help.html:1175
-msgid "休止の間に、技術者の賃金は島の目安に戻ります（計画経済の島を除く）。再開した時は、その賃金で技術者を雇い直します。"
-msgstr "While a facility is suspended, the pay it offers engineers goes back to the island benchmark (except on planned-economy islands). When it resumes, it rehires engineers at that pay."
+#: server/templates/web/help.html:245
+msgid "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。"
+msgstr "Engineer pay above the benchmark comes down a little every month as staff turn over, and faster on islands where many engineers are out of work."
 
 #: server/templates/web/island_home.html:90
 msgid "目安を超えて変わった指標を、大きい順に最大3件表示します。数字だけでは原因は分かりません。リンク先で施設の状態・市場・家計を確かめてください。"
@@ -19954,6 +19954,10 @@ msgstr "Petroleum Fuel is used by Transport Ships, trucks, household Automobiles
 #: server/templates/web/military_text.html:5
 msgid "石油燃料不足"
 msgstr "Petroleum Fuel shortage"
+
+#: server/templates/web/help.html:316
+msgid "石炭を掘る鉱山と製油所は、送電網の電気が足りない間も、作った燃料の一部で発電して、全力の%(share)s%%まで動きます。燃やした分だけ、売る燃料は少なくなります。"
+msgstr "Even while the power grid is short of electricity, coal mines and refineries generate their own from part of the fuel they make, and run at up to %(share)s%% of full capacity. The fuel they burn is that much less to sell."
 
 #: server/templates/web/help.html:2720
 msgid "破棄できない条約"
@@ -26126,6 +26130,10 @@ msgstr "A method using Electronics reduces factory manpower and can raise growth
 #: server/templates/web/recipe_text.html:6
 msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
 msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
+
+#: server/web/display.py:1719
+msgid "電気が足りない間も、作った燃料の一部で発電して、全力の{share}%まで動きます。"
+msgstr "Even while power is short, it generates its own from part of the fuel it makes, and runs at up to {share}% of full capacity."
 
 #: server/web/households.py:155
 msgid "電気に払った額"

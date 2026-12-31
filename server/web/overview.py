@@ -340,8 +340,16 @@ def facility_state(
                     **(
                         {
                             "owner_name": display.message(f"owner_{f.owner}"),
-                            "hint": display.recipe_hint(state, f)
-                            + (why["hint"] if why and why["hint"] else display.status_hint(f)),
+                            "hint": display.run_on(
+                                (
+                                    display.recipe_hint(state, f),
+                                    str(
+                                        why["hint"]
+                                        if why and why["hint"]
+                                        else display.status_hint(f)
+                                    ),
+                                )
+                            ),
                         }
                         if mine
                         else {}
