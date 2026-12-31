@@ -199,7 +199,7 @@
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 53 個、うち仮の決まりの表にあるもの 2 個。
+決まり 54 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -256,6 +256,7 @@
 | LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
 | LB-53 | 所得が途切れた家計は、貯金で食べる（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `household.food_from_savings`） | tests/core/test_food_from_savings.py |
 | LB-52 | 技術者の賃金の目安は島の平均賃金 × 初めの倍率 ×（1 ＋ 空き率） | 実装済み | tests/core/test_engineer_pay.py |
+| LB-54 | 採算の割れた施設の技術者の賃下げ（2026-12-31、台帳 W-473 | 実装済み・既定は切（切り替え `labor.engineer_pay_concession`） | tests/core/test_engineer_pay.py |
 
 ## [5 施設と企業](05-firms.md)
 
