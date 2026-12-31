@@ -70,6 +70,7 @@ HOOKUP = "hookup"
 # {"materials": {財: 量（1000 分の 1）}, "labor": 1 ターンに足す人手}
 OWN_MATERIALS = "own_materials"
 MACHINES = "machines"
+MACHINES_BY_USE = "machines_by_use"  # ext: 機械を使う分だけそろえる段階工事が済んだ施設（FM-104）
 FUEL = "fuel"  # 機械化した畑が毎ターン使う燃料の財
 FUEL_SHARE = (
     "fuel_share"  # economy: 機械の畑のうち、燃料が手元にある割合（1000 分の 1。なければ全部）
@@ -235,6 +236,11 @@ def grade_name(defs: Defs, kind: str, grade: int) -> str:
     return f"grade_{grade_steps(defs, kind)[grade - 1]['name']}" if grade else "grade_manual"
 
 
+def grade_by_use(config: GameConfig) -> bool:
+    """売れ行きで段階工事を決め（FM-99）、機械を使う分だけそろえるか（FM-104）。"""
+    return config.get("firms.grade_expected_sales") and config.get("firms.grade_by_use")
+
+
 def machine_ratio(f: Facility) -> int:
     """機械の設備の割合（1000 分の 1。economy/equipment.py）。機械のない段階は 100%。"""
     return f.economy.get(MACHINES, FULL)
@@ -385,6 +391,9 @@ def recipe_of(defs: Defs, f: Facility, fuelled: bool = True) -> Mapping[str, Any
     まま。今は混ぜていないのに、買う見込みだけで鉄鉱石を先に減らさないように）。"""
     fields = f.economy.get(FIELDS)
     share = machine_ratio(f) if GRADE in f.ext else FULL
+    if share < FULL and MACHINES_BY_USE in f.ext:
+        # 動かす分から先に機械で動かす。目標 0 でも機械がなければ手作業のまま。
+        share = ratio(share, max(1, f.economy.get("target", FULL)))
     if fuelled and GRADE in f.ext:
         share = scale(share, f.economy.get(FUEL_SHARE, FULL))
     fertilized = f.economy.get(FERTILIZER_SHARE, FULL) if fuelled else FULL
