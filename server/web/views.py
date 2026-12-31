@@ -16,7 +16,6 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import needs, producer_services, receivership
 from hakoniwa_core.economy import start as economy_start
-from hakoniwa_core.modules.market import near_ask_width
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade import orders as ship_orders
@@ -1136,8 +1135,8 @@ def _own_fuel_share(config) -> str | None:
 
 def _near_ask_width(config) -> str:
     """手引きに出す、売りが余った市場で分け合う値札の差の幅（%。MK-68）。切の世界は空で、行を出さない。"""
-    width = near_ask_width(config)
-    return f"{width * 100:g}" if width else ""
+    spec = config.get("market.share_near_asks")
+    return f"{spec['width'] * 100:g}" if spec["enabled"] else ""
 
 
 def _refinery_recipe(defs, name: str) -> str:
