@@ -145,7 +145,7 @@ def test_what_to_do_now_is_the_home_todo_trade_rows(world):
     owner, island, other, other_owner = _world_with_offer(world)
     _, token = keys.issue(owner)
     home = [r for r in _summary(token, island)["todo"] if r["kind"] in todo.TRADE_KINDS]
-    assert [r["kind"] for r in home] == ["contract"]
+    assert [r["kind"] for r in home] == ["contract", "no_bloc_import"]
     data = _keyed(token).get(f"/api/islands/{island.id}/trade").json()
     assert data["todo"] == home
     page = _client(owner).get(f"/islands/{island.id}/trade/").content.decode()
@@ -156,8 +156,10 @@ def test_what_to_do_now_is_the_home_todo_trade_rows(world):
     # MCP の report も同じ行
     text, error = _tool(_keyed(token), "report", island=island.id, page="trade")
     assert not error and json.loads(text)["todo"] == home
-    # 受ける命令を入れたら消える
+    # 契約を受ける命令で契約の行だけが消え、圏を作る命令で品不足の案内も消える
     Order.objects.create(island=island, seq=1, kind="accept_contract", payload={"contract": 3})
+    assert _keyed(token).get(f"/api/islands/{island.id}/trade").json()["todo"] == home[1:]
+    Order.objects.create(island=island, seq=2, kind="create_bloc", payload={"name": "南の海"})
     assert _keyed(token).get(f"/api/islands/{island.id}/trade").json()["todo"] == []
     page = _client(owner).get(f"/islands/{island.id}/trade/").content.decode()
     assert 'id="todo"' not in page and "いま貿易で急いですることはありません" in page

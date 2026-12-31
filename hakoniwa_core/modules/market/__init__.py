@@ -6714,6 +6714,9 @@ class Market(IslandStage):
         prices = island.economy.prices
         site = trade.site_of(island, config)
         sites = trade.sites_of(island, config)
+        event = merchant.event(island, config, ctx.turn)
+        if event is not None:
+            island.log.append(event)
         # 海外の商人（決まった値段の売り）。計画経済の島では、商人の値段が公定価格より高ければ、
         # 差を政府（貿易の項目）が払って公定価格で売る（国の貿易の独占。払える量まで）
         official = planning.official(island) if planning.is_planned(island, defs) else {}
