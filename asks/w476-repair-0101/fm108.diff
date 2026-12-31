@@ -1,0 +1,134 @@
+diff --git a/game.yaml b/game.yaml
+index 0b542a88d..1d47f2d1e 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1030,6 +1030,10 @@ equipment:
+   wear: {machinery: 0.08, steel: 0.03, building_materials: 0.025, wood: 0.04}
+   default_wear: 0.03    # wear に書いていない資材
+   scrap: 0.3            # 民営の施設は、直す採算が合わないまま設備の割合がこれを切ったら閉じる
++  # 直す採算（直すか、傷みきって閉じるか、傷みきった施設を買うか、保守をいくらまで頼むか）を、直した後の姿（機械が
++  # 新品で、燃料と肥料もそろった全力）の利益で見る（FM-108、台帳 W-476）。切なら、機械の傷んだ今の姿の利益を、機械も
++  # 含めて直す代金の入った費用と比べる
++  judge_as_repaired: false
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 8bc8cc782..2682a6886 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -27,6 +27,7 @@
+ from __future__ import annotations
+ 
+ from collections.abc import Mapping
++from dataclasses import replace
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core.config import GameConfig
+@@ -234,11 +235,25 @@ def shortfall(defs: Defs, f: Facility) -> dict[str, int]:
+     return {g: q - have.get(g, 0) for g, q in kit_of(defs, f).items() if q > have.get(g, 0)}
+ 
+ 
++def as_repaired(config: GameConfig, f: Facility) -> Facility:
++    """直す採算を見る時の施設の姿（FM-108、台帳 W-476。equipment.judge_as_repaired）: 機械が新品で、
++    燃料と肥料もそろった姿。費用（yearly_cost）は機械も含めて直す代金で数えるので、得る利益も、直した
++    後の姿で見る。機械の傷んだ今の姿で見ると、手作業に戻った畑の人手がかさんで利益が小さく見え、直さない
++    まま機械がさらに傷む。切なら、今の姿のまま。"""
++    if not config.get("equipment").get("judge_as_repaired", False):
++        return f
++    f = fac.supplied(f)
++    if fac.MACHINES not in f.economy:
++        return f
++    return replace(f, economy={k: v for k, v in f.economy.items() if k != fac.MACHINES})
++
++
+ def worthwhile(
+     defs: Defs, config: GameConfig, f: Facility, profit: int, prices: Mapping[str, int]
+ ) -> bool:
+     """民営の持ち主が直すか: 全力の変動費の利益 profit の1年分が、直して持ち続ける年の費用
+-    （yearly_cost）以上。値段は直近の平均を渡す（一時の安値で閉じない）。国営は採算を比べずに直す。"""
++    （yearly_cost）以上。値段は直近の平均を渡す（一時の安値で閉じない）。利益は as_repaired の姿で
++    見る。国営は採算を比べずに直す。"""
+     if f.owner == OWNER_STATE:
+         return True
+     return profit * YEAR >= yearly_cost(defs, config, f, prices)
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index e3afab081..219ba4c9f 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -1269,8 +1269,8 @@ class EntryExit(IslandStage):
+         f.economy["loss_streak"] = losing
+         # 直す採算が合わないまま設備が傷みきった（回6。economy/equipment.py）
+         scrap = round(ctx.config.get("equipment.scrap") * fac.FULL)
+-        worn_out = equipment.condition(f) < scrap and not equipment.worthwhile(
+-            ctx.defs, ctx.config, f, outlook, prices
++        worn_out = equipment.condition(f) < scrap and not EntryExit._repair_pays(
++            island, ctx, f, rate, outlook, prices
+         )
+         if idle >= settings["exit_idle_turns"] or worn_out:
+             return True
+@@ -1282,6 +1282,27 @@ class EntryExit(IslandStage):
+         cash = ledger.money(island, facility_entity(f.id))
+         return cash < next_payments(island, ctx.defs, ctx.config, f)
+ 
++    @staticmethod
++    def _repair_pays(
++        island: IslandState,
++        ctx: StageContext,
++        f: Facility,
++        rate: int,
++        outlook: int,
++        prices: Mapping[str, int],
++    ) -> bool:
++        """設備の傷みきった施設 f が、直す採算の合う施設か。equipment.judge_as_repaired が入なら、
++        直すかを決める所（市場の段の _repairs）と同じ見方（直した後の姿と、直近の平均の値段）で見る
++        （FM-108）。切なら、この月の値段と今の姿の採算 outlook。"""
++        config = ctx.config
++        if config.get("equipment").get("judge_as_repaired", False):
++            prices = average_prices(island, config.get("firms.price_turns"))
++            seen = ship_orders.prices_for(ctx.defs, config, f, prices)  # FX-117
++            after = equipment.as_repaired(config, f)
++            wage = f.economy.get("wage", 0)
++            outlook = variable_profit(ctx.defs, config, after, seen, wage, rate)
++        return equipment.worthwhile(ctx.defs, config, f, outlook, prices)
++
+     @staticmethod
+     def _abandon(island: IslandState, ctx: StageContext, f: Facility) -> None:
+         """進まないまま止まった民営の工事をやめる（先に受け取った設備投資補助は、借入を返せる分を
+@@ -3699,9 +3720,9 @@ class EntryExit(IslandStage):
+                 continue
+             recipe = fac.recipe_of(defs, f)
+             rate = rates.get(f.id, 0)
+-            profit = variable_profit(
+-                defs, config, _as_restarted(island, ctx, f), prices, wage, rate
+-            )
++            bought = _as_restarted(island, ctx, f)
++            after = equipment.as_repaired(config, bought)  # 直した後の姿で見る（FM-108）
++            profit = variable_profit(defs, config, after, prices, wage, rate)
+             scrap = round(config.get("equipment.scrap") * fac.FULL)
+             if equipment.condition(f) < scrap and not equipment.worthwhile(
+                 defs, config, f, profit, prices
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index d7c6848be..24168a82e 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -3085,7 +3085,8 @@ class Market(IslandStage):
+                     prices = average_prices(island, config.get("firms.price_turns"))
+                 wage = f.economy.get("wage", 0)
+                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+-                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
++                after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
++                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
+                 if not equipment.worthwhile(defs, config, f, profit, prices):
+                     continue
+             found.append((f, profit, prices))
+@@ -3218,7 +3219,8 @@ class Market(IslandStage):
+             if f.owner == OWNER_PRIVATE:
+                 wage = f.economy.get("wage", 0)
+                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+-                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
++                after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
++                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
+                 earned = equipment.earned_share(defs, config, f, profit, prices)
+             steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
+             table[f.id] = {
