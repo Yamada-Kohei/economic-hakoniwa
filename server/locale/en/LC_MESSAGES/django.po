@@ -22690,11 +22690,17 @@ msgstr "Equipment is worn and output is reduced. If state-run, repair it with th
 msgid "設備の保守"
 msgstr "Equipment Maintenance"
 
-msgid "設備を直すお金か採算が足りていません。「補助金の変更」で生産補助を出せます"
-msgstr "There is not enough money or profit to repair the equipment. You can give a production subsidy with \"Change Subsidies\""
+msgid "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の生産補助、採算の側は電力の「値段の上限（公共料金など）の変更」で助けられます"
+msgstr "The owner repairs private equipment when it pays off and there is money for it. You can help with the money through a production subsidy (\"Change Subsidies\"), and with the profit through \"Change Price Caps (Utilities etc.)\" for electricity"
 
-msgid "足りなかった分は届いているので、次の更新で戻ります"
-msgstr "What was missing has arrived, so it will recover at the next update"
+msgid "差し押さえ中の発電所の設備は、買い手が付くまで直りません。急ぐときは「施設の建設」で発電所を増やします"
+msgstr "The equipment of a seized power plant is not repaired until a buyer is found. If you are in a hurry, add power plants with \"Build Facility\""
+
+msgid "施設のページで、燃料の在庫と仕入れを確かめます"
+msgstr "Check the fuel stock and purchases on the facility page"
+
+msgid "足りなかった分は届いているので、この理由の止まりは次の更新で解けます"
+msgstr "What was missing has arrived, so this cause of the stoppage will clear at the next update"
 
 #: server/web/reports.py:169
 msgid "設備の保守で防いだ傷みの割合"

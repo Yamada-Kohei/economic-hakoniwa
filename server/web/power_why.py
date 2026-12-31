@@ -17,7 +17,8 @@ from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stock, stops
-from hakoniwa_core.economy import equipment, is_stopped, standing
+from hakoniwa_core.dates import TURNS_PER_YEAR
+from hakoniwa_core.economy import equipment, is_seized, is_stopped, standing
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
@@ -283,18 +284,28 @@ def _remedy(row: m.Island, island: IslandState, f: Facility) -> Remedy:
 def _refuel(row: m.Island, island: IslandState, f: Facility, good: str) -> Remedy:
     """燃料 good の切れた発電所の手。市場は生産の後に開くので、もう届いていることがある。"""
     why = f.economy.get("short", {}).get(good)  # 止まった後の市場でも買えなかったわけ
-    if not why and stock.total(f.stock, good) > 0:
+    # わけが残っていても、売り手の言い値で買い足せた分（FM-103）で足りていれば、届いている
+    ready, _ = fac.input_ratio(get_game().defs, f, _power())
+    if ready >= f.economy.get("target", fac.FULL) or (not why and stock.total(f.stock, good) > 0):
         return _on_page(row, f, _arrived())
     if _lacking(row, [good]):
         return _supply(row, island, f, good)
-    # 市場では足りていて、割高かお金が足りずに買えなかった。国の倉庫から売り出しても届かない
-    return _on_page(row, f, display.STATUS_HINTS.get(SHORT_HINTS.get(why, ""), ""))
+    # 市場では足りていて、割高かお金が足りずに買えなかった。国の倉庫から売り出しても届かない。
+    # わけの記録が無ければ推し量らず、施設のページで確かめてもらう（輸入は勧めない）
+    hint = display.STATUS_HINTS.get(SHORT_HINTS.get(why, ""), "")
+    return _on_page(row, f, hint or gettext("施設のページで、燃料の在庫と仕入れを確かめます"))
 
 
 def _repair(row: m.Island, island: IslandState, f: Facility) -> Remedy:
     """設備の傷んだ発電所の手。国営は公共事業費で直し、国の倉庫の資材を先に使う。"""
-    if not equipment.needs_repair(get_game().defs, get_game().config, f):
+    if _mended(f):
         return _on_page(row, f, _arrived())
+    if is_seized(f):  # 管財人のもとの施設は、設備を直さない（FM-59）
+        action = gettext(
+            "差し押さえ中の発電所の設備は、買い手が付くまで直りません。"
+            "急ぐときは「施設の建設」で発電所を増やします"
+        )
+        return _orders(row, action)
     state = f.owner == OWNER_STATE
     good = _scarcest(row, f)
     if good:
@@ -305,12 +316,32 @@ def _repair(row: m.Island, island: IslandState, f: Facility) -> Remedy:
             "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
         )
         return _orders(row, action)
-    action = gettext("設備を直すお金か採算が足りていません。「補助金の変更」で生産補助を出せます")
+    # 生産補助で増えるのは直すお金だけで、直す採算の比べ（Market._repairs）には入らない
+    action = gettext(
+        "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の"
+        "生産補助、採算の側は電力の「値段の上限（公共料金など）の変更」で助けられます"
+    )
     return _on_page(row, f, action)
 
 
+def _mended(f: Facility) -> bool:
+    """設備が、操業目標まで動けるだけ直っているか。設備は市場の後の決算でまた 1 か月分傷むので、
+    市場で満額直した月にも残りは目標を少し下回る。その分（と端数）は足りているとみる。"""
+    defs, config = get_game().defs, get_game().config
+    goal = f.economy.get("target", fac.FULL)
+    whole, held = equipment.kit_of(defs, f), equipment.holdings(defs, f)
+    return all(
+        fac.ratio(left, whole[good])
+        + math.ceil(fac.FULL * equipment.wear_rate(config, good) / TURNS_PER_YEAR)
+        + 1
+        >= goal
+        for good, left in held.items()
+    )
+
+
 def _arrived() -> str:
-    return gettext("足りなかった分は届いているので、次の更新で戻ります")
+    """人手やほかのわけも重なっている月があるので、全力に戻るとは言わない。"""
+    return gettext("足りなかった分は届いているので、この理由の止まりは次の更新で解けます")
 
 
 def _supply(
