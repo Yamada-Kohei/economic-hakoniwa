@@ -1222,6 +1222,7 @@ class _Round:
                     peg_band=fxrates.peg_band(self.config),
                     reserve_room=room,
                     meets_demand=bool(self.config.get("fx.dealer_meets_demand")),
+                    by_size=bool(self.config.get("fx.rate_moves_by_size")),
                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
                     borrow_room=swap.available(
                         self.world, self.config, i, currency, limits=lending

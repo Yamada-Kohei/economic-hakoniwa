@@ -3085,7 +3085,8 @@ class Market(IslandStage):
                     prices = average_prices(island, config.get("firms.price_turns"))
                 wage = f.economy.get("wage", 0)
                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
-                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
+                after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
+                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
                 if not equipment.worthwhile(defs, config, f, profit, prices):
                     continue
             found.append((f, profit, prices))
@@ -3218,7 +3219,8 @@ class Market(IslandStage):
             if f.owner == OWNER_PRIVATE:
                 wage = f.economy.get("wage", 0)
                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
-                profit = variable_profit(defs, config, f, seen, wage, rates.get(f.id, 0))
+                after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
+                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
                 earned = equipment.earned_share(defs, config, f, profit, prices)
             steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
             table[f.id] = {
