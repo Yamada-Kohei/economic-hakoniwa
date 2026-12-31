@@ -272,6 +272,44 @@ def hookup_lengths(island: IslandState, defs: Defs, config: Any) -> dict[tuple[i
     return lengths
 
 
+def waiting_lines(
+    island: IslandState, defs: Defs, config: Any, queued: set[tuple[int, int]]
+) -> set[tuple[int, int]]:
+    """工事の列に並ぶ送電線のマス queued のうち、電線がつながらずに動けない施設（建った物と工事中の
+    物）へ届く一番短い道にあるマス（IN-47・W-357）。
+
+    電力を使う施設は発電所（建っているもの。止まっていても数える）のある送電網へ、発電所は首都の
+    送電網へ、並んだマスともうつながっているマスだけを通って届く道を見る。並んだ工事を全部しても
+    届かない施設の線は、先にしても動けないので入れない。送電網の数え方は Production._grids と
+    同じで、町の中の店（回7）は町のマスで見る（unplugged_users と同じ）。"""
+    if not queued:
+        return set()
+    power = config.get("power.good")
+    grid_of = Production._grids(island, defs)
+    home = grid_of.get((island.capital_x, island.capital_y))
+    plants: set[int] = set()
+    # （施設のマス, 発電所か）。同じ町の店は 1 度だけ見る
+    sites: dict[tuple[tuple[int, int], bool], None] = {}
+    for f in island.facilities:
+        pos = fac.position(f)
+        if not fac.located(f) or pos not in grid_of:
+            continue
+        recipe = fac.recipe_of(defs, f)
+        makes = bool(recipe["outputs"].get(power))
+        if makes and f.built:
+            plants.add(grid_of[pos])
+        if makes or recipe["inputs"].get(power):
+            sites[(pos, makes)] = None
+    lines: set[tuple[int, int]] = set()
+    for pos, makes in sites:
+        if grid_of[pos] == home if makes else grid_of[pos] in plants:
+            continue
+        goal = [p for p, g in grid_of.items() if (g == home if makes else g in plants)]
+        path = shortest_path(island, goal, pos, lambda p: p in queued or p in grid_of)
+        lines.update(p for p in path or () if p in queued)
+    return lines
+
+
 def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
     """電力を使う建った施設のうち、発電所（止まっているものも数える）のない送電網にある施設の番号
     （Production._unplugged と同じ数え方）。"""

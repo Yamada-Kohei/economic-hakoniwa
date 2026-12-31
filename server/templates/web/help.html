@@ -243,6 +243,7 @@
         <li>{% translate "技術者の賃金も同じ仕組みで見直され、一般の賃金を下回りません。" %}</li>
         {% if engineer_pay.on %}<li>{% blocktranslate with ratio=engineer_pay.ratio top=engineer_pay.top %}技術者の賃金が毎月の見直しで上がるのは、島の目安までです。目安は島の平均賃金の{{ ratio }}倍で、技術者の席が空いているほど高くなり、いちばん高くて{{ top }}倍です（計画経済の島を除く）。{% endblocktranslate %}</li>{% endif %}
         {% if engineer_pay.falls %}<li>{% translate "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。" %}</li>{% endif %}
+        {% if engineer_pay.falls and engineer_pay.concession %}<li>{% blocktranslate with share=engineer_pay.concession %}目安より高い技術者の賃金を払う独立採算の施設は、今の値段で採算が合わない月に、採算の合う所まで技術者の賃金を下げます。1か月に下げるのは{{ share }}%までで、目安より下げません。{% endblocktranslate %}</li>{% endif %}
         <li>{% translate "計画経済では、賃金は国が決めます。物価や人手不足では動かず、年に1回、施設の生産性が伸びた分だけ上がります。" %}</li>
       </ul>
     </dd>
@@ -1173,6 +1174,7 @@
         <li>{% translate "休止の間も、見回りの人の賃金と、設備の直しと保守の代金がかかります。" %}</li>
         <li>{% translate "独立採算の施設は、見回りの人の賃金と前からの借入の返済を自分の預金から払い、足りない分は国が「国営施設の運転資金」から出します。休止の間は、銀行から新しく借りません。" %}</li>
         <li>{% translate "再開したターンから、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から作ります。独立採算の施設の預金が、払い残しと次のターンの支払いに足りなければ、足りない分を国が出します。" %}</li>
+        {% if engineer_pay.on %}<li>{% translate "休止の間に、技術者の賃金は島の目安に戻ります（計画経済の島を除く）。再開した時は、その賃金で技術者を雇い直します。" %}</li>{% endif %}
         <li>{% translate "休止した施設を民営にすると、休止は終わり、新しい持ち主が動かします。" %}</li>
       </ul>
     </dd>
