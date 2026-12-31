@@ -28,6 +28,7 @@ from hakoniwa_core.state import (
     OWNER_PRIVATE,
     OWNER_STATE,
 )
+from hakoniwa_core.trade import orders
 from hakoniwa_core.units import from_milli, money_of
 from tests.core.test_recession_round1 import context
 from tests.core.test_return_when_short import ctx_of, plant, review
@@ -140,6 +141,18 @@ def test_never_pays_more_than_it_can_earn(game, on):
     most = input_limit(game.defs, game.config, f, ELECTRONICS, island.economy.prices, 0, 0)
     _late(game, island, [(most + 1, 10 * use)])
     assert _have(f) == 0
+
+
+def test_a_yard_with_an_order_counts_the_ordered_price(game, on):
+    """前注文のある造船所は、ふだんの注文と同じく、頼まれた値段で採算を見る（FX-117）。"""
+    island, f, use = _plant(game, kind="shipyard")
+    prices, ship = island.economy.prices, game.config.get("trade.ship_good")
+    most = input_limit(game.defs, game.config, f, ELECTRONICS, prices, 0, 0)
+    _late(game, island, [(most + 1, 10 * use)])
+    assert _have(f) == 0
+    f.economy[orders.ORDERS] = [{"qty": 1000, "built": 0, "price": 2 * prices[ship]}]
+    _late(game, island, [(most + 1, 10 * use)])
+    assert _have(f) == use
 
 
 def test_buys_the_cheap_offers_first_and_keeps_the_next_wages(game, on):

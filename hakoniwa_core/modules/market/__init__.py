@@ -4281,7 +4281,8 @@ class Market(IslandStage):
         rate = rates.get(f.id, 0)
         freight = freight_on(rate, good)
         subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
-        _, limit = self._bid(ctx, f, good, prices, rate, False, subsidy)
+        seen = ship_orders.prices_for(defs, config, f, prices)  # 前注文のある造船所（FX-117）
+        _, limit = self._bid(ctx, f, good, seen, rate, False, subsidy)
         most = net_limit(limit, freight, 0)
         asks, top = self._unsold_asks(island, ctx, good, book, result, official, persons)
         why = dict(f.economy.get("fuel_restock_short") or {})
