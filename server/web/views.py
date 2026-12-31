@@ -1552,6 +1552,8 @@ def _trade_help(game) -> dict:
             defs.name("goods", g, display.defs_lang(defs)) for g in can_wait
         ),
         "trader_expand": config.get("trade.trader_expand"),
+        "plan_trader_expand": config.get("trade.plan_trader_expand"),  # FX-137
+        "trader_max_size": config.get("trade.trader_max_size"),
         "trader_keeps_capital": config.get("trade.trader_keeps_capital"),
         "clear_leftover": config.get("trade.clear_leftover_cargo"),
         "leftover_share": f"{config.get('trade.leftover_share') * 100:g}",

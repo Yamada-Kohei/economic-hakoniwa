@@ -227,6 +227,15 @@ def test_occupied_tile_offers_the_same_tile_build(client, world):
 def test_state_trader_tile_offers_the_build_while_the_rule_is_on(client, world, monkeypatch):
     """国営の商社の建て増しの欄は、切り替え trade.plan_trader_expand が入の世界でだけ出る
     （FX-137）。民営の商社には出さない（自分で育つ。W-308）。"""
+    # 定義の読み込みが、切り替えが入のときだけ書く値（tests/core/test_plan_trader_expand.py）
+    defs = get_game().defs
+
+    def switch(on):
+        trading = {k: v for k, v in defs.facilities["trading"].items() if k != "state_max_size"}
+        if on:
+            trading["state_max_size"] = 2
+        monkeypatch.setitem(vars(defs), "facilities", {**defs.facilities, "trading": trading})
+
     user = _login(client)
     island = Island.objects.order_by("id")[1]
     island.owner = user
@@ -249,11 +258,9 @@ def test_state_trader_tile_offers_the_build_while_the_rule_is_on(client, world, 
             built=True,
         )
         urls[owner] = f"/api/islands/{island.id}/tiles/{tile.x},{tile.y}"
+    switch(False)
     assert "expand" not in client.get(urls["state"]).json()["facility"]
-    # 切り替えが入のとき、定義の読み込みが書く値（tests/core/test_plan_trader_expand.py）
-    defs = get_game().defs
-    trading = {**defs.facilities["trading"], "state_max_size": 2}
-    monkeypatch.setitem(vars(defs), "facilities", {**defs.facilities, "trading": trading})
+    switch(True)
     expand = client.get(urls["state"]).json()["facility"]["expand"]
     assert expand["facility"] == "trading" and expand["label"].startswith("建て増し")
     assert "2" in expand["label"] and expand["materials"] and expand["problem"] == ""

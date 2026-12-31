@@ -23,6 +23,7 @@ from server.game import get_game
         ),
         ("trade.steady_luxury_cover", ("のように、買うのを後に回せる物は",)),
         ("trade.trader_expand", ("今ある商社が支店と倉庫を足して",)),
+        ("trade.plan_trader_expand", ("計画経済の国の商社は自分では大きくならないので",)),
         ("loans.trade_rollover", ("荷や外貨を担保に借り直して返せます",)),
         (
             "power.staffing.enabled",
