@@ -1379,9 +1379,6 @@ def _goods_help(game) -> dict:
             and config.get("labor.engineer_pay_falls"),
             "ratio": f"{config.get('labor.engineer_wage_ratio'):g}",
             "top": f"{2 * config.get('labor.engineer_wage_ratio'):g}",
-            # 採算の割れた施設の賃下げ（LB-54）。0 なら切なので、説明も出さない
-            "concession": config.get("labor.engineer_pay_concession")
-            and percent(config.get("labor.engineer_pay_concession")),
         },
         # 国の工事の資材の積算（MK-16・MK-65）: 積算し直すまでのターン数と、付いていく値上がり
         "works": {

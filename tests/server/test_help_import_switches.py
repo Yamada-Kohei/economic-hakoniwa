@@ -45,10 +45,6 @@ from server.game import get_game
         ("firms.site_by_return", ("見込みの利益率が一番高いマスです",)),
         ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),
         (
-            "labor.engineer_pay_concession",
-            ("採算の合う所まで技術者の賃金を下げます。1か月に下げるのは100%まで",),
-        ),
-        (
             "labor.engineer_pay_cap",
             (
                 "目安は島の平均賃金の2倍で",
