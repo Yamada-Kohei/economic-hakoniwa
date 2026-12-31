@@ -506,6 +506,68 @@ def test_a_paused_plant_goes_back_to_the_reference(game, monkeypatch, cap, pay, 
     assert f.economy.get("engineer_wage") == expected
 
 
+def conceding(game, patch, margin, share=0.3, pay=20000, hired=10, kind=KIND):
+    """採算が 1 か月 margin × 技術者の席 の施設（LB-54）。目安は 2000。"""
+    switches(game, patch, falls=True)
+    patch.setitem(game.config.get("labor"), "engineer_pay_concession", share)
+    island, f, ctx = workplace(game, hired, pay=pay, kind=kind)
+    f.accounting = ACCOUNTING_SELF
+    seats = fac.engineers_of(game.defs, f)
+    patch.setattr(labor, "margin_after_wear", lambda *_: margin * seats)
+    return island, f, ctx
+
+
+@pytest.mark.parametrize(
+    ("share", "margin", "expected"),
+    [
+        (0, -5000, 19820),  # 切: 入れ替わる人の分（LB-52）だけ
+        (0.3, 0, 19820),  # 採算が合う
+        (0.3, -1000, 19000),  # 採算の合う所まで
+        (0.3, -100, 19820),  # 入れ替わりの分の方が大きい
+        (0.3, -9000, 14000),  # 1 か月に 3 割まで
+        (1, -9000, 11000),
+        (1, -50000, 2000),  # 目安より下げない
+    ],
+)
+def test_a_losing_plant_talks_its_engineers_down(game, monkeypatch, share, margin, expected):
+    island, f, ctx = conceding(game, monkeypatch, margin, share)
+    assert labor.engineer_wage_update(island, f, ctx) == expected
+
+
+def test_who_does_not_talk_pay_down(game, monkeypatch):
+    """国庫直轄（赤字は国が払う）・計画経済・産出のない施設と、目安までの賃金は、話し合いで下げない。"""
+    island, f, ctx = conceding(game, monkeypatch, -50000, 1)
+    f.accounting = "treasury"
+    assert labor.engineer_wage_update(island, f, ctx) == 19820
+    f.accounting = ACCOUNTING_SELF
+    island.regime["economy"] = "planned"
+    assert labor.engineer_wage_update(island, f, ctx) == 20000
+    island.regime["economy"] = "market"
+    f.economy["engineer_wage"] = 2000
+    assert labor.engineer_wage_update(island, f, ctx) == 2000
+    f.economy.update(wage=3000, engineer_wage=20000)
+    assert labor.engineer_wage_update(island, f, ctx) == 3000  # 一般の賃金より下げない
+    island, office, ctx = conceding(game, monkeypatch, -50000, 1, kind="service_office")
+    island.scratch[ps.ENGINEER_WAGE_ELSEWHERE] = 2000
+    assert labor.engineer_wage_update(island, office, ctx) == 19820
+
+
+def test_the_margin_is_the_yardstick_of_the_lowest_ask(game, monkeypatch):
+    """採算は、売り値の下限（変動費と設備の傷み）と同じ物差し: 値段が下限のとき、ちょうど 0。"""
+    island, f, _ = workplace(game, 10, pay=9000)
+    defs, config = game.defs, game.config
+    seen = dict(island.economy.prices)
+    for _ in range(60):
+        seen["machinery"] = prices.unit_floor(defs, config, f, "machinery", seen, 1000, 0)
+    out = fac.outputs_of(defs, f)["machinery"]
+    margin = prices.margin_after_wear(defs, config, f, seen, 1000, 0)
+    assert abs(margin) <= out / 1000 + 2
+    seen["machinery"] += 100
+    assert prices.margin_after_wear(defs, config, f, seen, 1000, 0) > margin
+    # 生産補助の分は、売り値に足して見る
+    assert prices.margin_after_wear(defs, config, f, seen, 1000, 0, 1000) > margin
+
+
 def test_planned_recipe_keeps_old_cost(game, monkeypatch):
     switches(game, monkeypatch, entry=True)
     island, f, ctx = workplace(game, 0, pay=7000)

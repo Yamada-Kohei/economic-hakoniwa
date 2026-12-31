@@ -59,7 +59,11 @@ from hakoniwa_core.economy.households import (
 from hakoniwa_core.economy.households import (
     food_cost as households_food_cost,
 )
-from hakoniwa_core.economy.prices import variable_profit
+from hakoniwa_core.economy.prices import (
+    margin_after_wear,
+    production_subsidy_rate,
+    variable_profit,
+)
 from hakoniwa_core.economy.stats import inflation
 from hakoniwa_core.modules import infrastructure
 from hakoniwa_core.modules.employment import (
@@ -274,9 +278,36 @@ def engineer_wage_update(island: IslandState, f: Facility, ctx: StageContext) ->
         # LB-52 ア。入れ替わる人の分だけ平均が下がる。イと重なる月は低い方。
         turnover = wage - (wage - target) * settings["attrition"]
         new = min(new, max(target, round_money(turnover)))
+        new = min(new, max(target, conceded_engineer_wage(island, f, ctx, wage)))
     if new > wage and not office:
         new = affordable_engineer_wage(island, f, ctx, new)
     return max(new, general)
+
+
+def conceded_engineer_wage(island: IslandState, f: Facility, ctx: StageContext, wage: int) -> int:
+    """採算の割れた独立採算の施設が、技術者と話し合って下げる賃金（LB-54）: 今の値段で全力で動けば
+    採算（変動費と設備の傷み）が合う所まで。1 か月に下げるのは
+    labor.engineer_pay_concession の割合まで（0 なら下げない）。採算の合う施設・国庫直轄・産出の
+    ない施設・サービス事業所は wage のまま。
+
+    現実: 米国の航空会社の操縦士の賃金は、業績のよい時に相場より高くなり、経営が傾くと話し合いで
+    下がった（デルタ航空は 2004 年に一度に 32.5%）。"""
+    defs, config = ctx.defs, ctx.config
+    most = config.get("labor").get("engineer_pay_concession", 0)
+    engineers = fac.engineers_of(defs, f)
+    if most <= 0 or engineers <= 0 or not is_self_supporting(f):
+        return wage
+    if producer_services.is_office(config, f.kind):
+        return wage
+    if not fac.recipe_of(defs, fac.steady(f))["outputs"]:
+        return wage
+    rate = freight.facility_rates(island, defs, config).get(f.id, 0)
+    prices = ship_orders.prices_for(defs, config, f, island.economy.prices)
+    subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
+    margin = margin_after_wear(defs, config, f, prices, f.economy["wage"], rate, subsidy)
+    if margin >= 0:
+        return wage
+    return max(wage + margin // engineers, scale_price(wage, 1 - most))
 
 
 def affordable_engineer_wage(island: IslandState, f: Facility, ctx: StageContext, new: int) -> int:
