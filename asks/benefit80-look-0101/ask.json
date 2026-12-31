@@ -1,0 +1,624 @@
+{
+ "name": "benefit80-look-0101",
+ "commit": "903f317c2c9adf85a482a01c64da9d1971282944",
+ "pool": "any",
+ "files": [
+  "release_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [
+  "benefit80.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rbn8-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s1"
+   ],
+   "summary": [
+    "rbn8-plan-s1.json",
+    "rbn8-plan-s1.dig.json",
+    "rbn8-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s2"
+   ],
+   "summary": [
+    "rbn8-plan-s2.json",
+    "rbn8-plan-s2.dig.json",
+    "rbn8-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s3"
+   ],
+   "summary": [
+    "rbn8-plan-s3.json",
+    "rbn8-plan-s3.dig.json",
+    "rbn8-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s4"
+   ],
+   "summary": [
+    "rbn8-plan-s4.json",
+    "rbn8-plan-s4.dig.json",
+    "rbn8-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-open-s1"
+   ],
+   "summary": [
+    "rbn8-open-s1.json",
+    "rbn8-open-s1.dig.json",
+    "rbn8-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-open-s2"
+   ],
+   "summary": [
+    "rbn8-open-s2.json",
+    "rbn8-open-s2.dig.json",
+    "rbn8-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s1"
+   ],
+   "summary": [
+    "rbn8-small-s1.json",
+    "rbn8-small-s1.dig.json",
+    "rbn8-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s2",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s2"
+   ],
+   "summary": [
+    "rbn8-small-s2.json",
+    "rbn8-small-s2.dig.json",
+    "rbn8-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s3",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s3"
+   ],
+   "summary": [
+    "rbn8-small-s3.json",
+    "rbn8-small-s3.dig.json",
+    "rbn8-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s4",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s4"
+   ],
+   "summary": [
+    "rbn8-small-s4.json",
+    "rbn8-small-s4.dig.json",
+    "rbn8-small-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-independent-s1"
+   ],
+   "summary": [
+    "rbn8-independent-s1.json",
+    "rbn8-independent-s1.dig.json",
+    "rbn8-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-independent-s2"
+   ],
+   "summary": [
+    "rbn8-independent-s2.json",
+    "rbn8-independent-s2.dig.json",
+    "rbn8-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-none-s1"
+   ],
+   "summary": [
+    "rbn8-none-s1.json",
+    "rbn8-none-s1.dig.json",
+    "rbn8-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-none-s2"
+   ],
+   "summary": [
+    "rbn8-none-s2.json",
+    "rbn8-none-s2.dig.json",
+    "rbn8-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-war-s1"
+   ],
+   "summary": [
+    "rbn8-war-s1.json",
+    "rbn8-war-s1.dig.json",
+    "rbn8-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-war-s2",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-war-s2"
+   ],
+   "summary": [
+    "rbn8-war-s2.json",
+    "rbn8-war-s2.dig.json",
+    "rbn8-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s151",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s151"
+   ],
+   "summary": [
+    "rbn8-plan-s151.json",
+    "rbn8-plan-s151.dig.json",
+    "rbn8-plan-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s152",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s152"
+   ],
+   "summary": [
+    "rbn8-plan-s152.json",
+    "rbn8-plan-s152.dig.json",
+    "rbn8-plan-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s153",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s153"
+   ],
+   "summary": [
+    "rbn8-plan-s153.json",
+    "rbn8-plan-s153.dig.json",
+    "rbn8-plan-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-plan-s154",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-plan-s154"
+   ],
+   "summary": [
+    "rbn8-plan-s154.json",
+    "rbn8-plan-s154.dig.json",
+    "rbn8-plan-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-open-s151",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-open-s151"
+   ],
+   "summary": [
+    "rbn8-open-s151.json",
+    "rbn8-open-s151.dig.json",
+    "rbn8-open-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-open-s152",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-open-s152"
+   ],
+   "summary": [
+    "rbn8-open-s152.json",
+    "rbn8-open-s152.dig.json",
+    "rbn8-open-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s151",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s151"
+   ],
+   "summary": [
+    "rbn8-small-s151.json",
+    "rbn8-small-s151.dig.json",
+    "rbn8-small-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s152",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s152"
+   ],
+   "summary": [
+    "rbn8-small-s152.json",
+    "rbn8-small-s152.dig.json",
+    "rbn8-small-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s153",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s153"
+   ],
+   "summary": [
+    "rbn8-small-s153.json",
+    "rbn8-small-s153.dig.json",
+    "rbn8-small-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-small-s154",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "rbn8-small-s154"
+   ],
+   "summary": [
+    "rbn8-small-s154.json",
+    "rbn8-small-s154.dig.json",
+    "rbn8-small-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-independent-s151",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-independent-s151"
+   ],
+   "summary": [
+    "rbn8-independent-s151.json",
+    "rbn8-independent-s151.dig.json",
+    "rbn8-independent-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-independent-s152",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-independent-s152"
+   ],
+   "summary": [
+    "rbn8-independent-s152.json",
+    "rbn8-independent-s152.dig.json",
+    "rbn8-independent-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-none-s151",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-none-s151"
+   ],
+   "summary": [
+    "rbn8-none-s151.json",
+    "rbn8-none-s151.dig.json",
+    "rbn8-none-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-none-s152",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-none-s152"
+   ],
+   "summary": [
+    "rbn8-none-s152.json",
+    "rbn8-none-s152.dig.json",
+    "rbn8-none-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-war-s151",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-war-s151"
+   ],
+   "summary": [
+    "rbn8-war-s151.json",
+    "rbn8-war-s151.dig.json",
+    "rbn8-war-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rbn8-war-s152",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "rbn8-war-s152"
+   ],
+   "summary": [
+    "rbn8-war-s152.json",
+    "rbn8-war-s152.dig.json",
+    "rbn8-war-s152.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
