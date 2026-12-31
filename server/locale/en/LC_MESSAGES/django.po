@@ -3704,6 +3704,10 @@ msgstr "In addition, {rest} remained unsold"
 msgid "そのほかの AI"
 msgstr "Other AIs"
 
+#: server/templates/web/help.html:3577
+msgid "そのほかの食べ物と燃料の備蓄と、輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに%(turns)sターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。"
+msgstr "Other food and fuel reserves, and transport ships, are not bought while the price is high; the orders wait. \"Reasons for Shortfalls\" on the military screen shows that they are waiting. If goods are on sale but not a single unit can be bought for %(turns)s turns in a row, the estimate is redone at the cheapest asking price seen in that time."
+
 #: server/templates/web/help.html:4088
 msgid "そのマスが占領されたときに見つかります。ただし、反乱軍の占領では見つかりません。"
 msgstr "It is discovered when that tile is occupied. However, it is not discovered by rebel occupation."
@@ -4124,12 +4128,6 @@ msgstr "The speed of approach is normally one sixth of the difference from the t
 msgid "へ。"
 msgstr "first."
 
-#: server/templates/web/trade_blocs.html:158
-msgid "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
-msgid_plural "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
-msgstr[0] "%(n)s other trade bloc appears only in the table above."
-msgstr[1] "%(n)s other trade blocs appear only in the table above."
-
 #: server/templates/web/trade_fleet.html:64
 msgid "ほか %(n)s 港"
 msgstr "Other ports: %(n)s"
@@ -4169,6 +4167,12 @@ msgstr "Other tender contracts with penalties to decide: {n}"
 #: server/web/todo.py:418
 msgid "ほかに返事をしていない条約の提案が {n} 件あります"
 msgstr "Other treaty proposals awaiting your reply: {n}"
+
+#: server/templates/web/trade_blocs.html:158
+msgid "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgid_plural "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgstr[0] "%(n)s other trade bloc appears only in the table above."
+msgstr[1] "%(n)s other trade blocs appear only in the table above."
 
 #: server/templates/web/top_about.html:21
 msgid "ほかのプレイヤーの国と、貿易の契約や貿易圏・条約を結びます。通貨は国ごとに違い、為替のレートも動きます。仲がこじれれば、戦争にもなります。"
@@ -7948,10 +7952,6 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 #: server/templates/web/help.html:690
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
-
-#: server/templates/web/help.html:695
-msgid "電線がつながらずに動けない施設（工事中の物も）へ届く送電線は、列に並べてあれば、並んだ順によらず維持の初めに引きます。並べていない線は引きません。"
-msgstr "Power lines that would connect a facility that cannot run without one (including one still under construction) are built at the start of upkeep, whatever their place in the works queue. Lines that are not in the queue are not built."
 
 #: server/web/producer_services.py:95
 msgid "公共事業費が足りない（{hours}）"
@@ -17512,13 +17512,13 @@ msgstr "Stop (Default)"
 msgid "武器"
 msgstr "Weapons"
 
-#: server/templates/web/help.html:3573
-msgid "武器・弾薬、兵の食べ物、部隊が次のターンに使う燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の%(times)s倍です。"
-msgstr "For weapons, ammunition, soldiers' food and the fuel units will use next turn, if that is not enough, the bid goes up to the lowest price that gets the goods, so that they are bought within the turn. The cap is %(times)s times the current price."
-
 #: server/templates/web/help.html:769
 msgid "武器・弾薬・軍用車両・艦・ミサイル・迎撃ミサイル・核弾頭などの軍の品目もあります。"
 msgstr "There are also military items such as Weapons, Ammunition, Military Vehicles, ships, Missiles, Interceptor Missiles and Nuclear Warheads."
+
+#: server/templates/web/help.html:3576
+msgid "武器・弾薬・軍艦などの軍事品、兵の食べ物、部隊が次のターンに使う燃料、外国にいる部隊へ送る食べ物と燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の%(times)s倍です。"
+msgstr "For military goods such as weapons, ammunition and warships, soldiers' food, the fuel units will use next turn, and the food and fuel sent to units abroad, if that is not enough, the bid goes up to the lowest price that gets the goods, so that they are bought within the turn. The cap is %(times)s times the current price."
 
 #: server/templates/web/help.html:3632
 msgid "歩兵は石油燃料を使いません。"
@@ -26289,6 +26289,10 @@ msgstr "Electricity prices are determined by the market for each Power Grid. You
 msgid "電炉は鉄くずと電力で鋼鉄を作ります。作る鋼鉄の量あたりでは、高炉の製鉄所より働き手と建てる資材が少なく、電力を多く使います。1つの大きさは小さめです。民営の電炉は、島で続けて集められる鉄くずに、ほかの使い手の分を引いても十分な空きがあるときだけ建ちます。"
 msgstr "Electric Arc Furnaces make steel from iron scrap and electricity. For the same amount of steel, they need fewer workers and less construction material than a blast-furnace Steel Mill, and use more electricity. Each one is smaller. Private Electric Arc Furnaces are built only when the iron scrap the island can keep collecting still has enough room after the needs of other users."
 
+#: server/templates/web/help.html:695
+msgid "電線がつながらずに動けない施設（工事中の物も）へ届く送電線は、列に並べてあれば、並んだ順によらず維持の初めに引きます。並べていない線は引きません。"
+msgstr "Power lines that would connect a facility that cannot run without one (including one still under construction) are built at the start of upkeep, whatever their place in the works queue. Lines that are not in the queue are not built."
+
 #: server/templates/web/help.html:3511
 msgid "需要・資材・電力・売れ残りを見ながら使う必要があります。"
 msgstr "They must be used while watching demand, materials, electric power, and unsold stock."
@@ -26536,10 +26540,6 @@ msgstr "Food is bought divided into 4 items according to preferred menus, and as
 #: server/templates/web/help.html:934
 msgid "食べ物は穀物・魚・肉・食品の4つです。"
 msgstr "Food consists of four items: Grain, Fish, Meat, and Food."
-
-#: server/templates/web/help.html:3574
-msgid "食べ物や燃料の備蓄と輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに%(turns)sターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。"
-msgstr "Food and fuel reserves and transport ships are not bought while the price is high; the orders wait. \"Reasons for Shortfalls\" on the military screen shows that they are waiting. If goods are on sale but not a single unit can be bought for %(turns)s turns in a row, the estimate is redone at the cheapest asking price seen in that time."
 
 #: server/web/food_signal.py:147
 msgid "食べ物を輸入に頼る割合"

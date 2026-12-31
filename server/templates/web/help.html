@@ -3573,8 +3573,8 @@
     <dd>
       <ul>
         <li>{% translate "軍のために国が市場で買う物には、国の工事の資材と同じに積算した値段から買い注文を出します。" %}</li>
-        <li>{% blocktranslate with times=army_buy.times %}武器・弾薬、兵の食べ物、部隊が次のターンに使う燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の{{ times }}倍です。{% endblocktranslate %}</li>
-        <li>{% blocktranslate with turns=works.turns %}食べ物や燃料の備蓄と輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに{{ turns }}ターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with times=army_buy.times %}武器・弾薬・軍艦などの軍事品、兵の食べ物、部隊が次のターンに使う燃料、外国にいる部隊へ送る食べ物と燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の{{ times }}倍です。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with turns=works.turns %}そのほかの食べ物と燃料の備蓄と、輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに{{ turns }}ターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。{% endblocktranslate %}</li>
         <li>{% translate "お金は、部隊にいま要る物に先に使い、備蓄の目標は残りで買います。" %}</li>
       </ul>
     </dd>
