@@ -41,6 +41,7 @@ from server.game import get_game
             "trade.unsold_frees_capacity",
             ("売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります",),
         ),
+        ("market.share_near_asks.enabled", ("% までの売り手どうしで、売れる量を分け合います",)),
         ("firms.entry_counts_imports", ("商社が続けて輸入していれば、採算が合うときに建ちます",)),
         ("firms.site_by_return", ("見込みの利益率が一番高いマスです",)),
         ("labor.pay_finishing_crew", ("動き出すときの支払い（全力で3ターン分）",)),

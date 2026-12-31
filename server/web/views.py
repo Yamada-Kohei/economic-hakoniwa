@@ -16,6 +16,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core.defs.kinds import WHEN_SCARCE
 from hakoniwa_core.economy import needs, producer_services, receivership
 from hakoniwa_core.economy import start as economy_start
+from hakoniwa_core.modules.market import near_ask_width
 from hakoniwa_core.npc import replies as npc_replies
 from hakoniwa_core.trade import contracts, tradable_goods, traders
 from hakoniwa_core.trade import orders as ship_orders
@@ -1133,6 +1134,12 @@ def _own_fuel_share(config) -> str | None:
     return f"{spec['share'] * 100:g}" if spec["enabled"] else None
 
 
+def _near_ask_width(config) -> str:
+    """手引きに出す、売りが余った市場で分け合う値札の差の幅（%。MK-68）。切の世界は空で、行を出さない。"""
+    width = near_ask_width(config)
+    return f"{width * 100:g}" if width else ""
+
+
 def _refinery_recipe(defs, name: str) -> str:
     """手引きに出す、製油所の作り方の名前。定義にない（切り替えが切の）世界は空で、行を出さない。"""
     if name not in defs.facilities["refinery"]["recipes"]:
@@ -1230,6 +1237,8 @@ def _help_context() -> dict:
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
         "own_fuel_share": _own_fuel_share(game.config),  # FM-106
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
+        # 値札の近い売り手で分け合う幅（%。MK-68。入の世界だけ行を出す）
+        "near_ask_width": _near_ask_width(game.config),
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
         "stocks_help": _stocks_help(game.config),

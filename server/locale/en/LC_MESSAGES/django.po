@@ -11589,6 +11589,11 @@ msgstr "Seller and buyer each pay half the freight to the island's transport ind
 msgid "売り手の希望価格は売れ行きに応じて1ターンに最大1割ずつ動き、ふだんの買い手は前の値段の1割増しまで買います。"
 msgstr "A seller's asking price moves by at most 10% per turn according to sales, and usual buyers buy up to 10% above the previous price."
 
+#: server/templates/web/help.html:157
+#, python-format
+msgid "売りが余ったターンは、希望価格の差が %(width)s%% までの売り手どうしで、売れる量を分け合います（売りに出した量に比例します。電力・公定価格の品目・貿易圏の市場を除く）。"
+msgstr "In a turn when more is offered than buyers want, sellers whose asking prices are within %(width)s%% of each other share the sales in proportion to the amounts they offer (electricity, goods with an official price and trade bloc markets are excluded)."
+
 #: server/templates/web/help.html:2362
 msgid "売り支えに外貨が足りないとき"
 msgstr "When Foreign Currency Is Short for Passive Selling"
