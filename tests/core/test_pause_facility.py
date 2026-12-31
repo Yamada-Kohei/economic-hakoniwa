@@ -15,6 +15,7 @@ from hakoniwa_core.economy import (
     books,
     companies,
     dismissal,
+    engineer_pay,
     facility_entity,
     household,
     in_receivership,
@@ -329,8 +330,8 @@ def test_resuming_brings_the_money_to_start_with(game):
 
 
 def test_the_engineers_wage_waits_for_the_resumption(game):
-    """休止の間は技術者の席が無いので、物価が上がっても、技術者の賃金は動かさない。一般の賃金より
-    下がらないのは、ほかの施設と同じ。"""
+    """休止の間は技術者の席が無いので、物価が上がっても、技術者の賃金は動かさない（島の目安のまま）。
+    一般の賃金より下がらないのは、ほかの施設と同じ。"""
     island, mill, _ = _mill(game)
     run(game, island, STAGES)
     wage = mill.economy["engineer_wage"] = 2 * mill.economy["wage"]
@@ -345,6 +346,24 @@ def test_the_engineers_wage_waits_for_the_resumption(game):
     mill.ext.pop(fac.PAUSED)
     run(game, island, STAGES)
     assert mill.economy["engineer_wage"] > wage
+
+
+@pytest.mark.parametrize(("regime", "back"), [("mixed", True), ("planned", False)])
+def test_resuming_does_not_hire_at_the_pay_from_before(game, regime, back):
+    """平均の何倍にも上がった技術者の賃金は、休止の間に島の目安（LB-52）へ戻り、再開した月は目安で
+    雇う（W-473）。国が賃金を決める計画経済の島では、前のまま。"""
+    island, mill, _ = _mill(game, regime=regime)
+    island.economy.workers[fac.ENGINEER] = 1000
+    run(game, island, STAGES)
+    assert mill.economy["engineers"] > 0
+    high = mill.economy["engineer_wage"] = 10 * mill.economy["wage"]
+    run(game, island, STAGES, orders=[_order(mill)])
+    assert mill.economy.get("engineers", 0) == 0
+    pay = mill.economy["engineer_wage"]
+    assert pay == (engineer_pay.reference(island, game.config) if back else high)
+    run(game, island, STAGES, orders=[_order(mill, resume=True)])
+    assert mill.economy["engineers"] > 0
+    assert (mill.economy["engineer_wage"] < high / 3) == back
 
 
 def test_the_recipe_does_not_fall_back_while_paused(game):

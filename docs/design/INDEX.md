@@ -200,7 +200,7 @@
 
 ## [4 仕事と家計](04-labor.md)
 
-決まり 53 個、うち仮の決まりの表にあるもの 2 個。
+決まり 54 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -257,6 +257,7 @@
 | LB-51 | 工事が仕上がるターンの作業員（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py |
 | LB-53 | 所得が途切れた家計は、貯金で食べる（2026-12-30、台帳 W-446 | 実装済み・既定は切（切り替え `household.food_from_savings`） | tests/core/test_food_from_savings.py |
 | LB-52 | 技術者の賃金の目安は島の平均賃金 × 初めの倍率 ×（1 ＋ 空き率） | 実装済み | tests/core/test_engineer_pay.py |
+| LB-54 | 採算の割れた施設の技術者の賃下げ（2026-12-31、台帳 W-473 | 実装済み・既定は切（切り替え `labor.engineer_pay_concession`） | tests/core/test_engineer_pay.py |
 
 ## [5 施設と企業](05-firms.md)
 
@@ -470,7 +471,7 @@
 
 ## [8 インフラと教育](08-infrastructure.md)
 
-決まり 46 個、うち仮の決まりの表にあるもの 0 個。
+決まり 47 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -519,6 +520,7 @@
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（… | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていな… | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み | tests/core/test_reclamation.py、tests/server/test_economy.py、tests/server/test_order_confirm.py |
 | IN-46 | 雇用の段で取り置く次のターンの資材の代金は、このターンの工事が済んだ後の整備度から見込む（W-4… | 決定（2026-12-27 実装、同じ日に既定で入 | tests/core/test_infrastructure.py |
+| IN-47 | 電線がつながらずに動けない施設へ届く送電線を、維持の工事の初めに引く（W-357、切り替え `i`… | 実装済み・既定で切（2026-12-31） | tests/core/test_connect_first.py |
 | IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり | 決定 | tests/server/test_reports.py |
 
 ## [9 貿易と為替](09-trade.md)
