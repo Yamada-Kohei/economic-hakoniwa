@@ -523,7 +523,7 @@
 | IN-44 | 森の伐採（開墾）: 命令 `clear_forest` で何も建っていない森のマスに伐採の現場（… | 決定（2026-12-05、本人「森を伐採して平地に出来るようにしてほしい」） | tests/core/test_clearing.py |
 | IN-45 | 浅瀬の埋め立て: 命令 `reclaim`（行政力 1）で、陸に上下左右で接した、何も建っていな… | 実装済み（2026-12-20、W-293、本人 2026-11-17 の頼み | tests/core/test_reclamation.py、tests/server/test_economy.py、tests/server/test_order_confirm.py |
 | IN-46 | 雇用の段で取り置く次のターンの資材の代金は、このターンの工事が済んだ後の整備度から見込む（W-4… | 決定（2026-12-27 実装、同じ日に既定で入 | tests/core/test_infrastructure.py |
-| IN-47 | 電線がつながらずに動けない施設へ届く送電線を、維持の工事の初めに引く（W-357、切り替え `i`… | 実装済み・既定で切（2026-12-31） | tests/core/test_connect_first.py |
+| IN-47 | 電線がつながらずに動けない施設へ届く送電線を、維持の工事の初めに引く（W-357、切り替え `i`… | 決定（2026-12-31 実装、同じ日に既定で入 | tests/core/test_connect_first.py |
 | IN-25 | 島の地図の重ね表示に、インフラの整備度（種類ごと）・拠点までの運賃（荷 1 トンあたり | 決定 | tests/server/test_reports.py |
 
 ## [9 貿易と為替](09-trade.md)

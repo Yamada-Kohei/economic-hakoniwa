@@ -1,5 +1,5 @@
 """電線がつながらずに動けない施設へ届く送電線を、維持の工事の初めに引く（IN-47。台帳 W-357。切り替え
-infrastructure.connect_first、既定は切）。
+infrastructure.connect_first、既定は入）。
 
 国の施設の送電線は、並んだ順に、維持の後に残った公共事業費で工事する。施設を建ててから線を並べると、
 線は前に並んだ道路の後になり、49 島の世界では、国営の食品工場 6 軒が 21〜68 か月動けなかった。
@@ -74,8 +74,8 @@ def _waiting(game, island) -> set[tuple[int, int]]:
     return waiting_lines(island, game.defs, game.config, queued)
 
 
-def test_the_switch_is_off_by_default(game):
-    assert game.config.get("infrastructure.connect_first") is False
+def test_the_switch_is_on_by_default(game):
+    assert game.config.get("infrastructure.connect_first") is True
 
 
 @pytest.mark.parametrize("built", [True, False])

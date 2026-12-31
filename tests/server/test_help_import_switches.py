@@ -59,6 +59,10 @@ from server.game import get_game
             ),
         ),
         (
+            "infrastructure.connect_first",
+            ("並んだ順によらず維持の初めに引きます。並べていない線は引きません。",),
+        ),
+        (
             "records.paid_level_turns",
             ("ここで掛ける物価には上限があります。", "何倍かを出し、その 1.1 倍までです。"),
         ),
