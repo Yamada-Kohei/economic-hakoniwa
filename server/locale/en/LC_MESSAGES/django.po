@@ -2801,8 +2801,8 @@ msgid "「移民の受け入れ」や「住宅の建設（国の床）」で通�
 msgstr "With \"Immigration Policy\" or \"Housing Construction (State Floors)\" you can increase labor within commuting range."
 
 #: server/templates/web/military.html:76
-msgid "「装備の買い入れと編成」は、補給の備蓄・部隊の装備・軍艦などで共通の予算枠です。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。"
-msgstr "\"Equipment purchases and formation\" is a budget frame shared by supply reserves, unit equipment, warships and so on. If the reserve target is made large, the share going to unit weapons may fall short."
+msgid "「装備の買い入れと編成」は、補給の備蓄・部隊の装備・軍艦などで共通の予算枠です。部隊にいま要る物を先に買い、備蓄の目標は残りの予算で買います。"
+msgstr "\"Equipment purchases and formation\" is a budget frame shared by supply reserves, unit equipment, warships and so on. What units need now is bought first, and reserve targets are bought with what is left of the budget."
 
 #: server/web/display.py:1571
 msgid "「補助金の変更」で救済補助を出せます。国庫直轄の施設は国庫と「予算の変更」の該当費目も確かめてください。"
@@ -3126,6 +3126,10 @@ msgstr "Money amounts are converted using the official standard (the standard cu
 #: server/templates/web/top.html:54
 msgid "お金の額は、公式の基準（基準の通貨は「%(c)s」）の係数で直しています。順位は公式の基準で決まります。"
 msgstr "Money amounts are converted using the coefficient of the official standard (the standard currency is \"%(c)s\"). Rankings are decided by the official standard."
+
+#: server/templates/web/help.html:3575
+msgid "お金は、部隊にいま要る物に先に使い、備蓄の目標は残りで買います。"
+msgstr "Money goes first to what units need now, and reserve targets are bought with what is left."
 
 #: server/templates/web/help.html:2311
 msgid "お金は国庫から一度だけ送ります。"
@@ -17508,6 +17512,10 @@ msgstr "Stop (Default)"
 msgid "武器"
 msgstr "Weapons"
 
+#: server/templates/web/help.html:3573
+msgid "武器・弾薬、兵の食べ物、部隊が次のターンに使う燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の%(times)s倍です。"
+msgstr "For weapons, ammunition, soldiers' food and the fuel units will use next turn, if that is not enough, the bid goes up to the lowest price that gets the goods, so that they are bought within the turn. The cap is %(times)s times the current price."
+
 #: server/templates/web/help.html:769
 msgid "武器・弾薬・軍用車両・艦・ミサイル・迎撃ミサイル・核弾頭などの軍の品目もあります。"
 msgstr "There are also military items such as Weapons, Ammunition, Military Vehicles, ships, Missiles, Interceptor Missiles and Nuclear Warheads."
@@ -21559,9 +21567,9 @@ msgstr "Amount used for sailing"
 msgid "航海に出ている輸送船"
 msgstr "Transport Ships at sea"
 
-#: server/templates/web/help.html:3575
-msgid "航海の前に、軍の画面の国防費の「国の倉庫に備える補給の目標」で石油燃料を増やします。国が装備の予算枠で買い足すので、目標と実際の在庫、買い入れの結果を確かめてください。備蓄と部隊の装備は同じ予算枠を使います。"
-msgstr "Before sailing, raise Petroleum Fuel under Defense Spending's \"Supply targets to stock in the state warehouse\" on the military screen. The state buys more within the equipment budget, so check the target, actual stock and purchase results. Reserves and unit equipment use the same budget."
+#: server/templates/web/help.html:3593
+msgid "航海の前に、軍の画面の国防費の「国の倉庫に備える補給の目標」で石油燃料を増やします。国が装備の予算枠で買い足すので、目標と実際の在庫、買い入れの結果を確かめてください。備蓄と部隊の装備は同じ予算枠を使い、部隊にいま要る物を先に買います。"
+msgstr "Before sailing, raise Petroleum Fuel under Defense Spending's \"Supply targets to stock in the state warehouse\" on the military screen. The state buys more within the equipment budget, so check the target, actual stock and purchase results. Reserves and unit equipment use the same budget, and what units need now is bought first."
 
 #: server/templates/web/help.html:1963
 msgid "航海の時間と燃料"
@@ -22139,8 +22147,8 @@ msgid "補給と引き揚げはできます。"
 msgstr "Supply and withdrawal are possible."
 
 #: server/templates/web/military.html:66
-msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかった理由」で確認してください。"
-msgstr "Supply reserves, unit equipment, and purchases of warships and the like share the budget frame of \"Equipment Purchase & Formation.\" If the supply reserve target is set large, the share for unit weapons may fall short. Check actual shortfalls under \"Reasons for Shortfalls.\""
+msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。部隊にいま要る物を先に買い、備蓄の目標は残りの予算で買います。実際の不足は「足りなかった理由」で確認してください。"
+msgstr "Supply reserves, unit equipment, and purchases of warships and the like share the budget frame of \"Equipment Purchase & Formation.\" What units need now is bought first, and reserve targets are bought with what is left of the budget. Check actual shortfalls under \"Reasons for Shortfalls.\""
 
 #: server/templates/web/military_text.html:40
 msgid "補給の蓄え（トン）"
@@ -23931,6 +23939,14 @@ msgstr "Military and Units"
 #: server/templates/web/world.html:37
 msgid "軍と部隊の手引き"
 msgstr "Military and Units Guide"
+
+#: server/templates/web/help.html:3572
+msgid "軍のために国が市場で買う物には、国の工事の資材と同じに積算した値段から買い注文を出します。"
+msgstr "For what the state buys on the market for the military, the bid starts at a price estimated the same way as for state works materials."
+
+#: server/templates/web/help.html:3569
+msgid "軍のために国が買う値段"
+msgstr "The price the state pays for military purchases"
 
 #: server/web/display.py:2825
 msgid "軍の備え"
@@ -26520,6 +26536,10 @@ msgstr "Food is bought divided into 4 items according to preferred menus, and as
 #: server/templates/web/help.html:934
 msgid "食べ物は穀物・魚・肉・食品の4つです。"
 msgstr "Food consists of four items: Grain, Fish, Meat, and Food."
+
+#: server/templates/web/help.html:3574
+msgid "食べ物や燃料の備蓄と輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに%(turns)sターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。"
+msgstr "Food and fuel reserves and transport ships are not bought while the price is high; the orders wait. \"Reasons for Shortfalls\" on the military screen shows that they are waiting. If goods are on sale but not a single unit can be bought for %(turns)s turns in a row, the estimate is redone at the cheapest asking price seen in that time."
 
 #: server/web/food_signal.py:147
 msgid "食べ物を輸入に頼る割合"
