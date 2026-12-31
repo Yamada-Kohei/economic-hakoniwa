@@ -752,7 +752,8 @@
     <dt>{% translate "病院と医療" %}</dt>
     <dd>
       <ul>
-        <li>{% translate "病院は国営の施設で、職員の賃金と薬（消費財）は年の予算の「医療費」から出ます。職員と薬がそろった割合で動きます。" %}</li>
+        <li>{% translate "病院は国営の施設で、職員の賃金と薬（消費財）は年の予算の「医療費」から出ます。医療費は初めは0なので、建てたら「予算の変更」で決めます。職員と薬がそろった割合で動きます。" %}</li>
+        <li>{% blocktranslate with staff=care.staff engineers=care.engineers floor=care.floor %}職員{{ staff }}人のうち{{ engineers }}人は、医者の代わりの技術者です。足りない分だけ小さく動きます（1人もいないと、全力の{{ floor }}%まで）。技術者は大学で育ちます。{% endblocktranslate %}</li>
         <li>{% blocktranslate with radius=care.radius people=care.people %}1つの病院は、{{ radius }}マスまでに住む人を、全力で{{ people }}人まで受け持ちます。範囲に住む人がそれより多いと、みなで分け合うので、届く割合が下がります。近くにもう1つ建てるか、同じマスに建て増すと、届く割合が上がります。{% endblocktranslate %}</li>
         <li>{% blocktranslate with saves=care.saves %}医療が届いた人は、亡くなる割合が{{ saves }}%下がります。飢えと戦争で亡くなる人は減りません。{% endblocktranslate %}</li>
         <li>{% translate "建設の欄で病院を選ぶと、そのマスに建てると新しく医療の届く人の見込みと、届く人の多いマスが出ます。届いていない町は、地図の「重ねて表示」の「医療の届いた割合」で分かります。" %}</li>

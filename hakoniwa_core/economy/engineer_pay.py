@@ -5,7 +5,7 @@ from collections.abc import Iterator
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import is_stopped, plan
+from hakoniwa_core.economy import is_public_service, is_stopped, plan
 from hakoniwa_core.state import Facility, IslandState
 from hakoniwa_core.units import scale_price
 
@@ -36,6 +36,25 @@ def refresh(island: IslandState, config: GameConfig) -> None:
     """賃金の見直し中と平均賃金の更新後にそれぞれ一度だけ数え、同じ段の見積もりで使い回す。"""
     island.scratch.pop(REFERENCE, None)
     island.scratch[REFERENCE] = reference(island, config)
+
+
+def public_pay(island: IslandState, defs: Defs, config: GameConfig, wage: int) -> int:
+    """公務の施設（病院。PO-76）の技術者の賃金: 賃金を自分で決める施設が、技術者の席の人に今付けて
+    いる賃金の平均（公務の一般の職員が、島の平均賃金なのと同じ）。技術者を雇う施設がほかになければ、
+    一般の賃金 wage の決まった倍（labor.engineer_wage_ratio）。一般の賃金より下げない。"""
+    paid = seated = 0
+    for f in island.facilities:
+        hired = f.economy.get("engineers", 0)
+        if (
+            hired
+            and "engineer_wage" in f.economy
+            and not is_public_service(defs, f)
+            and not is_stopped(f)
+            and not f.ext.get("occupied")
+        ):
+            seated += hired
+            paid += hired * f.economy["engineer_wage"]
+    return max(wage, paid // seated if seated else fac.engineer_wage_of(config, None, wage))
 
 
 def entry_enabled(island: IslandState, defs: Defs, config: GameConfig, kind: str) -> bool:

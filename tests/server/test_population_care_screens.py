@@ -21,13 +21,13 @@ from django.urls import reverse
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import family, health
+from hakoniwa_core.economy import HEALTH, family, health
 from hakoniwa_core.founding import found_island
 from hakoniwa_core.geo import distance
 from hakoniwa_core.state import OWNER_STATE, Facility
 from server.accounts import keys
 from server.game import get_game
-from server.web import display
+from server.web import budget_guide, display
 from server.world import models as m
 from server.world.repository import create_island, facility_from_row, load_island
 from tests.core.test_founding import plan_for
@@ -221,6 +221,36 @@ def test_the_build_check_says_how_many_people_a_new_hospital_reaches(switched_on
     assert "health" not in owner.post(url, body, content_type="application/json").json()
 
 
+def test_the_build_check_says_what_a_hospital_costs_until_the_budget_covers_it(switched_on):
+    """医療費は建国の値が 0 なので、足りないうちは、全力で動かすのに要る額を建てる前に知らせる。"""
+    game = switched_on
+    island = _island("care-cost")
+    owner = _browser("care-cost")
+    state = load_island(island)
+    (x, y), _ = health.best_sites(state, game.defs, KIND, 1)[0]
+    url = f"/api/islands/{island.id}/orders/check"
+
+    def notes(kind=KIND):
+        body = json.dumps({"kind": "build", "payload": {"facility": kind, "x": x, "y": y}})
+        data = owner.post(url, body, content_type="application/json").json()
+        assert data["ok"], data
+        return [n for n in data["notes"] if "医療費" in n]
+
+    need = budget_guide.staffed_year(state, HEALTH, KIND)
+    staff = fac.workers_needed(game.defs, KIND) * state.economy.average_wage
+    now = budget_guide.guide(island)[HEALTH]["limit"]  # 今ある病院の分
+    assert now > staff * TURNS_PER_YEAR and need - now > staff * TURNS_PER_YEAR
+    island.policy["budget"][HEALTH] = need - 1
+    island.save()
+    (text,) = notes()
+    cur = (island.names or {}).get("currency_symbol", "")
+    assert all(display.money_text(v, cur) in text for v in (need, need - 1))
+    assert notes("school") == []
+    island.policy["budget"][HEALTH] = need
+    island.save()
+    assert notes() == []
+
+
 def test_the_map_overlay_matches_the_core(switched_on):
     game = switched_on
     island = _island("care-map")
@@ -252,6 +282,13 @@ def test_a_hospital_that_cannot_afford_medicine_does_not_talk_about_schools(swit
     f.kind = "school"
     assert display.status_text(f) == "教材が高くて買えない（消費財）"
     assert "教育費" in display.status_hint(f)
+    # 買うお金が無い時も、公務の施設には選べない「補助金」でなく、年の予算の項目を勧める
+    f.status = "funds:consumer_goods"
+    assert "教育費" in display.status_hint(f) and "補助金" not in display.status_hint(f)
+    f.kind = KIND
+    assert "医療費" in display.status_hint(f) and "補助金" not in display.status_hint(f)
+    f.kind = "consumer_goods_factory"
+    assert "補助金" in display.status_hint(f)
 
 
 # --- 医療費と子育ての手当 ---------------------------------------------------------------------

@@ -26,7 +26,7 @@ from hakoniwa_core import nature, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.yamlio import load_yaml
-from hakoniwa_core.economy import family, freight, funds
+from hakoniwa_core.economy import HEALTH, family, freight, funds
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
 from hakoniwa_core.modules import production, reclamation
@@ -1651,23 +1651,35 @@ def _build_notes(state, kind: str, x: int, y: int, free: int) -> list[str]:
 
 def _budget_notes(island: m.Island, state, kind: str) -> list[str]:
     """命令で建てる国の工事は公共事業費（年の予算の月割り）で人手と資材を払う。今の工事と合わせて
-    月割りを超えそうなら、建てる前に知らせる（超えた分は作業員を雇えず工事が遅れる）。"""
+    月割りを超えそうなら、建てる前に知らせる（超えた分は作業員を雇えず工事が遅れる）。病院は、建って
+    からの賃金と薬を払う医療費（建国の値は 0。PO-76）が足りなければ、それも知らせる。"""
     if not state.has_economy:
         return []
-    year = int(((island.policy or {}).get("budget") or {}).get("construction", 0))
-    now, new = budget_guide.works_month(state, kind)
-    month = year // TURNS_PER_YEAR
-    if now + new <= month:
-        return []
+    budget = (island.policy or {}).get("budget") or {}
     cur = (island.names or {}).get("currency_symbol", "")
-    return [
-        display.message(
-            "check_note_works_budget",
-            month=display.money_text(month, cur),
-            now=display.money_text(now, cur),
-            new=display.money_text(new, cur),
+    notes = []
+    now, new = budget_guide.works_month(state, kind)
+    month = int(budget.get("construction", 0)) // TURNS_PER_YEAR
+    if now + new > month:
+        notes.append(
+            display.message(
+                "check_note_works_budget",
+                month=display.money_text(month, cur),
+                now=display.money_text(now, cur),
+                new=display.money_text(new, cur),
+            )
         )
-    ]
+    if hospitals.is_hospital(kind):
+        have, need = int(budget.get(HEALTH, 0)), budget_guide.staffed_year(state, HEALTH, kind)
+        if have < need:
+            notes.append(
+                display.message(
+                    "check_note_health_budget",
+                    have=display.money_text(have, cur),
+                    need=display.money_text(need, cur),
+                )
+            )
+    return notes
 
 
 def _secret_orders() -> Q:

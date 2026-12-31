@@ -11,12 +11,12 @@ import dataclasses
 
 import pytest
 
-from hakoniwa_core import autoplan, scale
+from hakoniwa_core import autoplan, scale, stops
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import load_defs
-from hakoniwa_core.economy import HEALTH, debt, funds, health
+from hakoniwa_core.economy import HEALTH, debt, engineer_pay, funds, health, is_public_service
 from hakoniwa_core.game import Game, world_calendar
 from hakoniwa_core.geo import distance
 from hakoniwa_core.modules import build_registry
@@ -233,6 +233,60 @@ def test_it_runs_on_the_health_budget_and_stops_without_it(game, world):
         game.engine.run_turn(world)
     assert f.operating_rate == 0 and island.stats["health.reach"] == 0
     assert not island.economy.spending.get(HEALTH)
+
+
+def _staffed(game, world, engineers):
+    """医療費も国庫も足りる島の病院を、技術者が engineers 人いる島で 3 か月動かす。"""
+    island = world.islands[1]
+    debt.underwrite(island, 100_000_000, 12, 200, world.turn)
+    f = _hospital(island, _site(game, island), rate=0)
+    island.economy.workers[fac.ENGINEER] = engineers
+    month = fac.workers_of(game.defs, f) * island.economy.average_wage
+    _order(island, "set_budget", {HEALTH: month * TURNS_PER_YEAR * 4})
+    for _ in range(3):
+        game.engine.run_turn(world)
+    return island, f
+
+
+def test_it_hires_engineers_at_the_pay_other_facilities_give(game, world):
+    """医者の代わりの技術者の席があり、賃金はほかの施設が付けている技術者の賃金の平均。医療費から払う。"""
+    island, f = _staffed(game, world, 10_000)
+    seats = fac.engineers_of(game.defs, f)
+    assert seats > 0
+    assert f.economy["engineers"] == f.economy["engineers_wanted"] == seats
+    assert f.operating_rate == fac.FULL, f.status
+    others = [
+        g for g in island.facilities if g is not f and g.built and g.economy.get("engineers", 0) > 0
+    ]
+    assert others and f.economy["engineer_wage"] >= f.economy["wage"]
+    engineers = sum(g.economy["engineers"] for g in [*others, f])
+    assert island.stats["engineers.seated"] == engineers  # 席に就いた技術者の統計にも入る
+    wages = (f.workers - seats) * f.economy["wage"] + seats * f.economy["engineer_wage"]
+    assert island.economy.spending[HEALTH] >= wages
+
+
+def test_it_slows_down_without_engineers(game, world):
+    """技術者が 1 人もいなければ、labor.engineer_floor までしか動けず、わけに技術者と出る。"""
+    _, f = _staffed(game, world, 0)
+    assert not f.economy.get("engineers")
+    assert f.workers == fac.workers_of(game.defs, f)  # 席は一般の人で埋まる
+    assert f.operating_rate == round(game.config.get("labor.engineer_floor") * fac.FULL)
+    assert f.status == stops.ENGINEERS
+
+
+def test_the_going_pay_leaves_out_hospitals_and_never_falls_below_the_general_pay(game, island):
+    defs, config = game.defs, game.config
+    for f in island.facilities:
+        f.economy.pop("engineers", None)
+    ratio = config.get("labor.engineer_wage_ratio")
+    ward = _hospital(island, _site(game, island))
+    ward.economy.update(engineers=15, engineer_wage=9_000)  # 病院の賃金は、相場に数えない
+    assert engineer_pay.public_pay(island, defs, config, 1_000) == 1_000 * ratio
+    a, b = [f for f in island.facilities if f.built and not is_public_service(defs, f)][:2]
+    a.economy.update(engineers=10, engineer_wage=1_500)
+    b.economy.update(engineers=30, engineer_wage=1_900)
+    assert engineer_pay.public_pay(island, defs, config, 1_000) == 1_800
+    assert engineer_pay.public_pay(island, defs, config, 2_000) == 2_000
 
 
 # --- 標準の計画（GT-61） ---------------------------------------------------------------------

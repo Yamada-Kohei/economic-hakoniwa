@@ -27,7 +27,7 @@ from django.utils.translation import gettext
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import equipment, funds, standing
+from hakoniwa_core.economy import engineer_pay, equipment, funds, standing
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.state import OWNER_STATE, Tile
 from hakoniwa_core.units import money_of
@@ -136,6 +136,21 @@ def _infra_costs(island: m.Island, state, defs, prices, wage, band) -> tuple[int
             if kind in kinds and infra.level(tile, kind) > 0:
                 upkeep += kinds[kind]["wear"] * TURNS_PER_YEAR * full_cost(kind)
     return queued, round(upkeep)
+
+
+def staffed_year(state, item: str, new: str) -> int:
+    """予算の項目 item で賃金を払う国営の施設（工事中を含む）に、これから建てる施設 new を足して、
+    全力で動かす 1 年の費用。"""
+    game = get_game()
+    defs, config = game.defs, game.config
+    prices = dict(state.economy.prices)
+    wage = state.economy.average_wage or config.get("labor.initial_wage")
+    band = 1 + config.get("market.band")
+    pay = engineer_pay.public_pay(state, defs, config, wage)
+    inputs = defs.facilities[new]["recipes"][fac.default_recipe(defs, new)]["inputs"]
+    per_turn = fac.labor_cost(defs, config, new, wage, engineer_wage=pay)
+    per_turn += _materials_cost(inputs, prices, band)
+    return _staffed_cost(state, defs, config, item, wage, prices, band) + per_turn * TURNS_PER_YEAR
 
 
 def _staffed_cost(state, defs, config, item: str, wage: int, prices, band) -> int:

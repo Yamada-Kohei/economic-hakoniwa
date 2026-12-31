@@ -1720,6 +1720,13 @@ def status_hint(f: Facility) -> str:
         return gettext(
             "「予算の変更」で医療費を増やすか、「二国間契約の申し込み」で薬の元の財を輸入できます。"
         )
+    if row.key == stops.FUNDS:
+        spec = get_game().defs.facilities[f.kind]
+        if spec.get("public_service") and spec.get("budget"):
+            # 学校・大学・病院は、教材や薬を年の予算の項目から買う（補助金と会計方式は選べない）
+            return gettext("「予算の変更」で{item}を増やし、国庫の残高も確かめてください。").format(
+                item=message(f"budget_{spec['budget']}")
+            )
     if row.hint_key in PLANT_HINTS:
         game = get_game()
         if fac.recipe_of(game.defs, f)["outputs"].get(game.config.get("power.good")):

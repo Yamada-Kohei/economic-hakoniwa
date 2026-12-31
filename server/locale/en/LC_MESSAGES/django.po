@@ -581,7 +581,7 @@ msgstr "Each island can issue up to %(max)s statements per 24 hours."
 msgid "1つの民営施設への融資の残高は、銀行の自己資本の25%%以内です（大口融資の規制。国営施設は政府が後ろにいるので対象外）。返す元金の借り換えは、上限を超えても認められます。"
 msgstr "The loan balance to one private facility is within 25%% of the bank's own capital (large-exposure regulation. State facilities are exempt, as the government stands behind them). Refinancing of principal to be repaid is allowed even above the cap."
 
-#: server/templates/web/help.html:756
+#: server/templates/web/help.html:757
 msgid "1つの病院は、%(radius)sマスまでに住む人を、全力で%(people)s人まで受け持ちます。範囲に住む人がそれより多いと、みなで分け合うので、届く割合が下がります。近くにもう1つ建てるか、同じマスに建て増すと、届く割合が上がります。"
 msgstr "One hospital running at full capacity can care for up to %(people)s people living within %(radius)s tiles. If more people than that live within reach, they share it, and the share of people who receive care falls. Building another one nearby, or expanding it on the same tile, raises the share."
 
@@ -2188,7 +2188,7 @@ msgstr "{name} (island {island_id}) turn {turn}"
 msgid "{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}"
 msgstr "{name} (island {island_id}) turn {turn} overlay: {overlay_name}"
 
-#: server/web/hospitals.py:81
+#: server/web/hospitals.py:87
 msgid "{near}（{radius} マスまで）"
 msgstr "{near} (within {radius} tiles)"
 
@@ -2240,11 +2240,11 @@ msgstr "{percent}% (site: {site}%, this year's rain: {year}% of normal)"
 msgid "{place}第{number}"
 msgstr "{place} No. {number}"
 
-#: server/web/hospitals.py:110
+#: server/web/hospitals.py:116
 msgid "{radius} マスまでに住む人のうち、新しく {people}に医療が届く見込みです（全力で動いたとき。今ある病院と工事中の病院の分は引いています）。"
 msgstr "Of those living within {radius} tiles, an estimated {people} would newly receive medical care (at full capacity, not counting what existing hospitals and hospitals under construction already provide)."
 
-#: server/web/hospitals.py:87
+#: server/web/hospitals.py:93
 msgid "{reached}（{percent}%。近くのほかの病院の分も合わせて）"
 msgstr "{reached} ({percent}%, including care from other nearby hospitals)"
 
@@ -2252,7 +2252,7 @@ msgstr "{reached} ({percent}%, including care from other nearby hospitals)"
 msgid "{recipe_name}の畑 {share_pct}%"
 msgstr "Fields for {recipe_name} {share_pct}%"
 
-#: server/web/hospitals.py:75
+#: server/web/hospitals.py:81
 msgid "{seats}（全力なら {full}）"
 msgstr "{seats} ({full} at full capacity)"
 
@@ -2616,6 +2616,10 @@ msgstr "Public works funds under \"Infrastructure Works\" or \"Change Budget\" c
 msgid "「不具合・要望を送る」には、書いた文に、開いていた画面・ターン・ゲームの版・直前の命令などを自動で添えます。"
 msgstr "\"Report a bug\" automatically attaches the screen open, turn, game version, previous orders and so on to what you write."
 
+#: server/web/display.py:1727
+msgid "「予算の変更」で{item}を増やし、国庫の残高も確かめてください。"
+msgstr "Raise the {item} with \"Change Budget\", and check the treasury balance as well."
+
 #: server/web/display.py:1577
 msgid "「予算の変更」でその項目の年の予算を上げられます。同じ優先度の施設は予算を同じ割合で分けるので、1つに集めたいときは「優先度の変更」で差を付けます。"
 msgstr "With \"Change Budget\" you can raise that item's annual budget. Facilities with the same priority split the budget in the same proportion, so to concentrate on one, use \"Change Priority\" to create a difference."
@@ -2668,7 +2672,7 @@ msgstr "With \"Staffing Plan\" you can raise or remove this facility's staffing 
 msgid "「件名」「宛先国」「本文」を入れて送ると、ターン更新を待たずに届きます。"
 msgstr "Fill in \"Subject\", \"Destination country\" and \"Body\" and send, and it arrives without waiting for a turn update."
 
-#: server/templates/web/help.html:1393
+#: server/templates/web/help.html:1394
 msgid "「使い切れない目安」は、これより積んでも使い道がない額の目安です。公共事業費・住宅費・教育費・医療費・治安費だけに出ます。"
 msgstr "\"Unusable guideline\" is a guideline for an amount beyond which there is no use even if budgeted. It appears only for public works, housing, education, health and public order funds."
 
@@ -3239,7 +3243,7 @@ msgstr "What happened"
 msgid "ここ"
 msgstr "Here"
 
-#: server/web/hospitals.py:115
+#: server/web/hospitals.py:121
 msgid "ここに建てても、新しく医療の届く人はいない見込みです。"
 msgstr "Building here is not expected to bring medical care to anyone new."
 
@@ -3767,7 +3771,7 @@ msgstr "It is discovered when a missile is fired from there. The one who discove
 msgid "その NG はありません"
 msgstr "There is no such block setting"
 
-#: server/web/hospitals.py:86
+#: server/web/hospitals.py:92
 msgid "そのうち医療の届いた人"
 msgstr "Of Those, People Who Received Medical Care"
 
@@ -6261,7 +6265,7 @@ msgstr "Population Breakdown (by Class)"
 msgid "人口の段（{ranges}、9: {top} 人以上）"
 msgstr "Population level ({ranges}, 9: {top} people or more)"
 
-#: server/templates/web/help.html:759
+#: server/templates/web/help.html:760
 msgid "人口はゆっくりとしか変わりません。病院も子育ての手当も、いまの人手不足にすぐ効く手ではなく、何年もかけて人口を増やす手です。"
 msgstr "Population changes only slowly. Neither hospitals nor the child allowance quickly fixes a labor shortage you have now. Both increase the population over many years."
 
@@ -9005,15 +9009,15 @@ msgstr "Chemicals are used for fertilizer (the farm's \"fertilized\" method), co
 msgid "医療"
 msgstr "Health Care"
 
-#: server/templates/web/help.html:757
+#: server/templates/web/help.html:758
 msgid "医療が届いた人は、亡くなる割合が%(saves)s%%下がります。飢えと戦争で亡くなる人は減りません。"
 msgstr "For people who receive medical care, the death rate falls by %(saves)s%%. Deaths from starvation and war do not fall."
 
-#: server/web/display.py:3250
+#: server/web/display.py:3257
 msgid "医療の届いた人の割合"
 msgstr "Share of People Receiving Medical Care"
 
-#: server/web/hospitals.py:145
+#: server/web/hospitals.py:151
 msgid "医療の届いた人は住民の {reach}%（病院 {hospitals} か所）で、このターンに {saved}が助かりました。"
 msgstr "{reach}% of residents received medical care (hospitals: {hospitals}), and it saved {saved} this turn."
 
@@ -9021,15 +9025,15 @@ msgstr "{reach}% of residents received medical care (hospitals: {hospitals}), an
 msgid "医療の届いた割合"
 msgstr "Medical Care Coverage"
 
-#: server/templates/web/help.html:3482
+#: server/templates/web/help.html:3483
 msgid "医療費は、教育費や治安費と同じ組に入ります。"
 msgstr "The health budget is in the same group as the education and public order budgets."
 
-#: server/templates/web/help.html:1408
+#: server/templates/web/help.html:1409
 msgid "医療費は、病院（工事中の病院も含みます）を全力で動かす1年の費用です。"
 msgstr "The guide for the health budget is the annual cost of running the hospitals (including those under construction) at full capacity."
 
-#: server/templates/web/help.html:1385
+#: server/templates/web/help.html:1386
 msgid "医療費も、教育費と同じ割合で減らします。"
 msgstr "The health budget is also cut at the same rate as the education budget."
 
@@ -9394,7 +9398,7 @@ msgstr "Switching How It Is Received"
 msgid "受け取る国"
 msgstr "Receiving country"
 
-#: server/web/hospitals.py:74
+#: server/web/hospitals.py:80
 msgid "受け持てる人数"
 msgstr "People It Can Care For"
 
@@ -12589,7 +12593,7 @@ msgstr "Appearance changed (stage / terrain)"
 msgid "子ども 1 人に平均賃金の {rate}%"
 msgstr "{rate}% of the average wage per child"
 
-#: server/web/display.py:3012
+#: server/web/display.py:3019
 msgid "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}（いまの人口と賃金で。額は率に比例します）。"
 msgstr "You can pay up to {top}% of the average wage a month for each child. {top}% would cost about {cost} a year (at the current population and wages; the cost is proportional to the rate)."
 
@@ -12606,15 +12610,15 @@ msgstr "Children live in the town where they were born. If there is no vacancy, 
 msgid "子育ての手当"
 msgstr "Child Allowance"
 
-#: server/web/display.py:3255
+#: server/web/display.py:3262
 msgid "子育ての手当で増えた出生数（1ターン）"
 msgstr "Births Added by the Child Allowance (1 Turn)"
 
-#: server/web/display.py:3252
+#: server/web/display.py:3259
 msgid "子育ての手当に払った額（1ターン）"
 msgstr "Child Allowance Paid (1 Turn)"
 
-#: server/templates/web/help.html:3483
+#: server/templates/web/help.html:3484
 msgid "子育ての手当は、昔の未払い賃金の次に払います。"
 msgstr "The child allowance is paid right after past unpaid wages."
 
@@ -13163,7 +13167,7 @@ msgstr "There are no proposals received."
 msgid "届かない状態が続くと、作る量の目標が下がり、解雇の決まりの速さで人が減っていきます。"
 msgstr "If the state of not arriving continues, production targets fall and people decrease at the speed of the dismissal rules."
 
-#: server/web/hospitals.py:80
+#: server/web/hospitals.py:86
 msgid "届く範囲に住む人"
 msgstr "People Living Within Reach"
 
@@ -14212,7 +14216,7 @@ msgstr "Terrain Where Construction Is Possible"
 msgid "建設のお金と資材"
 msgstr "Construction Money and Materials"
 
-#: server/templates/web/help.html:758
+#: server/templates/web/help.html:759
 msgid "建設の欄で病院を選ぶと、そのマスに建てると新しく医療の届く人の見込みと、届く人の多いマスが出ます。届いていない町は、地図の「重ねて表示」の「医療の届いた割合」で分かります。"
 msgstr "When you choose a hospital in the construction panel, it shows how many people would newly receive medical care if you build on that tile, and the tiles that would reach the most people. \"Medical Care Coverage\" in the map's \"Overlay\" shows the towns that care does not reach."
 
@@ -16106,7 +16110,7 @@ msgstr "Newly borrowed amount ({name}, 1 turn)"
 msgid "新しく入る会社が空いたマスを見つけられないときも、新しく建てる代わりに、同じ種類の民営の施設を建て増します。"
 msgstr "Even when a newly entering company cannot find an empty tile, instead of building new, it expands a private facility of the same type."
 
-#: server/web/hospitals.py:120
+#: server/web/hospitals.py:126
 msgid "新しく届く人の多いマス: {places}。"
 msgstr "Tiles that would reach the most people: {places}."
 
@@ -19724,7 +19728,7 @@ msgstr "Numbers are never missing. Even if a post is hidden, the number remains 
 msgid "病院"
 msgstr "Hospital"
 
-#: server/web/display.py:3251
+#: server/web/display.py:3258
 msgid "病院で助かった人数（1ターン）"
 msgstr "People Saved by Hospitals (1 Turn)"
 
@@ -19737,8 +19741,8 @@ msgid "病院の医療が届いた人は、亡くなる割合が%(saves)s%%下�
 msgstr "For people who receive hospital care, the death rate falls by %(saves)s%%. Care reaches people living within %(radius)s tiles of a working hospital (\"Hospitals and Medical Care\")."
 
 #: server/templates/web/help.html:755
-msgid "病院は国営の施設で、職員の賃金と薬（消費財）は年の予算の「医療費」から出ます。職員と薬がそろった割合で動きます。"
-msgstr "Hospitals are state facilities. Staff wages and medicine (Consumer Goods) are paid from the annual \"Health Budget\". A hospital operates at the rate its staff and medicine allow."
+msgid "病院は国営の施設で、職員の賃金と薬（消費財）は年の予算の「医療費」から出ます。医療費は初めは0なので、建てたら「予算の変更」で決めます。職員と薬がそろった割合で動きます。"
+msgstr "Hospitals are state facilities. Staff wages and medicine (consumer goods) are paid from the annual \"Health Budget\". It starts at 0, so once you build a hospital, set it with \"Change Budget\". A hospital runs at the share its staff and medicine allow."
 
 #: server/templates/letters/letter.html:8
 #: server/templates/letters/list.html:29
@@ -21332,6 +21336,10 @@ msgstr "Add signature to orders"
 #: server/templates/web/stocks.html:23
 msgid "職員"
 msgstr "Staff"
+
+#: server/templates/web/help.html:756
+msgid "職員%(staff)s人のうち%(engineers)s人は、医者の代わりの技術者です。足りない分だけ小さく動きます（1人もいないと、全力の%(floor)s%%まで）。技術者は大学で育ちます。"
+msgstr "Of a hospital's %(staff)s staff, %(engineers)s are engineers, who stand in for doctors. It runs lower by the share of engineers it lacks (with none at all, up to %(floor)s%% of full capacity). Engineers are trained at universities."
 
 #: server/templates/web/help.html:1574
 msgid "職員を1人も雇えていない銀行は、新しく貸せません。"

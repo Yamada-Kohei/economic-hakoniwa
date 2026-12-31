@@ -927,6 +927,8 @@ def _service_cost(island: IslandState, defs: Defs, config: GameConfig, block: st
         if not defs.facilities[f.kind].get(block):
             continue
         per_turn += fac.workers_of(defs, f) * wage
+        premium = max(0, fac.engineer_wage_of(config, f, wage) - wage)  # 病院の技術者の分
+        per_turn += fac.engineers_of(defs, f) * premium
         for good, qty in fac.recipe_of(defs, f)["inputs"].items():
             per_turn += money_of(int(island.economy.prices.get(good, 0) * band), qty)
     return int(per_turn * TURNS_PER_YEAR * EDUCATION_MARGIN)

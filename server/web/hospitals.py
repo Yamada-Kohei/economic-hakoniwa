@@ -11,6 +11,7 @@ from typing import Any
 
 from django.utils.translation import gettext
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy import health
 from hakoniwa_core.state import Facility, IslandState
 from server.game import get_game
@@ -31,15 +32,20 @@ def is_hospital(kind: str) -> bool:
 
 def help_facts() -> dict[str, Any] | None:
     """手引きに出す数: 1 つの病院が全力で受け持てる人数 people・届く範囲 radius（マス）・医療の
-    届いた人の、亡くなる割合の下がり saves（%）。病院のない世界は None。"""
+    届いた人の、亡くなる割合の下がり saves（%）・職員 staff と、そのうちの技術者 engineers・技術者が
+    1 人もいない時に動ける割合 floor（%）。病院のない世界は None。"""
     game = get_game()
     if not enabled():
         return None
-    spec = next(f["health"] for f in game.defs.facilities.values() if f.get("health"))
+    kind = next(kind for kind in game.defs.facilities if is_hospital(kind))
+    spec = game.defs.facilities[kind]["health"]
     return {
         "people": f"{spec['capacity']:,}",
         "radius": spec["radius"],
         "saves": f"{game.config.get('population.health.saves') * 100:g}",
+        "staff": f"{fac.workers_needed(game.defs, kind):,}",
+        "engineers": f"{fac.engineers_needed(game.defs, kind):,}",
+        "floor": f"{game.config.get('labor.engineer_floor') * 100:g}",
     }
 
 
