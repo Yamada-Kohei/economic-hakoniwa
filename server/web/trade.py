@@ -579,7 +579,9 @@ def trade_data(
             data["other_bloc"] = _other_bloc(chosen, here, islands, rates) if chosen else None
         if good is not None:
             data["compare"] = (
-                _compare(good, state["blocs"], here, islands, rates) if good in by_trader else None
+                _compare(world, good, state["blocs"], here, islands, rates)
+                if good in by_trader
+                else None
             )
     data["cancel_turns"] = config.get("trade.contract_cancel_turns")
     data["tenders"]["goods"] = [
@@ -945,6 +947,7 @@ def _other_bloc(
 
 
 def _compare(
+    world: m.World,
     good: str,
     rows: list[dict[str, Any]],
     here: IslandState,
@@ -985,7 +988,66 @@ def _compare(
         "rows": priced,
         "estimated": any(row["estimate"] for row in priced),
         "unpriced": unpriced,
+        "recent": _recent_prices(world, good, priced, here, rates),
     }
+
+
+COMPARE_TURNS = 12
+COMPARE_BLOCS = 6
+
+
+def _recent_prices(
+    world: m.World,
+    good: str,
+    priced: list[dict[str, Any]],
+    here: IslandState,
+    rates: WorldState,
+) -> dict[str, Any]:
+    """比べの表のうち、加盟している圏を先に、約定した量の多い圏の推移を出す（UI-134）。"""
+    records: dict[int, dict[int, tuple[int, int, int]]] = {row["id"]: {} for row in priced}
+    rows = world.bloc_market_records.filter(good=good, bloc__in=records.keys()).values_list(
+        "bloc", "turn", "currency", "price", "volume"
+    )
+    for bloc, turn, currency, price, volume in rows:
+        records[bloc][turn] = currency, price, volume
+
+    # 順位は全候補で同じ期間を使う。横軸は、選んだ圏だけで取り直して古い記録も拾う。
+    latest = sorted({t for history in records.values() for t in history})[-COMPARE_TURNS:]
+    totals = {
+        bloc: sum(history[t][2] for t in latest if t in history)
+        for bloc, history in records.items()
+    }
+    ranked = sorted(priced, key=lambda r: (not r["member"], -totals[r["id"]], r["id"]))
+    shown = ranked[:COMPARE_BLOCS]
+    turns = sorted({t for row in shown for t in records[row["id"]]})[-COMPARE_TURNS:]
+
+    # 決済通貨が替わる前の値段も、そのときの通貨の今のレートで直す。
+    exchange: dict[int, int] = {}
+    series = []
+    for row in shown:
+        history = records[row["id"]]
+        prices, volumes = [], []
+        for turn in turns:
+            if turn not in history:
+                prices.append(None)
+                volumes.append(None)
+                continue
+            currency, price, volume = history[turn]
+            if currency not in exchange:
+                exchange[currency], _ = _own_rate(rates, here, currency)
+            e = exchange[currency]
+            prices.append(display.price(good, price * e // BASIS) if e else None)
+            volumes.append(display.amount(volume, good))
+        series.append(
+            {
+                "id": row["id"],
+                "name": row["name"],
+                "member": row["member"],
+                "price_own": prices,
+                "volume": volumes,
+            }
+        )
+    return {"turns": turns, "rows": series, "more": len(priced) - len(shown)}
 
 
 def contract_rows(

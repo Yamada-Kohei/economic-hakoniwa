@@ -1,7 +1,7 @@
 """お金と市場の保存（フェーズ2）。計算はコア（hakoniwa_core）にあり、ここは保存だけを受け持つ。
 
 勘定・国債・融資は島の今の状態なので、ターンごとに島の行を消して書き直す。仕訳・約定・市場の記録・
-施設の帳簿はターンごとの記録で、古い行は game.yaml の records の期間を過ぎたら消す。
+施設の帳簿はターンごとの記録で、島の市場以外は決めた期間を過ぎたら消す。
 主体・勘定・財の名前は文字列で持ち、外部キーにしない（追加パックで種類が増えても移行が要らない）。
 """
 
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from django.db import models
 
-from server.world.models import Island
+from server.world.models import Island, World
 
 
 class Account(models.Model):
@@ -141,6 +141,27 @@ class MarketRecord(models.Model):
 
     def __str__(self) -> str:
         return f"{self.island} ターン {self.turn} {self.good}"
+
+
+class BlocMarketRecord(models.Model):
+    """貿易圏の財ごとの記録。値段はそのときの決済通貨、量は 1000 分の 1 単位。"""
+
+    world = models.ForeignKey(World, on_delete=models.CASCADE, related_name="bloc_market_records")
+    turn = models.IntegerField("ターン")
+    bloc = models.IntegerField("貿易圏の番号")
+    good = models.CharField("財", max_length=64)
+    currency = models.BigIntegerField("決済通貨の島の番号")
+    price = models.BigIntegerField("値段")
+    volume = models.BigIntegerField("約定した量")
+    demand = models.BigIntegerField("買いたかった量")
+    supply = models.BigIntegerField("売りたかった量")
+
+    class Meta:
+        verbose_name = verbose_name_plural = "貿易圏の市場の記録"
+        indexes = [models.Index(fields=["world", "good", "turn"])]
+
+    def __str__(self) -> str:
+        return f"貿易圏 {self.bloc} ターン {self.turn} {self.good}"
 
 
 class FacilityBook(models.Model):
