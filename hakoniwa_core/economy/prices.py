@@ -456,6 +456,24 @@ def unit_floor(
     return round_money(share * QUANTITY_SCALE / outputs[good])
 
 
+def margin_after_wear(
+    defs: Defs,
+    config: GameConfig,
+    f: Facility,
+    prices: Prices,
+    wage: int,
+    freight: int,
+    subsidy: int = 0,
+) -> int:
+    """全力で1ターン動いたときの変動費の利益から、設備が1か月に傷む値打ちを引いた額。
+
+    売り値の下限（unit_floor）と同じ物差し。0 より小さければ、下限が今の値段より高く、作っても
+    売れない（LB-54 の「採算が割れた」）。"""
+    worn = fac.scaled(fac.steady(f), equipment.yearly_wear(defs, config, f.kind, prices))
+    profit = variable_profit(defs, config, f, prices, wage, freight, subsidy)
+    return profit - round_money(worn / TURNS_PER_YEAR)
+
+
 # economy.ext: 財 → {"stall": 売りに出ていて買われなかったターン数, "low": その間の一番安い指値,
 # "ref": 慣れた値段}
 USUAL = "usual"
