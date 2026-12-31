@@ -1,0 +1,90 @@
+diff --git a/game.yaml b/game.yaml
+index 1d47f2d1e..89e0eb859 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -833,6 +833,9 @@ fx:
+   # FX-93（W-273・C8。12-04 fx94-fxstop-1203 で 5 本とも合格し既定で入）: 中央銀行の受け身の売りを、民間の買いが市場の厚みを超えた分まで
+   # 広げる（持っている外貨と融通で借りられる分まで。前のレートの近くで売る）
+   dealer_meets_demand: true
++  # 中央銀行の受け身の注文で決まったレートを、約定した量の分だけ動かす（FX-134、台帳 W-475。既定は切）。
++  # 切なら、わずかな売りが 1 つあるだけで毎月 1 段（値幅の 1/5 ＝ 0.4%）動く
++  rate_moves_by_size: false
+   # FX-102（W-352。12-19 の長い測り w352-import-due-1219 で線 5 本とも合格し、12-21 に既定で入）:
+   # 商社の輸入の外貨のうち、このターンに払う分は段に分けず、1 つの指値（値幅の上端と輸入が引き合う一番高いレートの
+   # 低いほう）で買う（国の契約の払い FX-31 と同じ形）。持ち高と買ってよい量は、まず全部の財のこのターンの分へ当て、
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 96cff5fad..45637c990 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -1222,6 +1222,7 @@ class _Round:
+                     peg_band=fxrates.peg_band(self.config),
+                     reserve_room=room,
+                     meets_demand=bool(self.config.get("fx.dealer_meets_demand")),
++                    by_size=bool(self.config.get("fx.rate_moves_by_size")),
+                     # 受け身の売りに足りない分は、中央銀行どうしの融通で借りる（swap.py）
+                     borrow_room=swap.available(
+                         self.world, self.config, i, currency, limits=lending
+diff --git a/hakoniwa_core/trade/fx.py b/hakoniwa_core/trade/fx.py
+index 00b9e83ee..9b8f53625 100644
+--- a/hakoniwa_core/trade/fx.py
++++ b/hakoniwa_core/trade/fx.py
+@@ -160,6 +160,8 @@ class Book:
+     # FX-93: 民間の買いが市場の厚みを超えた分も、持っている分と借りられる分まで、前のレートの近くで
+     # 売る（fx.dealer_meets_demand）
+     meets_demand: bool = False
++    # FX-134: 受け身の注文で決まったレートを、約定した量の分だけ動かす（fx.rate_moves_by_size）
++    by_size: bool = False
+ 
+ 
+ def add_buy(
+@@ -264,7 +266,7 @@ def clear(
+     buys = [o for o, _, _ in book.buys]
+     sells = [o for o, _, _ in book.sells]
+     result = auction.clear(buys, sells, reference, width)
+-    price = result.price
++    price = _by_size(book, result, reference) if book.by_size else result.price
+     # 片側だけのときに動かす量は、中央銀行の受け身の注文を除いた量（中央銀行の注文はレートを
+     # 動かさない）
+     demand = sum(o.quantity for o, entity, _ in book.buys if entity not in _DEALERS)
+@@ -503,6 +505,41 @@ def dealer_orders(
+             )
+ 
+ 
++def _by_size(book: Book, result: auction.Result, reference: int) -> int:
++    """板寄せの値段が中央銀行の受け身の注文の段で決まったとき、その段の注文のうち約定した割合だけ、
++    一つ手前の段（いちばん近い段なら前のレート）から動かした値段（FX-134、台帳 W-475）。
++
++    受け身の注文は、市場の厚みの 1/TIERS ずつ、値幅の 1/TIERS おきに並ぶ。段のまま値段を決めると、
++    厚みの 1 億分の 1 の売りが 1 つあるだけで毎月 1 段（0.4%）動き、ほとんど売り買いのない通貨の組の
++    レートが、何年も同じ向きに動き続けた。民間の注文の指値は越えない（その値段なら約定していた注文が
++    残るか、約定した注文が指値より悪い値段になるため）。"""
++    price = result.price
++    if result.volume <= 0 or price == reference:
++        return price
++    down = price < reference
++    side, filled = (book.buys, result.bought) if down else (book.sells, result.sold)
++    size = got = 0
++    start = reference
++    for (order, entity, _), taken in zip(side, filled, strict=True):
++        if entity != ledger.CB or order.limit is None:
++            continue
++        if order.limit == price:
++            size += order.quantity
++            got += taken
++        elif (price < order.limit < start) if down else (start < order.limit < price):
++            start = order.limit
++    if size <= 0 or got >= size:
++        return price
++    # 民間の指値: 売りは受け取ってよい一番安い値段、買いは払ってよい一番高い値段
++    asks = [auction.sell_limit(o) for o, entity, _ in book.sells if entity != ledger.CB]
++    bids = [auction.buy_limit(o, result.high) for o, entity, _ in book.buys if entity != ledger.CB]
++    if down:
++        limits = [a for a in asks if a > price] + [b for b in bids if b >= price]
++        return min([start - (start - price) * got // size, *limits])
++    limits = [b for b in bids if b < price] + [a for a in asks if a <= price]
++    return max([start + (price - start) * got // size, *limits])
++
++
+ def _step(reference: int, target: int, unmatched: int, depth: int) -> int:
+     """片側だけの注文で動く先: 指値の方へ、相手のない量 ÷（相手のない量 + 市場の厚み）の割合だけ
+     動く（ふだんの取引の額に比べて少しの偏りなら、少しだけ動く）。"""
