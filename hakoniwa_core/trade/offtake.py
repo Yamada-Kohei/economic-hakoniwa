@@ -120,6 +120,14 @@ def committed_extra(island: IslandState, f: Facility, good: str) -> int:
     return max(0, total - f.economy.get(SPOT, {}).get(good, 0))
 
 
+def delivered_now(island: IslandState, config: GameConfig, f: Facility, good: str) -> int:
+    """このターンに作り手 f が契約で納めた good の量（deliver の後に読む。値札の見直し MK-71）。"""
+    if not enabled(config):
+        return 0
+    mine = [c for c in _rows(island) if c["maker"] == f.id and c["good"] == good]
+    return sum(c["recent"][-1] for c in mine if c.get("recent"))
+
+
 def _can_make(defs: Defs, config: GameConfig, f: Facility, good: str) -> bool:
     if not f.built or not is_self_supporting(f) or not fac.on_map(f) or fac.is_paused(f):
         return False
