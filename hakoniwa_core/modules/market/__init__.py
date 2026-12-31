@@ -1258,18 +1258,16 @@ def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
     return not any(Market._controls(island, ctx, good))
 
 
-def stock_change_ask(price: int, made: int, gone: float, ctx) -> int:
-    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k (D − S) / max(S, D))、値幅まで。
+def stock_change_ask(price: int, held: float, left: float, keep: int, usual: float, ctx) -> int:
+    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 / usual)、値幅まで。
 
-    S はその月に作った量、D はその月に売れた量（売り切れたら、買えなかった分も足す）。式と k は
-    price_update と同じで、あちらの S は、持ち越した在庫も含めて売りに出した量。在庫が減った月は
-    上げ、増えた月は下げるので、在庫が元の量に戻れば値札もほぼ元に戻る。
+    usual は 1 か月に売れる見込みの量。減った量は、先月の売れ残り held と今月の売れ残り left の
+    差（増えていれば負）で、どちらも、ふだん持っておく在庫 keep までだけを数える（超えた分の
+    値下げは price_update）。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がるので、
+    在庫が元の量に戻れば値札も元に戻る。
     """
-    top = max(float(made), gone)
-    if top <= 0:
-        return price
     width = ctx.config.get("market.band")
-    change = ctx.config.get("market.price_speed") * (gone - made) / top
+    change = ctx.config.get("market.price_speed") * (min(held, keep) - min(left, keep)) / usual
     return scale_price(price, 1 + max(-width, min(width, change)))
 
 
@@ -8257,6 +8255,12 @@ class Market(IslandStage):
                     goal = max(ceiling, result.price)
             low, high = auction.band(island.economy.prices.get(good, 1), width)
             by_stock = ask_follows_stock(ctx.defs, ctx.config, good)  # MK-71
+            # 値札が高くて売れ残った売り手が、それより下げない値段（MK-71）: ふだんの売りが約定した
+            # 値段。だれも売れなかったターンは、下げ止まる目印が無いので止めない（今までの値下げ）
+            traded = by_stock and any(
+                result.sold[i] for i, (_, p) in enumerate(book.sells) if not p.clearance
+            )
+            bottom = result.price if traded else 0
             # 売りに出した量、売れた量、希望価格が約定価格より高くて売れなかった量。持ち越せずに
             # 指値なしで出した分は、どれにも数えない（傷みかけの物を捨て値で出したことで希望価格を
             # 下げない。傷みかけの物しかなかった施設は、売る物がなかったのと同じに扱う）。その分の
@@ -8325,24 +8329,29 @@ class Market(IslandStage):
                     ctx.turn,
                 )
                 drawn = False  # 売れ残りのある売り手が、在庫の減りで上げた（MK-71）
-                if by_stock and offered - done <= keep > 0:
-                    # 在庫が目安の内（売り切れも）: 作った量より多く売れたら上げ、少なければ下げる。
-                    # 持ち越せずに出して売れた分も、投げ売りでなければ売れた量に数える
-                    gone = done * (1 + shortage) if done >= offered else float(done)
+                if by_stock and keep > 0:
+                    # 売れ残り（目安まで）が先月より減ったら上げ、増えたら下げる。先月の売れ残りは、
+                    # 今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに出して売れた
+                    # 分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）
+                    gone = float(done)
                     if fid in late:
                         band = ctx.config.get("market.band")
                         gone += late[fid][1] * late_weight(result.price, floor, band)
                     # 契約の荷に、市場の前に渡した分も売れた量（W-303・W-307）
                     aside = traders.contract_taken(f, good)
                     aside += offtake.delivered_now(island, ctx.config, f, good)
-                    gone += aside
-                    fresh = min(made_now.get((fid, good), 0), offered + aside)
-                    ask = stock_change_ask(before, fresh, gone, ctx)
+                    left = offered - done
+                    held = max(0.0, left + gone + aside - made_now.get((fid, good), 0))
+                    ask = stock_change_ask(ask, held, left, keep, expected, ctx)
+                    low_step, high_step = auction.band(before, width)  # 合わせて 1 ターンに値幅まで
+                    ask = max(low_step, min(high_step, ask))
+                    if priced_out:
+                        # 値札が約定価格より高くて売れ残ったら、投げ売りや契約の荷で在庫が減っても
+                        # 上げない。ほかの売り手が売れたターンは、下げるのも約定した値段（bottom）
+                        # まで（目安を超えて余っていても。それでも売れ残れば、次のターンにまた）
+                        net = bottom * (BASIS - freight_on(rate, good)) // BASIS
+                        ask = min(before, max(ask, net))
                     drawn = ask > before and done < offered
-                    if ask < before and priced_out:
-                        # 値札が約定価格より高くて売れ残ったら、下げるのは売れる値段（約定価格）まで
-                        net = result.price * (BASIS - freight_on(rate, good)) // BASIS
-                        ask = max(ask, min(before, net))
                 if ceiling is not None and ask > before and not drawn:
                     # 板寄せに出す指値（運賃を足した値段）が、買えなかった買い手の指値を超えない
                     net = ceiling * (BASIS - freight_on(rate, good)) // BASIS

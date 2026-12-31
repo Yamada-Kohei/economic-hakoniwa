@@ -791,34 +791,27 @@ def expected_price(
     if turn is not None:
         pending = _pending_supply(island, defs, good, turn, ahead, skip)
     for step in range(ahead):
-        fresh = max(0.0, inflow + pending[step])
-        offered = held + fresh
+        offered = held + max(0.0, inflow + pending[step])
         if offered <= 0:
             continue  # 売りに出なければ値段は動かない（price_update）
+        last, held = held, max(0.0, offered - wanted)
         if offered <= wanted:
             short = (wanted - offered) / wanted  # 全部売れて、買えなかった割合だけ上げる
             change = k * short / (1 + short)
-            if by_stock and keep > 0:  # 持ち越した在庫を使い切った分も足す（stock_change_ask）
-                gone = offered * (1 + short)
-                change = k * (gone - fresh) / max(gone, fresh)
-            held = 0.0
+        elif held <= keep:
+            change = 0.0
         else:
-            unsold = offered - wanted
-            held = unsold
-            if unsold <= keep and not by_stock:
-                continue
-            if unsold <= keep:
-                change = k * (wanted - fresh) / max(wanted, fresh)
-            else:
-                beyond = offered - keep
-                change = k * (wanted - beyond) / max(beyond, wanted)
+            beyond = offered - keep
+            change = k * (wanted - beyond) / max(beyond, wanted)
+        if by_stock and keep > 0:  # 在庫（目安まで）が減った分だけ上げ、増えた分だけ下げる（MK-71）
+            change += k * (min(last, keep) - min(held, keep)) / wanted
         price = scale_price(price, 1 + max(-width, min(width, change)))
     return max(1, price)
 
 
 def ask_follows_stock(defs: Defs, config: GameConfig, good: str) -> bool:
-    """売れ残りがふだん持つ在庫の内でも、その月に売れた量と作った量の差で値札を動かす財か（MK-71・
-    W-477、market.ask_follows_stock。古い設定では切）。
+    """売れ残りがふだん持つ在庫の内でも、売れ残りの増え減りで値札を動かす財か（MK-71・W-477、
+    market.ask_follows_stock。古い設定では切）。
 
     原料（tier 1。穀物・魚・木材・石・鉱石・石炭・原油など）と食べ物（肉・加工食品も）だけ。現実の
     作り手の値段は、原料と食べ物はよく動き、ほかの工場の物はあまり動かない。工場は、値段より先に、

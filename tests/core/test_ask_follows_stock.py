@@ -45,11 +45,13 @@ def _site(game, kind, good, expected):  # noqa: F811
     return WorldState(seed=1, turn=5, islands={island.id: island}), island, f
 
 
-def _month(game, world, island, f, good, *, made, held=0, wanted, old=0, aside=0):  # noqa: F811
+def _month(  # noqa: F811
+    game, world, island, f, good, *, made, held=0, wanted, old=0, aside=0, bid=BID
+):
     """その月に made を作り、前からの在庫 held（old はこの月に傷む分）と一緒に売りに出す。
     aside は、市場の前に国が契約の荷として取り置いた分（held から出す）。
 
-    家計は wanted だけ、BID までの値段で買う。売りと板寄せと値札の見直しは実際の市場の処理で回す。
+    家計は wanted だけ、bid までの値段で買う。売りと板寄せと値札の見直しは実際の市場の処理で回す。
     家計のお金は、月の終わりに元へ戻す。
     """
     ctx = context(game, world, "market")
@@ -67,7 +69,7 @@ def _month(game, world, island, f, good, *, made, held=0, wanted, old=0, aside=0
     market = Market()
     books = {}
     market._facility_orders(island, ctx, books, {})
-    market._household_buy(island, books, good, wanted * Q, BID, 0, 0, GENERAL, 8)
+    market._household_buy(island, books, good, wanted * Q, bid, 0, 0, GENERAL, 8)
     routes = freight.Routes(island, game.defs)
     island.scratch[CLEARING] = (market._transport_entity(island, ctx), routes)
     results = {}
@@ -87,14 +89,21 @@ def test_switch_is_off_by_default(game):  # noqa: F811
 def test_the_tag_moves_with_the_change_in_stock(game):  # noqa: F811
     ctx = context(game, WorldState(seed=1, turn=5, islands={}), "market")
     k, band = game.config.get("market.price_speed"), game.config.get("market.band")
-    assert stock_change_ask(ASK, 100, 100.0, ctx) == ASK
-    # 100 売れて 80 しか作れない月は k × 20 ÷ 100 だけ上げ、逆の月は同じ割合だけ下げる
-    assert stock_change_ask(ASK, 80, 100.0, ctx) == pytest.approx(ASK * (1 + k * 0.2), abs=1)
-    assert stock_change_ask(ASK, 100, 80.0, ctx) == pytest.approx(ASK * (1 - k * 0.2), abs=1)
-    # 1 か月に値幅まで。何も作らず何も売れなければ動かさない
-    assert stock_change_ask(ASK, 0, 100.0, ctx) == pytest.approx(ASK * (1 + band), abs=1)
-    assert stock_change_ask(ASK, 100, 0.0, ctx) == pytest.approx(ASK * (1 - band), abs=1)
-    assert stock_change_ask(ASK, 0, 0.0, ctx) == ASK
+
+    def moved(held, left, keep=200):  # 月に 100 売れる所の、先月と今月の売れ残り
+        return stock_change_ask(ASK, held, left, keep, 100, ctx) / ASK - 1
+
+    assert moved(60, 60) == 0
+    # 1 か月分の 2 割減れば k × 0.2 だけ上がり、同じだけ増えれば同じだけ下がる
+    assert moved(60, 40) == pytest.approx(k * 0.2, abs=1e-5)
+    assert moved(40, 60) == pytest.approx(-k * 0.2, abs=1e-5)
+    # 目安を超えた分は数えない（超えた分の値下げは今までの決まり）
+    assert moved(260, 230) == 0
+    assert moved(230, 180) == pytest.approx(k * 0.2, abs=1e-5)
+    assert moved(180, 230) == pytest.approx(-k * 0.2, abs=1e-5)
+    # 1 か月に値幅まで
+    assert moved(100, 0) == pytest.approx(band, abs=1e-5)
+    assert moved(0, 100) == pytest.approx(-band, abs=1e-5)
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -140,9 +149,13 @@ def test_using_up_the_last_of_the_stock_raises_the_tag(game, switch, on):  # noq
     assert ask == (pytest.approx(ASK * (1 + 0.2 * 4 / 20), rel=0.001) if on else ASK)
 
 
-def test_a_tag_above_the_market_comes_down_only_to_the_market(game, switch):  # noqa: F811
-    """値札が 7% 高くて 1 つも売れなかった農場は、値幅（10%）まででなく、売れた値段まで下げる。"""
-    switch(True)
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize(("made", "held", "aside"), [(20, 0, 0), (20, 60, 0), (5, 15, 10)])
+def test_a_tag_above_the_market_comes_down_only_to_it(game, switch, made, held, aside, on):  # noqa: F811
+    """値札が 7% 高くて 1 つも売れなかった農場は、値幅（10%）まででなく、売れた値段まで下げる
+    （目安の 40 を超えて余っていても同じ）。契約の荷に作った量より多く渡して在庫が減っていても、
+    上げない（市場では高すぎて売れていない）。"""
+    switch(on)
     world, island, f = _site(game, "farm", "grain", 20)
     rival = add(island, "farm", 12, 13, owner=OWNER_PRIVATE, accounting=ACCOUNTING_SELF)
     with_economy(game, island)
@@ -153,9 +166,10 @@ def test_a_tag_above_the_market_comes_down_only_to_the_market(game, switch):  # 
     ctx = context(game, world, "market")
     kept = dict(rival.stock)
     island.scratch.clear()
-    f.stock = {"grain": [[world.turn, 20 * Q]]}
+    f.stock = {"grain": [[world.turn - 1, held * Q], [world.turn, made * Q]]}
+    f.economy[CONTRACT_TAKEN] = {"grain": aside * Q}
     rival.stock = kept
-    island.scratch[stock.MADE_NOW] = {(f.id, "grain"): 20 * Q, (rival.id, "grain"): 20 * Q}
+    island.scratch[stock.MADE_NOW] = {(f.id, "grain"): made * Q, (rival.id, "grain"): 20 * Q}
     market, books, results = Market(), {}, {}
     market._facility_orders(island, ctx, books, {})
     market._household_buy(island, books, "grain", 15 * Q, BID, 0, 0, GENERAL, 8)
@@ -165,7 +179,31 @@ def test_a_tag_above_the_market_comes_down_only_to_the_market(game, switch):  # 
     price = results["grain"].price
     assert f.economy.get("ask")["grain"] == ASK > price
     market._update_prices(island, ctx, {"grain": books["grain"]}, results)
-    assert ASK * 0.9 < f.economy["ask"]["grain"] <= price
+    ask = f.economy["ask"]["grain"]
+    if aside or not (on or held):  # 在庫が減った農場と、切で目安の内の農場
+        assert ask == ASK
+    elif on:
+        assert ASK * 0.9 < ask <= price
+    else:
+        assert price > ask == pytest.approx(ASK * 0.9, abs=1)
+
+
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize("held", [0, 60])
+def test_a_month_without_any_sale_is_cut_as_before(game, switch, held, on):  # noqa: F811
+    """だれも売れなかった月は、止める目印の約定した値段が無いので、今までの値下げのまま。目安の
+    40 の内なら買えなかった人の払える値段まで、超えて余っていれば値幅まで下げ、次の月に売れる。"""
+    switch(on)
+    world, island, f = _site(game, "farm", "grain", 20)
+    bid = round(ASK * 0.94)
+    ask = _month(game, world, island, f, "grain", made=20, held=held, wanted=15, bid=bid)
+    assert f.economy["sales"]["grain"][1] == 0
+    if held:
+        assert ask == pytest.approx(ASK * 0.9, abs=1)
+    else:
+        assert bid * 0.98 < ask <= bid
+    _month(game, world, island, f, "grain", made=20, held=held + 20, wanted=15, bid=bid)
+    assert f.economy["sales"]["grain"][1] == 15 * Q
 
 
 def test_goods_sold_on_their_last_day_count_as_sold(game, switch):  # noqa: F811

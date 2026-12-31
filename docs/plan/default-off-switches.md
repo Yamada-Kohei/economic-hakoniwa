@@ -26,7 +26,7 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（19 件）
+## 表 A: false が既定の切り替え（20 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
@@ -46,7 +46,7 @@
 | `trade.plan_weight_share` | 計画経済の国営の商社の扱える重さが足りないターンに、後から来る燃料と主食の輸入の分を先に空け、燃料と主食どうしは見込みの重さの割合で分ける（FX-131。`hakoniwa_core/modules/trade/`） | W-466 | 切のまま残す（12-31）。重さを半分にした小さい世界（120 本）でも、公開の世界の写しの 24 か月でも、停電の減りが先に決めた効きの目安に届かなかった。害の目安には当たっていない。長い測りは取り下げた。公開の世界で、重さのせいで石炭の頼めない月がまた続いたら、もっと長い写しで比べ直す |
 | `automation.return_when_short.enabled` | 電子機器を使う作り方の施設が、手元の電子機器で動けた割合を覚え、直近 `automation.grace_turns`（3）ターンの平均が全力の `automation.return_when_short.share`（1 割）に届かなければ、元の作り方に戻す。民営の作り方の見直しも、直近 `firms.price_turns`（6）ターンの平均を利益に掛けて比べる。切なら、手元の電子機器がちょうど 0 の施設だけを戻す（設計書 15 軍事と戦争 MI-72。`hakoniwa_core/modules/production/`・`hakoniwa_core/modules/firms/`） | W-474 | 未測定 |
 | `infrastructure.connect_first` | 電線がつながらずに動けない施設（建った物と工事中の物）へ届く送電線を、工事の列の先頭へ移し、維持の工事の初めに引く（IN-47。`hakoniwa_core/modules/infrastructure/` の `connect_first`） | W-357 | 短い比べ（49 島の世界 3 つ）で、待ちが延べ 673 か月から 0 に。長い測りに合格したら入にする |
-| `market.ask_follows_stock` | 原料（`tier: 1`）と食べ物は、施設の売れ残りがふだん持つ在庫の内でも、そのターンに売れた量と作った量の差で値札を動かす（在庫が減れば上げ、増えれば下げる。MK-71。`hakoniwa_core/modules/market/__init__.py` の `stock_change_ask`） | W-477 | 12-31 作った。短い試しで、計画経済でない国の 4 つの食べ物の足りない割合 0.639 倍・倒産と閉鎖の始め 0.908 倍（49 島の世界 3 つ）。入にするかは長い測り（w477-near-stock-1231）で決める |
+| `market.ask_follows_stock` | 原料（`tier: 1`）と食べ物は、施設の売れ残りがふだん持つ在庫の内でも、先月より減った分だけ値札を上げ、増えた分だけ下げる（MK-71。`hakoniwa_core/modules/market/__init__.py` の `stock_change_ask`） | W-477 | 12-31 作った。短い試しで、計画経済でない国の 4 つの食べ物の足りない割合 0.628 倍・倒産と閉鎖の始め 0.991 倍（49 島の世界 3 つ）。入にするかは長い測り（w477-near-stock-1231）で決める |
 | `trade.plan_spare_amount` | 値段のない財の余りから新しく動かせる軒数を見積もり、順に加盟国に見せる（FX-122。FX-114 が入のとき） | W-419 | 未測定 |
 | `autoplan.recipe_review` | 原料の品切れ・割高が続く国営工場で、同じ物を作れて原料のそろう作り方に替える（GT-59） | W-425 | 未測定 |
 | `military.buy_by_estimate` | 軍の買いの指値を、公共事業の資材と同じ積算の値段から始める。買い手が国だけの軍事品と、兵の食べ物・部隊が使う燃料（外国の部隊へ送る分も）は、足りなければ今の値段の `military.buy_limit`（2）倍までで足りる一番低い値段へ上げ、ほかの買い手もいる物の備蓄と輸送船は待つ。お金は、部隊にいま要る物から先に使う。切なら、いつも今の値段の 2 倍で、財の名前の順に注文する（設計書 15 軍事と戦争 MI-73。`hakoniwa_core/modules/military/`・`hakoniwa_core/modules/market/`） | W-478 | 未測定 |
