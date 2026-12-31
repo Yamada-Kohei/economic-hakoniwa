@@ -6386,8 +6386,8 @@ class Market(IslandStage):
         results: dict[str, auction.Result],
     ) -> None:
         """命令で出した国の倉庫の売り買いの結果（約定した量と、足りなかったわけ）をログに出す。軍の
-        買い入れ（兵の食べ物・弾薬・装備。W-184）は、足りなかったときだけ、軍の状態の purchases に
-        書いてログに出す（持ち主だけが読む）。"""
+        買い入れ（兵の食べ物・弾薬・装備。W-184）は、軍の状態の purchases に書き、足りないわけが
+        新しく出たターンだけ、財ごとに 1 行ログに出す（持ち主だけが読む）。"""
         for good, side, want, order, cut in island.scratch.pop(standing.PLACED, []):
             item = standing.settings(island)[good]
             last = item["last"]
@@ -6428,6 +6428,7 @@ class Market(IslandStage):
                 paid = gross_cost(order.limit, order.quantity, 0, 0) - party.reserved
                 key = "warehouse.food_refill"
                 island.stats[key] = island.stats.get(key, 0) + paid
+        short: dict[str, dict[str, Any]] = {}  # 軍の買いの財 → 足りなかった注文を足した知らせ
         for entry in island.scratch.pop(WAREHOUSE_PLACED, []):
             good, side, wanted, order, cut, military, army = entry
             book, result = books_by_good.get(good), results.get(good)
@@ -6465,10 +6466,17 @@ class Market(IslandStage):
                 why = "few_sellers" if side == "buy" else "few_buyers"
             args["reason"] = f"{'military' if military else 'warehouse'}_why_{why}"
             if military:
-                if forces.record_purchase(island, ctx.turn, good, wanted, filled, why):
-                    island.log.append(LogEntry("military_buy_short", args))
+                forces.record_purchase(island, ctx.turn, good, wanted, filled, why)
+                if why == forces.WAIT:  # 値段が下がるのを待つ備蓄は、足りない知らせに足さない
+                    continue
+                told = short.setdefault(good, args)
+                if told is not args:
+                    told["amount"] += args["amount"]
+                    told["filled"] += args["filled"]
                 continue
             island.log.append(LogEntry(f"warehouse_{side}_short", args))
+        for good in forces.new_shortages(island):
+            island.log.append(LogEntry("military_buy_short", short[good]))
 
     # --- 貿易（フェーズ3-1） -----------------------------------------------------------
 
