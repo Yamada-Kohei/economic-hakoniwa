@@ -223,7 +223,7 @@ def test_recipe_form_on_the_page_names_the_effects(client, owned):
     html = client.get(f"/islands/{island.id}/facilities/{school.number}/").content.decode()
     form = html.split('data-order="change_recipe"')[1].split("</form>")[0]
     assert re.search(r'value="digital">[^<]*・育ち \+20%', form)
-    assert "ほとんど手に入らないまま続くと、電子機器を使わない元の作り方に戻ります" in form
+    assert "手元にないまま続くと基本の作り方に戻ります" in form
     data = client.get(f"/api/islands/{island.id}/facilities/{school.number}").json()
     assert data["recipe_form"]["choices"][0]["label"].endswith("育ち +20%")
     # 民営の施設は企業が替えるので、画面からは替えられないとだけ出す

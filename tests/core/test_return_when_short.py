@@ -91,10 +91,8 @@ def kept(seen, recipe=AUTOMATED):
     return [t for t, name in seen.items() if name == recipe]
 
 
-def test_switches_are_on_by_default(game):
-    """測り w474-topup-1231 で、2 つを組で入にした（MI-72・MI-74）。"""
-    assert game.config.get("automation.return_when_short")["enabled"] is True
-    assert game.config.get("automation.pays_ask") is True
+def test_switch_is_off_by_default(game):
+    assert game.config.get("automation.return_when_short")["enabled"] is False
 
 
 @pytest.mark.parametrize("owner", [OWNER_PRIVATE, OWNER_STATE])

@@ -367,8 +367,7 @@ def test_resuming_does_not_hire_at_the_pay_from_before(game, regime, back):
 
 
 def test_the_recipe_does_not_fall_back_while_paused(game):
-    """電子機器で動かす作り方の施設は、休止の間に電子機器が無くても、作り方を戻さない。再開しても
-    電子機器の無いままなら、戻す。"""
+    """電子機器で動かす作り方の施設は、休止の間に電子機器が無くても、作り方を戻さない。"""
     from hakoniwa_core.modules.production import Production
 
     island, mill, _ = _mill(game)
@@ -379,9 +378,7 @@ def test_the_recipe_does_not_fall_back_while_paused(game):
     Production._fall_back(island, mill, ctx)
     assert mill.recipe == "automated"
     mill.ext.pop(fac.PAUSED)
-    for _ in range(game.config.get("automation.grace_turns")):
-        ctx.turn += 1
-        Production._fall_back(island, mill, ctx)
+    Production._fall_back(island, mill, ctx)
     assert mill.recipe == "default"
 
 

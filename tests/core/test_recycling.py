@@ -1308,8 +1308,7 @@ def test_a_mixing_mill_can_still_turn_to_automation(recycle):
     finance["sold"] = {**even, ELECTRONICS: [0]}
     finance[ABROAD] = {**{g: [0] for g in even}, ELECTRONICS: [extra]}
     ctx = _ctx_of(recycle, island)
-    prices = {**island.economy.prices, "steel": 10**8}  # 自動化しても黒字（MI-74）
-    args = (prices, set(recipe["inputs"]), 0, set(), set(), {})
+    args = (dict(island.economy.prices), set(recipe["inputs"]), 0, set(), set(), {})
     plain = EntryExit._recipe_profits(island, ctx, mill, *args)
     assert set(plain) == {"default", AUTOMATED}
     _scrap_in(recycle, mill, fac.FULL)

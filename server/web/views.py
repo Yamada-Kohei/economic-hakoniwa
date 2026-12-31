@@ -1234,7 +1234,6 @@ def _help_context() -> dict:
         "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
         "fuel_reserve_in_plan": game.config.get("power.fuel_reserve_in_plan"),  # FM-105
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
-        "electronics_pays_ask": game.config.get("automation.pays_ask"),  # MI-74
         "own_fuel_share": _own_fuel_share(game.config),  # FM-106
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
         "planned_loss_cover": game.config.get("trade.planned_loss_cover"),  # FX-133
