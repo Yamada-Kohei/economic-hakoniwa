@@ -2778,7 +2778,7 @@ msgstr "The balance of payments on \"Foreign Exchange\" lists the current accoun
 
 #: server/web/display.py:1720
 msgid "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
-msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}."
+msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}. "
 
 #: server/templates/web/help_start.html:57
 msgid "「産業の鎖」で、島で作れていない品目と、それを待って止まっている工場を見ます。足りない物は、作る施設を建てる・国の倉庫から売りに出す（「市場」の画面の「国の倉庫の売り買い」）・港と商社で輸入する、のどれかで補います。"
@@ -10678,6 +10678,10 @@ msgstr "A state trading company can use for imports only the foreign currency ea
 #: server/web/reports.py:426
 msgid "国営の商社に政府が払った、輸入の仕入れ値と公定価格の差（1ターン）"
 msgstr "Difference between import purchase price and official price paid by the government to the state trading company (1 turn)"
+
+#: server/web/reports.py:431
+msgid "国営の商社の赤字（運賃・賃金・利子など）を政府が埋めた額（1ターン）"
+msgstr "Losses of the state trading company (freight, wages, interest, etc.) covered by the government (1 turn)"
 
 #: server/web/reports.py:1415
 msgid "国営の施設"
