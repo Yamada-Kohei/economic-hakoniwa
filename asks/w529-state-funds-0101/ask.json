@@ -1,0 +1,2158 @@
+{
+ "name": "w529-state-funds-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "w529_probe.py"
+ ],
+ "patches": [
+  "w529.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w529-base-open-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s701"
+   ],
+   "summary": [
+    "w529-base-open-s701.w529.json",
+    "w529-base-open-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s702"
+   ],
+   "summary": [
+    "w529-base-open-s702.w529.json",
+    "w529-base-open-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s703",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s703"
+   ],
+   "summary": [
+    "w529-base-open-s703.w529.json",
+    "w529-base-open-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s704",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s704"
+   ],
+   "summary": [
+    "w529-base-open-s704.w529.json",
+    "w529-base-open-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s705",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "705",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s705"
+   ],
+   "summary": [
+    "w529-base-open-s705.w529.json",
+    "w529-base-open-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s706",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "706",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s706"
+   ],
+   "summary": [
+    "w529-base-open-s706.w529.json",
+    "w529-base-open-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s707",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "707",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s707"
+   ],
+   "summary": [
+    "w529-base-open-s707.w529.json",
+    "w529-base-open-s707.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-open-s708",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "708",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-open-s708"
+   ],
+   "summary": [
+    "w529-base-open-s708.w529.json",
+    "w529-base-open-s708.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s701"
+   ],
+   "summary": [
+    "w529-base-small-s701.w529.json",
+    "w529-base-small-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s702"
+   ],
+   "summary": [
+    "w529-base-small-s702.w529.json",
+    "w529-base-small-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s703",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s703"
+   ],
+   "summary": [
+    "w529-base-small-s703.w529.json",
+    "w529-base-small-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s704",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s704"
+   ],
+   "summary": [
+    "w529-base-small-s704.w529.json",
+    "w529-base-small-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s705",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "705",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s705"
+   ],
+   "summary": [
+    "w529-base-small-s705.w529.json",
+    "w529-base-small-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s706",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "706",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s706"
+   ],
+   "summary": [
+    "w529-base-small-s706.w529.json",
+    "w529-base-small-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s707",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "707",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s707"
+   ],
+   "summary": [
+    "w529-base-small-s707.w529.json",
+    "w529-base-small-s707.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s708",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "708",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s708"
+   ],
+   "summary": [
+    "w529-base-small-s708.w529.json",
+    "w529-base-small-s708.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s709",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "709",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s709"
+   ],
+   "summary": [
+    "w529-base-small-s709.w529.json",
+    "w529-base-small-s709.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s710",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "710",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s710"
+   ],
+   "summary": [
+    "w529-base-small-s710.w529.json",
+    "w529-base-small-s710.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s711",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "711",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s711"
+   ],
+   "summary": [
+    "w529-base-small-s711.w529.json",
+    "w529-base-small-s711.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s712",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "712",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s712"
+   ],
+   "summary": [
+    "w529-base-small-s712.w529.json",
+    "w529-base-small-s712.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s713",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "713",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s713"
+   ],
+   "summary": [
+    "w529-base-small-s713.w529.json",
+    "w529-base-small-s713.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s714",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "714",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s714"
+   ],
+   "summary": [
+    "w529-base-small-s714.w529.json",
+    "w529-base-small-s714.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s715",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "715",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s715"
+   ],
+   "summary": [
+    "w529-base-small-s715.w529.json",
+    "w529-base-small-s715.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-small-s716",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "716",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-small-s716"
+   ],
+   "summary": [
+    "w529-base-small-s716.w529.json",
+    "w529-base-small-s716.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-plan-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-plan-s701"
+   ],
+   "summary": [
+    "w529-base-plan-s701.w529.json",
+    "w529-base-plan-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-plan-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-plan-s702"
+   ],
+   "summary": [
+    "w529-base-plan-s702.w529.json",
+    "w529-base-plan-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-plan-s703",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-plan-s703"
+   ],
+   "summary": [
+    "w529-base-plan-s703.w529.json",
+    "w529-base-plan-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-plan-s704",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-base-plan-s704"
+   ],
+   "summary": [
+    "w529-base-plan-s704.w529.json",
+    "w529-base-plan-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s701"
+   ],
+   "summary": [
+    "w529-base-independent-s701.w529.json",
+    "w529-base-independent-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s702"
+   ],
+   "summary": [
+    "w529-base-independent-s702.w529.json",
+    "w529-base-independent-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s703",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "703",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s703"
+   ],
+   "summary": [
+    "w529-base-independent-s703.w529.json",
+    "w529-base-independent-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s704",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "704",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s704"
+   ],
+   "summary": [
+    "w529-base-independent-s704.w529.json",
+    "w529-base-independent-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s705",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "705",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s705"
+   ],
+   "summary": [
+    "w529-base-independent-s705.w529.json",
+    "w529-base-independent-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-independent-s706",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "706",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-independent-s706"
+   ],
+   "summary": [
+    "w529-base-independent-s706.w529.json",
+    "w529-base-independent-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-war-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-war-s701"
+   ],
+   "summary": [
+    "w529-base-war-s701.w529.json",
+    "w529-base-war-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-war-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-war-s702"
+   ],
+   "summary": [
+    "w529-base-war-s702.w529.json",
+    "w529-base-war-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-war-s703",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "703",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-war-s703"
+   ],
+   "summary": [
+    "w529-base-war-s703.w529.json",
+    "w529-base-war-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-war-s704",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "704",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-war-s704"
+   ],
+   "summary": [
+    "w529-base-war-s704.w529.json",
+    "w529-base-war-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-none-s701",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-none-s701"
+   ],
+   "summary": [
+    "w529-base-none-s701.w529.json",
+    "w529-base-none-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-none-s702",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-base-none-s702"
+   ],
+   "summary": [
+    "w529-base-none-s702.w529.json",
+    "w529-base-none-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s701"
+   ],
+   "summary": [
+    "w529-pay-open-s701.w529.json",
+    "w529-pay-open-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s702"
+   ],
+   "summary": [
+    "w529-pay-open-s702.w529.json",
+    "w529-pay-open-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s703",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s703"
+   ],
+   "summary": [
+    "w529-pay-open-s703.w529.json",
+    "w529-pay-open-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s704",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s704"
+   ],
+   "summary": [
+    "w529-pay-open-s704.w529.json",
+    "w529-pay-open-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s705",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "705",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s705"
+   ],
+   "summary": [
+    "w529-pay-open-s705.w529.json",
+    "w529-pay-open-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s706",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "706",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s706"
+   ],
+   "summary": [
+    "w529-pay-open-s706.w529.json",
+    "w529-pay-open-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s707",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "707",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s707"
+   ],
+   "summary": [
+    "w529-pay-open-s707.w529.json",
+    "w529-pay-open-s707.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-open-s708",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "708",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-open-s708"
+   ],
+   "summary": [
+    "w529-pay-open-s708.w529.json",
+    "w529-pay-open-s708.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s701"
+   ],
+   "summary": [
+    "w529-pay-small-s701.w529.json",
+    "w529-pay-small-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s702"
+   ],
+   "summary": [
+    "w529-pay-small-s702.w529.json",
+    "w529-pay-small-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s703",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s703"
+   ],
+   "summary": [
+    "w529-pay-small-s703.w529.json",
+    "w529-pay-small-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s704",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s704"
+   ],
+   "summary": [
+    "w529-pay-small-s704.w529.json",
+    "w529-pay-small-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s705",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "705",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s705"
+   ],
+   "summary": [
+    "w529-pay-small-s705.w529.json",
+    "w529-pay-small-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s706",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "706",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s706"
+   ],
+   "summary": [
+    "w529-pay-small-s706.w529.json",
+    "w529-pay-small-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s707",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "707",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s707"
+   ],
+   "summary": [
+    "w529-pay-small-s707.w529.json",
+    "w529-pay-small-s707.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s708",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "708",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s708"
+   ],
+   "summary": [
+    "w529-pay-small-s708.w529.json",
+    "w529-pay-small-s708.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s709",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "709",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s709"
+   ],
+   "summary": [
+    "w529-pay-small-s709.w529.json",
+    "w529-pay-small-s709.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s710",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "710",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s710"
+   ],
+   "summary": [
+    "w529-pay-small-s710.w529.json",
+    "w529-pay-small-s710.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s711",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "711",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s711"
+   ],
+   "summary": [
+    "w529-pay-small-s711.w529.json",
+    "w529-pay-small-s711.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s712",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "712",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s712"
+   ],
+   "summary": [
+    "w529-pay-small-s712.w529.json",
+    "w529-pay-small-s712.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s713",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "713",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s713"
+   ],
+   "summary": [
+    "w529-pay-small-s713.w529.json",
+    "w529-pay-small-s713.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s714",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "714",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s714"
+   ],
+   "summary": [
+    "w529-pay-small-s714.w529.json",
+    "w529-pay-small-s714.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s715",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "715",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s715"
+   ],
+   "summary": [
+    "w529-pay-small-s715.w529.json",
+    "w529-pay-small-s715.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-small-s716",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "716",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-small-s716"
+   ],
+   "summary": [
+    "w529-pay-small-s716.w529.json",
+    "w529-pay-small-s716.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-plan-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "701",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-plan-s701"
+   ],
+   "summary": [
+    "w529-pay-plan-s701.w529.json",
+    "w529-pay-plan-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-plan-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "702",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-plan-s702"
+   ],
+   "summary": [
+    "w529-pay-plan-s702.w529.json",
+    "w529-pay-plan-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-plan-s703",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "703",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-plan-s703"
+   ],
+   "summary": [
+    "w529-pay-plan-s703.w529.json",
+    "w529-pay-plan-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-plan-s704",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "704",
+    "--turns",
+    "500",
+    "--name",
+    "w529-pay-plan-s704"
+   ],
+   "summary": [
+    "w529-pay-plan-s704.w529.json",
+    "w529-pay-plan-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s701"
+   ],
+   "summary": [
+    "w529-pay-independent-s701.w529.json",
+    "w529-pay-independent-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s702"
+   ],
+   "summary": [
+    "w529-pay-independent-s702.w529.json",
+    "w529-pay-independent-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s703",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "703",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s703"
+   ],
+   "summary": [
+    "w529-pay-independent-s703.w529.json",
+    "w529-pay-independent-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s704",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "704",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s704"
+   ],
+   "summary": [
+    "w529-pay-independent-s704.w529.json",
+    "w529-pay-independent-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s705",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "705",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s705"
+   ],
+   "summary": [
+    "w529-pay-independent-s705.w529.json",
+    "w529-pay-independent-s705.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-independent-s706",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "706",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-independent-s706"
+   ],
+   "summary": [
+    "w529-pay-independent-s706.w529.json",
+    "w529-pay-independent-s706.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-war-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-war-s701"
+   ],
+   "summary": [
+    "w529-pay-war-s701.w529.json",
+    "w529-pay-war-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-war-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-war-s702"
+   ],
+   "summary": [
+    "w529-pay-war-s702.w529.json",
+    "w529-pay-war-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-war-s703",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "703",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-war-s703"
+   ],
+   "summary": [
+    "w529-pay-war-s703.w529.json",
+    "w529-pay-war-s703.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-war-s704",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "704",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-war-s704"
+   ],
+   "summary": [
+    "w529-pay-war-s704.w529.json",
+    "w529-pay-war-s704.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-none-s701",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "none",
+    "--seed",
+    "701",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-none-s701"
+   ],
+   "summary": [
+    "w529-pay-none-s701.w529.json",
+    "w529-pay-none-s701.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-none-s702",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "none",
+    "--seed",
+    "702",
+    "--turns",
+    "300",
+    "--name",
+    "w529-pay-none-s702"
+   ],
+   "summary": [
+    "w529-pay-none-s702.w529.json",
+    "w529-pay-none-s702.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s41",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "41",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s41"
+   ],
+   "summary": [
+    "w529-base-grow-s41.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s42",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "42",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s42"
+   ],
+   "summary": [
+    "w529-base-grow-s42.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s43",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "43",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s43"
+   ],
+   "summary": [
+    "w529-base-grow-s43.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s44",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "44",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s44"
+   ],
+   "summary": [
+    "w529-base-grow-s44.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s45",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "45",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s45"
+   ],
+   "summary": [
+    "w529-base-grow-s45.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s46",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "46",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s46"
+   ],
+   "summary": [
+    "w529-base-grow-s46.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s47",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "47",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s47"
+   ],
+   "summary": [
+    "w529-base-grow-s47.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s48",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "48",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s48"
+   ],
+   "summary": [
+    "w529-base-grow-s48.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s49",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "49",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s49"
+   ],
+   "summary": [
+    "w529-base-grow-s49.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s50",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "50",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s50"
+   ],
+   "summary": [
+    "w529-base-grow-s50.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s51",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "51",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s51"
+   ],
+   "summary": [
+    "w529-base-grow-s51.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s52",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "52",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s52"
+   ],
+   "summary": [
+    "w529-base-grow-s52.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s53",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "53",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s53"
+   ],
+   "summary": [
+    "w529-base-grow-s53.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s54",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "54",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s54"
+   ],
+   "summary": [
+    "w529-base-grow-s54.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s55",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "55",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s55"
+   ],
+   "summary": [
+    "w529-base-grow-s55.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-base-grow-s56",
+   "args": [
+    "--arm",
+    "base",
+    "--grow",
+    "56",
+    "--turns",
+    "240",
+    "--name",
+    "w529-base-grow-s56"
+   ],
+   "summary": [
+    "w529-base-grow-s56.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s41",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "41",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s41"
+   ],
+   "summary": [
+    "w529-pay-grow-s41.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s42",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "42",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s42"
+   ],
+   "summary": [
+    "w529-pay-grow-s42.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s43",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "43",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s43"
+   ],
+   "summary": [
+    "w529-pay-grow-s43.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s44",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "44",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s44"
+   ],
+   "summary": [
+    "w529-pay-grow-s44.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s45",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "45",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s45"
+   ],
+   "summary": [
+    "w529-pay-grow-s45.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s46",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "46",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s46"
+   ],
+   "summary": [
+    "w529-pay-grow-s46.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s47",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "47",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s47"
+   ],
+   "summary": [
+    "w529-pay-grow-s47.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s48",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "48",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s48"
+   ],
+   "summary": [
+    "w529-pay-grow-s48.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s49",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "49",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s49"
+   ],
+   "summary": [
+    "w529-pay-grow-s49.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s50",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "50",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s50"
+   ],
+   "summary": [
+    "w529-pay-grow-s50.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s51",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "51",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s51"
+   ],
+   "summary": [
+    "w529-pay-grow-s51.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s52",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "52",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s52"
+   ],
+   "summary": [
+    "w529-pay-grow-s52.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s53",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "53",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s53"
+   ],
+   "summary": [
+    "w529-pay-grow-s53.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s54",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "54",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s54"
+   ],
+   "summary": [
+    "w529-pay-grow-s54.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s55",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "55",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s55"
+   ],
+   "summary": [
+    "w529-pay-grow-s55.w529.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w529-pay-grow-s56",
+   "args": [
+    "--arm",
+    "pay",
+    "--grow",
+    "56",
+    "--turns",
+    "240",
+    "--name",
+    "w529-pay-grow-s56"
+   ],
+   "summary": [
+    "w529-pay-grow-s56.w529.json"
+   ],
+   "large": []
+  }
+ ]
+}
