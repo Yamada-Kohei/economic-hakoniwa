@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils.translation import gettext
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core import nature, stops
+from hakoniwa_core import nature, stock, stops
 from hakoniwa_core.economy import equipment, is_stopped, standing
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.naming import facility_name
@@ -27,6 +27,9 @@ from server.game import get_game
 from server.web import display, reports, todo, trade
 from server.world import models as m
 from server.world.repository import load_island
+
+# 燃料を買えなかったわけ（economy["short"]）ごとの、今までの手（display.STATUS_HINTS）
+SHORT_HINTS = {"price": "input_price", "funds": "funds"}
 
 
 class Remedy(NamedTuple):
@@ -168,14 +171,13 @@ def _on_map(row: m.Island, action: str) -> Remedy:
     return Remedy(action, "map", url, gettext("地図へ"))
 
 
-def _on_page(row: m.Island, f: Facility) -> Remedy:
-    """施設の状態に合わせた今までの手（display.status_hint）と、施設のページ。"""
-    if _cause(f) == stops.STARTING:  # 今までの文は、原料と電力も確かめるよう勧める（工場向け）
-        action = gettext("次の更新で動き出します")
-    else:
-        action = display.status_hint(f) or gettext(
-            "施設のページで、働き手・技術者・設備を確かめます"
-        )
+def _on_page(row: m.Island, f: Facility, action: str = "") -> Remedy:
+    """手 action（空なら、施設の状態に合わせた今までの手 display.status_hint）と施設のページ。"""
+    action = (
+        action
+        or display.status_hint(f)
+        or gettext("施設のページで、働き手・技術者・設備を確かめます")
+    )
     url = reverse("facility_page", args=[row.id, f.id])
     return Remedy(action, "facilities", url, gettext("施設のページへ"))
 
@@ -269,27 +271,56 @@ def _idle(row: m.Island, island: IslandState, f: Facility) -> Why:
 
 
 def _remedy(row: m.Island, island: IslandState, f: Facility) -> Remedy:
-    """C の手: 燃料と、設備を直す資材が手に入らないときだけ、国の倉庫・貿易圏・商社の様子で選ぶ。"""
-    defs, config = get_game().defs, get_game().config
+    """C の手。燃料と設備の傷みのほかは、施設の状態に合わせた今までの手。"""
     cause, good = stops.split(f.status)
-    if cause not in (stops.INPUT, stops.EQUIPMENT):
-        return _on_page(row, f)
-    budget = cause == stops.EQUIPMENT and f.owner == OWNER_STATE  # 公共事業費で直す
+    if cause == stops.INPUT:
+        return _refuel(row, island, f, good)
     if cause == stops.EQUIPMENT:
-        good = _scarcest(row, f)
-        if budget and not good:
-            action = gettext(
-                "「予算の変更」で公共事業費を増やします"
-                "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
-            )
-            return _orders(row, action)
-    elif not _lacking(row, [good]):  # 市場で足りている燃料は、ほかのわけ（お金など）で買えていない
-        good = ""
-    if not good:
-        return _on_page(row, f)
+        return _repair(row, island, f)
+    return _on_page(row, f)
+
+
+def _refuel(row: m.Island, island: IslandState, f: Facility, good: str) -> Remedy:
+    """燃料 good の切れた発電所の手。市場は生産の後に開くので、もう届いていることがある。"""
+    why = f.economy.get("short", {}).get(good)  # 止まった後の市場でも買えなかったわけ
+    if not why and stock.total(f.stock, good) > 0:
+        return _on_page(row, f, _arrived())
+    if _lacking(row, [good]):
+        return _supply(row, island, f, good)
+    # 市場では足りていて、割高かお金が足りずに買えなかった。国の倉庫から売り出しても届かない
+    return _on_page(row, f, display.STATUS_HINTS.get(SHORT_HINTS.get(why, ""), ""))
+
+
+def _repair(row: m.Island, island: IslandState, f: Facility) -> Remedy:
+    """設備の傷んだ発電所の手。国営は公共事業費で直し、国の倉庫の資材を先に使う。"""
+    if not equipment.needs_repair(get_game().defs, get_game().config, f):
+        return _on_page(row, f, _arrived())
+    state = f.owner == OWNER_STATE
+    good = _scarcest(row, f)
+    if good:
+        return _supply(row, island, f, good, sell=not state)
+    if state:
+        action = gettext(
+            "「予算の変更」で公共事業費を増やします"
+            "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
+        )
+        return _orders(row, action)
+    action = gettext("設備を直すお金か採算が足りていません。「補助金の変更」で生産補助を出せます")
+    return _on_page(row, f, action)
+
+
+def _arrived() -> str:
+    return gettext("足りなかった分は届いているので、次の更新で戻ります")
+
+
+def _supply(
+    row: m.Island, island: IslandState, f: Facility, good: str, sell: bool = True
+) -> Remedy:
+    """市場で足りない財 good を手に入れる手: 国の倉庫の余り（sell）・貿易圏・商社のわけの順。"""
+    defs, config = get_game().defs, get_game().config
     name = defs.name("goods", good, display.defs_lang(defs))
     left = display.amount(standing.spare(island, defs, config, good)[0], good)
-    if left > 0 and not budget:
+    if left > 0 and sell:
         action = gettext(
             "国の倉庫に{good}が {quantity} {unit}あります。"
             "「国の倉庫のこのターンの売り買い」で売り出せます"

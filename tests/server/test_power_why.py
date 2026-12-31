@@ -13,11 +13,12 @@ from django.utils.translation import override
 from hakoniwa_core import nature
 from hakoniwa_core.economy import equipment
 from hakoniwa_core.military import forces
+from hakoniwa_core.state import Facility
 from hakoniwa_core.trade import KEY, traders
 from server.accounts import keys
 from server.economy.models import MarketRecord
 from server.game import get_game
-from server.web import overview, power_why
+from server.web import display, overview, power_why
 from server.world import models as m
 from tests.server.test_ai_players import _players, _set_turn
 from tests.server.test_home_todo import _mcp, _summary
@@ -167,7 +168,7 @@ def test_the_plant_that_lost_the_most_is_named(land):
     why = _look(land, 0.5)
     assert _marks(why) == ("C", f"facilities/{young.number}/")
     assert why.cause == "新（22,11）は、まだ動き出していません"
-    assert why.remedy.action == "次の更新で動き出します"
+    assert why.remedy.action == "次の更新で動き出します。"
     # どれも売れ行きに合わせて動いているだけなら、わけを出さない
     young.delete()
     assert _look(land, 0.5) is None
@@ -301,9 +302,6 @@ def test_fuel_left_in_the_state_warehouse_can_be_sold(cold):
     assert why.cause == "東（20,10）は、全力の 0% しか電気を出していません（原料不足（石炭））"
     _bloc(cold, member=False)
     _warehouse(cold, "coal", 40_000)
-    # 市場で足りている燃料を、さらに売り出しても届かない（お金など、ほかのわけで買えていない）
-    _market(cold, "coal", 5_000_000, 5_000_000)
-    assert _marks(_look(cold, 1)) == ("C", "facilities/1/")
     _market(cold, "coal", 5_000_000, 0)
     why = _look(cold, 1)
     assert _marks(why) == ("C", "market/coal/")
@@ -314,6 +312,41 @@ def test_fuel_left_in_the_state_warehouse_can_be_sold(cold):
     cold.ext = {**cold.ext, forces.KEY: army}
     cold.save(update_fields=["ext"])
     assert _marks(_look(cold, 1)) == ("C", "trade/blocs/#other-blocs")
+
+
+def test_fuel_on_the_market_or_already_delivered(cold):
+    """止まった後の市場で燃料が足りていた月。国の倉庫の余りを、さらに売り出す手は出さない。"""
+    _bloc(cold, member=False)
+    _warehouse(cold, "coal", 40_000)
+    _market(cold, "coal", 5_000_000, 5_000_000)
+    plant = cold.facilities.get(kind="thermal_power_plant")
+    for why, hint in (("funds", "funds"), ("price", "input_price")):  # 買えなかったわけの手
+        plant.economy = {**plant.economy, "short": {"coal": why}}
+        plant.save(update_fields=["economy"])
+        found = _look(cold, 1)
+        assert _marks(found) == ("C", f"facilities/{plant.number}/")
+        assert found.remedy.action == display.STATUS_HINTS[hint]
+    # もう届いていれば、待つだけ（ほかの買い手の分が足りない月でも）
+    plant.economy = {**plant.economy, "short": {}}
+    plant.save(update_fields=["economy"])
+    m.Stock.objects.create(island=cold, facility=plant, good="coal", made_turn=TURN, quantity=9)
+    _market(cold, "coal", 5_000_000, 4_000_000)
+    found = _look(cold, 1)
+    assert _marks(found) == ("C", f"facilities/{plant.number}/")
+    assert found.remedy.action == "足りなかった分は届いているので、次の更新で戻ります"
+
+
+def test_halted_plants_are_told_only_to_wait(land):
+    """発電所は電気を買わず、水力には原料も無い。工場向けの「原料と電力の供給を確かめてください」は
+    出さない（施設のページも同じ文）。"""
+    plant = _plant(land, X, 10, 0, 0, "halted", ext={"halted_until": TURN + 2})
+    _town(land, X + 1, 10, 1)
+    assert _look(land, 1).remedy.action == "停止期間が終わるのを待ってください。"
+    hints = {
+        kind: str(display.status_hint(Facility(1, kind, X, 10, built=True, status="halted")))
+        for kind in ("hydro_power_plant", "refinery")
+    }
+    assert "電力" not in hints["hydro_power_plant"] and "電力" in hints["refinery"], plant
 
 
 def test_fuel_outside_every_bloc(cold):
@@ -331,9 +364,6 @@ def test_fuel_outside_every_bloc(cold):
     why = _look(cold, 1)
     assert _marks(why) == ("C", "trade/contracts/#contracts")
     assert why.remedy.action.endswith("足りない石炭の輸入は二国間の契約だけです")
-    # 市場で足りていれば、輸入の手は出さない（発電所のお金など、ほかのわけで買えていない）
-    _market(cold, "coal", 5_000_000, 6_000_000)
-    assert _marks(_look(cold, 1)) == ("C", "facilities/1/")
 
 
 def test_the_trader_with_the_largest_order_tells_why_imports_fall_short(cold):
@@ -370,7 +400,8 @@ def _worn(island, owner, **left) -> m.Facility:
     kit = equipment.kit(get_game().defs, "thermal_power_plant")
     held = {g: round(q * left.get(g, 1)) for g, q in kit.items()}
     _town(island, X + 1, 10, 1)
-    economy = {equipment.EQUIPMENT: held}
+    low = round(1000 * min(left.values()))
+    economy = {equipment.EQUIPMENT: held, equipment.CONDITION: low}
     return _plant(island, X, 10, 0.2, 0.2, "equipment", name="東", owner=owner, economy=economy)
 
 
@@ -404,12 +435,19 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
     _place(land, "refinery", X, 14, built=False, progress=0, owner="state")
     assert _marks(_look(land, 0.8)) == ("C", "trade/blocs/#other-blocs")
     land.facilities.filter(kind="refinery").delete()
-    # 機械が市場にあるのに直していない民営の発電所は、施設のページの今までの手（鋼鉄は足りないまま）
+    # 機械が市場にあるのに直していない民営の発電所は、お金か採算が足りない（鋼鉄は足りないまま）
     _market(land, "machinery", 1_000_000, 1_000_000)
-    assert _marks(_look(land, 0.8)) == ("C", f"facilities/{plant.number}/")
+    why = _look(land, 0.8)
+    assert _marks(why) == ("C", f"facilities/{plant.number}/")
+    assert why.remedy.action == (
+        "設備を直すお金か採算が足りていません。「補助金の変更」で生産補助を出せます"
+    )
     # 残りの割合が同じ資材が 2 つなら、足りないほう
     _worn(land, "private", steel=0.2, machinery=0.2)
     assert _look(land, 0.8).remedy.action.endswith("で鋼鉄を輸入します")
+    # 止まった後の市場で直っていれば、待つだけ
+    _worn(land, "state", steel=1, machinery=1)
+    assert _look(land, 0.8).remedy.action == "足りなかった分は届いているので、次の更新で戻ります"
 
 
 # --- 出す所（注意・次にすること・今月すべきこと・国の要約・MCP） ---------------------------
@@ -548,5 +586,9 @@ def test_reasons_and_remedies_are_translated(land):
     check("C")
     _warehouse(land, "coal", 50_000)
     check("C")
-    land.facilities.filter(name="South").update(status="equipment", owner="state")
+    south = land.facilities.filter(name="South")
+    south.update(status="equipment", owner="state")
     check("C")
+    for owner in ("state", "private"):
+        south.update(owner=owner, economy={equipment.CONDITION: 200})
+        check("C")

@@ -7602,6 +7602,9 @@ msgstr "Ceasefire Agreement"
 msgid "停止期間"
 msgstr "Suspension Period"
 
+msgid "停止期間が終わるのを待ってください。"
+msgstr "Wait for the suspension period to end."
+
 #: server/web/display.py:1615
 msgid "停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"
 msgstr "Wait for the suspension period to end, and check the supply of raw materials and electricity."
@@ -17488,10 +17491,10 @@ msgstr "From the next update, it hires people to match the operating target it h
 msgid "次の更新から、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から動かします。"
 msgstr "From the next update, it hires people to match the operating target it had before, and starts with what the materials on hand allow."
 
-#: server/web/display.py:1566
-msgid "次の更新で動き出します"
-msgstr "It will start operating at the next update"
+msgid "次の更新で動き出します。"
+msgstr "It will start operating at the next update."
 
+#: server/web/display.py:1566
 msgid "次の更新で動き出します。原料と電力の供給を確かめてください。"
 msgstr "It starts moving at the next update. Check the supply of raw materials and electricity."
 
@@ -22686,6 +22689,12 @@ msgstr "Equipment is worn and output is reduced. If state-run, repair it with th
 #: server/web/facility_page.py:121
 msgid "設備の保守"
 msgstr "Equipment Maintenance"
+
+msgid "設備を直すお金か採算が足りていません。「補助金の変更」で生産補助を出せます"
+msgstr "There is not enough money or profit to repair the equipment. You can give a production subsidy with \"Change Subsidies\""
+
+msgid "足りなかった分は届いているので、次の更新で戻ります"
+msgstr "What was missing has arrived, so it will recover at the next update"
 
 #: server/web/reports.py:169
 msgid "設備の保守で防いだ傷みの割合"

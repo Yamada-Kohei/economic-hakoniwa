@@ -1683,6 +1683,12 @@ STATUS_HINTS = {
     ),
 }
 
+# 発電所は電気を買わず、水力には原料も無いので、「原料と電力の供給を確かめてください」を省く
+PLANT_HINTS = {
+    "starting": gettext_lazy("次の更新で動き出します。"),
+    "halted": gettext_lazy("停止期間が終わるのを待ってください。"),
+}
+
 
 def status_hint(f: Facility) -> str:
     """施設の状態に対応する持ち主向けの手。画面・API・国の要約で共用する。"""
@@ -1704,6 +1710,10 @@ def status_hint(f: Facility) -> str:
         return gettext(
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
+    if row.hint_key in PLANT_HINTS:
+        game = get_game()
+        if fac.recipe_of(game.defs, f)["outputs"].get(game.config.get("power.good")):
+            return PLANT_HINTS[row.hint_key]
     return STATUS_HINTS.get(row.hint_key, "")
 
 
