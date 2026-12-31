@@ -130,13 +130,15 @@ def test_places_off_the_grid_come_first(land):
     mill = _place(land, "refinery", X, 18)
     assert _look(land, 0.8).cause.startswith("1 か所の町と 1 か所の施設が、発電所のある")
     # 休止中・災害で止まっている間・閉鎖の途中の施設は、電気が要らない
-    for ext, economy in (
-        ({"paused": TURN}, {}),
-        ({"halted_until": TURN}, {}),
-        ({}, {"closing": 1}),
+    # 建ったばかりの施設も、前のターンに電気を使っていない
+    for ext, economy, status in (
+        ({"paused": TURN}, {}, "paused"),
+        ({"halted_until": TURN}, {}, "halted"),
+        ({}, {"closing": 1}, "target"),
+        ({}, {}, "starting"),
     ):
-        m.Facility.objects.filter(pk=mill.pk).update(ext=ext, economy=economy)
-        assert _look(land, 0.8).cause.startswith("1 か所の町が、"), (ext, economy)
+        m.Facility.objects.filter(pk=mill.pk).update(ext=ext, economy=economy, status=status)
+        assert _look(land, 0.8).cause.startswith("1 か所の町が、"), status
 
 
 def test_idle_plants_on_a_grid_with_enough_do_not_hide_the_unlinked_town(land):
@@ -165,6 +167,7 @@ def test_the_plant_that_lost_the_most_is_named(land):
     why = _look(land, 0.5)
     assert _marks(why) == ("C", f"facilities/{young.number}/")
     assert why.cause == "新（22,11）は、まだ動き出していません"
+    assert why.remedy.action == "次の更新で動き出します"
     # どれも売れ行きに合わせて動いているだけなら、わけを出さない
     young.delete()
     assert _look(land, 0.5) is None
@@ -296,9 +299,12 @@ def test_fuel_left_in_the_state_warehouse_can_be_sold(cold):
     why = _look(cold, 1)
     assert _marks(why) == ("C", "facilities/1/")  # 倉庫にも無く、市場の記録も無い
     assert why.cause == "東（20,10）は、全力の 0% しか電気を出していません（原料不足（石炭））"
-    _market(cold, "coal", 5_000_000, 0)
     _bloc(cold, member=False)
     _warehouse(cold, "coal", 40_000)
+    # 市場で足りている燃料を、さらに売り出しても届かない（お金など、ほかのわけで買えていない）
+    _market(cold, "coal", 5_000_000, 5_000_000)
+    assert _marks(_look(cold, 1)) == ("C", "facilities/1/")
+    _market(cold, "coal", 5_000_000, 0)
     why = _look(cold, 1)
     assert _marks(why) == ("C", "market/coal/")
     assert why.remedy.action.startswith("国の倉庫に石炭が ")
@@ -377,9 +383,12 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
         "「予算の変更」で公共事業費を増やします"
         "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
     )
-    # 市場で足りない資材が 2 つなら、残りの割合の低いほう。国の倉庫にあっても、売り出す手は出さない
-    # （国営の設備は、倉庫の資材を先に使う）
+    # 稼働の上限を決めている機械は市場にあり、ほかの資材だけが足りない。鋼鉄を輸入しても直らない
     _market(land, "steel", 5_000_000, 0)
+    _market(land, "machinery", 1_000_000, 1_000_000)
+    assert _marks(_look(land, 0.8)) == ("C", "orders/")
+    # 機械も足りなければ、機械の輸入。国の倉庫にあっても、売り出す手は出さない（国営の設備は、
+    # 倉庫の資材を先に使う）
     _market(land, "machinery", 1_000_000, 100_000)
     _warehouse(land, "machinery", 1)
     why = _look(land, 0.8)
@@ -395,9 +404,12 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
     _place(land, "refinery", X, 14, built=False, progress=0, owner="state")
     assert _marks(_look(land, 0.8)) == ("C", "trade/blocs/#other-blocs")
     land.facilities.filter(kind="refinery").delete()
-    # 資材が市場にあるのに直していない民営の発電所は、施設のページの今までの手
-    MarketRecord.objects.filter(island=land).delete()
+    # 機械が市場にあるのに直していない民営の発電所は、施設のページの今までの手（鋼鉄は足りないまま）
+    _market(land, "machinery", 1_000_000, 1_000_000)
     assert _marks(_look(land, 0.8)) == ("C", f"facilities/{plant.number}/")
+    # 残りの割合が同じ資材が 2 つなら、足りないほう
+    _worn(land, "private", steel=0.2, machinery=0.2)
+    assert _look(land, 0.8).remedy.action.endswith("で鋼鉄を輸入します")
 
 
 # --- 出す所（注意・次にすること・今月すべきこと・国の要約・MCP） ---------------------------

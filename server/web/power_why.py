@@ -134,7 +134,8 @@ def _lost(f: Facility) -> int:
 
 
 def _nets(island: IslandState, turn: int) -> list[_Net]:
-    """島の送電網（分け方は計算の側と同じ）。閉鎖の途中と、差し押さえで動いていない物は入れない。"""
+    """島の送電網（分け方は計算の側と同じ）。閉鎖の途中と、差し押さえで動いていない物は入れない。
+    建ったばかりの施設は、前のターンに電気を使っていないので、要る量に数えない。"""
     defs, config = get_game().defs, get_game().config
     power, housing = _power(), fac.housing_kind(config)
     each = config.get("power.household_use") * nature.household_power(defs, island)
@@ -149,7 +150,7 @@ def _nets(island: IslandState, turn: int) -> list[_Net]:
             need = to_milli(island.tile(f.x, f.y).population * each)
         elif recipe["outputs"].get(power):
             nets[grid].plants.append(f)
-        elif not fac.is_halted(f, turn):
+        elif not fac.is_halted(f, turn) and _cause(f) != stops.STARTING:
             target = f.economy.get("target", fac.FULL)
             need = fac.scale(recipe["inputs"].get(power, 0), target)
         if need > 0:
@@ -169,7 +170,12 @@ def _on_map(row: m.Island, action: str) -> Remedy:
 
 def _on_page(row: m.Island, f: Facility) -> Remedy:
     """施設の状態に合わせた今までの手（display.status_hint）と、施設のページ。"""
-    action = display.status_hint(f) or gettext("施設のページで、働き手・技術者・設備を確かめます")
+    if _cause(f) == stops.STARTING:  # 今までの文は、原料と電力も確かめるよう勧める（工場向け）
+        action = gettext("次の更新で動き出します")
+    else:
+        action = display.status_hint(f) or gettext(
+            "施設のページで、働き手・技術者・設備を確かめます"
+        )
     url = reverse("facility_page", args=[row.id, f.id])
     return Remedy(action, "facilities", url, gettext("施設のページへ"))
 
@@ -277,6 +283,8 @@ def _remedy(row: m.Island, island: IslandState, f: Facility) -> Remedy:
                 "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
             )
             return _orders(row, action)
+    elif not _lacking(row, [good]):  # 市場で足りている燃料は、ほかのわけ（お金など）で買えていない
+        good = ""
     if not good:
         return _on_page(row, f)
     name = defs.name("goods", good, display.defs_lang(defs))
@@ -292,8 +300,6 @@ def _remedy(row: m.Island, island: IslandState, f: Facility) -> Remedy:
         )
         url = reverse("market_good", args=[row.id, good])
         return Remedy(action, "market", url, gettext("品目のページへ"))
-    if good not in _lacking(row, [good]):
-        return _on_page(row, f)
     blocs = trade.bloc_advice(row)
     if blocs.outside and blocs.count:
         action = gettext(
@@ -317,12 +323,13 @@ def _remedy(row: m.Island, island: IslandState, f: Facility) -> Remedy:
 
 
 def _scarcest(row: m.Island, f: Facility) -> str:
-    """施設 f の設備を直すのに足りず、市場でも売りの足りない資材のうち、新品に対する残りの割合の一番
-    低い物（設備の稼働の上限は、その資材で決まる）。なければ空。"""
+    """施設 f の設備のうち、稼働の上限を決めている資材（新品に対する残りの割合が一番低い物。同じなら
+    どれも）で、市場でも売りの足りない物。なければ空。ほかの資材の品不足は、今の上限のわけではない。"""
     defs = get_game().defs
     whole, held = equipment.kit_of(defs, f), equipment.holdings(defs, f)
-    wanted = _lacking(row, equipment.shortfall(defs, f))
-    return min(sorted(wanted), key=lambda g: fac.ratio(held.get(g, 0), whole[g]), default="")
+    left = {g: fac.ratio(held.get(g, 0), whole[g]) for g in equipment.shortfall(defs, f)}
+    low = min(left.values(), default=0)
+    return min(_lacking(row, [g for g in left if left[g] == low]), default="")
 
 
 def _lacking(row: m.Island, goods) -> set[str]:

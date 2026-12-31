@@ -17489,6 +17489,9 @@ msgid "次の更新から、休止の前の操業目標に合わせて人を雇�
 msgstr "From the next update, it hires people to match the operating target it had before, and starts with what the materials on hand allow."
 
 #: server/web/display.py:1566
+msgid "次の更新で動き出します"
+msgstr "It will start operating at the next update"
+
 msgid "次の更新で動き出します。原料と電力の供給を確かめてください。"
 msgstr "It starts moving at the next update. Check the supply of raw materials and electricity."
 
