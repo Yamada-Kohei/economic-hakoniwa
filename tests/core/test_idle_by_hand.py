@@ -288,9 +288,11 @@ def test_an_old_share_is_dropped_when_the_machine_is_cheaper(game, ordinary, swi
     assert shares(f) == {}
 
 
-def test_the_tag_of_the_stock_stays_where_the_buyers_are(game, ordinary, switch):
+def test_the_tag_of_the_stock_stays_where_the_buyers_are(game, ordinary, switch, monkeypatch):
     """止まっている農場の在庫: 切では、値札が買えない燃料の費用まで上がり、買い手がいるのに 1 つも
-    売れない。入では、手作業の費用を割らない買い手に売れ続ける。"""
+    売れない。入では、手作業の費用を割らない買い手に売れ続ける。費用の分だけを見るので、在庫が減った
+    月に値札を上げる決まり（MK-71）は切っておく。"""
+    monkeypatch.setitem(game.config.raw["market"], "ask_follows_stock", False)
     sold = []
     for on in (False, True):
         switch(on)

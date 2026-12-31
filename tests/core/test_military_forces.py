@@ -9,6 +9,7 @@ import pytest
 import hakoniwa_core.military as military_logs
 from hakoniwa_core import politics, stock
 from hakoniwa_core.autoplan import queue_orders
+from hakoniwa_core.economy import SEIZED
 from hakoniwa_core.game import load_game
 from hakoniwa_core.log import format_log
 from hakoniwa_core.military import forces
@@ -286,13 +287,14 @@ def test_food_is_bought_before_wages_when_the_budget_is_short(game, world):
     """国防費の賃金と食べ物の月割りが足りないときは、食べ物を先に確保し、賃金が遅れる（W-184。
     補給は賃金より先）。賃金だけで月割りを使い切る前の形では、食べ物が買えず兵が飢えた。"""
     island = world.islands[1]
-    # この試験は国防費の分け方を見るので、食べ物の売り手がいるようにする: 閉じかけていない工場が、
-    # 毎ターン作りたての食べ物を在庫に持つ（試験の世界の流れで、工場が閉じて在庫ごと片付けられ、
-    # 建て直している間、食べ物の売り手のいないターンがあった）
+    # この試験は国防費の分け方を見るので、食べ物の売り手がいるようにする: 閉じかけても差し押さえられ
+    # てもいない工場が、毎ターン作りたての食べ物を在庫に持つ（試験の世界の流れで、工場が片付けられて
+    # 売り手がいなくなったり、その在庫が国の倉庫に入って、軍が買わずに済んだりした）
     factory = next(f for f in island.facilities if f.kind == "food_factory" and f.built)
 
     def made() -> None:
-        factory.economy.pop("closing", None)
+        for key in ("closing", SEIZED):
+            factory.economy.pop(key, None)
         # 売れ残りの古い在庫は外す（古い順に売れるので、家計の買う加工食品が少ない世界では、傷みかけ
         # の食べ物を国の倉庫が買い、倉庫で傷んで兵の分が欠けた）
         factory.stock.pop("food", None)

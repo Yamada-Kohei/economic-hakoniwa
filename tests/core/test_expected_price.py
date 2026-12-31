@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.economy.prices import expected_price
 from tests.core.test_rules import game as game  # noqa: F401  （試験の部品を使い回す）
@@ -31,14 +33,17 @@ def test_balanced_flows_keep_the_average_price(game):
     assert _p(game, island, 0) == 1000
 
 
-def test_a_draining_stock_raises_the_price_before_it_runs_out(game):
-    """在庫が毎ターン 300 ずつ減る（来る量 700、買いたい量 1000）。今は売れ残りがあり値段は動いて
-    いないが、在庫が尽きた後は値段が上がる。先を見るほど高い。"""
+@pytest.mark.parametrize("on", [False, True])
+def test_a_draining_stock_raises_the_price_before_it_runs_out(game, monkeypatch, on):
+    """在庫が毎ターン 300 ずつ減る（来る量 700、買いたい量 1000）。在庫が尽きた後は値段が上がる
+    ので、先を見るほど高い。まだ在庫のある次のターンは、値札が在庫の増え減りで動くなら（MK-71）、
+    減った分（売れる量の 3 割）の 0.2 倍だけ高く見込み、動かないなら今の値段のまま。"""
+    monkeypatch.setitem(game.config.raw["market"], "ask_follows_stock", on)
     supply = [3000, 2700, 2400, 2100, 1800, 1500]
     island = _island(game, [1000] * 6, supply, [1000] * 6)
     near, far = _p(game, island, 1), _p(game, island, 6)
-    assert near == 1000  # 次のターンはまだ在庫がある
-    assert far > 1000
+    assert near == (1060 if on else 1000)
+    assert far > near
     assert _p(game, island, 12) > far
 
 
