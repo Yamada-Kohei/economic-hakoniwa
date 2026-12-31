@@ -28,10 +28,22 @@ def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
 
     world = ctx.world
     saved = {i: dict(world.islands[i].ext) for i in ctx.npc}  # 標準の計画が書く覚えを残さない
+    # 公定価格の改定は測り専用。電気料金の上限と原料待ちの覚えだけを係の側に残す。
+    keys = (autoplan.POWER_CAP_KEY, autoplan.RECIPE_REVIEW_KEY)
     out: dict[int, list[Proposal]] = {}
     try:
         for i in sorted(ctx.npc):
-            orders = autoplan.plan_turn(world.islands[i], ctx.defs, ctx.config, ctx.calendar.turn)
+            island = world.islands[i]
+            memory = ctx.memory[i]
+            for key in keys:
+                if key in memory:
+                    island.ext[key] = memory[key]
+            orders = autoplan.plan_turn(island, ctx.defs, ctx.config, ctx.calendar.turn)
+            for key in keys:
+                if key in island.ext:
+                    memory[key] = island.ext[key]
+                else:
+                    memory.pop(key, None)
             out[i] = [Proposal(k, p, AUTOPLAN_REASON, "autoplan") for k, p in orders]
         for table in (
             autoplan.plan_trade(world, ctx.defs, ctx.config),

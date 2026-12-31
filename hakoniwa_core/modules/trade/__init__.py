@@ -42,10 +42,12 @@ from dataclasses import dataclass, field
 from functools import partial
 from typing import Any
 
-from hakoniwa_core import ledger, lots, stock
+from hakoniwa_core import facilities as fac
+from hakoniwa_core import ledger, lots, stock, stops
 from hakoniwa_core.allocation import by_priority
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.defs.kinds import is_recycled, is_variant
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
 from hakoniwa_core.diplomacy import war
 from hakoniwa_core.economy import (
@@ -58,11 +60,12 @@ from hakoniwa_core.economy import (
     export_plan,
     facility_entity,
     funds,
+    is_shut,
 )
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.military import naval
-from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_TRADER
+from hakoniwa_core.modules.market import GROUP_MERCHANT, GROUP_PRIVATE, GROUP_STATE, GROUP_TRADER
 from hakoniwa_core.modules.records import LedgerCheckFailed
 from hakoniwa_core.modules.trade import carriage as carriage_stage
 from hakoniwa_core.modules.trade import tenders as tender_stage
@@ -394,6 +397,7 @@ class _Round:
         self._exposures: dict[tuple[int, int, int], bool] = {}
         # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
         self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
+        self._spare_views: dict[int, dict[int, list[str]]] = {}  # FX-122。圏 → 島 → 財
         self._leftovers: dict[int, set[str]] = {}  # 島 → 余っていた財（market_leftovers）
 
     def run(self) -> None:
@@ -4104,6 +4108,8 @@ class _Round:
             )
             export_plan.deposit_surplus(self.world, island, self.config, self.turn)
             self._site(island)
+            if traders.keeps_export_cash(island, self.config):  # FX-127
+                traders.note_buying(island, self.defs, self.config, self.turn + 1)
             # 計画経済の見込みは、輸出の計画で稼ぐ決済通貨が替わるので、計画の後に出し直す
             self._keep_import_needs(island, None if traders.is_planned(island) else found)
             state["contracts"] = [
@@ -4215,6 +4221,14 @@ class _Round:
         （FX-114。標準の計画が、買い手が出れば貿易で手に入る物として見る）。禁輸で取引できない相手の
         島の分と、その島が輸出の上限を 0 にしている財（W-348）と、計算し直しで外した島の分（GT-54）
         は数えない。"""
+        if self.shows_spare and self.config.get("trade.plan_spare_amount"):
+            key = bloc["id"]
+            if key not in self._spare_views:
+                self._spare_views[key] = self._share_spare(bloc)
+            return self._spare_views[key].get(island_id, [])
+        return self._visible_spare(bloc, island_id)
+
+    def _visible_spare(self, bloc: dict[str, Any], island_id: int) -> list[str]:
         goods = set()
         for m in bloc["members"]:
             if m == island_id or m not in self.world.islands or m in self.out:
@@ -4232,6 +4246,102 @@ class _Round:
                 if good not in bloc["prices"] and not policy.blocked(self.world, island_id, m, good)
             }
         return sorted(goods.intersection(tradable_goods(self.defs)))
+
+    def _share_spare(self, bloc: dict[str, Any]) -> dict[int, list[str]]:
+        """FX-122。既存の使い手には残し、新しく使える軒数だけ毎月順番に見せる。"""
+        members = sorted(
+            m for m in bloc["members"] if m in self.world.islands and m not in self.out
+        )
+        visible: dict[str, list[int]] = {}
+        for m in members:
+            for good in self._visible_spare(bloc, m):
+                visible.setdefault(good, []).append(m)
+        if not visible:
+            return {}
+
+        # その財に関係のある施設だけを調べる。小さい作り方が一つ動けば、最初の買い手を募れる。
+        sizes: dict[str, list[int]] = {g: [] for g in visible}
+        kinds = set()
+        for kind, spec in self.defs.facilities.items():
+            for name, recipe in spec["recipes"].items():
+                if visible.keys().isdisjoint(recipe["inputs"]) and visible.keys().isdisjoint(
+                    recipe["outputs"]
+                ):
+                    continue
+                kinds.add(kind)
+                if (
+                    spec.get("buildable") is False
+                    or spec.get("urban_mine")
+                    or is_variant(name, recipe)
+                    or is_recycled(recipe)
+                ):
+                    continue
+                for good, qty in recipe["inputs"].items():
+                    if good in sizes and qty:
+                        sizes[good].append(qty)
+
+        total = dict.fromkeys(visible, 0)
+        users: dict[str, set[int]] = {g: set() for g in visible}
+        for m in members:
+            self._add_spare(self.world.islands[m], kinds, total, users)
+
+        views: dict[int, list[str]] = {}
+        for good in sorted(visible):
+            ring = []
+            for m in visible[good]:
+                if m in users[good]:
+                    views.setdefault(m, []).append(good)
+                else:
+                    ring.append(m)
+            if not ring or not sizes[good] or total[good] < min(sizes[good]):
+                continue
+            count = max(1, total[good] // max(sizes[good]))
+            for offset in range(min(count, len(ring))):
+                views.setdefault(ring[(self.turn + offset) % len(ring)], []).append(good)
+        return views
+
+    def _add_spare(
+        self,
+        island: IslandState,
+        kinds: set[str],
+        total: dict[str, int],
+        users: dict[str, set[int]],
+    ) -> None:
+        """作れる量から工事中も含む全力の需要と施設以外の約定を引く。足りない分は必ず引く。"""
+        from hakoniwa_core.autoplan import _waits_for_input
+
+        power = self.config.get("power.good")
+        net = dict.fromkeys(total, 0)
+        targets = set()
+        for f in island.facilities:
+            if f.kind not in kinds or is_shut(f):
+                continue
+            recipe = fac.recipe_of(self.defs, fac.unmixed(self.defs, f))
+            for good, qty in recipe["inputs"].items():
+                if good in net and qty:
+                    net[good] -= qty
+                    users[good].add(island.id)
+            if not f.built or _waits_for_input(self.config, f, power):
+                continue
+            for good, qty in recipe["outputs"].items():
+                if good in net:
+                    net[good] += qty * fac.equipment_cap(f) // fac.FULL
+                    if stops.split(f.status)[0] == stops.TARGET:
+                        targets.add(good)
+        excluded = (GROUP_PRIVATE, GROUP_STATE, GROUP_TRADER, GROUP_MERCHANT)
+        for market in island.markets:
+            if market.good in net:
+                net[market.good] -= sum(
+                    row[1] for group, row in market.buyers.items() if group not in excluded
+                )
+        # _leftovers は輸出を禁じた財をすでに除いている。
+        for good, amount in net.items():
+            if (
+                amount < 0
+                or good in self._leftovers[island.id]
+                or (good in targets and not policy.export_banned(island, good))
+            ):
+                total[good] += amount
 
     def _far_views(self, island: IslandState, here: _IslandTurn) -> None:
         """W-324（圏の外から買う道）: 島が入っていない圏のうち、島の入っている圏のどこにも売りが

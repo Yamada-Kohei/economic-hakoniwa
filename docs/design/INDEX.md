@@ -126,7 +126,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 66 個、うち仮の決まりの表にあるもの 2 個。
+決まり 67 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -196,6 +196,7 @@
 | MK-65 | 積算し直した後の国の工事の資材の買い値は、1 か月に決めた割合までの値上がりに付いていく（202… | 実装済み・既定で入（2026-12-28 | tests/core/test_works_slide.py |
 | MK-66 | 契約で届いて市場に出した荷の、持ちすぎの分の値引き（2026-12-30、台帳 W-443 | 実装済み・既定で入（2026-12-31 | tests/core/test_contract_clearance.py |
 | MK-68 | 値札の近い売り手で分け合う（台帳 W-469） | 実装済み・既定で切 | tests/core/test_near_asks.py、tests/core/test_works_slide.py |
+| MK-69 | 売り手のいない財の値段の上げ探りを、安い買い注文で止めない（2026-12-31、台帳 W-47… | 実装済み・既定で入（2026-12-31 | tests/core/test_search_past_bids.py |
 
 ## [4 仕事と家計](04-labor.md)
 
@@ -524,7 +525,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 124 個、うち仮の決まりの表にあるもの 6 個。
+決まり 127 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -646,12 +647,15 @@
 | FX-119 | 条件の変更の申し込みを断る（2026-12-27、台帳 W-402 | 実装済み（2026-12-27） | tests/core/test_npc_replies.py、tests/core/test_refuse_contract_change.py |
 | FX-120 | 国は、市中銀行が国債を新しく買わない国を選べる（2026-12-30、台帳 W-439 | 実装済み（2026-12-30） | tests/core/test_bank_bond_bans.py、tests/server/test_phase3_3.py |
 | FX-121 | 商社は、向きの替わる財の荷の残りを島で売り切り、多すぎる分は圏に出す（2026-12-30、台帳… | 実装済み・既定で入（2026-12-30 | tests/core/test_trader_leftover.py |
+| FX-122 | 標準の計画が、値段のない財の余りを量で見る（W-419） | 実装済み・既定は切 | tests/core/test_plan_inputs.py |
 | FX-123 | 計画経済の国営の商社も、輸入の荷を持つ量に届くまで頼み続ける（2026-12-30、台帳 W-4… | 実装済み・既定で入（2026-12-30 | tests/core/test_plan_import_hold.py |
 | FX-124 | 商社は、元手を配当に出さない（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_capital.py |
 | FX-125 | 商社は、外貨を買う前に、その月に銀行へ払う分を残す（2026-12-30、台帳 W-449 | 実装済み | tests/core/test_trader_payments.py |
 | FX-126 | 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷は、扱える重さを使わない（2026-… | 実装済み・既定で入（2026-12-31 | tests/core/test_unsold_frees_capacity.py |
+| FX-127 | 計画経済の国営の商社は、輸出する物を買う自国のお金を切らさない（2026-12-31、台帳 W-… | 実装済み・既定は切 | tests/core/test_planned_export_cash.py |
 | FX-131 | 計画経済の国営の商社の扱える重さが足りないターンは、後から来る燃料と主食の分を先に空ける（202… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_weight_share.py |
 | FX-132 | 売る圏の直し（2026-12-31、台帳 W-397 | 採らない（2026-12-31 | — |
+| FX-133 | 計画経済の国営の商社の月の赤字は、国庫が残らず埋める（2026-12-31、台帳 W-472 | 実装済み・既定は切 | tests/core/test_planned_loss_cover.py |
 
 ## [10 政治と体制](10-politics.md)
 
@@ -867,7 +871,7 @@
 
 ## [12 確かめ方](12-checks.md)
 
-決まり 59 個、うち仮の決まりの表にあるもの 0 個。
+決まり 60 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -929,6 +933,7 @@
 | GT-57 | 遊ぶ人には、失敗にした命令のわけと、休んだ国・契約の相手の国・閉じた段のある月の全部の国のログで… | 決定 | tests/core/test_turn_aftercare.py、tests/server/test_turn_relief.py |
 | GT-53 | 1 島 300 ターンの関門の試験の、値段の短い外れ（2026-12-27、MK-60 の PR… | 決定 | tests/core/test_gate.py、tests/core/test_gate_brief.py |
 | GT-58 | 1 島 300 ターンの関門の試験の、少しだけ作って止まった財（GT-46 の広げ | 決定 | tests/core/test_gate.py |
+| GT-59 | 標準の計画だけが、電力以外の原料の品切れ・割高が `firms.price_turns`（6 タ… | 実装済み・既定は切 | tests/core/test_plan_inputs.py |
 | GT-60 | 1 島 300 ターンの関門の試験の、人手の尽きた島の品不足（GT-52 の隣 | 決定 | tests/core/test_gate.py |
 
 ## [15 軍事と戦争](15-military.md)

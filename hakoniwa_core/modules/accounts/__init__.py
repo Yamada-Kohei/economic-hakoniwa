@@ -32,6 +32,8 @@ released）だけを損益に入れ、残り（まだ売っていない評価損
 - 生産補助: 品目か工業団地のマスを指定し、独立採算の施設の売上の決めた割合を払う。
 - 救済補助: 施設を指定し、そのターンの赤字を埋める。
 - 設備投資補助は、工事が済んだときに払う（工事の段）。
+- 計画経済の島の国営の商社（独立採算）は、trade.planned_loss_cover が入なら、補助金を受けた後もまだ
+  残る赤字（運賃・賃金・利子など）を、政府が貿易の項目から埋める（FX-133。traders.cover_loss）。
 
 独立採算の施設と銀行は、利益に法人税（政策の税率。赤字は firms.loss_carry_turns ターン繰り越す）を払
 い、税引き後の利益の firms.payout を持ち主に払います（民営は資産を持つ層への配当、国営は国庫への納
@@ -181,6 +183,11 @@ class Accounts(IslandStage):
                 - items.get(books.WRITE_OFF, 0)
                 - items[books.DEPRECIATION]
             )
+            covered = traders.cover_loss(island, config, f, profit)  # 国営の商社の赤字（FX-133）
+            if covered:
+                items[books.SUBSIDY] = items.get(books.SUBSIDY, 0) + covered
+                ebitda += covered
+                profit += covered
             items[books.PROFIT] = profit
             bank = is_bank(config, f)
             if is_self_supporting(f) or bank:

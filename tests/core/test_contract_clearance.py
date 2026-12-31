@@ -33,6 +33,7 @@ from hakoniwa_core.modules.market import (
     Market,
     Party,
     Payer,
+    buys_for_abroad,
     curve_cost,
 )
 from hakoniwa_core.state import Facility, WorldState
@@ -623,10 +624,20 @@ def test_a_whole_run_sells_off_the_excess_only_at_home(
     sells,
 ):
     """ターンを通して回す: 入なら、持ちすぎの分が、島の値段では買えなかった島の人に値引きで売れる
-    （消費財）。安ければ買うのが海外の商人だけの財（建材）は、切と同じ。
+    （消費財）。安ければ買うのがおもに海外の商人の財（建材）は、値引きで売りに出しても、島の外へ売る
+    人は 1 つも買えない。
 
     荷は 4 倍ずつ: 値札の近い売り手で分け合う（MK-68）と荷も毎ターン売れるので、2 倍では 10 ターンの
     うちに持ちすぎの線を超えない。"""
+    settle, taken = Market._settle, []  # 契約の荷の値引きの回で買われた量（島の外へ売る人か, 量）
+
+    def watched(self, island, ctx, name, book, result, *rest):
+        if name == good and any(p.clearance and p.kind == STORE for _, p in book.sells):
+            for (_, party), got in zip(book.buys, result.bought, strict=True):
+                taken.append((buys_for_abroad(ctx.config, party), got))
+        return settle(self, island, ctx, name, book, result, *rest)
+
+    monkeypatch.setattr(Market, "_settle", watched)
     switched(True)
     rows, _ = _run(game, traded[0], monkeypatch, good=good, turns=10, times=4)
     switched(False)
@@ -638,7 +649,9 @@ def test_a_whole_run_sells_off_the_excess_only_at_home(
         first = next(k for k, r in enumerate(rows) if r.cut != plain[k].cut)
         assert sold > usual and rows[first].left < plain[first].left
     else:
-        assert sold == usual and rows[-1].left == plain[-1].left
+        # 島の値段に少し届かない島の人（修理・国の工事）は買うので、切と同じになるとは限らない
+        assert rows[-1].book["turns"] >= game.config.get("market.clearance_turns")
+    assert not any(got for abroad, got in taken if abroad)
 
 
 def test_what_was_paid_is_none_for_gifts_and_perishables(game, traded, switched):  # noqa: F811

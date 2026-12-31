@@ -77,6 +77,7 @@ def test_lighters_carry_a_little_at_a_higher_freight(game, lighter_on, traded): 
     expected = round(plain * game.config.get("trade.foreign_carrier.rate") * rate)
     assert r._foreign_carrier_freight(buyer, seller, load) == r._war_risk(expected, buyer, seller)
     # 積み出しは、はしけで揚げられる重さまで（着いた荷が浜で待ち続けないように）
+    r.islands[buyer.id].afloat = 0  # 港のあった時の荷がまだ沖にいる月もある（世界の道すじで変わる）
     assert r._landing_room(buyer, "coal") == capacity * QUANTITY_SCALE
     r.islands[buyer.id].landing = capacity * QUANTITY_SCALE
     assert r._landing_room(buyer, "coal") == 0

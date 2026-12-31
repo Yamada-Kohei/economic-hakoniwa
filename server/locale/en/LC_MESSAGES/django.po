@@ -10687,6 +10687,10 @@ msgstr "A state trading company can use for imports only the foreign currency ea
 msgid "国営の商社に政府が払った、輸入の仕入れ値と公定価格の差（1ターン）"
 msgstr "Difference between import purchase price and official price paid by the government to the state trading company (1 turn)"
 
+#: server/web/reports.py:431
+msgid "国営の商社の赤字（運賃・賃金・利子など）を政府が埋めた額（1ターン）"
+msgstr "Losses of the state trading company (freight, wages, interest, etc.) covered by the government (1 turn)"
+
 #: server/web/reports.py:1415
 msgid "国営の施設"
 msgstr "State Facilities"
