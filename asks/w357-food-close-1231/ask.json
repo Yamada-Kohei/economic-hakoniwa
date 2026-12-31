@@ -1,0 +1,332 @@
+{
+ "name": "w357-food-close-1231",
+ "commit": "d7a9a5fab674b8c38ea2e55534931f45596b7860",
+ "pool": "any",
+ "files": [
+  "w357c_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w357c-base-independent-s471",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "471",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s471"
+   ],
+   "summary": [
+    "w357c-base-independent-s471.json",
+    "w357c-base-independent-s471.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s471",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "471",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s471"
+   ],
+   "summary": [
+    "w357c-line-independent-s471.json",
+    "w357c-line-independent-s471.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s472",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "472",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s472"
+   ],
+   "summary": [
+    "w357c-base-independent-s472.json",
+    "w357c-base-independent-s472.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s472",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "472",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s472"
+   ],
+   "summary": [
+    "w357c-line-independent-s472.json",
+    "w357c-line-independent-s472.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s473",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "473",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s473"
+   ],
+   "summary": [
+    "w357c-base-independent-s473.json",
+    "w357c-base-independent-s473.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s473",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "473",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s473"
+   ],
+   "summary": [
+    "w357c-line-independent-s473.json",
+    "w357c-line-independent-s473.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s474",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "474",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s474"
+   ],
+   "summary": [
+    "w357c-base-independent-s474.json",
+    "w357c-base-independent-s474.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s474",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "474",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s474"
+   ],
+   "summary": [
+    "w357c-line-independent-s474.json",
+    "w357c-line-independent-s474.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s475",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "475",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s475"
+   ],
+   "summary": [
+    "w357c-base-independent-s475.json",
+    "w357c-base-independent-s475.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s475",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "475",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s475"
+   ],
+   "summary": [
+    "w357c-line-independent-s475.json",
+    "w357c-line-independent-s475.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s476",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "476",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s476"
+   ],
+   "summary": [
+    "w357c-base-independent-s476.json",
+    "w357c-base-independent-s476.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s476",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "476",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s476"
+   ],
+   "summary": [
+    "w357c-line-independent-s476.json",
+    "w357c-line-independent-s476.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s477",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "477",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s477"
+   ],
+   "summary": [
+    "w357c-base-independent-s477.json",
+    "w357c-base-independent-s477.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s477",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "477",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s477"
+   ],
+   "summary": [
+    "w357c-line-independent-s477.json",
+    "w357c-line-independent-s477.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-base-independent-s478",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "478",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-base-independent-s478"
+   ],
+   "summary": [
+    "w357c-base-independent-s478.json",
+    "w357c-base-independent-s478.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357c-line-independent-s478",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "478",
+    "--turns",
+    "300",
+    "--name",
+    "w357c-line-independent-s478"
+   ],
+   "summary": [
+    "w357c-line-independent-s478.json",
+    "w357c-line-independent-s478.w469.json"
+   ],
+   "large": []
+  }
+ ]
+}

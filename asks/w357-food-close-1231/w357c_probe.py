@@ -1,0 +1,279 @@
+"""w357c: 電線を先に引く形 IN-47 `infrastructure.connect_first`（台帳 W-357。main で入）で、計画経済でない国の食品工場の倒産と
+閉鎖が増えたのは本当か（前の測り w357-line-1231 の新しい世界 16 組で 1,938 → 2,118）。本当なら、何で倒れたかを数える。
+game.yaml の値を替えるだけで、計算は変えない（読むだけ）。
+
+- 腕: --arm base（IN-47 だけ切）・line（今の main の既定）
+- 世界: simulate と同じ指定（--scenario independent --seed 471 --turns 300）
+- 数えは、前の測りと同じ <名前>.w469.json に、fails（食品工場が倒産・閉鎖に入った時の、前の 12 か月の様子）と
+  census（食品工場の全部の月の、同じ物の和）を足した物
+
+    python w357c_probe.py --arm line --scenario independent --seed 471 --turns 300 --name w357c-line-independent-s471
+"""
+
+from __future__ import annotations
+
+import collections
+import json
+import math
+import os
+import sys
+import time
+from typing import Any
+
+from hakoniwa_core import facilities as fac
+from hakoniwa_core import ledger, simulate
+from hakoniwa_core.economy import SEIZED, banks
+from hakoniwa_core.economy.prices import initial_prices
+from hakoniwa_core.market import auction
+from hakoniwa_core.modules import market as mk
+from hakoniwa_core.units import money_of
+
+ARMS = ("base", "line")
+SHORT = 0.02  # 買えなかった量が売りの量のこの割合を超えれば「足りない」
+POWER_SHORT = 0.97  # 売りが買いたい量のこの割合を下回れば停電
+STOPPED = 100  # 稼働率がこの千分率に届かない工場は「止まっている」
+SPLIT = 0.5  # 売り手どうしの売れた割合がこれより離れれば「全部と 0 に割れた」
+EVENTS = ("private_entry", "private_entry_small", "private_growth", "grade_started", "facility_bankrupt", "facility_closed", "facility_closing")
+SPENDS = ("households", "construction", "inventory", "warehouse", "exports", "imports")
+NEW = ((60, "t1_60"), (120, "t61_120"), (180, "t121_180"), (300, "t181_300"))
+KIND, GOOD = "food_factory", "food"
+
+
+def add(d: dict, key: Any, value: float) -> None:
+    d[key] = d.get(key, 0) + value
+
+
+def cell(d: dict, key: Any, *values: float) -> None:
+    row = d.setdefault(key, [0] * len(values))
+    for n, v in enumerate(values):
+        row[n] += v
+
+
+def take(argv: list[str], flag: str) -> tuple[str | None, list[str]]:
+    if flag not in argv:
+        return None, argv
+    i = argv.index(flag)
+    return argv[i + 1], argv[:i] + argv[i + 2 :]
+
+
+def group(island: Any) -> str:
+    return "planned" if island.regime.get("economy") == "planned" else "other"
+
+
+class Watch:
+    def __init__(self, arm: str) -> None:
+        self.arm, self.periods, self.last = arm, NEW, "t301_end"
+        tables = (
+            "cells", "people", "real_gdp_by", "spend", "made", "cpi", "jobless", "underfed", "deaths",
+            "depth", "short", "no_offer", "bought", "power", "prices", "left", "fac_turns", "stopped", "swing",
+            "events", "split", "money", "log_kinds", "rates", "grades", "no_grid", "queue", "census", "why", "trade",
+        )  # fmt: skip
+        self.out: dict[str, Any] = {"arm": arm, "turns": 0, "starved": 0} | {t: {} for t in tables}
+        self.out["fails"] = []
+        self.past: dict[tuple[int, int], Any] = {}  # (島, 食品工場) → 前の 12 か月の様子
+        self.before: dict[tuple[int, int], tuple] = {}  # (島, 食品工場) → 前の月の終わりの懐
+        self.first: dict[int, dict[str, int]] = {}  # 島 → 初めの値段
+        self.targets: dict[tuple[int, int], int] = {}  # (島, 施設) → 前のターンの作る量の目標
+        self.gdp: list[float] = []
+        self.now = ("", "")  # 今計算している市場の、島の「体制|期間」と財
+
+    def period(self, t: int) -> str:
+        return next((name for end, name in self.periods if t <= end), self.last)
+
+    def load(self) -> Any:
+        game = ORIGINAL()
+        assert game.config.raw["infrastructure"]["connect_first"] is True  # 今の main の既定
+        game.config.raw["infrastructure"]["connect_first"] = self.arm == "line"
+        self.out["switch"] = game.config.raw["infrastructure"]["connect_first"]
+        defs, config = game.defs, game.config
+        run, clear, book = game.engine.run_turn, auction.clear, mk.Market._clear_book
+
+        def watched(buys, sells, *args, **kw):
+            result = clear(buys, sells, *args, **kw)
+            if self.now[0] and result.volume > 0:
+                rows = [
+                    (s.quantity, got)
+                    for s, got in zip(sells, result.sold, strict=True)
+                    if s.quantity > 0 and auction.sell_limit(s) <= result.price
+                ]
+                offered = [s for s in sells if s.quantity > 0]
+                left = sum(s.quantity for s in offered) - result.volume
+                if len(offered) > 1 and left > SHORT * result.volume:
+                    parts = [got / s.quantity for s, got in zip(sells, result.sold, strict=True) if s.quantity > 0]
+                    key = f"{self.now[1]}|{self.now[0]}"
+                    cell(self.out["split"], key, 1, max(parts) - min(parts) > SPLIT, len(rows) > 1)
+            return result
+
+        def clear_book(market, island, ctx, good, *rest):
+            # 財の市場の 1 回目の板寄せだけを見る（2 回目のアウトレットは auction.clear を別に呼ぶ）
+            self.now = (f"{group(island)}|{self.period(ctx.turn)}", good)
+            try:
+                return book(market, island, ctx, good, *rest)
+            finally:
+                self.now = ("", "")
+
+        def run_turn(world):
+            mk.auction.clear, mk.Market._clear_book = watched, clear_book
+            try:
+                report = run(world)
+            finally:
+                mk.auction.clear, mk.Market._clear_book = clear, book
+            self.out["turns"] += 1
+            seen = [self.look(i, world.turn, defs, config) for i in world.islands.values() if i.has_economy]
+            self.gdp.append(sum(r for r, _, _ in seen))
+            self.out["real_gdp"] = sum(self.gdp[-50:]) / len(self.gdp[-50:])
+            self.out["population"] = int(sum(n for _, n, _ in seen))
+            cpis = [math.log(c) for _, _, c in seen if c]
+            self.out["cpi_last"] = math.exp(sum(cpis) / len(cpis)) if cpis else 0.0
+            return report
+
+        game.engine.run_turn = run_turn
+        return game
+
+    def look(self, island: Any, turn: int, defs: Any, config: Any) -> tuple[float, int, float]:
+        out, s = self.out, island.stats
+        key = f"{group(island)}|{self.period(turn)}"
+        power = config.get("power.good")
+        first = self.first.setdefault(island.id, initial_prices(defs, config, island.resources))
+        for r in island.markets:
+            if r.good == power:
+                if r.demand > 0:
+                    lack = max(0.0, 1 - r.supply / r.demand)
+                    cell(out["power"], key, 1, r.supply < r.demand * POWER_SHORT, lack)
+                continue
+            if r.supply > 0:
+                cell(out["left"], f"{r.good}|{key}", 1, max(0, r.supply - r.volume) / r.supply)
+            unmet = mk.unmet_demand(island, config, r)
+            lack = unmet - max(0, r.supply - r.volume)
+            if r.supply <= 0 < unmet:
+                add(out["depth"], f"{r.good}|{key}", 1.0)
+                add(out["no_offer"], f"{r.good}|{key}", 1)
+            elif lack > SHORT * r.supply:
+                add(out["depth"], f"{r.good}|{key}", lack / (unmet + r.volume))
+                add(out["short"], f"{r.good}|{key}", 1)
+        for good, price in island.economy.prices.items():
+            if first.get(good) and price > 0:
+                cell(out["prices"], f"{good}|{key}", 1, math.log(price / first[good]))
+        for f in island.facilities:
+            if not f.built:
+                continue
+            add(out["fac_turns"], f"{f.kind}|{key}", 1)
+            if (f.status or "").startswith("no_grid"):  # 電線がつながらずに動けない施設と、その働き手
+                cell(out["no_grid"], f"{f.kind}|{f.owner}|{key}", 1, f.workers)
+            target = f.economy.get("target")
+            if not fac.outputs_of(defs, f) or target is None:
+                continue
+            add(out["stopped"], f"{f.kind}|{key}", f.operating_rate < STOPPED)
+            add(out["rates"], f"{f.kind}|{key}", f.operating_rate / 1000)  # 稼働率の和（1 が全力）
+            if fac.grade_steps(defs, f.kind):  # 農場などの機械化の段
+                cell(out["grades"], f"{f.kind}|{key}", 1, fac.grade_of(f))
+            was = self.targets.get((island.id, f.id))
+            if was is not None:
+                cell(out["swing"], f"{f.kind}|{key}", 1, abs(target - was))
+            self.targets[island.id, f.id] = target
+        for entry in island.log:
+            add(out["log_kinds"], entry.kind, 1)
+            if entry.kind in EVENTS:
+                add(out["events"], f"{entry.kind}|{(entry.args or {}).get('facility', '?')}|{key}", 1)
+        got = island.scratch.get("household_bought") or {}
+        for good, qty in got.items():
+            if qty:
+                add(out["bought"], f"{good}|{key}", qty)
+        # 輸入と輸出（統計は額なので、その島のその月の値段で割って、おおよその量にする）
+        for good in ("food", "grain", "fish", "meat"):
+            for way in ("import", "export"):
+                if s.get(f"{way}.{good}") and s.get(f"price.{good}"):
+                    add(out["trade"], f"{way}|{good}|{key}", s[f"{way}.{good}"] / s[f"price.{good}"])
+        ratio = s.get("food.ratio")
+        if ratio is not None:
+            add(out["underfed"], key, ratio < 0.95)
+        out["starved"] += int(s.get("population.starved", 0) or 0)
+        add(out["deaths"], key, int(s.get("population.deaths", 0) or 0))
+        idle = float(s.get("unemployment", 0) or 0)
+        cell(out["jobless"], key, 1, idle > 0.2, idle)
+        cpi, gdp = float(s.get("cpi", 0) or 0), float(s.get("gdp", 0) or 0)
+        cell(
+            out["queue"], key, 1, int(s.get("infra.queued", 0) or 0),
+            float(s.get("infra.road", 0) or 0), float(s.get("infra.water", 0) or 0),
+        )  # fmt: skip
+        real = gdp * 100.0 / cpi if cpi else 0.0
+        add(out["cells"], key, 1)
+        add(out["real_gdp_by"], key, real)
+        if cpi:
+            cell(out["cpi"], key, 1, math.log(cpi))
+            for name in SPENDS:
+                add(out["spend"], f"{name}|{key}", float(s.get(f"gdp.spend.{name}", 0) or 0) * 100.0 / cpi)
+        if gdp > 0:
+            for name in ("treasury", "debt", "fx.holdings", "fx.reserves"):
+                add(out["money"], f"{name}|{key}", float(s.get(name, 0) or 0) / (12 * gdp))
+        for name, value in s.items():
+            head, _, good = name.partition(".")
+            if head == "production" and good in first:
+                add(out["made"], f"{good}|{key}", money_of(first[good], value))
+        if key.startswith("other"):
+            self.factories(island, turn, defs, config)
+        living = sum(tile.population for tile in island.tiles)
+        add(out["people"], key, living)
+        return real, living, cpi
+
+    def factories(self, island: Any, turn: int, defs: Any, config: Any) -> None:
+        """食品工場 1 つずつの、この月の様子を覚え、倒産か閉鎖に入った月に、前の 12 か月の様子を書き出す。"""
+        prices, first, s = island.economy.prices, self.first[island.id], island.stats
+        shops = [f for f in island.facilities if f.kind == KIND and f.built]
+        period, skip = self.period(turn), (config.get("power.good"), fac.FUEL)
+        # 輸入の重さ: 輸入の額 ÷ 市場で売れた額（統計の import.<財> は額、volume.<財> は量）
+        sales = float(s.get(f"volume.{GOOD}", 0) or 0) * float(s.get(f"price.{GOOD}", 0) or 0)
+        for f in shops:
+            e, key = f.economy, (island.id, f.id)
+            inputs = [g for g in fac.recipe_of(defs, f)["inputs"] if g not in skip]
+            food = max(inputs, key=lambda g: (fac.recipe_of(defs, f)["inputs"][g] * first.get(g, 0), g), default="")
+            floor = (e.get("cost_floor") or {}).get(GOOD, 0)
+            offered, sold, _ = (e.get("sales") or {}).get(GOOD, [0, 0, 0])
+            row = (
+                f.status or "-", f.operating_rate / 1000, offered, sold, prices.get(GOOD, 0) / floor if floor else 0.0,
+                prices.get(food, 0) / first[food] if first.get(food) else 0.0,
+            )  # fmt: skip
+            was, state = self.before.get(key), "bankrupt" if SEIZED in e else "closing" if "closing" in e else ""
+            past = self.past.setdefault(key, collections.deque(maxlen=12))
+            if state and was and was[0] != state and past:
+                months = collections.Counter(r[0] for r in past)
+                mean = [sum(r[n] for r in past) / len(past) for n in (1, 4, 5)]
+                self.out["fails"].append(
+                    [turn, island.id, f.id, state, f.recipe, turn - int(f.ext.get("finished", turn)), dict(months), *(round(v, 3) for v in mean)]
+                    + [sum(r[2] for r in past), sum(r[3] for r in past), food, *was[1:], len(shops)]
+                    + [round(float(s.get("unemployment", 0) or 0), 3), round(float(s.get(f"import.{GOOD}", 0) or 0) / sales, 3) if sales else 0]
+                )  # fmt: skip
+            past.append(row)
+            entity = f"fac:{f.id}"
+            owed = sum(banks.outstanding(island, x) for x in banks.loans_by_borrower(island, entity))
+            self.before[key] = (state, ledger.money(island, entity), owed, sum(e.get("ebitda") or []), e.get("loss_streak", 0))
+            if not state:
+                cell(self.out["census"], period, 1, *row[1:], ledger.money(island, entity), owed)
+                add(self.out["why"], f"{row[0]}|{period}", 1)
+
+
+ORIGINAL = simulate.load_game
+
+
+def main(argv: list[str]) -> int:
+    arm, rest = take(argv, "--arm")
+    name, rest = take(rest, "--name")
+    if arm not in ARMS or not name:
+        raise SystemExit("--arm base|line と --name が要る")
+    began = time.time()
+    watch = Watch(arm)
+    watch.out["args"] = argv
+    wanted = [f"{name}.w469.json"]
+    simulate.load_game = lambda path=None: watch.load()
+    code = simulate.main(rest + ["--gate", "--out", f"{name}.json"])
+    wanted.append(f"{name}.json")
+    watch.out["seconds"] = round(time.time() - began)
+    with open(f"{name}.w469.json", "w", encoding="utf-8") as fh:
+        json.dump(watch.out, fh, ensure_ascii=False)
+    print("戻り値", code, arm, watch.out["turns"], "ターン", watch.out["seconds"], "秒 人口", watch.out["population"], "飢え", watch.out["starved"])
+    # 受付は 0 以外を落ちとみて出力を取らないので、出力ができていれば 0 で終わる
+    return 0 if all(os.path.exists(w) for w in wanted) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
