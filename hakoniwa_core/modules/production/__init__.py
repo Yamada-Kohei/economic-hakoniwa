@@ -512,7 +512,12 @@ class Production(IslandStage):
         automation.return_when_short.share に届かなければ戻す。手元がちょうど 0 かどうかで見ると、
         使い切れない端数が残った工場が、止まったまま戻らない（公開の世界）。動くつもりのないターンと、
         作り方を替えたばかりでまだ買う番の来ていないターンは数えない。学校と大学は何ターン分も手元に
-        持つので、待たずに切れたターンに戻す（授業を止めない）。"""
+        持つので、待たずに切れたターンに戻す（授業を止めない）。
+
+        前のターンが電子機器待ちなら、動くつもりの分に足りても、動ける割合をそのまま数える。
+        操業目標は、電子機器待ちの間、動けた割合に 1 歩足した分まで下がる（modules/market の
+        operating_target）。何か月も切れた後に全力の 1 割 5 分だけ届いた月を、1 割に下がった目標と
+        比べて「足りた」と数えると、平均が跳ねて戻らない（ネオンの見直し #10395）。"""
         settings = ctx.config.get("automation")
         grace = max(1, settings["grace_turns"])
         plan = f.economy.get("input_plan", fac.FULL)
@@ -521,7 +526,8 @@ class Production(IslandStage):
             need = fac.recipe_of(ctx.defs, f)["inputs"].get(ELECTRONICS, 0)
             have = fac.ratio(stock.total(f.stock, ELECTRONICS), need)
             keep = max(grace, ctx.config.get("firms.price_turns"))
-            seen = [*seen, fac.FULL if have >= plan else have][-keep:]
+            enough = have >= plan and stops.short_good(f.status) != ELECTRONICS
+            seen = [*seen, fac.FULL if enough else have][-keep:]
             f.economy[fac.ELECTRONICS_SEEN] = seen
         if len(seen) < grace:
             return False

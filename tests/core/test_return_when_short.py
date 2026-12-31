@@ -15,8 +15,15 @@ from hakoniwa_core import stock
 from hakoniwa_core.defs.kinds import AUTOMATED, DIGITAL, ELECTRONICS
 from hakoniwa_core.game import load_game
 from hakoniwa_core.modules.firms import EntryExit
+from hakoniwa_core.modules.market import Market, operating_target
 from hakoniwa_core.modules.production import Production
-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, OWNER_STATE, WorldState
+from hakoniwa_core.state import (
+    ACCOUNTING_SELF,
+    OWNER_PRIVATE,
+    OWNER_STATE,
+    MarketRecord,
+    WorldState,
+)
 from tests.core.test_finance import context
 from tests.core.test_rules import add, home, make_island, with_economy
 
@@ -65,11 +72,13 @@ def ctx_of(game, island, turn):
 
 def produce(game, island, f, turns, share=None, plan=None):
     """turns のターンの生産の段を順に回し、そのターンの作り方を返す。share は、ターン → その前の
-    市場で買えた電子機器の、全力で要る量に対する割合（1000 分の 1）。plan は動くつもりの稼働率。"""
+    市場で買えた電子機器の、全力で要る量に対する割合（1000 分の 1）。plan は動くつもりの稼働率
+    （操業目標も人手もその分だけ）。"""
     need, seen = fac.recipe_of(game.defs, f)["inputs"].get(ELECTRONICS, 0), {}
     for turn in turns:
         if plan is not None:
-            f.economy["input_plan"] = plan
+            f.economy["target"] = f.economy["input_plan"] = plan
+            f.workers = fac.scale(fac.workers_of(game.defs, f), plan)
         bought = fac.scale(need, (share or {}).get(turn, 0))
         if bought:
             f.stock.setdefault(ELECTRONICS, []).append([turn, bought])
@@ -143,6 +152,62 @@ def test_only_months_it_means_to_run_are_counted(game, switch):
     seen = produce(game, island, f, range(40, 46), dict.fromkeys(range(40, 46), 60), plan=50)
     assert set(seen.values()) == {AUTOMATED}
     assert set(f.economy[fac.ELECTRONICS_SEEN]) == {fac.FULL}
+
+
+def test_a_goal_lowered_by_the_shortage_is_not_enough(game, switch):
+    """電子機器待ちの月が続くと、操業目標は動けた割合の近くまで下がる。その後に少しだけ買えた月を、
+    下がった目標と比べて「足りた」と数えない（ネオンの見直し #10395）。"""
+    switch(True)
+    island, f = plant(game)
+    seen = produce(game, island, f, range(20, 23), {22: 150}, plan=100)
+    assert kept(seen) == [20, 21]  # 0・0・15% の平均は 1 割に届かない
+    island, f = plant(game)
+    produce(game, island, f, range(20, 23), {20: 1000, 22: 150}, plan=100)
+    assert f.economy[fac.ELECTRONICS_SEEN] == [fac.FULL, fac.FULL, fac.FULL]  # 待った月が無い
+
+
+def months(game, island, f, arrives, wanted=1000):
+    """arrives の月を順に回し、ターンごとの作り方を返す。操業目標・仕入れの量・雇う人数は本物の
+    決まりで決め、電子機器は、市場に出た量（arrives。全力で要る量の 1000 分の 1）までしか買えない。
+    wanted は、島の買いたい製品の量（全力の 1000 分の 1）。"""
+    good, power = "consumer_goods", game.config.get("power.good")
+    need = fac.recipe_of(game.defs, f)["inputs"][ELECTRONICS]
+    want = fac.scale(fac.outputs_of(game.defs, f)[good], wanted)
+    f.stock[ELECTRONICS] = [[0, 2 * need]]
+    seen = {}
+    for turn, share in enumerate(arrives, start=20):
+        ctx = ctx_of(game, island, turn)
+        f.workers = fac.labor_demand(game.defs, f, turn, power)
+        Production().run_island(island, ctx)
+        seen[turn] = f.recipe
+        if f.recipe != AUTOMATED:
+            break
+        made = stock.total(f.stock, good)
+        sold = min(made, want)
+        stock.take(f.stock, good, sold)
+        f.economy["sales"] = {good: [made, sold, 0]}
+        price = island.economy.prices[good]
+        island.markets = [MarketRecord(good, price, sold, want, made)]
+        f.economy["target"] = operating_target(island, f, ctx)
+        f.economy["input_plan"] = Market._input_plan(ctx, f)
+        order = dict(Market._input_needs(ctx, f, power)).get(ELECTRONICS, 0)
+        got = min(order, fac.scale(need, share))
+        if got:
+            stock.add(f.stock, ELECTRONICS, got, turn, game.defs.goods)
+    return seen
+
+
+def test_a_trickle_returns_even_after_the_goal_has_fallen(game, switch):
+    """とぎれとぎれに少しだけ届く工場は、操業目標が下がった後の少しの荷で数え直しにならず、戻る。
+    売れ行きに合わせて少しだけ動く工場は、買いたい分を買えていれば、足りたと数えて残る。"""
+    switch(True)
+    island, f = plant(game)
+    assert max(months(game, island, f, [0, 0, 200, 300, 0, 0, 200, 0, 0, 200])) == 27
+    assert f.recipe != AUTOMATED
+    island, f = plant(game)
+    seen = months(game, island, f, [1000] * 24, wanted=300)
+    assert set(seen.values()) == {AUTOMATED}
+    assert f.operating_rate < 350 and set(f.economy[fac.ELECTRONICS_SEEN]) == {fac.FULL}
 
 
 def test_a_school_returns_as_soon_as_it_runs_out(game, switch):

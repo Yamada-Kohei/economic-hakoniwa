@@ -83,8 +83,9 @@ FERTILIZER_SHARE = "fertilizer_share"
 CHARGE_SHARE = "charge_share"
 CHARGE_ORDER = "charge_order"
 # 電子機器を使う作り方の施設が、直近のターンに手元の電子機器で動けた割合（economy。1000 分の 1 の
-# 並び。動くつもりの分に足りたターンは 1000。MI-72）。元の作り方へ戻すとき（modules/production の
-# _fall_back）と、民営の作り方の見直し（modules/firms の _recipe_profits）が読む
+# 並び。動くつもりの分に足りたターンは 1000。ただし前のターンが電子機器待ちなら、動けた割合の
+# まま。MI-72）。元の作り方へ戻すとき（modules/production の _fall_back）と、民営の作り方の見直し
+# （modules/firms の _recipe_profits）が読む
 ELECTRONICS_SEEN = "electronics_seen"
 # 国の休止（FM-102）: ext の PAUSED は、国が命令で休止にした国営の施設の印
 # {"turn": 休止にしたターン, "crew": 残す見回りの人の、定員に対する割合（1000 分の 1）}
