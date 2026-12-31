@@ -53,33 +53,37 @@ def state_of(island: IslandState, config: GameConfig | None = None) -> dict[str,
 
 def record_purchase(
     island: IslandState, turn: int, good: str, wanted: int, filled: int, why: str | None
-) -> bool:
+) -> None:
     """国として買う注文（兵の食べ物・弾薬・装備。MI-10・W-184）の、このターンの結果を残す。wanted は
     買いたかった量、filled は約定した量（1000 分の 1 単位）、why は足りなかったわけ（budget・
     treasury・limit・no_sellers・few_sellers、高いので待った備蓄の wait（MI-73）。足りていれば
-    None）。同じ財の注文が 2 つあれば足す。足りないわけが新しく出た（前のターンは足りていたか、
-    わけが違う）ときだけ True を返す（ログに出す）。待った備蓄は、困った事ではないのでログに出さず、
-    兵の食べ物など同じ財のほかの注文のわけがあれば、そちらを残す。"""
-    state = state_of(island)
-    rows = state.setdefault("purchases", {})
+    None）。同じ財の注文が 2 つあれば足し、わけは先に出した注文（兵の食べ物など、いま要る物）の方を
+    残す。待った備蓄のわけは、ほかの注文が足りていた時だけ残す。"""
+    rows = state_of(island).setdefault("purchases", {})
     row = rows.get(good)
     if row is None:
         row = rows[good] = {"turn": turn, "wanted": 0, "filled": 0, "why": None}
     row["wanted"] += wanted
     row["filled"] += filled
-    if why == WAIT:
-        row["why"] = row["why"] or why
-        return False
-    if why is not None:
+    if why is not None and row["why"] in (None, WAIT):
         row["why"] = why
-    seen = state.setdefault("purchase_short", {})
-    if why is None:
-        if row["why"] is None:
-            seen.pop(good, None)
-        return False
-    new = seen.get(good) != why
-    seen[good] = why
-    return new
+
+
+def new_shortages(island: IslandState) -> list[str]:
+    """このターンの国の買い入れのうち、足りないわけが新しく出た財（前のターンは足りていたか、わけが
+    違う。ログに出す）。注文の結果を全部残した後に、ターンに 1 回だけ呼ぶ。注文ごとに比べると、
+    同じ財の注文が 2 つある国で、兵の食べ物は買えて備蓄だけ足りない月が続く間、同じ知らせが毎ターン
+    出ていた（W-483）。待っただけの備蓄は、困った事ではないので出さず、前のわけを覚えておく。"""
+    state = island.ext.get(KEY) or {}
+    before = state.get("purchase_short", {})
+    now: dict[str, str] = {}
+    for good, row in state.get("purchases", {}).items():
+        why = before.get(good) if row["why"] == WAIT else row["why"]
+        if why is not None:
+            now[good] = why
+    if now != before:
+        state["purchase_short"] = now
+    return [good for good, why in now.items() if before.get(good) != why]
 
 
 def soldiers(island: IslandState) -> int:

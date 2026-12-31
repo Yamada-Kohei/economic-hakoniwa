@@ -200,9 +200,64 @@ def test_waiting_does_not_hide_why_the_soldiers_food_was_short(game, on):
     island = _island(game)
     for why, shown in [(None, "wait"), ("few_sellers", "few_sellers")]:
         island.ext.pop(forces.KEY, None)
-        assert forces.record_purchase(island, 1, FOOD, 100, 50, why) is (why is not None)
-        assert forces.record_purchase(island, 1, FOOD, 900, 0, forces.WAIT) is False
+        forces.record_purchase(island, 1, FOOD, 100, 50, why)
+        forces.record_purchase(island, 1, FOOD, 900, 0, forces.WAIT)
         assert _bought(island, FOOD) == (1_000, 50, shown)
+        assert forces.new_shortages(island) == ([] if why is None else [FOOD])
+
+
+def _notices(game, island, turn, wants, personnel=10**6, procurement=3_000):
+    """食べ物の軍の注文（欲しい量・予算・待つか）を 1 ターン分出し、出た知らせの中身を返す。"""
+    island.log.clear()
+    island.warehouse.pop(FOOD, None)  # 前のターンに買った分は、もう使った
+    island.ext.get(forces.KEY, {}).pop("purchases", None)
+    caps = {BUDGET_PERSONNEL: personnel, BUDGET_PROCUREMENT: procurement}
+    funds.open_treasury(island, {}, [], caps)
+    for want, budget, wait in wants:
+        _order(game, island, FOOD, want, budget, wait)
+    _turn(game, island, FOOD, [_sell(50_000, 980)], turn=turn)
+    return [e.args for e in island.log if e.kind == "military_buy_short"]
+
+
+def test_the_same_shortage_is_told_once_while_it_lasts(game, arm):
+    """兵の食べ物は買えて、備蓄だけが足りない月が続く時、知らせは初めの月に 1 回だけ（W-483）。"""
+    island = _island(game)
+    soldiers = (1_000, BUDGET_PERSONNEL, False)
+    both = [soldiers, (6_000, BUDGET_PROCUREMENT, False)]
+    told = _notices(game, island, 1, both)
+    assert [(a["amount"], a["reason"]) for a in told] == [
+        (5.0, "military_why_budget_defense_procurement")
+    ]
+    assert told[0]["filled"] == _bought(island, FOOD)[1] / 1_000 - 1  # 足りた兵の分は入れない
+    assert _notices(game, island, 2, both) == _notices(game, island, 3, both) == []
+    assert _notices(game, island, 4, [soldiers]) == []  # 足りた月をはさめば、また知らせる
+    assert len(_notices(game, island, 5, both)) == 1
+    assert _notices(game, island, 6, []) == []  # 注文の要らなかった月も、足りた月
+    assert len(_notices(game, island, 7, both)) == 1
+
+
+def test_two_short_orders_of_one_good_make_one_notice(game, arm):
+    """兵の食べ物と備蓄が違うわけで足りない月も、知らせは 1 行。わけは、先に出した兵の分。"""
+    island = _island(game)
+    both = [(4_000, BUDGET_PERSONNEL, False), (9_000, BUDGET_PROCUREMENT, False)]
+    told = _notices(game, island, 1, both, personnel=3_000)
+    assert [(a["amount"], a["reason"]) for a in told] == [
+        (9.0, "military_why_budget_defense_personnel")
+    ]
+    assert told[0]["filled"] == _bought(island, FOOD)[1] / 1_000
+    assert _bought(island, FOOD)[2] == "budget_defense_personnel"
+    assert _notices(game, island, 2, both, personnel=3_000) == []
+
+
+def test_a_waiting_month_neither_tells_nor_forgets(game, on):
+    """待っただけの月は知らせず、前のわけを覚えたまま。続きの同じわけは、もう一度は知らせない。"""
+    island = _island(game)
+    short = [(6_000, BUDGET_PROCUREMENT, False)]
+    assert len(_notices(game, island, 1, short)) == 1
+    forces.state_of(island).pop("purchases")
+    forces.record_purchase(island, 2, FOOD, 900, 0, forces.WAIT)
+    assert forces.new_shortages(island) == []
+    assert _notices(game, island, 3, short) == []
 
 
 def test_which_orders_wait(game, arm):
