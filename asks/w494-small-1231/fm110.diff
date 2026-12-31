@@ -1,0 +1,42 @@
+diff --git a/game.yaml b/game.yaml
+index 6b4b6ada8..2926a6ee9 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1267,6 +1267,10 @@ firms:
+   # 値段の合図では建たず、品切れの合図は足りない量から使い残しを引いて見る（居抜きの買いも同じ）。現実の会社は、
+   # 今の工場が売れ行きか原料で半分止まっている市場に新しい工場を建てない。12-22 入（market.food_unmet_signal と一緒に）
+   entry_spare: true
++  # 使い残しの力の境を、買い手の買いたい量でも見る（FM-110。台帳 W-494）: 入なら、上の使い残しが、その財の直近の買いたい量の
++  # 平均以上のターンでも、値段の合図では建たない（新しい工場の全力の entry_gap 倍と、小さい方で見る）。切なら、島の
++  # 需要が新しい工場の半分に届かない財では、今の作り手がほとんど遊び、品が売れ残っていても、全力の工場がもう 1 つ建つ
++  entry_spare_covers_demand: false
+   # 参入の見込みを建てる場所で見る（FM-93。台帳 W-408。2026-12-27）: 入なら、民営の新しい施設の見込みの
+   # 利益率を、建てる場所を選んでから、その場所の生産性（近くの同じ産業・道路など）・運賃・造成と引き込みの
+   # 費用で出して、順位と足切りに使う。切なら、足切りは場所によらない生産性と島の平均の運賃で見るので、
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c9d..037e93190 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -2270,15 +2270,20 @@ class EntryExit(IslandStage):
+         にも当たるわけ（_spare_for）で使い残した力を見る。使い残しが新しい工場の全力の
+         firms.entry_gap 倍以上のターンが firms.shortage_turns 以上あれば値段の合図を見ず（今の作り手
+         が作る量を増やせば足りる。新しい工場も同じわけで動けない）、品切れの合図はターンごとの足りない
+-        量から使い残しを引いて見る。
++        量から使い残しを引いて見る。firms.entry_spare_covers_demand（FM-110）が入なら、値段の合図は、
++        使い残しが直近の買いたい量の平均以上のターンでも見ない（需要の小さい島では、今の小さな作り手の
++        使い残しが新しい工場の全力の半分に届かないので、作り手が遊んでいても建った）。
+         """
+         best = 0.0
+         for g, qty in recipe["outputs"].items():
+             history = shortages.get(g, [])
+             gap = settings["entry_gap"] * qty
+             idle = [] if spare is None else EntryExit._spare_for(recipe, spare.get(g, []))
+-            held = sum(1 for q in idle if q >= gap) >= settings["shortage_turns"]
+             wanted = demand.get(g, [])
++            enough = gap
++            if settings.get("entry_spare_covers_demand") and wanted:
++                enough = min(gap, sum(wanted) / len(wanted))  # 買いたい量を賄えれば足りる（FM-110）
++            held = sum(1 for q in idle if q >= enough) >= settings["shortage_turns"]
+             if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted and not held:
+                 share = sum(wanted) / len(wanted) / (capacity.get(g, 0) + qty)
+                 best = max(best, min(1.0, share))
