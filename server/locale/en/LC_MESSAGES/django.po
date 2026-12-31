@@ -19605,6 +19605,15 @@ msgstr "When holding more than the guide, purchases subtract the surplus from th
 msgid "目安より高くなった技術者の賃金は、人が入れ替わる分だけ毎月少しずつ下がります。仕事のない技術者が多い島では、もっと早く下がります。"
 msgstr "Engineer pay above the benchmark comes down a little every month as staff turn over, and faster on islands where many engineers are out of work."
 
+#: server/templates/web/help.html:246
+#, python-format
+msgid "目安より高い技術者の賃金を払う独立採算の施設は、今の値段で採算が合わない月に、採算の合う所まで技術者の賃金を下げます。1か月に下げるのは%(share)s%%までで、目安より下げません。"
+msgstr "A self-supporting facility that pays engineers above the benchmark cuts their pay to the point where it breaks even, in any month it would lose money at today's prices. The cut is at most %(share)s%% a month and never goes below the benchmark."
+
+#: server/templates/web/help.html:1175
+msgid "休止の間に、技術者の賃金は島の目安に戻ります（計画経済の島を除く）。再開した時は、その賃金で技術者を雇い直します。"
+msgstr "While a facility is suspended, the pay it offers engineers goes back to the island benchmark (except on planned-economy islands). When it resumes, it rehires engineers at that pay."
+
 #: server/templates/web/island_home.html:90
 msgid "目安を超えて変わった指標を、大きい順に最大3件表示します。数字だけでは原因は分かりません。リンク先で施設の状態・市場・家計を確かめてください。"
 msgstr "Up to 3 indicators that changed beyond their reference ranges are shown, largest first. The numbers alone do not reveal the cause. Check facility status, the market, and households at the linked pages."
