@@ -1,0 +1,686 @@
+{
+ "name": "w476-farm-why-1231",
+ "commit": "d7a9a5fab674b8c38ea2e55534931f45596b7860",
+ "pool": "any",
+ "files": [
+  "farm_why.py",
+  "repair_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w476y-off-full-plan-s251",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "251",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s251"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s251.json",
+    "w476y-off-full-plan-s251.farm.json",
+    "w476y-off-full-plan-s251.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s251",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "251",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s251"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s251.json",
+    "w476y-fix-full-plan-s251.farm.json",
+    "w476y-fix-full-plan-s251.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s252",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "252",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s252"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s252.json",
+    "w476y-off-full-plan-s252.farm.json",
+    "w476y-off-full-plan-s252.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s252",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "252",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s252"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s252.json",
+    "w476y-fix-full-plan-s252.farm.json",
+    "w476y-fix-full-plan-s252.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s253",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "253",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s253"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s253.json",
+    "w476y-off-full-plan-s253.farm.json",
+    "w476y-off-full-plan-s253.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s253",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "253",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s253"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s253.json",
+    "w476y-fix-full-plan-s253.farm.json",
+    "w476y-fix-full-plan-s253.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s254",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "254",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s254"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s254.json",
+    "w476y-off-full-plan-s254.farm.json",
+    "w476y-off-full-plan-s254.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s254",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "254",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s254"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s254.json",
+    "w476y-fix-full-plan-s254.farm.json",
+    "w476y-fix-full-plan-s254.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s255",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "255",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s255"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s255.json",
+    "w476y-off-full-plan-s255.farm.json",
+    "w476y-off-full-plan-s255.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s255",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "255",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s255"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s255.json",
+    "w476y-fix-full-plan-s255.farm.json",
+    "w476y-fix-full-plan-s255.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s256",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "256",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s256"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s256.json",
+    "w476y-off-full-plan-s256.farm.json",
+    "w476y-off-full-plan-s256.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s256",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "256",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s256"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s256.json",
+    "w476y-fix-full-plan-s256.farm.json",
+    "w476y-fix-full-plan-s256.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s257",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "257",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s257"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s257.json",
+    "w476y-off-full-plan-s257.farm.json",
+    "w476y-off-full-plan-s257.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s257",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "257",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s257"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s257.json",
+    "w476y-fix-full-plan-s257.farm.json",
+    "w476y-fix-full-plan-s257.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s258",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "258",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s258"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s258.json",
+    "w476y-off-full-plan-s258.farm.json",
+    "w476y-off-full-plan-s258.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s258",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "258",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s258"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s258.json",
+    "w476y-fix-full-plan-s258.farm.json",
+    "w476y-fix-full-plan-s258.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s259",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "259",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s259"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s259.json",
+    "w476y-off-full-plan-s259.farm.json",
+    "w476y-off-full-plan-s259.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s259",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "259",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s259"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s259.json",
+    "w476y-fix-full-plan-s259.farm.json",
+    "w476y-fix-full-plan-s259.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-plan-s260",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "260",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-plan-s260"
+   ],
+   "summary": [
+    "w476y-off-full-plan-s260.json",
+    "w476y-off-full-plan-s260.farm.json",
+    "w476y-off-full-plan-s260.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-plan-s260",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "plan",
+    "--seed",
+    "260",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-plan-s260"
+   ],
+   "summary": [
+    "w476y-fix-full-plan-s260.json",
+    "w476y-fix-full-plan-s260.farm.json",
+    "w476y-fix-full-plan-s260.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s251",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "251",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s251"
+   ],
+   "summary": [
+    "w476y-off-full-open-s251.json",
+    "w476y-off-full-open-s251.farm.json",
+    "w476y-off-full-open-s251.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s251",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "251",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s251"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s251.json",
+    "w476y-fix-full-open-s251.farm.json",
+    "w476y-fix-full-open-s251.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s252",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "252",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s252"
+   ],
+   "summary": [
+    "w476y-off-full-open-s252.json",
+    "w476y-off-full-open-s252.farm.json",
+    "w476y-off-full-open-s252.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s252",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "252",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s252"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s252.json",
+    "w476y-fix-full-open-s252.farm.json",
+    "w476y-fix-full-open-s252.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s253",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "253",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s253"
+   ],
+   "summary": [
+    "w476y-off-full-open-s253.json",
+    "w476y-off-full-open-s253.farm.json",
+    "w476y-off-full-open-s253.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s253",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "253",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s253"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s253.json",
+    "w476y-fix-full-open-s253.farm.json",
+    "w476y-fix-full-open-s253.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s254",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "254",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s254"
+   ],
+   "summary": [
+    "w476y-off-full-open-s254.json",
+    "w476y-off-full-open-s254.farm.json",
+    "w476y-off-full-open-s254.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s254",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "254",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s254"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s254.json",
+    "w476y-fix-full-open-s254.farm.json",
+    "w476y-fix-full-open-s254.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s255",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "255",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s255"
+   ],
+   "summary": [
+    "w476y-off-full-open-s255.json",
+    "w476y-off-full-open-s255.farm.json",
+    "w476y-off-full-open-s255.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s255",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "255",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s255"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s255.json",
+    "w476y-fix-full-open-s255.farm.json",
+    "w476y-fix-full-open-s255.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-off-full-open-s256",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "256",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-off-full-open-s256"
+   ],
+   "summary": [
+    "w476y-off-full-open-s256.json",
+    "w476y-off-full-open-s256.farm.json",
+    "w476y-off-full-open-s256.gone.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w476y-fix-full-open-s256",
+   "args": [
+    "--arm",
+    "fix",
+    "--scenario",
+    "open",
+    "--seed",
+    "256",
+    "--turns",
+    "500",
+    "--name",
+    "w476y-fix-full-open-s256"
+   ],
+   "summary": [
+    "w476y-fix-full-open-s256.json",
+    "w476y-fix-full-open-s256.farm.json",
+    "w476y-fix-full-open-s256.gone.json"
+   ],
+   "large": []
+  }
+ ]
+}
