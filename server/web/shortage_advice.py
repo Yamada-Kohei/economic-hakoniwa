@@ -62,7 +62,9 @@ def _switch(state: IslandState, good: str, kinds: set[str]) -> tuple[Any, str] |
     return None
 
 
-def advice(state: IslandState, good: str, settling: bool = False) -> dict[str, str]:
+def advice(
+    state: IslandState, good: str, settling: bool = False, *, outside: bool = False
+) -> dict[str, str]:
     """財 good の打てる手。kind（import・switch・commerce・build）と、文の続き text。"""
     defs = get_game().defs
     recipes = _recipes(good)
@@ -70,6 +72,14 @@ def advice(state: IslandState, good: str, settling: bool = False) -> dict[str, s
         (kind, rid) for kind, rid in recipes if fac.recipe_problem(defs, state, kind, rid) is None
     ]
     if recipes and not usable:
+        if outside:
+            return {
+                "kind": "import",
+                "text": gettext(
+                    "この島の気候・地下資源では作れません。貿易圏に入って圏の市場から買うか、"
+                    "「二国間契約の申し込み」で輸入します"
+                ),
+            }
         return {
             "kind": "import",
             "text": gettext(

@@ -242,18 +242,22 @@ def test_merchant_tapering_on_trade_page_and_alerts(client, world):
     data, alerts = alerts_at(10)  # 減らし始めるのはまだ先
     assert data["share"] == 100 and data["tapering"] is False and alerts == []
 
+    outside = (
+        "。どの貿易圏にも入っていないので、その後の輸入は二国間の契約だけになります。"
+        "貿易圏を作るか、できた貿易圏に入ると、圏の市場からも買えます"
+    )
     data, alerts = alerts_at(start - 10)
     assert data["share"] == 100 and data["taper_start"] == coming - (start - 10) + start
     assert alerts == [
         f"海外の商人は 12 ターン後から持ってくる量と買っていく量を減らし始めます"
-        f"（あと {end - start + 10} ターン来て、その後は来なくなります）"
+        f"（あと {end - start + 10} ターン来て、その後は来なくなります）{outside}"
     ]
 
     data, alerts = alerts_at(start + (end - start) // 2)  # 半分まで減った
     assert data["tapering"] is True and data["share"] == 50
     assert alerts == [
         "海外の商人が持ってくる量と買っていく量が減っています"
-        f"（今は初めの 50%。あと {(end - start) // 2} ターン来て、その後は来なくなります）"
+        f"（今は初めの 50%。あと {(end - start) // 2} ターン来て、その後は来なくなります）{outside}"
     ]
 
     data, alerts = alerts_at(end)  # 去った

@@ -59,7 +59,7 @@ from server.web import (
 )
 from server.web import politics as politics_views
 from server.web.todo import Alert, short_goods
-from server.web.trade import directory, food_merchant_view, partner_rows
+from server.web.trade import BlocAdvice, bloc_advice, directory, food_merchant_view, partner_rows
 from server.web.trade import world_state as trade_world_state
 from server.world import models as m
 from server.world.repository import TILE_FIELDS, facility_from_row, island_from_row
@@ -855,7 +855,24 @@ def _fuel_alerts(island: m.Island, mine: bool, viewer: int | None = None) -> lis
 MERCHANT_NOTICE_TURNS = 24  # 海外の商人が量を減らし始める何ターン前から注意を出すか
 
 
-def _merchant_alerts(island: m.Island) -> list[Alert]:
+def _merchant_imports(island: m.Island) -> list[str]:
+    """直近の統計から 12 ターンに商人から買った額の大きい順に 3 品まで（UI-135）。"""
+    turn, _ = display.latest_stats(island)
+    if turn is None:
+        return []
+    defs = get_game().defs
+    prefix = "partner.merchant.imports."
+    amounts: dict[str, float] = defaultdict(float)
+    rows = island.stats.filter(turn__gt=turn - 12, name__startswith=prefix)
+    for name, value in rows.values_list("name", "value"):
+        good = name.removeprefix(prefix)
+        if good != "freight" and good in defs.goods:
+            amounts[good] += value
+    ranked = sorted((g for g in amounts if amounts[g] > 0), key=lambda g: (-amounts[g], g))
+    return [defs.name("goods", g, display.defs_lang(defs)) for g in ranked[:3]]
+
+
+def _merchant_alerts(island: m.Island, blocs: BlocAdvice | None = None) -> list[Alert]:
     """持ち主にだけ出す海外の商人の注意（量を減らし始める前と、減っている間。タブ 9 FX-27）。
     商人は次のターンの市場で売り買いするので、次のターンで見る（貿易の画面と同じ）。"""
     config = get_game().config
@@ -867,30 +884,41 @@ def _merchant_alerts(island: m.Island) -> list[Alert]:
     left = merchant.turns_left(here, config, coming)
     share = merchant.taper(here, config, coming)
     if share < 1:
-        return [
-            Alert(
-                "merchant",
-                gettext(
-                    "海外の商人が持ってくる量と買っていく量が減っています"
-                    "（今は初めの {share}%。あと {left} ターン来て、"
-                    "その後は来なくなります）"
-                ).format(share=round(share * 100), left=left),
-            )
-        ] + food
-    # 量が減る初めのターン（来てから taper_from ターンを過ぎたターン）まで、今から何ターンか
-    start = trade_state(here)["merchant_from"] + config.get("foreign_merchant.taper_from") + 1
-    soon = start - island.world.turn
-    if soon <= MERCHANT_NOTICE_TURNS:
-        return [
-            Alert(
-                "merchant",
-                gettext(
-                    "海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます"
-                    "（あと {left} ターン来て、その後は来なくなります）"
-                ).format(soon=soon, left=left),
-            )
-        ] + food
-    return food
+        text = gettext(
+            "海外の商人が持ってくる量と買っていく量が減っています"
+            "（今は初めの {share}%。あと {left} ターン来て、その後は来なくなります）"
+        ).format(share=round(share * 100), left=left)
+    else:
+        start = trade_state(here)["merchant_from"] + config.get("foreign_merchant.taper_from") + 1
+        soon = start - island.world.turn
+        if soon > MERCHANT_NOTICE_TURNS:
+            return food
+        text = gettext(
+            "海外の商人は {soon} ターン後から持ってくる量と買っていく量を減らし始めます"
+            "（あと {left} ターン来て、その後は来なくなります）"
+        ).format(soon=soon, left=left)
+    blocs = blocs or bloc_advice(island)
+    if not blocs.outside:
+        return [Alert("merchant", text)] + food
+    action = (
+        gettext("貿易圏に入ると、圏の市場からも買えます")
+        if blocs.count
+        else gettext("貿易圏を作るか、できた貿易圏に入ると、圏の市場からも買えます")
+    )
+    text = display.run_on(
+        [
+            text + gettext("。"),
+            gettext("どの貿易圏にも入っていないので、その後の輸入は二国間の契約だけになります。"),
+            action,
+        ]
+    )
+    goods = _merchant_imports(island)
+    if goods:
+        note = gettext("この 1 年に商人から多く買った物: {goods}").format(
+            goods=gettext("・").join(goods)
+        )
+        text = display.with_note(text, note)
+    return [Alert("merchant_bloc", text)] + food
 
 
 def _food_merchant_alerts(here: IslandState) -> list[Alert]:
@@ -948,7 +976,9 @@ def _diplomacy_alerts(brief: dict[str, Any]) -> list[Alert]:
 def trade_todo(island: m.Island) -> list[dict[str, Any]]:
     """貿易の画面の「いますべきこと」（W-247 (6)）: 今月すべきことの貿易の種類の行
     （持ち主だけ）。"""
-    return todo.trade_rows(island, _merchant_alerts(island) + _caretaker_contract_alerts(island))
+    blocs = bloc_advice(island)
+    alerts = _merchant_alerts(island, blocs) + _caretaker_contract_alerts(island)
+    return todo.trade_rows(island, alerts, blocs)
 
 
 def _owner_lists(
@@ -969,10 +999,11 @@ def _owner_lists(
     前のターンの統計）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
     alerts += _subsidy_alerts(island, stats)
-    alerts += _merchant_alerts(island)
+    blocs = bloc_advice(island)
+    alerts += _merchant_alerts(island, blocs)
     alerts += _diplomacy_alerts(dip)
-    steps = next_steps(island, stats, facilities, goods, hungry, losing)
-    rows = todo.rows(island, alerts, steps, facilities, goods, dip, stats, before)
+    steps = next_steps(island, stats, facilities, goods, hungry, losing, blocs)
+    rows = todo.rows(island, alerts, steps, facilities, goods, dip, stats, before, blocs)
     return alerts, steps, rows
 
 
@@ -1047,7 +1078,9 @@ def _step(key: str, text: str, page: str, island: m.Island) -> dict[str, Any]:
 UNMET_ADVICE_MAX = 3  # 「次にすること」の品不足の財の行に、打てる手を添える財の数
 
 
-def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
+def _unmet_text(
+    island: m.Island, unmet: list[dict[str, Any]], blocs: BlocAdvice | None = None
+) -> str:
     """品不足の財の「次にすること」。財ごとに打てる手を添える（何でも「建てる」と言わない。
     NEC の 3 年の試し、2026-12-06。shortage_advice）。"""
     names = [g["name"] for g in unmet]
@@ -1055,10 +1088,11 @@ def _unmet_text(island: m.Island, unmet: list[dict[str, Any]]) -> str:
     shown += gettext("など") if len(names) > UNMET_ADVICE_MAX else ""
     state = display.island_for_naming(island)
     settling = shortage_advice.settling(island)
+    outside = (blocs or bloc_advice(island)).outside
     parts = [gettext("{names}は、買いたい量に対して売りが足りませんでした。").format(names=shown)]
     grouped: dict[str, list[str]] = {}  # 同じ手の財は 1 文にまとめる
     for g in unmet[:UNMET_ADVICE_MAX]:
-        text = shortage_advice.advice(state, g["good"], settling)["text"]
+        text = shortage_advice.advice(state, g["good"], settling, outside=outside)["text"]
         grouped.setdefault(text, []).append(g["name"])
     for text, group in grouped.items():
         parts.append(
@@ -1077,6 +1111,7 @@ def next_steps(
     goods: list[dict[str, Any]],
     hungry: list[dict[str, Any]],
     losing: list[dict[str, Any]],
+    blocs: BlocAdvice | None = None,
 ) -> list[dict[str, Any]]:
     """建国から GUIDE_TURNS の間、持ち主に出す「次にすること」（急ぐ順に NEXT_STEPS_MAX まで）。
     画面の値と島の状態から選ぶだけで、先の見込みは入れない。それより後は空。"""
@@ -1187,7 +1222,7 @@ def next_steps(
         )
     short = short_goods(goods)  # 売りに出た量が足りなかった財だけ（UI-133）
     if short:
-        out.append(_step("unmet", _unmet_text(island, short), "market", island))
+        out.append(_step("unmet", _unmet_text(island, short, blocs), "market", island))
     if losing:
         out.append(
             _step(

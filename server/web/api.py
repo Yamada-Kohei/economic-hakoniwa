@@ -1050,8 +1050,9 @@ def market_table(request, island_id: int):
         # 品不足の財の打てる手（ホームの「今月すべきこと」と同じ。Steam 版の不足の案内も読む）。
         # 売りが残っていて指値が届かなかっただけの財には付けない（UI-133）
         settling = shortage_advice.settling(island)
+        outside = trade_views.bloc_advice(island).outside
         for row in short_goods(data["rows"]):
-            row["advice"] = shortage_advice.advice(state, row["good"], settling)
+            row["advice"] = shortage_advice.advice(state, row["good"], settling, outside=outside)
     return _json(data)
 
 

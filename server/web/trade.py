@@ -13,7 +13,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, NamedTuple
 
 from django.db.models import Sum
 from django.utils.translation import gettext, gettext_lazy, gettext_noop
@@ -207,6 +207,24 @@ def world_state(world: m.World) -> dict[str, list[dict[str, Any]]]:
         "tender_debts",
     )
     return {key: state.get(key, []) for key in keys}
+
+
+class BlocAdvice(NamedTuple):
+    outside: bool
+    count: int
+
+
+def bloc_advice(island: m.Island) -> BlocAdvice:
+    """圏への案内が必要な国か、入れる圏はいくつか（UI-135）。返事待ち・命令済みは除く。"""
+    if "since" not in ((island.ext or {}).get(KEY) or {}):
+        return BlocAdvice(False, 0)
+    existing = world_state(island.world)["blocs"]
+    if any(island.id in b["members"] or island.id in b.get("applicants", []) for b in existing):
+        return BlocAdvice(False, 0)
+    if island.orders.filter(status="pending", kind__in=("join_bloc", "create_bloc")).exists():
+        return BlocAdvice(False, 0)
+    # どの圏にも申し込んでいないので、すべての圏を数える。
+    return BlocAdvice(True, len(existing))
 
 
 def directory(world: m.World) -> dict[int, dict[str, Any]]:
