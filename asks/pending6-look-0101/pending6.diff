@@ -1,0 +1,447 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974f..a3e2962147 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -316,12 +316,13 @@ market:
+   # 値札とみて、出した量に比例して分け合う。切なら、値札の安い順に全部売り切るので、1% 高いだけの工場は
+   # 1 か月まるごと売れない
+   share_near_asks: {enabled: true, width: 0.05}
+-  # MK-71（台帳 W-477、既定は切）: 原料（tier 1）と食べ物は、売れ残りがふだん持つ在庫の内でも、先月より減った分
+-  # だけ作り手が値札を上げ、増えた分だけ下げる（1 か月分で price_speed。値幅 band も同じ物）。値札が高くて
+-  # 売れ残った時は、ほかの売り手が売れたターンなら、下げるのも約定した値段まで。切なら、在庫が何か月も
+-  # 減り続けても、売り切れるまで値札が動かない。ほかの工場の物は今までどおり（現実の作り手の値段は、原料と
+-  # 食べ物はよく動き、工場の物はあまり動かない）
+-  ask_follows_stock: false
++  # MK-71（台帳 W-477、既定は入、測り w477-market-tag-0101）: 原料（tier 1）と食べ物は、売れ残りがふだん持つ在庫の
++  # 内でも、減った分だけ作り手が値札を上げ、増えた分だけ下げる（1 か月分で price_speed。値幅 band も同じ物）。
++  # 減りは sales_smoothing でならし、約定した値段を越えて動かすのは、島の作り手みなの在庫が減った（増えた）
++  # 割合の分だけ。値札が高くて売れ残った時は、ほかの売り手が売れたターンなら、下げるのも約定した値段まで。
++  # 切なら、在庫が何か月も減り続けても、売り切れるまで値札が動かない。ほかの工場の物は今までどおり（現実の
++  # 作り手の値段は、原料と食べ物はよく動き、工場の物はあまり動かない）
++  ask_follows_stock: true
+   # MK-52: goods.yaml に lot を書いた 1 つずつ数える財（輸送船・自動車・自動車部品）を 1 単位ずつ売り買いする。
+   # 施設は作りかけを持ち越して仕上がった 1 単位ずつ在庫に入れ、市場・圏の市場・契約の量を 1 単位の倍に
+   # そろえる。1 単位に満たない買いは買い手ごとに持ち越す（12-08 本人「小数点以下で売られるって意味わかんなくない」）
+@@ -436,9 +437,9 @@ market:
+   inventory_adjust: 0.25 # 在庫と目安の差を、1ターンに埋める割合
+   # 工場の原料の、在庫の目安（inventory_turns ターン分）との差を、1 ターンに埋める割合（MK-73、W-479）。製品と商社の荷の
+   # inventory_adjust と分けて持つ。同じ量を作り続ける工場の手元は、買った後で「使う分 ×（1 ＋ 2 × この割合）」に落ち着く
+-  # （目安が 2 ターン分で、割合が 0.5 までのとき）。0.25 なら 1.5 ターン分で、1 ターン買えないと次のターンは半分しか動けない。
+-  # 0.5（2 ターン分）に上げる測りの前
+-  input_adjust: 0.25
++  # （目安が 2 ターン分で、割合が 0.5 までのとき）。0.5 なら 2 ターン分で、1 ターン買えなくても次のターンは全部動ける
++  # （前の 0.25 は 1.5 ターン分で、半分しか動けなかった）
++  input_adjust: 0.5
+   # 輸入に頼る原料を多めに持つ（W-331、既定は切）: 島が輸入している原料は、目安を turns ターン分にし、差を adjust の割合で
+   # 埋める。船の遅れで輸入が数ターン途切れても工場が止まらないように（現実の製鉄所は石炭を数週〜数か月分積む）
+   import_input_stock: {enabled: false, turns: 4, adjust: 0.5}
+@@ -661,6 +662,11 @@ trade:
+   # 島の買い手より荷が多いと値段が売り切れるまで値幅ずつ下がり、いちど約定しても、工場などが買った分は同じ値段で
+   # 売れ残ったほかの売りに回される
+   returned_cargo_keeps: true
++  # FX-139（台帳 W-487）: 入なら、計画経済でない島の商社は、輸入した荷の売り値の下限（FX-63）を、仕入れ直しの値
++  # （買う圏の前のターンの値段に、運賃・関税・港の使用料を足した値）が仕入れ値より高いターンも、その値に合わせる。
++  # 切なら前のまま、仕入れ値と仕入れ直しの値の安い方: 圏の値段が上がっても手元の荷を前の仕入れ値で売り続けるので、
++  # 島の値段が上がらず、次の荷が引き合わない。荷が尽きてから値段が上がって注文し、着くまで何ターンも品切れになる
++  ask_at_restock: true
+   # FX-105（台帳 C4。2026-12-21。12-22 入）: 入なら、計画経済でない島の商社は、島の
+   # 市場に買い手がいなくて（買いたい量が 0）島の売り手が売りに出している（島の余りがある）ターンが、輸入の
+   # 荷を持ったまま clearance_turns 続いた財の手元の荷を、全部輸出し直す荷（FX-64 の reexport）にして圏で
+@@ -729,7 +735,7 @@ trade:
+   # マスを選ぶ。ほかの国営の施設の建て増しと同じ）。計画経済の島の標準の計画も、直近 entry_turns ターンに扱った重さの
+   # 平均が扱える重さの entry_threshold を超えたら、この命令を出す。切なら、計画経済の島の国営の商社は、
+   # いつまでも初めの大きさのまま。定義を読み込むときに効く
+-  plan_trader_expand: false
++  plan_trader_expand: true
+   # 海運業の再参入（W-308）: 倒れた海運の会社を、管財人の売りで船団ごと引き継ぎ（国営の島では政府が
+   # 引き取り）、買い手が付かずに取り壊されたら船を国の倉庫に残し、運ぶ荷が残る港には後継の会社を置く。
+   # 既定は入（2026-12-02 の測り default-on-ship-reqb-1202: 港があって海運の会社が無い島×ターン
+@@ -1055,7 +1061,7 @@ equipment:
+   # 直す採算（直すか、傷みきって閉じるか、傷みきった施設を買うか、保守をいくらまで頼むか）を、直した後の姿（機械が
+   # 新品で、燃料と肥料もそろった全力）の利益で見る（FM-108、台帳 W-476）。切なら、機械の傷んだ今の姿の利益を、機械も
+   # 含めて直す代金の入った費用と比べる
+-  judge_as_repaired: false
++  judge_as_repaired: true
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+@@ -1267,6 +1273,10 @@ firms:
+   # 値段の合図では建たず、品切れの合図は足りない量から使い残しを引いて見る（居抜きの買いも同じ）。現実の会社は、
+   # 今の工場が売れ行きか原料で半分止まっている市場に新しい工場を建てない。12-22 入（market.food_unmet_signal と一緒に）
+   entry_spare: true
++  # 使い残しの力の境を、買い手の買いたい量でも見る（FM-110。台帳 W-494）: 入なら、上の使い残しが、その財の直近の買いたい量の
++  # 平均以上のターンでも、値段の合図では建たない（新しい工場の全力の entry_gap 倍と、小さい方で見る）。切なら、島の
++  # 需要が新しい工場の半分に届かない財では、今の作り手がほとんど遊び、品が売れ残っていても、全力の工場がもう 1 つ建つ
++  entry_spare_covers_demand: true
+   # 参入の見込みを建てる場所で見る（FM-93。台帳 W-408。2026-12-27）: 入なら、民営の新しい施設の見込みの
+   # 利益率を、建てる場所を選んでから、その場所の生産性（近くの同じ産業・道路など）・運賃・造成と引き込みの
+   # 費用で出して、順位と足切りに使う。切なら、足切りは場所によらない生産性と島の平均の運賃で見るので、
+@@ -1307,6 +1317,12 @@ firms:
+   sale_cut_turns: 6     # 売れなければ売り値を下げる間隔
+   sale_floor: 0.1       # 売り値の下限（帳簿の設備の値打ちに対する割合）
+   sale_turns: 12        # 閉鎖に入った施設を売りに出すターン数（売れなければ借入を返してマスを空ける）
++  # 持ち主が閉鎖を取りやめる（FM-109。W-488。2026-12-31）: 入なら、採算が合わずに閉鎖に入った民営の施設は、売りに
++  # 出ている間に、作る物の足りない量が買いたい量の reopen_short を超え、今の値段で動かせば変動費の利益が
++  # exit_loss_margin を超えて出る月があれば、閉鎖をやめて動かし直す。切なら、買い手が付かないかぎり sale_turns の間
++  # 止まったままたたむ（火力が 1 基の島は、閉鎖の後に電気の値段が 4 倍になっても 1 年停電した）
++  reopen_closing: true
++  reopen_short: 0.05
+   # 閉める施設の借入を企業が返す（FM-89。W-80 の下調べ。2026-12-20。12-22 入）: 入なら、閉鎖を終える施設（売れないまま
+   # sale_turns たったか、次の返済を払えなくなった）は、預金で先に未払いの賃金と税を払い、借入と未払いの残りに
+   # 預金が足りなければ、属する民営の企業の預金（未払いの税の分は残す）で全部を払えるときだけ企業から回して
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 5090c97ff5..4692e1a5c4 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -834,9 +834,10 @@ def food_maker(defs: Defs, kind: str) -> bool:
+ 
+ 
+ def _forget_other_outputs(defs: Defs, f: Facility) -> None:
+-    """今の作り方で作らない物の売り値と売れ行きの見込みを捨てる（手元に残った物は市場の段で売る）。"""
++    """今の作り方で作らない物の売り値・売れ行きの見込み・ならした在庫の減り（MK-71）を捨てる
++    （手元に残った物は市場の段で売る）。"""
+     outputs = defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]
+-    for key in ("ask", "expected"):
++    for key in ("ask", "expected", "drawdown"):
+         table = f.economy.get(key)
+         if table:
+             for good in [g for g in table if g not in outputs]:
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c9d2..58fccaa5f2 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -1234,7 +1234,8 @@ class EntryExit(IslandStage):
+             if trade.is_trade_facility(ctx.config, f):
+                 continue
+             if "closing" in f.economy:
+-                self._finish_closing(island, ctx, f)
++                if not self._call_off_closing(island, ctx, f, rates.get(f.id, 0)):
++                    self._finish_closing(island, ctx, f)
+                 continue
+             if contracts.is_contractor(ctx.config, f):
+                 # 土木業者は売上で賃金を払えない赤字か、注文も人もないのが続けば撤退する（IN-35）
+@@ -1368,6 +1369,56 @@ class EntryExit(IslandStage):
+         stats = island.stats
+         stats["firms.abandoned"] = stats.get("firms.abandoned", 0) + 1
+ 
++    @staticmethod
++    def _call_off_closing(island: IslandState, ctx: StageContext, f: Facility, rate: int) -> bool:
++        """採算が合わずに閉鎖に入った施設の持ち主が、閉鎖を取りやめて動かし直すか（FM-109。W-488。
++        firms.reopen_closing が入のときだけ）。取りやめたら True。
++
++        切なら、閉鎖に入った施設は、買い手が付かないかぎり、firms.sale_turns の間止まったまま
++        たたまれる。火力発電所が 1 基の島では、閉鎖の後に電気が足りなくなって値段が何倍になっても、
++        持ち主は動かせず、1 年停電した。現実の会社は、閉めると決めた発電所や工場でも、品物が足りずに
++        値段が戻れば、閉める日を延ばすか取りやめる。
++
++        取りやめるのは、次がみなそろった月:
++        - この月に、作る物のどれかの足りない量（参入の合図と同じ記録）が、買いたい量の
++          firms.reopen_short を超えた（売れる見込みがある）
++        - 今の値段で動かせば、変動費の利益が、赤字と数える幅（firms.exit_loss_margin）を超えて出る
++        - 設備が傷みきっていない（傷みきった施設は、値段の高い月だけ直す採算が合って見え、取りやめと
++          閉鎖を月ごとにくり返した）
++        - 次の返済を預金で払える（払えない施設は、これまでどおり今たたむ）
++        企業が次の支払いに困って閉めた施設（modules/companies。売りの記録がない）は、施設の採算ではなく
++        企業のお金が理由なので、取りやめない。"""
++        config = ctx.config
++        if not config.get("firms.reopen_closing") or receivership.SALE_BOOK not in f.economy:
++            return False
++        outputs = fac.recipe_of(ctx.defs, fac.steady(f))["outputs"]
++        finance = island.economy.finance
++        limit = to_basis(config.get("firms.reopen_short"))
++
++        def last(key: str, good: str) -> int:
++            return (finance.get(key, {}).get(good) or [0])[-1]
++
++        if not any(last("shortages", g) > part(last("demand", g), limit) for g in outputs):
++            return False
++        prices = ship_orders.prices_for(ctx.defs, config, f, island.economy.prices)  # FX-117
++        profit = variable_profit(ctx.defs, config, f, prices, f.economy.get("wage", 0), rate)
++        sales = sum(money_of(prices.get(g, 0), q) for g, q in outputs.items())
++        if profit <= part(sales, to_basis(config.get("firms.exit_loss_margin"))):
++            return False
++        if equipment.condition(f) < round(config.get("equipment.scrap") * fac.FULL):
++            return False
++        entity = facility_entity(f.id)
++        if ledger.money(island, entity) < banks.debt_service(island, entity, ctx.turn):
++            return False
++        for key in ("closing", receivership.SALE_BOOK, "idle_turns", "loss_streak"):
++            f.economy.pop(key, None)
++        # 止まった施設を買った会社と同じに、少しずつ動き出す（restart）
++        f.economy["target"] = round_money(config.get("market.target_step") * fac.FULL + 0.5)
++        f.status = stops.STARTING
++        freight_rates.forget(island)
++        island.log.append(LogEntry("facility_kept_open", fac.where(f)))
++        return True
++
+     @staticmethod
+     def _finish_closing(island: IslandState, ctx: StageContext, f: Facility) -> None:
+         """閉鎖に入った施設は、在庫を売りながら居抜きで売りに出し（FM-60。買い手は参入の段の
+@@ -2270,15 +2321,20 @@ class EntryExit(IslandStage):
+         にも当たるわけ（_spare_for）で使い残した力を見る。使い残しが新しい工場の全力の
+         firms.entry_gap 倍以上のターンが firms.shortage_turns 以上あれば値段の合図を見ず（今の作り手
+         が作る量を増やせば足りる。新しい工場も同じわけで動けない）、品切れの合図はターンごとの足りない
+-        量から使い残しを引いて見る。
++        量から使い残しを引いて見る。firms.entry_spare_covers_demand（FM-110）が入なら、値段の合図は、
++        使い残しが直近の買いたい量の平均以上のターンでも見ない（需要の小さい島では、今の小さな作り手の
++        使い残しが新しい工場の全力の半分に届かないので、作り手が遊んでいても建った）。
+         """
+         best = 0.0
+         for g, qty in recipe["outputs"].items():
+             history = shortages.get(g, [])
+             gap = settings["entry_gap"] * qty
+             idle = [] if spare is None else EntryExit._spare_for(recipe, spare.get(g, []))
+-            held = sum(1 for q in idle if q >= gap) >= settings["shortage_turns"]
+             wanted = demand.get(g, [])
++            enough = gap
++            if settings.get("entry_spare_covers_demand") and wanted:
++                enough = min(gap, sum(wanted) / len(wanted))  # 買いたい量を賄えれば足りる（FM-110）
++            held = sum(1 for q in idle if q >= enough) >= settings["shortage_turns"]
+             if prices.get(g, 0) > settings["cost_ratio"] * cost and wanted and not held:
+                 share = sum(wanted) / len(wanted) / (capacity.get(g, 0) + qty)
+                 best = max(best, min(1.0, share))
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a6..8000d13662 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1275,16 +1275,33 @@ def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
+     return not any(Market._controls(island, ctx, good))
+ 
+ 
+-def stock_change_ask(price: int, held: float, left: float, keep: int, usual: float, ctx) -> int:
+-    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 / usual)、値幅まで。
++# 施設の economy: 1 か月に減った売れ残り（ふだん持っておく在庫まで）を、売れ行きの見込みと同じ割合で
++# ならした量（財 → 1000 分の 1。増えていれば負。MK-71）
++DRAWDOWN = "drawdown"
+ 
+-    usual は 1 か月に売れる見込みの量。減った量は、先月の売れ残り held と今月の売れ残り left の
+-    差（増えていれば負）で、どちらも、ふだん持っておく在庫 keep までだけを数える（超えた分の
+-    値下げは price_update）。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がるので、
+-    在庫が元の量に戻れば値札も元に戻る。
+-    """
++
++def stock_drawdown(f: Facility, good: str, held: float, left: float, keep: int, ctx) -> int:
++    """施設 f の財 good の売れ残りが 1 か月に減った量（増えていれば負。MK-71）を、前の月までの分と
++    ならして返し、施設に覚える。
++
++    先月の売れ残り held と今月の売れ残り left は、どちらも、ふだん持っておく在庫 keep までだけを
++    数える（超えた分の値下げは price_update）。ならす割合は売れ行きの見込みと同じ
++    market.sales_smoothing: 1 か月だけの売れ方のむらでは値札をあまり動かさず、続く増え減りには
++    2〜3 か月で追いつく。"""
++    fell = min(held, keep) - min(left, keep)
++    was = f.economy.get(DRAWDOWN, {}).get(good, 0)
++    mean = was + round_money((fell - was) * ctx.config.get("market.sales_smoothing"))
++    f.economy.setdefault(DRAWDOWN, {})[good] = mean
++    return mean
++
++
++def stock_change_ask(price: int, fell: float, usual: float, ctx) -> int:
++    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 fell / usual)、値幅まで。
++
++    usual は 1 か月に売れる見込みの量。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がる
++    ので、在庫が元の量に戻れば値札も元に戻る。"""
+     width = ctx.config.get("market.band")
+-    change = ctx.config.get("market.price_speed") * (min(held, keep) - min(left, keep)) / usual
++    change = ctx.config.get("market.price_speed") * fell / usual
+     return scale_price(price, 1 + max(-width, min(width, change)))
+ 
+ 
+@@ -8404,6 +8421,61 @@ class Market(IslandStage):
+             return price
+         return price + -(-(goal - low) * price // (high - low))
+ 
++    @staticmethod
++    def _stock_drawdowns(
++        island: IslandState,
++        ctx: StageContext,
++        good: str,
++        sold: Mapping[int, list[int]],
++        late: Mapping[int, list[int]],
++        absorb: bool,
++        price: int,
++        rates: Mapping[int, int],
++    ) -> tuple[dict[int, int], float]:
++        """財 good の売り手（作る施設）ごとの、ならした在庫の減り（施設の番号 → 量。増えていれば
++        負）と、その合計 ÷ 売り手みなの 1 か月に売れる見込み（MK-71）。
++
++        先月の売れ残りは、今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに
++        出して売れた分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）。
++        契約の荷に市場の前に渡した分も売れた量（W-303・W-307）。今月売りに出さなかった施設は、
++        減りも増えもない月として、覚えた減りだけを同じ割合で小さくする。"""
++        made_now = island.scratch.get(stock.MADE_NOW, {})
++        band = ctx.config.get("market.band")
++        fallen: dict[int, int] = {}
++        usual = 0
++        for f in sorted(island.facilities, key=lambda f: f.id):
++            entry = sold.get(f.id)
++            expected = f.economy.get("expected", {}).get(good, 0)
++            keep = round(expected * inventory_turns(ctx, good))
++            if entry is None or keep <= 0:
++                if good in f.economy.get(DRAWDOWN, {}):
++                    stock_drawdown(f, good, 0, 0, 0, ctx)
++                continue
++            offered, done, priced_out = entry
++            if absorb:  # 取り分で止まった家計が買えた分だけの売れ残り（MK-54）
++                done = max(done, offered - priced_out)
++            gone = float(done)
++            if f.id in late:
++                floor = subsidized_floor(
++                    island,
++                    ctx.defs,
++                    ctx.config,
++                    f,
++                    good,
++                    island.economy.prices,
++                    f.economy.get("wage", 0),
++                    rates.get(f.id, 0),
++                    ctx.turn,
++                )
++                gone += late[f.id][1] * late_weight(price, floor, band)
++            gone += traders.contract_taken(f, good)
++            gone += offtake.delivered_now(island, ctx.config, f, good)
++            left = offered - done
++            held = max(0.0, left + gone - made_now.get((f.id, good), 0))
++            fallen[f.id] = stock_drawdown(f, good, held, left, keep, ctx)
++            usual += expected
++        return fallen, (sum(fallen.values()) / usual if usual else 0.0)
++
+     def _update_prices(
+         self,
+         island: IslandState,
+@@ -8424,7 +8496,6 @@ class Market(IslandStage):
+         onsite = producer_services.good_of(ctx.config)
+         share_sold_out = food_share_sold_out_on(ctx.config)
+         step_down = unsold_ask_falls_on(ctx.config)
+-        made_now = island.scratch.get(stock.MADE_NOW, {})
+         for good in sorted(results):
+             book = books_by_good[good]
+             result = self._consumption_result(book, results[good])
+@@ -8506,6 +8577,12 @@ class Market(IslandStage):
+             leftover = sum(max(0, o - d - p) for o, d, p in sold.values())
+             spare = island.scratch.get(FOOD_UNPLACED_SPARE, {}).get(good, 0)
+             absorb = held_back_buys_leftover(would, result.price, leftover, spare)
++            fallen: dict[int, int] = {}  # 売り手ごとの、ならした在庫の減り（MK-71）
++            market_fell = 0.0  # その合計 ÷ 売り手みなの 1 か月に売れる見込み
++            if by_stock:
++                fallen, market_fell = self._stock_drawdowns(
++                    island, ctx, good, sold, late, absorb, result.price, rates
++                )
+             for fid, entry in sorted(sold.items()):
+                 offered, done, priced_out = entry
+                 f = island.facility(fid)
+@@ -8538,20 +8615,20 @@ class Market(IslandStage):
+                     ctx.turn,
+                 )
+                 drawn = False  # 売れ残りのある売り手が、在庫の減りで上げた（MK-71）
+-                if by_stock and keep > 0:
+-                    # 売れ残り（目安まで）が先月より減ったら上げ、増えたら下げる。先月の売れ残りは、
+-                    # 今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに出して売れた
+-                    # 分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）
+-                    gone = float(done)
+-                    if fid in late:
+-                        band = ctx.config.get("market.band")
+-                        gone += late[fid][1] * late_weight(result.price, floor, band)
+-                    # 契約の荷に、市場の前に渡した分も売れた量（W-303・W-307）
+-                    aside = traders.contract_taken(f, good)
+-                    aside += offtake.delivered_now(island, ctx.config, f, good)
+-                    left = offered - done
+-                    held = max(0.0, left + gone + aside - made_now.get((fid, good), 0))
+-                    ask = stock_change_ask(ask, held, left, keep, expected, ctx)
++                if fid in fallen:
++                    # 売れ残り（目安まで）が減っていれば上げ、増えていれば下げる。ただし、ふだんの
++                    # 売りの約定した値段（運賃を引く）を越えて動かすのは、島の売り手みなの在庫が
++                    # 減った（増えた）割合の分だけ。売り手どうしで客を取り合っても、市場全体の在庫
++                    # が同じなら、値札は約定した値段まで寄るだけで、互い違いに上げ下げし続けない
++                    speed = ctx.config.get("market.price_speed")
++                    deal = bottom * (BASIS - freight_on(rate, good)) // BASIS if traded else before
++                    moved = stock_change_ask(ask, fallen[fid], expected, ctx)
++                    if moved > ask:
++                        top = scale_price(max(before, deal), 1 + speed * max(0.0, market_fell))
++                        ask = max(ask, min(moved, top))
++                    elif moved < ask:
++                        low_end = scale_price(min(before, deal), 1 + speed * min(0.0, market_fell))
++                        ask = min(ask, max(moved, low_end))
+                     low_step, high_step = auction.band(before, width)  # 合わせて 1 ターンに値幅まで
+                     ask = max(low_step, min(high_step, ask))
+                     if priced_out:
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index b7b46ea6a3..a63b43862b 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -16,6 +16,8 @@
+   続いたら、超えた分だけをアウトレット（市場の段の2回目の板寄せ。MK-41）に出し、売れ残るターンごとに値幅ずつ
+   下げる。止まりは下限の market.clearance_floor 倍と輸出し直して引き合う値の高い方で、そこでも
+   trade.clearance_turns の 2 倍のターン売れ残れば、その分を輸出の荷に替えて圏で売る（FX-64）。
++  trade.ask_at_restock が入なら、仕入れ直しの値が仕入れ値より高いターンも、その値を下限にする
++  （FX-139）。
+   trade.steady_import が入なら、持ちすぎの線までの荷は、この下限に取り分を乗せた値を下限に売る
+   （FX-111。線を超えた荷は今までどおり取り分なしの下限）。取り分なしの下限でも売れない荷は、線の
+   中でも値下げに回し、狙う量が 0 のまま長く残った荷は、アウトレットだけで値下げする。
+@@ -1329,7 +1331,8 @@ def home_orders(island: IslandState, defs: Defs, config: GameConfig, turn: int)
+                             lots.shipment(config, defs.goods, good),
+                             lots.parcel(config, defs.goods, good) != lots.ANY,
+                         )
+-                    floor = sell_floor(f, good, item, found.get(good), parts)
++                    follow = asks_at_restock(config)
++                    floor = sell_floor(f, good, item, found.get(good), parts, follow)
+                     if (
+                         steady
+                         and item.get(UNSOLD, 0) < clearance
+@@ -1493,15 +1496,23 @@ def first_import_weight(island: IslandState, defs: Defs, config: GameConfig, f:
+     return total
+ 
+ 
++def asks_at_restock(config: GameConfig) -> bool:
++    """輸入した荷の売り値の下限を、仕入れ直しの値が仕入れ値より高いターンも、仕入れ直しの値に合わせる
++    か（FX-139。台帳 W-487。trade.ask_at_restock）。"""
++    return bool(config.get("trade.ask_at_restock"))
++
++
+ def sell_floor(
+     f: Facility,
+     good: str,
+     item: dict[str, Any],
+     p: Prospect | None,
+     parts: Mapping[int, int] | None = None,
++    follow: bool = False,
+ ) -> int:
+     """輸入した荷を島で売る指値の下限（FX-63。低価法）: 帳簿の値（手元と運ぶ途中の荷の平均の仕入れ
+-    値）と、仕入れ直しの値の安い方。仕入れ直しの値は、買う圏（item["bm"]）で前のターンに約定して
++    値）と、仕入れ直しの値の安い方。follow（FX-139）なら、仕入れ直しの値があれば、帳簿の値より高く
++    てもその値。仕入れ直しの値は、買う圏（item["bm"]）で前のターンに約定して
+     いればその値を荷ごとに残し、約定がない（買う圏がなくなったときも）ければ残した最後の値を使う。
+     一度も値がなければ帳簿の値。いくつもの圏から買う財（parts は 圏 → 量。FX-108）は、圏ごとの値を
+     量で平均する。
+@@ -1520,7 +1531,7 @@ def sell_floor(
+     restock = item.get("restock")
+     if restock is None or restock <= 0:
+         return book
+-    return min(book, restock) if book > 0 else restock
++    return min(book, restock) if book > 0 and not follow else restock
+ 
+ 
+ def _can_restock(p: Prospect, bloc: int) -> bool:
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 6fe5c5b9fc..5d24837e73 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -369,6 +369,7 @@ retail_policy_set: "Set the opening of large stores to \"{policy}\""
+ firm_bankrupt: "{firm} ran out of cash, and its {count} facilities with loans were seized together"
+ firm_restructured: "To restructure, {firm} decided to close its {facility} at ({x}, {y})"
+ facility_closing: "The {facility} at ({x}, {y}) could not break even. It is closing and is up for sale as it stands"
++facility_kept_open: "The {facility} at ({x}, {y}) called off its closing: its goods are in short supply and it can cover its costs again"
+ facility_closed: "The {facility} at ({x}, {y}) closed"
+ private_site_abandoned: "Construction of the {facility} at ({x}, {y}) made no progress for too long, and the private builder gave it up"
+ group_entry_dissolved: "The plant that was to be built together with the {facility} at ({x}, {y}) was not finished by the deadline. The {facility} now decides by its usual profitability whether to go on"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index f0bba6a9a7..00b758471e 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -370,6 +370,7 @@ retail_policy_set: "大きな店の出店を「{policy}」にしました"
+ firm_bankrupt: "{firm}が資金繰りに行き詰まり、借入のある{count}つの施設がまとめて差し押さえられました"
+ firm_restructured: "{firm}が立て直しのため、({x}, {y}) の{facility}を閉めることにしました"
+ facility_closing: "({x}, {y}) の{facility}が採算が合わず閉鎖に入り、居抜きで売りに出しました"
++facility_kept_open: "({x}, {y}) の{facility}が、作る物が足りずに採算が戻ったので、閉鎖を取りやめて動かし直します"
+ facility_closed: "({x}, {y}) の{facility}が閉鎖しました"
+ private_site_abandoned: "({x}, {y}) の{facility}の工事が進まないまま続き、民間が建設をやめました"
+ group_entry_dissolved: "({x}, {y}) の{facility}といっしょに建つはずだった工場が期限までに建たず、{facility}はいつもの採算で続けるかを決めます"
