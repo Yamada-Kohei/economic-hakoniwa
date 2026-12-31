@@ -483,6 +483,16 @@ EntryCandidate = tuple[float, str, str, int, float, int, int, int]
 EntryGroup = tuple[float, str, str, dict[str, Any], float, int]
 
 
+class GradeEstimate(NamedTuple):
+    """段階工事の見込み。機械を使う分だけそろえる場合は全量でも part に 1000 を入れる。"""
+
+    annual_return: float
+    earnings: int
+    capital: int
+    part: int | None
+    price_earnings: int | None
+
+
 class Placed(NamedTuple):
     """民営の新しい施設を建てる場所（EntryExit._place）: マス、そこでの運賃の率、造成と引き込みの
     送電線を足した建設費、引き込みの送電線（いらなければ None）。"""
@@ -2043,21 +2053,21 @@ class EntryExit(IslandStage):
             if settings["grade_checks"] and self._inputs_short(above, shortages, settings):
                 continue  # 燃料や化学品が品切れ続き（参入と同じ見方。FM-92）
             rate = rates.get(f.id, 0)
-            estimate, after = self._grade_return(island, ctx, f, upper, step, prices, rate, room)
-            if estimate <= threshold:
+            estimate = self._grade_estimate(island, ctx, f, upper, step, prices, rate, room)
+            if estimate.annual_return <= threshold:
                 continue
-            wage = f.economy.get("wage", island.economy.average_wage)
-            capital = round_money(self._grade_cost(defs, f, step, prices, wage))
             failure = self._build(
                 island,
                 ctx,
                 f.kind,
                 f.recipe,
                 (f.x, f.y),
-                capital,
+                estimate.capital,
                 prices,
                 rate,
-                grade=(grade + 1, after),
+                grade=(grade + 1, estimate.earnings),
+                grade_part=estimate.part,
+                price_earnings=estimate.price_earnings,
             )
             if failure is None:
                 stats = island.stats
@@ -2085,6 +2095,28 @@ class EntryExit(IslandStage):
         rate: int,
         room: dict[str, int] | None = None,
     ) -> tuple[float, int]:
+        """段階工事の年のもうけ率と、工事後の変動費の利益。"""
+        estimate = self._grade_estimate(island, ctx, f, upper, step, prices, rate, room)
+        return estimate.annual_return, estimate.earnings
+
+    @staticmethod
+    def _grade_part(config: GameConfig, future: dict[str, int], sales: dict[str, int]) -> int:
+        """産出のうち最も売れる割合に、操業目標の 1 刻み分の余裕をみる（FM-104）。"""
+        used = max((fac.ratio(sales.get(g, 0), q) for g, q in future.items() if q > 0), default=0)
+        extra = round_money(config.get("market.target_step") * fac.FULL + 0.5)
+        return max(1, min(fac.FULL, used + extra))
+
+    def _grade_estimate(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        upper: str,
+        step: dict[str, Any],
+        prices: dict[str, int],
+        rate: int,
+        room: dict[str, int] | None = None,
+    ) -> GradeEstimate:
         """段階を上げたときの年のもうけ率: (増える変動費の利益の1年分 − 足す資材の傷みの1年分) ÷
         工事の費用と、上げた後の変動費の利益（銀行の審査に使う）。上げた後の農場は、機械が新品で、
         畑がみな上の段階の同じ作物の作り方で動く。room（財ごとの市場の余地。_market_room）を渡すと、
@@ -2097,6 +2129,7 @@ class EntryExit(IslandStage):
         after = self._graded(f, upper, step)
         later = variable_profit(defs, config, after, prices, wage, rate)
         expected_sales = config.get("firms.grade_expected_sales")
+        portion = price_earnings = None
         if expected_sales:
             current = fac.outputs_of(defs, fac.steady(f))
             future = fac.outputs_of(defs, after)
@@ -2112,6 +2145,16 @@ class EntryExit(IslandStage):
                 accepted = extra if room is None else max(0, min(extra, room.get(g, 0)))
                 sales[g] = sales.get(g, 0) + accepted
             later = self._profit_at_sales(later, future, sales)
+            if f.owner == OWNER_PRIVATE and step["machines"] and config.get("firms.grade_by_use"):
+                portion = self._grade_part(config, future, sales)
+            drop = config.get("loans.grade_price_drop")
+            if f.owner == OWNER_PRIVATE and drop > 0:
+                # BK-60: 同じ売れ行きで産出の値段だけ下げる。原料は産出と同じ財でも元の値段。
+                low = prices | {
+                    g: round_money(prices[g] * (1 - drop)) for g in future if g in prices
+                }
+                profit = variable_profit(defs, config, after, low, wage, rate, fuel_prices=prices)
+                price_earnings = self._profit_at_sales(profit, future, sales)
         gain = later - now
         if not expected_sales and room is not None:
             for g, extra in self._extra_outputs(defs, f, upper, step).items():
@@ -2123,14 +2166,21 @@ class EntryExit(IslandStage):
             for g, q in step["materials"].items()
         )
         cost = self._grade_cost(defs, f, step, prices, wage)
-        if cost <= 0:
-            return (float("inf") if gain > 0 else 0.0), later
+        capital = round_money(cost)
+        if portion is not None:
+            capital = fac.scale(capital, portion)
+            cost = cost * portion / fac.FULL
+            worn = worn * portion / fac.FULL
         keep = 1.0
         if config.get(
             "firms.grade_checks"
         ):  # 参入の見込み（entry_return）と同じく税引き後（FM-92）
             keep -= island.policy.corporate_tax / BASIS
-        return (gain * YEAR - worn) * keep / cost, later
+        if cost <= 0:
+            annual_return = float("inf") if gain > 0 else 0.0
+        else:
+            annual_return = (gain * YEAR - worn) * keep / cost
+        return GradeEstimate(annual_return, later, capital, portion, price_earnings)
 
     @staticmethod
     def _profit_at_sales(profit: int, outputs: dict[str, int], sales: dict[str, int]) -> int:
@@ -3079,6 +3129,7 @@ class EntryExit(IslandStage):
         exclude: int | None = None,
         prefer: int | None = None,
         buyout: bool = False,
+        price_earnings: int | None = None,
     ) -> list[tuple[str, int, int]] | tuple[str, dict[str, Any]]:
         """出資と建設資金の融資の組み立て: [(銀行, 借りる額, 金利)]（出資は amount − 借りる額の合
         計）。資産を持つ層が出資しきれないか、審査に通らなければ、そのわけ（わけと引数の組）。
@@ -3213,6 +3264,13 @@ class EntryExit(IslandStage):
             service += ledger.interest(piece, rate) + -(-piece // turns)
         if target is not None:
             service += banks.debt_service(island, facility_entity(target.id), ctx.turn)
+        if service > 0 and price_earnings is not None and price_earnings < service:
+            key = "firms.grade_price_refused"
+            island.stats[key] = island.stats.get(key, 0) + 1
+            return (
+                "loan_short_when_cheap",
+                {"earnings": price_earnings, "service": service, "coverage": 1},
+            )
         coverage = config.get("loans.coverage")
         if earnings < coverage * service:  # 何倍の余裕が要るかも書く（試し遊びで分からなかった）
             args = {"earnings": earnings, "service": service, "coverage": coverage}
@@ -3490,6 +3548,8 @@ class EntryExit(IslandStage):
         earnings: int | None = None,
         portion: int = fac.FULL,
         hookup: dict[str, Any] | None = None,
+        grade_part: int | None = None,
+        price_earnings: int | None = None,
     ) -> tuple[str, dict[str, Any]] | None:
         """民営工場の工事を始める。建てられなければ、そのわけ（_finance）。
 
@@ -3508,6 +3568,7 @@ class EntryExit(IslandStage):
 
         grade を渡すと、そのマスの農場の段階を上げる工事（W-190。上げる先の段階と、上げた後の
         変動費の利益）。動いている農場の工事なので、動き出すときの運転資金は要らない。
+        grade_part は工事の機械の割合（FM-104）、price_earnings は値下がり後の利益（BK-60）。
 
         subsidy は設備投資補助の（率, 先に払う額）。先に払う額は工事を始めるときに補助金の予算から
         払い（建設費の残りだけを集めて、工事の途中で資金が尽きないように）、完成のときに精算する。
@@ -3533,7 +3594,16 @@ class EntryExit(IslandStage):
             earnings += variable_profit(
                 defs, config, target, prices, target.economy.get("wage", wage), rate
             )
-        plan = self._finance(island, ctx, amount, earnings, kind, target, prefer=prefer)
+        plan = self._finance(
+            island,
+            ctx,
+            amount,
+            earnings,
+            kind,
+            target,
+            prefer=prefer,
+            price_earnings=price_earnings,
+        )
         if isinstance(plan, tuple):
             return plan
         payer, firm = island.scratch.pop("entry_investor", None) or (household(OWNERS), None)
@@ -3605,6 +3675,8 @@ class EntryExit(IslandStage):
             if grade is not None:
                 step = fac.grade_steps(defs, kind)[grade[0] - 1]
                 f.ext[fac.GRADE_TO] = grade[0]
+                if grade_part is not None:
+                    f.ext[fac.PART] = grade_part
                 f.ext["build_total"] = step["turns"] * fac.FULL
             elif fac.PART in target.ext:  # 小さく建てた施設の建て増し（FM-85）: 資材は新品の差で
                 f.ext[fac.PART_FROM] = fac.size_of(target) * fac.part_of(target)

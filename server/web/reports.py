@@ -1664,8 +1664,8 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
         label = display.size_label(f)
         if label:  # ふつうの大きさでない施設に、大きさの短い文（UI-125）
             item["size_label"] = label
-        if fac.PART in f.ext:  # 小さく建てた施設（FM-85）の大きさ（全力の 1 つ分に対する %）
-            item["share"] = display.size_share(f)
+        if (share := display.size_share(f)) is not None:
+            item["share"] = share
         if not f.built and item["status_text"] != display.message("status_construction"):
             item["construction_note"] = item["status_text"]  # 「建設中」だけでなく、わけもある
         why = slowdown.explain(facts, f) if fdef else None

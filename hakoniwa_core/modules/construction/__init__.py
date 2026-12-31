@@ -608,6 +608,9 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
     from hakoniwa_core.economy import equipment
 
     grade = site.ext.get(fac.GRADE_TO)
+    # 段階を上げてから holdings を取ると、新しい資材をすでに新品で持つ扱いになる。
+    by_use = grade is not None and fac.PART in site.ext
+    remaining = equipment.holdings(defs, target) if by_use else None
     grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
     after = fac.FULL
     had = dict(equipment.kit_of(defs, target))  # 工事の前の新品の設備（FM-85・W-208）
@@ -644,7 +647,11 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) -> 
         )
     if not island.has_economy:
         return
-    if grown is not None or grade is not None:
+    if remaining is not None:
+        equipment.add_grade_materials(defs, target, remaining, site)
+        if fac.grade_by_use(ctx.config):
+            target.ext[fac.MACHINES_BY_USE] = True
+    elif grown is not None or grade is not None:
         # 足すのは工事の後と前の新品の設備の差（工事の資材と同じ量）。段階の工事でも足す: 林業場の
         # 近代化のように、前の段階と同じ資材（機械・鋼鉄）を足す段階がある（W-208）
         equipment.grow(defs, target, had)

@@ -132,7 +132,12 @@ def test_idle_farm_waits_for_sales(farm, monkeypatch):
     monkeypatch.setattr(entry, "_supplied", lambda *_: set(PRICES))
     monkeypatch.setattr(firms, "average_prices", lambda *_: PRICES)
     monkeypatch.setattr(firms.freight_rates, "facility_rates", lambda *_: {})
-    monkeypatch.setattr(entry, "_build", lambda *args, grade: starts.append(grade))
+
+    def record(*args, grade, grade_part, price_earnings):
+        assert grade_part is None and price_earnings is None
+        starts.append(grade)
+
+    monkeypatch.setattr(entry, "_build", record)
     f.economy["expected"] = {"grain": 0}
     entry._raise_grades(island, ctx)
     assert starts == []
