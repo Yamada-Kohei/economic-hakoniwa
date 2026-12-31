@@ -435,7 +435,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         f.stock = {good: [[0, qty]] for good, qty in stored.values_list("good", "qty")}
         info["fuel_reserves"] = fuel_stock_info(f)
     if mine:
-        info["hint"] = recipe_hint(island, f) + status_hint(f)
+        info["hint"] = run_on((own_power_hint(f), recipe_hint(island, f), str(status_hint(f))))
         # どちらも display を使うので、ここで読み込む
         from server.web import slowdown, urban_mine
 
@@ -1704,6 +1704,21 @@ def status_hint(f: Facility) -> str:
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
     return STATUS_HINTS.get(row.hint_key, "")
+
+
+def own_power_hint(f: Facility) -> str:
+    """電気が足りない間も、作った燃料で発電して動く炭鉱と製油所の、その説明（FM-106。ほかは空）。"""
+    game = get_game()
+    row = stops.show(game.config, f.status, f.ext)
+    if not f.built or row.group != stops.G_POWER:
+        return ""
+    recipe = fac.recipe_of(game.defs, f)
+    share = power_fuel.own_share(game.config, recipe, game.config.get("power.good"))
+    if not share:
+        return ""
+    return gettext(
+        "電気が足りない間も、作った燃料の一部で発電して、全力の{share}%まで動きます。"
+    ).format(share=f"{share * 100:g}")
 
 
 def recipe_hint(island: IslandState, f: Facility) -> str:

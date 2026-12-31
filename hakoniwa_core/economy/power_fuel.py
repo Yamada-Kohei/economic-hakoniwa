@@ -87,23 +87,30 @@ def _per_power(defs: Defs, good: str, power: str) -> float:
     return min((r["inputs"][good] / r["outputs"][power] for r in recipes), default=0.0)
 
 
+def own_share(config: GameConfig, recipe: Mapping[str, Any], power: str) -> float:
+    """自家発電（FM-106）で動ける割合。切り替えが切・燃料を作らない・電気の要らない作り方は 0。"""
+    spec = config.get("power").get("own_fuel") or {}
+    burns = any(recipe["outputs"].get(good, 0) > 0 for good in FUELS)
+    return spec["share"] if spec.get("enabled") and burns and recipe["inputs"].get(power) else 0.0
+
+
 def own_power(
     defs: Defs, config: GameConfig, recipe: Mapping[str, Any], rate: int, served: int, power: str
 ) -> tuple[int, dict[str, int]]:
     """自家発電（FM-106。power.own_fuel）: 燃料（石炭・石油燃料）を作る施設は、送電網の電気が
     足りない時、作った燃料の一部を燃やして、全力の share まで動く。(稼働率, 燃やす燃料) を返す。
     rate は電気のほかの理由で決まる稼働率、served は送電網の電気で動ける稼働率（1000 分の 1）。"""
-    spec = config.get("power").get("own_fuel") or {}
-    need = recipe["inputs"].get(power, 0)
-    if not spec.get("enabled") or need <= 0 or served >= rate:
+    own = min(rate, round_money(fac.FULL * own_share(config, recipe, power)))
+    if own <= served:
         return served, {}
-    good = next((g for g in sorted(FUELS) if recipe["outputs"].get(g, 0) > 0), None)
-    own = min(rate, round_money(fac.FULL * spec["share"]))
-    fuel = _per_power(defs, good, power) if good and own > served else 0.0
-    if not good or fuel <= 0:
+    good = next(g for g in sorted(FUELS) if recipe["outputs"].get(g, 0) > 0)
+    fuel = _per_power(defs, good, power)
+    if fuel <= 0:
         return served, {}
+    need = recipe["inputs"][power]
     missing = fac.scale(need, own) - fac.scale(need, served)
-    return own, {good: math.ceil(missing * fuel / spec["efficiency"])}
+    efficiency = config.get("power.own_fuel.efficiency")
+    return own, {good: math.ceil(missing * fuel / efficiency)}
 
 
 def ensure_book(defs: Defs, f: Facility, prices: Mapping[str, int]) -> dict[str, dict[str, int]]:

@@ -1593,7 +1593,9 @@ def short_facilities(
                 "good": wanted,
                 "good_name": game.defs.name("goods", wanted, display.defs_lang(game.defs)),
                 "status_text": display.status_text(f),
-                "hint": display.recipe_hint(state, f) + display.status_hint(f),
+                "hint": display.run_on(
+                    (display.recipe_hint(state, f), str(display.status_hint(f)))
+                ),
                 # 国営か民営か（国営は国の倉庫から自動で引き出せる分を使い切ったあと止まる。W-225）
                 "owner": f.owner,
                 "owner_name": display.message(f"owner_{f.owner}"),
@@ -1646,7 +1648,7 @@ def facility_rows(island: m.Island, currency: str) -> dict[str, Any]:
             "expands": fac.expansion_of(f),  # 建て増しの工事なら、建て増す施設の番号
             "built": f.built,
             "status_text": display.status_text(f),
-            "hint": display.recipe_hint(state, f) + display.status_hint(f),
+            "hint": display.run_on((display.recipe_hint(state, f), str(display.status_hint(f)))),
             "workers": f.workers,
             "workers_needed": display.crew_needed(defs, f) if fdef else 0,
             "operating_rate": round(f.operating_rate * 100 / fac.FULL) if f.built else None,

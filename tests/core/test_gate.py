@@ -47,7 +47,7 @@ MERCHANT_CALM = 12  # 海外の商人が去った後、値段を見ないター�
 # 要る量が NEED_MIN 未満のターンは判定せず、品不足の状態を変えない
 WAREHOUSE_TURNS = 1
 WAREHOUSE_RUN = 3
-NEED_MIN = 1000  # 1000 分の 1 単位（1 単位）
+NEED_MIN = 100  # 1000 分の 1 単位（0.1 単位。人手などでほとんど動かない施設の分だけを除く）
 # 短い外れ（GT-53）: 財の値段が目安を外れてから戻るまでの間が、全部で BRIEF_TURNS ターンより短く、
 # どの外れも目安の BRIEF_REACH 倍の幅の内なら、落ちにしない
 BRIEF_TURNS = 12
@@ -726,11 +726,11 @@ def _shortage_from(
 
 
 def test_shortage_start_ignores_turns_with_little_need():
-    """品不足の始まり（GT-46）は、要る量が 1 単位に満たないターンを数えない。"""
+    """品不足の始まり（GT-46）は、要る量が 0.1 単位に満たないターンを数えない。"""
     offered = {t: {"fuel": 50} for t in range(1, 10)}
     little = {t: {"fuel": 63} for t in range(1, 10)}
     assert _shortage_from(offered, little, "fuel", 10) is None
-    # 1 単位以上要るターンで足りなければ、間に 1 単位に満たないターンがあっても、そこが始まり
+    # 0.1 単位以上要るターンで足りなければ、間に満たないターンがあっても、そこが始まり
     mixed = {t: {"fuel": 63 if t in (6, 9) else 2000 if t >= 4 else 40} for t in range(1, 10)}
     offered[3] = {"fuel": 5000}
     mixed[3] = {"fuel": 2000}
