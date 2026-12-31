@@ -541,10 +541,13 @@ def test_state_trader_selling_below_cost_breaks_even_with_the_subsidy(
     game,  # noqa: F811
     traded,  # noqa: F811
     switches,
+    monkeypatch,
 ):
     """計画経済の島の国営の商社が公定価格で仕入れ値より安く売った月は、価格差の補給金（FX-52）で損益が
-    0 になる（仕入れ値で数えるので、補給金と在庫の評価が二重にならない）。"""
+    0 になる（仕入れ値で数えるので、補給金と在庫の評価が二重にならない）。残りの赤字まで国庫が埋める
+    FX-133 は切にして、価格差の分だけを見る。"""
     switches(True, True)
+    monkeypatch.setitem(game.config.raw["trade"], "planned_loss_cover", False)
 
     def prepare():
         scene = Scene(game, traded[0])

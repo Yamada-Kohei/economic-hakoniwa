@@ -1580,6 +1580,9 @@ def _candidates(
 
     yield from _chain_starters(island, defs, config)
 
+    if _busy_trader(island, defs, config) is not None:
+        yield (config.get("trade.trader_facility"), "default")
+
     yield from _education(island, defs, config)
 
     yield from _security(island, defs, config, turn)
@@ -1970,10 +1973,13 @@ def _site_for(
 ) -> tuple[int, int] | None:
     """住宅の通勤圏の中で首都に近いマス。開発を止めたマスと、住宅の育つ余地はなるべく避ける。
     通勤圏の中に同じ作り方の国営の同じ施設があれば、新しいマスより先にそれを建て増す（土地を
-    詰めて使う。段6 A3）。"""
+    詰めて使う。段6 A3）。商社は、いっぱいの国営の商社を建て増すだけ（FX-137）。"""
     capital = island.capital
     if capital is None:
         return None
+    if kind == config.get("trade.trader_facility"):
+        busy = _busy_trader(island, defs, config)
+        return (busy.x, busy.y) if busy is not None else None
     housing = fac.housing_kind(config)
     homes = [(f.x, f.y) for f in island.facilities if f.kind == housing]
     radius = fac.commute_radius(defs, config, kind)
@@ -2111,6 +2117,26 @@ def _grade_order(island: IslandState, defs: Defs, config: GameConfig) -> tuple[s
         if later > now and fac.FUEL not in made and stock.total(island.warehouse, fac.FUEL) <= 0:
             continue
         return ("build", {"facility": f.kind, "x": f.x, "y": f.y})
+    return None
+
+
+def _busy_trader(island: IslandState, defs: Defs, config: GameConfig) -> Facility | None:
+    """扱える重さがいっぱいの月が続き、命令で建て増せる国営の商社（計画経済の島。FX-137、W-482）。
+
+    公定価格の下では、取り逃した儲けで要る・要らないを決められない（民営の建て増し W-308 の見方）
+    ので、扱った重さで見る。直近 trade.entry_turns ターンの平均が、扱える重さの
+    trade.entry_threshold を超えたら、いっぱいとみる（民営の 2 社目が開く線 FX-22 と同じ）。"""
+    if not config.get("trade.plan_trader_expand") or not planning.is_planned(island, defs):
+        return None
+    turns, line = config.get("trade.entry_turns"), config.get("trade.entry_threshold")
+    for f in trade_traders.traders_of(island, config):
+        if (
+            f.owner == OWNER_STATE
+            and len(trade_traders.state_of(f).get("volume", [])) >= turns
+            and trade_traders.volume_share(config, f) > line
+            and fac.expansion_problem(defs, island, f) is None
+        ):
+            return f
     return None
 
 

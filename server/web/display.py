@@ -671,7 +671,7 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
         label = message("expand_grade", grade=message(fac.grade_name(defs, f.kind, grade + 1)))
         materials, turns = step["materials"], step["turns"]
     else:
-        limit = fac.max_size(defs, f.kind)
+        limit = fac.size_limit(defs, f)
         if limit <= 1 and not steps:
             return None
         construction = defs.facilities[f.kind]["construction"]
