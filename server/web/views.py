@@ -1126,6 +1126,12 @@ def _household_power_share(config) -> str | None:
     return f"{config.get('power.household_necessity_share') * 100:g}"
 
 
+def _own_fuel_share(config) -> str | None:
+    """手引きの「電力」に出す、炭鉱と製油所が自家発電で動ける割合（%。FM-106。切なら None）。"""
+    spec = config.get("power.own_fuel")
+    return f"{spec['share'] * 100:g}" if spec["enabled"] else None
+
+
 def _refinery_recipe(defs, name: str) -> str:
     """手引きに出す、製油所の作り方の名前。定義にない（切り替えが切の）世界は空で、行を出さない。"""
     if name not in defs.facilities["refinery"]["recipes"]:
@@ -1221,6 +1227,7 @@ def _help_context() -> dict:
         "fuel_reserve_in_demand": game.config.get("power.fuel_reserve_in_demand"),  # FM-97
         "fuel_reserve_in_plan": game.config.get("power.fuel_reserve_in_plan"),  # FM-105
         "fuel_pays_ask": game.config.get("power.fuel_pays_ask"),  # FM-103
+        "own_fuel_share": _own_fuel_share(game.config),  # FM-106
         "unsold_frees_capacity": game.config.get("trade.unsold_frees_capacity"),  # FX-126
         "cb_lock_turns": game.config.get("central_bank.switch_lock_turns"),
         # 株式市場（設計書 16。ある世界だけ節を出す）
