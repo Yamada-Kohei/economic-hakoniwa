@@ -108,6 +108,7 @@ def eligible_kind(defs: Defs, config: GameConfig, kind: str) -> bool:
         "trade",
         "admin",
         "education",
+        "health",
         "security",
         "monument",
     ):

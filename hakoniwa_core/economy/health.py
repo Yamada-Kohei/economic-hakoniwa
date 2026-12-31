@@ -1,0 +1,99 @@
+"""病院と、医療の届き方（PO-76。2027-01-01、W-510。game.yaml の population.health）。
+
+国が建てる病院（facilities.yaml の hospital）は、年の予算の医療費（HEALTH）で職員の賃金と薬を払い、
+届く範囲に住む人を受け持ちます。マスごとの医療の届いた割合は、現実の医療の届き具合の測り方
+（2 段階の受け持ち範囲の方法。2SFCA）と同じに数えます。
+
+1. 病院ごとに、受け持てる人数（health の capacity × 規模 × 稼働率）を、radius マスまでに住む人の
+   数で割る。
+2. マスごとに、届く病院の分を足す（1 を超えた分は使わない）。
+
+遠い町には届かず、人の多い所では 1 つの病院を分け合い、近くにもう 1 つ建てれば足し合わさります。
+亡くなる割合を下げるのは人口の段（modules/population）で、ここは数えるだけです（状態を変えない）。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+
+from hakoniwa_core import facilities as fac
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.defs import Defs
+from hakoniwa_core.economy import HEALTH
+from hakoniwa_core.geo import within
+from hakoniwa_core.state import Facility, IslandState
+
+__all__ = ["HEALTH", "enabled", "newly_reached", "patients", "reach", "residents", "seats", "share"]
+
+Pos = tuple[int, int]
+SWITCH = "population.health.enabled"
+
+
+def enabled(config: GameConfig) -> bool:
+    return bool(config.get(SWITCH))
+
+
+def residents(island: IslandState) -> dict[Pos, int]:
+    """人の住むマスと、住む人の数。"""
+    return {(t.x, t.y): t.population for t in island.tiles if t.population > 0}
+
+
+def seats(defs: Defs, f: Facility, full: bool = False) -> float:
+    """病院 f が受け持てる人数（病院でなければ 0）。
+
+    full が真なら、工事中も含めて全力で動いたとみる。"""
+    spec = defs.facilities[f.kind].get("health")
+    if not spec or not (full or f.built):
+        return 0.0
+    rate = fac.FULL if full else max(0, f.operating_rate)
+    return spec["capacity"] * fac.size_of(f) * rate / fac.FULL
+
+
+def patients(island: IslandState, defs: Defs, kind: str, pos: Pos) -> dict[Pos, int]:
+    """病院 kind が pos にあるとき、届く範囲に住む人（マスごと）。"""
+    people = residents(island)
+    radius = defs.facilities[kind]["health"]["radius"]
+    return {p: people[p] for p in within(island, pos, radius) if p in people}
+
+
+def reach(island: IslandState, defs: Defs, full: bool = False) -> dict[Pos, float]:
+    """マスごとの、医療の届いた割合（0〜1。届かないマスは入れない）。
+
+    full が真なら、工事中も含めて、どの病院も全力で動いたときの見込み（建てる所を選ぶとき）。"""
+    out: dict[Pos, float] = {}
+    for f in island.facilities:
+        held = seats(defs, f, full)
+        if held <= 0:
+            continue
+        near = patients(island, defs, f.kind, fac.position(f))
+        total = sum(near.values())
+        for p in near:
+            out[p] = out.get(p, 0.0) + held / total
+    return {p: min(1.0, v) for p, v in out.items()}
+
+
+def share(island: IslandState, reached: dict[Pos, float]) -> float:
+    """住民のうち、医療の届いた人の割合（0〜1）。"""
+    people = residents(island)
+    total = sum(people.values())
+    return sum(n * reached.get(p, 0.0) for p, n in people.items()) / total if total else 0.0
+
+
+def newly_reached(
+    island: IslandState, defs: Defs, kind: str, sites: Iterable[Pos]
+) -> dict[Pos, int]:
+    """sites のマスに病院 kind を 1 つ足す（建て増しも）と、新しく医療の届く人の見込み（マスごと）。
+
+    今ある病院と工事中の病院は、全力で動いたとみて引く。"""
+    spec = defs.facilities[kind]["health"]
+    people = residents(island)
+    now = reach(island, defs, full=True)
+    out = {}
+    for pos in sites:
+        near = [p for p in within(island, pos, spec["radius"]) if p in people]
+        total = sum(people[p] for p in near)
+        more = spec["capacity"] / total if total else 0.0
+        out[pos] = round(
+            sum(people[p] * (min(1.0, now.get(p, 0.0) + more) - now.get(p, 0.0)) for p in near)
+        )
+    return out

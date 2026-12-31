@@ -110,7 +110,7 @@ SHORT_STATUS = {"supply": stops.INPUT, "price": stops.INPUT_PRICE, "funds": stop
 
 # 国が休止にできる施設の分け（facilities.yaml の category。FM-102）。住宅・記念碑・銀行・店と
 # サービス・運ぶ仕事・土木業者・商社・軍の施設は入らない
-PAUSABLE = frozenset({"primary", "industry", "power", "admin", "security", "education"})
+PAUSABLE = frozenset({"primary", "industry", "power", "admin", "security", "education", "health"})
 
 
 @dataclass

@@ -43,6 +43,8 @@ WAREHOUSE = "warehouse"
 SUBSIDIES = "subsidies"
 EDUCATION = "education"  # 教育費（学校と大学。フェーズ2-3）
 SECURITY = "security"  # 治安費（警察。フェーズ3-4）
+HEALTH = "health"  # 医療費（病院。PO-76。economy/health.py）
+CHILD_ALLOWANCE = "child_allowance"  # 子育ての手当（PO-77。economy/family.py）
 
 # 統計: 補助金の予算から払うはずだった補助金（生産・救済・設備投資と、独立採算の商社への輸出補助。
 # 国庫直轄の商社の輸出補助は予算を使わないので数えない）と、予算か国庫が足りずに払えなかった額

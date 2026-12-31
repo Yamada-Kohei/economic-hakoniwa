@@ -212,6 +212,7 @@ class Policy:
     budget: dict[str, int] = field(default_factory=dict)  # 分野ごとの年の予算
     minimum_wage: int = 0  # 最低賃金（0 は決めない）
     unemployment_benefit: int = 0  # 失業手当（平均賃金に対する率）
+    child_allowance: int = 0  # 子育ての手当（PO-77。子ども 1 人に毎月、平均賃金に対する率）
     price_cap: dict[str, int] = field(default_factory=dict)  # 公共料金の上限（財 → 値段）
     policy_rate: int = 0  # 政策金利
     deposit_rate: int = 0  # 預金金利（フェーズ2-1 は固定。2-2 から銀行ごとに動く）

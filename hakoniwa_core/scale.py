@@ -170,6 +170,9 @@ def _facility(entry: dict[str, Any], k: float) -> None:
         for key in ("capacity", "engineers"):
             if key in education:
                 education[key] = _times(education[key], k)
+    health = entry.get("health")  # 病院の受け持てる人数（PO-76）。届く範囲（マス）は変えない
+    if health:
+        health["capacity"] = _times(health["capacity"], k)
     military = entry.get("military")
     if military:
         for key in MILITARY_SIZED:

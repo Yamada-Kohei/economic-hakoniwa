@@ -1531,19 +1531,22 @@ fiscal:
   # 失業手当（失業者1人に平均賃金の何割）の建国のときの値。多くの国と同じく初めから払い、建国直後に
   # 買い手が減って経済が縮むのを和らげる（バランス調整。命令 set_labor_policy で変えられる）
   unemployment_benefit: 0.4
+  # 子育ての手当（子ども 1 人に平均賃金の何割）の建国のときの値（PO-77。population.child_allowance が入のときだけ）
+  child_allowance: 0
   # 国庫が足りないときの支払いの順番（前の項目から取り置く）
   # arrears は前のターンまでの未払い賃金（回3。お金が入れば先に払う）
   # 支払いの順番。[ ] の組の中は、国庫が足りなければ見積もりに同じ割合を掛けて取り置く（今月の人件費と
   # 運営費。回5）。昔の未払い賃金（arrears）は失業手当の後に残ったお金で払う
   # contract_supply は売りの二国間契約で国の倉庫に足りない分の買い（外国との約束なので利払いの次。FX-24）
-  payment_order: [bonds, contract_supply, [civil_servants, state_facilities, education, security, defense_personnel, price_subsidy], unemployment, arrears, construction, housing, defense_procurement, subsidies, warehouse]
+  payment_order: [bonds, contract_supply, [civil_servants, state_facilities, education, health, security, defense_personnel, price_subsidy], unemployment, arrears, child_allowance, construction, housing, defense_procurement, subsidies, warehouse]
   # 銀行の救済と預金保護（支出の項目の外）は、この項目の入った組までの次のターンの支払いを国庫に残した額から出す
   rescue_after: civil_servants
   # 年の予算を命令で決める項目（毎ターン予算の12分の1まで使う）。construction は公共事業費
   # （国の工事とインフラの工事・維持の資材と作業員の賃金）、education は教育費（学校と大学の教員の
   # 賃金と教材。建国のときの額は education.start_budget_years）、subsidies は補助金、security は治安費
-  # （警察官の賃金。フェーズ3-4）、housing は住宅費（W-190・W-202。国が建てる町の床と手入れの資材。公共事業費のすぐ後）
-  budget_items: [construction, housing, education, security, subsidies, warehouse, defense_personnel, defense_procurement]
+  # （警察官の賃金。フェーズ3-4）、housing は住宅費（W-190・W-202。国が建てる町の床と手入れの資材。公共事業費のすぐ後）、
+  # health は医療費（病院の職員の賃金と薬。PO-76。建国のときは 0。population.health が切なら項目に出さない）
+  budget_items: [construction, housing, education, health, security, subsidies, warehouse, defense_personnel, defense_procurement]
   # 建国のときの年の予算（住民1人あたり）。warehouse は国の穀物の備蓄の入れ替えと買い足しの分（food_reserve。
   # 目安の量を日持ちの間に1回入れ替える代金のおよそ2倍。売った代金は国庫に戻る）
   budget: {construction: 600, housing: 0, security: 0, subsidies: 0, warehouse: 100, defense_personnel: 0, defense_procurement: 0}
@@ -1699,6 +1702,13 @@ population:
   # マンチェスター）、水道と下水が行き渡り食事に肉や魚があると 1% を切る（若い人の多い今の中所得の国）。
   # 年齢の層は持たない（Codex E04 は後回し）
   deaths: {base: 0.007, food: 0.012, water: 0.016, crowd: 8000}
+  # 病院（PO-76、台帳 W-510。施設は facilities.yaml の hospital）。true なら、国が医療費で動かす病院を建てられ、
+  # 医療の届いたマスの亡くなる割合（飢えは別）を、届いた割合 × saves だけ下げる。全国に届き、水も食事もよい国で
+  # 1,000 人あたり年 4.2 人（1970〜80 年代のコスタリカと同じ）
+  health: {enabled: false, saves: 0.4}
+  # 子育ての手当（PO-77、W-510）。true なら、子ども 1 人に毎月、平均賃金の max までの割合を国庫から払える（命令
+  # set_labor_policy の child_allowance）。生まれる割合は（1 + births × 実際に払えた割合）倍（max まで払って 1 割増）
+  child_allowance: {enabled: false, max: 0.1, births: 1.0}
   # 飢えの蓄え（回3）: 家計の層ごとに、栄養の不足が何か月分たまったか S を持つ。毎ターン
   # S ← S + 足りなかった割合 − tolerance − recovery × S（0 未満は 0）。体の余力（何か月分の不足に
   # 耐えられるか）は人によって違い、平均 reserve・ばらつき reserve_spread の正規分布に従う（いちばん

@@ -47,6 +47,7 @@ from hakoniwa_core import measure
 from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.defs.freeze import thaw
 from hakoniwa_core.diplomacy import treaties as diplomacy_treaties
+from hakoniwa_core.economy import funds
 from hakoniwa_core.game import Game, load_game
 from hakoniwa_core.gate import KINDS, START, Recorder
 from hakoniwa_core.military import army
@@ -99,7 +100,7 @@ class OrderMaker:
         self.industries = defs.industries()
         self.infrastructure = list(defs.infrastructure)
         self.bond_terms = list(defs.bond_terms())
-        self.budget_items = list(game.config.get("fiscal.budget_items"))
+        self.budget_items = funds.budget_items(game.config)
         self.kind = ""
         self.spot: tuple[int, int, str | None] = (0, 0, None)
 

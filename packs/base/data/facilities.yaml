@@ -923,6 +923,26 @@ university:
       education_scale: 1.2
   sprite: university
 
+# 病院（PO-76、台帳 W-510。game.yaml の population.health が入のときだけ）。国が建てる公務の施設で、町の病院と、
+# それが束ねるまわりの診療所を合わせた姿です。職員（技術者は医者の代わり）の賃金と、薬・包帯・食事（消費財で代える。
+# 学校の教材と同じ）を予算の項目「医療費」（health。建国のときは 0）から払います。health の capacity は全力で
+# 受け持てる住民の数、radius は届く範囲（マス。通勤圏と同じ数え方）。職員 100 人で 1 万人（人口 1 万人あたりの保健の
+# 働き手は、低所得の国で 49 人、世界の平均で 174 人）。
+hospital:
+  requires_setting: population.health.enabled
+  category: health
+  terrain: [plain]
+  public_service: true
+  budget: health
+  construction: {turns: 4, labor: 250, materials: {building_materials: 20, wood: 5}}
+  workers: {general: 85, engineer: 15}
+  priority: 8
+  health: {capacity: 10000, radius: 3}
+  recipes:
+    default:
+      inputs: {consumer_goods: 0.15}   # 薬・包帯・食事（費用の2割あまり）
+  sprite: hospital
+
 # 市中銀行。オフィス街のマスに入ります。フェーズ2-1 は建国のときに島に1つ置き、建設の命令はフェーズ2-2 から。
 bank:
   max_size: 1

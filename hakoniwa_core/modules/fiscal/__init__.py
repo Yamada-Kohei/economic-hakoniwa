@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Any
 
 from hakoniwa_core import ledger
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import BONDS, arrears, funds
+from hakoniwa_core.economy import BONDS, HEALTH, arrears, funds, health
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.debt import due
 from hakoniwa_core.modules import military
@@ -56,7 +57,10 @@ class Budget(IslandStage):
         if owed:
             item = planning.PRICE_SUBSIDY
             estimates[item] = estimates.get(item, 0) + owed
-        caps = {item: island.policy.budget.get(item, 0) // YEAR for item in fiscal["budget_items"]}
+        caps = {
+            item: island.policy.budget.get(item, 0) // YEAR
+            for item in funds.budget_items(ctx.config)
+        }
         for item, amount in military.planned(
             island, ctx.config
         ).items():  # 兵の賃金と食べ物（MI-13）
@@ -88,12 +92,20 @@ def check_budget(island: IslandState, payload: dict[str, Any], defs: Defs) -> No
         raise OrderFailed("reason_invalid_payload")
 
 
+def check_budget_settings(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """医療費（PO-76）は、病院の切り替えが入の世界だけ。"""
+    if HEALTH in payload and not health.enabled(config):
+        raise OrderFailed("reason_health_off")
+
+
 def set_budget(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """年の予算を決める（毎ターンその12分の1まで使う）。
 
     決められるのは fiscal.budget_items の項目。
     """
-    items = ctx.config.get("fiscal.budget_items")
+    items = funds.budget_items(ctx.config)
     for item in sorted(payload):
         if item in items:
             island.policy.budget[item] = int(payload[item])
@@ -105,4 +117,11 @@ def set_budget(island: IslandState, payload: dict[str, Any], ctx: StageContext) 
 def register(registry: Registry) -> None:
     registry.add_stage(Budget())
     registry.add_order(OrderHandler("set_taxes", execute=set_taxes, check=check_taxes))
-    registry.add_order(OrderHandler("set_budget", execute=set_budget, check=check_budget))
+    registry.add_order(
+        OrderHandler(
+            "set_budget",
+            execute=set_budget,
+            check=check_budget,
+            check_settings=check_budget_settings,
+        )
+    )

@@ -117,6 +117,16 @@
       },
       "description": "学校と大学の働き（フェーズ2-3）"
     },
+    "health": {
+      "type": "object",
+      "required": ["capacity", "radius"],
+      "additionalProperties": false,
+      "properties": {
+        "capacity": {"type": "integer", "minimum": 1, "description": "受け持てる住民の数（全力で動いたとき）"},
+        "radius": {"type": "integer", "minimum": 0, "description": "医療の届く範囲（マス。通勤圏と同じ数え方）"}
+      },
+      "description": "病院の働き（PO-76）"
+    },
     "commute_radius": {"type": "integer", "minimum": 0, "description": "通勤圏（マス）。書かなければサーバー設定の既定値"},
     "priority": {"type": "integer", "minimum": 0, "maximum": 9, "description": "雇用と配分の優先順位の既定値（0〜9、大きいほど先）。書かなければサーバー設定の既定値"},
     "admin_power": {"type": "number", "minimum": 0, "description": "働く人1人あたりに生む行政力（中央省庁など）"},
