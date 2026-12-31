@@ -11633,6 +11633,10 @@ msgid "声明を出すには、自分の国を持つアカウントでログイ�
 msgstr "To issue a statement, log in with an account that holds your own country."
 
 #: server/templates/web/help.html:157
+msgid "原料と食べ物は、在庫が足りている間も、作る量より多く売れて在庫が減っていくと希望価格を少しずつ上げ、売れ残って在庫が増えていくと下げます（公定価格の品目を除く）。"
+msgstr "For raw materials and food, even while a seller still has enough stock, its asking price rises little by little as it sells more than it makes and the stock keeps shrinking, and falls as goods go unsold and the stock keeps growing (goods with an official price are excluded)."
+
+#: server/templates/web/help.html:157
 #, python-format
 msgid "売りが余ったターンは、希望価格の差が %(width)s%% までの売り手どうしで、売れる量を分け合います（売りに出した量に比例します。電力・公定価格の品目・貿易圏の市場を除く）。"
 msgstr "In a turn when more is offered than buyers want, sellers whose asking prices are within %(width)s%% of each other share the sales in proportion to the amounts they offer (electricity, goods with an official price and trade bloc markets are excluded)."

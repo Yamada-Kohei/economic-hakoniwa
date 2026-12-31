@@ -1,4 +1,4 @@
-"""在庫の増え減りで値札を動かす切り替え market.ask_follows_stock（MK-71、台帳 W-477。既定は切）。
+"""在庫の増え減りで値札を動かす切り替え market.ask_follows_stock（MK-71、台帳 W-477）。
 
 切のときは、売れ残りがふだん持つ在庫（1〜2 か月分）の内なら値札を動かさない。売れる量が作る量を
 上回って在庫が何か月も減り続けても、売り切れるまで値段が動かず、農場や漁港は人手を取り戻せなかった。
@@ -89,8 +89,8 @@ def _month(  # noqa: F811
     return f.economy["ask"][good]
 
 
-def test_switch_is_off_by_default(game):  # noqa: F811
-    assert game.config.get("market")["ask_follows_stock"] is False
+def test_switch_is_on_by_default(game):  # noqa: F811
+    assert game.config.get("market")["ask_follows_stock"] is True
 
 
 def test_the_tag_moves_with_the_change_in_stock(game):  # noqa: F811
