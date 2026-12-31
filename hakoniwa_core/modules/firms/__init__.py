@@ -1269,8 +1269,8 @@ class EntryExit(IslandStage):
         f.economy["loss_streak"] = losing
         # 直す採算が合わないまま設備が傷みきった（回6。economy/equipment.py）
         scrap = round(ctx.config.get("equipment.scrap") * fac.FULL)
-        worn_out = equipment.condition(f) < scrap and not equipment.worthwhile(
-            ctx.defs, ctx.config, f, outlook, prices
+        worn_out = equipment.condition(f) < scrap and not EntryExit._repair_pays(
+            island, ctx, f, rate, outlook, prices
         )
         if idle >= settings["exit_idle_turns"] or worn_out:
             return True
@@ -1281,6 +1281,27 @@ class EntryExit(IslandStage):
             return True
         cash = ledger.money(island, facility_entity(f.id))
         return cash < next_payments(island, ctx.defs, ctx.config, f)
+
+    @staticmethod
+    def _repair_pays(
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        rate: int,
+        outlook: int,
+        prices: Mapping[str, int],
+    ) -> bool:
+        """設備の傷みきった施設 f が、直す採算の合う施設か。equipment.judge_as_repaired が入なら、
+        直すかを決める所（市場の段の _repairs）と同じ見方（直した後の姿と、直近の平均の値段）で見る
+        （FM-108）。切なら、この月の値段と今の姿の採算 outlook。"""
+        config = ctx.config
+        if config.get("equipment").get("judge_as_repaired", False):
+            prices = average_prices(island, config.get("firms.price_turns"))
+            seen = ship_orders.prices_for(ctx.defs, config, f, prices)  # FX-117
+            after = equipment.as_repaired(config, f)
+            wage = f.economy.get("wage", 0)
+            outlook = variable_profit(ctx.defs, config, after, seen, wage, rate)
+        return equipment.worthwhile(ctx.defs, config, f, outlook, prices)
 
     @staticmethod
     def _abandon(island: IslandState, ctx: StageContext, f: Facility) -> None:
@@ -3699,9 +3720,9 @@ class EntryExit(IslandStage):
                 continue
             recipe = fac.recipe_of(defs, f)
             rate = rates.get(f.id, 0)
-            profit = variable_profit(
-                defs, config, _as_restarted(island, ctx, f), prices, wage, rate
-            )
+            bought = _as_restarted(island, ctx, f)
+            after = equipment.as_repaired(config, bought)  # 直した後の姿で見る（FM-108）
+            profit = variable_profit(defs, config, after, prices, wage, rate)
             scrap = round(config.get("equipment.scrap") * fac.FULL)
             if equipment.condition(f) < scrap and not equipment.worthwhile(
                 defs, config, f, profit, prices
