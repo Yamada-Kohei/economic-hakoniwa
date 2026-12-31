@@ -59,6 +59,7 @@ def goods_weight(fleet: dict[str, Any]) -> float:
 def run(world: WorldState, ctx: StageContext) -> None:
     """外国の島の部隊を補給し、食べさせる。島ごとの外国にいる兵の数を数え直す。"""
     abroad_total: dict[int, int] = {}
+    uses: dict[int, dict[str, int]] = {}  # 国 → その部隊が 1 ターンに使う食べ物と燃料（MI-73）
     for island_id in world.island_ids():
         loc = world.islands[island_id]
         units = [u for u in army.on_land(world, island_id) if army.abroad(u)]
@@ -71,10 +72,17 @@ def run(world: WorldState, ctx: StageContext) -> None:
             _resupply(world, ctx, loc, unit, pool)
             _eat(world, ctx, unit)
             abroad_total[unit["owner"]] = abroad_total.get(unit["owner"], 0) + unit["soldiers"]
+            use, need = uses.setdefault(unit["owner"], {}), per_turn(ctx, unit)
+            for good in (FOOD, FUEL):
+                use[good] = use.get(good, 0) + need[good]
     for island_id in world.island_ids():
         island = world.islands[island_id]
         if island.ext.get(forces.KEY) is not None or abroad_total.get(island_id):
-            forces.state_of(island)["abroad"] = abroad_total.get(island_id, 0)
+            state = forces.state_of(island)
+            state["abroad"] = abroad_total.get(island_id, 0)
+            state.pop("abroad_use", None)
+            if island_id in uses and forces.buy_by_estimate_on(ctx.config):
+                state["abroad_use"] = uses[island_id]
 
 
 def _fleet_pool(world: WorldState, ctx: StageContext, loc) -> dict[int, dict[str, Any]]:

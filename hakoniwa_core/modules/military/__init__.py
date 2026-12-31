@@ -16,8 +16,13 @@ from hakoniwa_core import ledger, stock
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import GENERAL, Payer, arrears, books, funds, household
 from hakoniwa_core.economy.households import add_income
+from hakoniwa_core.economy.prices import material_limit
 from hakoniwa_core.military import forces, occupation
-from hakoniwa_core.military.forces import BUDGET_PERSONNEL, BUDGET_PROCUREMENT
+from hakoniwa_core.military.forces import (
+    BUDGET_PERSONNEL,
+    BUDGET_PROCUREMENT,
+    buy_by_estimate_on,
+)
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import IslandState, LogEntry
 from hakoniwa_core.turn.context import StageContext
@@ -25,6 +30,7 @@ from hakoniwa_core.units import BASIS, QUANTITY_SCALE, money_of, part, to_basis,
 
 FOOD = "food"
 AMMUNITION = "ammunition"
+FUEL = "fuel"
 
 
 def wage_bill(island: IslandState) -> int:
@@ -82,9 +88,7 @@ class Military(IslandStage):
         config = ctx.config
         island.ext.get(forces.KEY, {}).pop("purchases", None)  # 前のターンの買い入れの結果
         if not forces.soldiers(island):  # 兵がいなくても、編成中の部隊の装備は買い集める
-            wanted = island.ext.get(forces.KEY, {}).get("wanted", {})
-            for good, qty in sorted(wanted.items()):
-                self._order(island, config, good, qty, BUDGET_PROCUREMENT)
+            self._supplies(island, ctx, island.ext.get(forces.KEY, {}).get("wanted", {}), {})
             if occupation.held(island):  # 兵がいなくても捕虜には食べさせる（W-113）
                 self._feed_prisoners(island, config)
             return
@@ -109,11 +113,8 @@ class Military(IslandStage):
         food = food_need(island, config) * config.get("military.food_stock_turns")
         self._order(island, config, FOOD, food, BUDGET_PERSONNEL)
         self._order(island, config, AMMUNITION, ammo * 2, BUDGET_PROCUREMENT)
-        wanted = dict(state.get("wanted", {}))
-        for good, qty in state.get("reserve", {}).items():  # 備蓄の目標（外国へ送る補給のもと）
-            wanted[good] = max(wanted.get(good, 0), qty)
-        for good, qty in sorted(wanted.items()):  # 部隊に集める装備と燃料、備蓄
-            self._order(island, config, good, qty, BUDGET_PROCUREMENT)
+        # 部隊に集める装備と燃料、備蓄の目標（外国へ送る補給のもと）
+        self._supplies(island, ctx, state.get("wanted", {}), state.get("reserve", {}))
         stats["military.soldiers"] = forces.soldiers(island)
         stats["military.morale"] = state["morale"] / BASIS
         stats["military.training"] = state["training"] / BASIS
@@ -129,6 +130,54 @@ class Military(IslandStage):
             starve_prisoners(island, config, BASIS - eaten * BASIS // need)
         food = food_need(island, config) * config.get("military.food_stock_turns")
         self._order(island, config, FOOD, food, BUDGET_PERSONNEL)
+
+    def _supplies(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        needed: dict[str, int],
+        reserve: dict[str, int],
+    ) -> None:
+        """部隊に集める物 needed（足りない装備と、部隊が次のターンに使う弾薬と燃料）と、備蓄の目標
+        reserve（どちらも 財 → 1000 分の 1 単位）を、国防費の装備の買い入れで買う。
+
+        military.buy_by_estimate が入なら（MI-73）、部隊にいま要る物（needed と、備蓄の食べ物と燃料
+        のうち外国の部隊に送る分 _urgent）を先に注文して、お金を取り置く。弾薬の備蓄の目標が何年も
+        届かない量でも、部隊の武器が後回しにならない。
+
+        買い手が国だけの軍事品（goods.yaml の arms）と、いま要る食べ物と燃料は、待たずに買う。ほか
+        の買い手もいる物（食べ物と燃料の備蓄、輸送船）は、公共事業の資材と同じに、高ければ待つ。"""
+        config = ctx.config
+        if not buy_by_estimate_on(config):
+            wanted = dict(needed)
+            for good, qty in reserve.items():
+                wanted[good] = max(wanted.get(good, 0), qty)
+            for good, qty in sorted(wanted.items()):
+                self._order(island, config, good, qty, BUDGET_PROCUREMENT)
+            return
+        arms = {good for good, spec in ctx.defs.goods.items() if spec.get("arms")}
+        first = dict(needed)
+        for good, qty in self._urgent(island, config, needed, reserve).items():
+            first[good] = max(first.get(good, 0), qty)
+        for good, qty in sorted(first.items()):
+            wait = good not in {*arms, FOOD, FUEL}
+            self._order(island, config, good, qty, BUDGET_PROCUREMENT, wait)
+        for good, qty in sorted(reserve.items()):  # 注文ずみの分は重ねない
+            self._order(island, config, good, qty, BUDGET_PROCUREMENT, good not in arms)
+
+    @staticmethod
+    def _urgent(
+        island: IslandState, config, needed: dict[str, int], reserve: dict[str, int]
+    ) -> dict[str, int]:
+        """備蓄の目標の食べ物と燃料のうち、外国の島に部隊がいるので待たずに買う量（財 → 1000 分の 1
+        単位。MI-73）。その部隊は、国の倉庫から船で運ぶ分でしか補えない（MI-25）。部隊が持てる
+        military.supply.store_turns ターン分をまとめて積み出しても、国の倉庫に、島の兵の分と合わせて
+        military.food_stock_turns ターン分が残る量にする。備蓄の目標より多くは買わない。"""
+        use = island.ext.get(forces.KEY, {}).get("abroad_use", {})
+        keep = config.get("military.food_stock_turns")
+        turns = config.get("military.supply.store_turns") + keep
+        home = {FOOD: food_need(island, config) * keep, FUEL: needed.get(FUEL, 0)}
+        return {good: min(reserve.get(good, 0), home[good] + q * turns) for good, q in use.items()}
 
     @staticmethod
     def _food_hold(island: IslandState, config) -> int:
@@ -224,8 +273,19 @@ class Military(IslandStage):
         return use
 
     @staticmethod
-    def _order(island: IslandState, config, good: str, want: int, budget: str) -> None:
-        """good が国の倉庫に want まで足りなければ、国として市場で買う注文を出す。"""
+    def _order(
+        island: IslandState, config, good: str, want: int, budget: str, wait: bool = False
+    ) -> None:
+        """good が国の倉庫に want まで足りなければ、国として市場で買う注文を出す。
+
+        military.buy_by_estimate が入なら、指値は公共事業の資材と同じ積算の値段（economy/prices.py
+        の material_limit）にし、それで足りなければ、板寄せの直前に、今の値段の military.buy_limit
+        倍（reach）までで足りる一番低い値段へ上げる（modules/market の _raise_army_bids）。wait の
+        買いは上げず、高ければ待つ（売りがあるのに買えないターンが続けば、今の相場で積算し直す）。
+
+        切なら、いつも今の値段の military.buy_limit 倍。買い手が国だけの武器や弾薬は、売りが注文
+        に少しでも足りない月の値段がその指値そのものになり、足りない間は毎月 2 倍になった（W-478）。
+        """
         price = island.economy.prices.get(good, 0)
         buy = want - stock.total(island.warehouse, good)
         for item in island.economy.ext.get("warehouse_orders", []):  # 同じ財の注文を重ねない
@@ -234,16 +294,19 @@ class Military(IslandStage):
         if price <= 0 or buy <= 0:
             return
         limit = round(price * config.get("military.buy_limit"))
-        island.economy.ext.setdefault("warehouse_orders", []).append(
-            {
-                "good": good,
-                "side": "buy",
-                "quantity": buy,
-                "limit": limit,
-                "budget": budget,
-                "military": True,  # 結果は軍の状態（purchases）とログに出す（W-184）
-            }
-        )
+        order = {
+            "good": good,
+            "side": "buy",
+            "quantity": buy,
+            "limit": limit,
+            "budget": budget,
+            "military": True,  # 結果は軍の状態（purchases）とログに出す（W-184）
+        }
+        if buy_by_estimate_on(config):
+            width = to_basis(config.get("market.band"))
+            order["limit"] = material_limit(island, config, good, width)
+            order["reach"] = 0 if wait else limit
+        island.economy.ext.setdefault("warehouse_orders", []).append(order)
 
 
 # --- 命令 -------------------------------------------------------------------------------
