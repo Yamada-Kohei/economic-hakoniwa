@@ -96,10 +96,9 @@ def _people(island, homes):
 # --- 切り替え ------------------------------------------------------------------------------
 
 
-def test_it_is_off_by_default():
-    config = load_config(default_config_path())
-    assert config.get("population.health.enabled") is False
-    assert KIND not in load_defs(config).facilities
+def test_the_hospital_is_defined_only_with_the_switch_on(plain, game):
+    assert KIND not in plain.defs.facilities
+    assert KIND in game.defs.facilities
 
 
 def test_the_orders_are_refused_where_the_switch_is_off(plain, game, island):

@@ -35,7 +35,9 @@ ORDER = "set_labor_policy"
 
 @pytest.fixture(scope="module")
 def game():
-    return load_game()
+    game = load_game()
+    game.config.get("population.child_allowance")["enabled"] = False  # 入の試験は switched で
+    return game
 
 
 @pytest.fixture(scope="module")
@@ -73,8 +75,7 @@ def _top(game):
 # --- 命令と切り替え ------------------------------------------------------------------------
 
 
-def test_it_is_off_by_default_and_the_order_is_refused(game, island):
-    assert game.config.get("population.child_allowance.enabled") is False
+def test_the_order_is_refused_while_the_switch_is_off(game, island):
     found = check_order(game.defs, game.registry, island, ORDER, {"child_allowance": 5})
     assert not found.ok and found.reason == "reason_child_allowance_off"
     assert check_order(game.defs, game.registry, island, ORDER, {"unemployment_benefit": 5}).ok

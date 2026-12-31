@@ -1,7 +1,7 @@
 """病院（PO-76）と子育ての手当（PO-77）の画面・JSON API・AI の道具（UI-145）。
 
-切り替え population.health・population.child_allowance が切の世界（既定）では、施設も欄も説明も
-どこにも出ない。入の世界では、病院の受け持てる人数と医療の届いた人・建てる前の見込み・地図の重ね
+切り替え population.health・population.child_allowance が切の世界では、施設も欄も説明もどこにも
+出ない。入の世界では、病院の受け持てる人数と医療の届いた人・建てる前の見込み・地図の重ね
 表示・医療費の目安・手当の額の見込みが、画面と API と AI の道具で同じ数と同じ文になる。
 """
 
@@ -42,12 +42,11 @@ WORDS = ("病院", "医療", "子育ての手当")
 PLAIN_BIRTHS = ["population.births", "population.deaths", "population.starved"]
 
 
-@pytest.fixture
-def switched_on(tmp_path, settings):
-    """2 つの切り替えを入にして、サーバーを起動し直した世界。"""
+def _restarted(tmp_path, settings, on: bool):
+    """2 つの切り替えを on にして、サーバーを起動し直した世界。"""
     raw = yaml.safe_load((REPO / "game.yaml").read_text(encoding="utf-8"))
-    raw["population"]["health"]["enabled"] = True
-    raw["population"]["child_allowance"]["enabled"] = True
+    raw["population"]["health"]["enabled"] = on
+    raw["population"]["child_allowance"]["enabled"] = on
     raw["packs_dirs"], raw["schemas_dir"] = [str(REPO / "packs")], str(REPO / "schemas")
     path = tmp_path / "game.yaml"
     path.write_text(yaml.safe_dump(raw, allow_unicode=True), encoding="utf-8")
@@ -58,6 +57,16 @@ def switched_on(tmp_path, settings):
     settings.HAKONIWA_GAME_CONFIG = usual
     get_game.cache_clear()
     get_game()
+
+
+@pytest.fixture
+def switched_on(tmp_path, settings):
+    yield from _restarted(tmp_path, settings, True)
+
+
+@pytest.fixture
+def switched_off(tmp_path, settings):
+    yield from _restarted(tmp_path, settings, False)
 
 
 def _island(name: str, hospital: bool = True, economy: str = "market") -> m.Island:
@@ -134,7 +143,7 @@ def _hospital(island: m.Island) -> m.Facility:
 # --- 切の世界 -----------------------------------------------------------------------------
 
 
-def test_nothing_is_shown_while_the_switches_are_off():
+def test_nothing_is_shown_while_the_switches_are_off(switched_off):
     island = _island("care-off", hospital=False)
     owner, agent = _browser("care-off"), _agent(island)
     defs = owner.get(reverse("api_defs")).json()
