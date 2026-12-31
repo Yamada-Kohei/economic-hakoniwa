@@ -182,6 +182,8 @@ IMPORT_TRY = "mt"
 CARRY = "mc"
 WHY_PRICE = "price"  # 島の値段では引き合わないか、計画経済の輸入価格の上限を超えた
 WHY_BUYERS = "buyers"  # 圏の買いが足りないか、買いの指値が安い（輸出）
+WHY_MONEY = "money"  # 払う決済通貨（外貨）が足りない
+WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
 WHY_LOT = "lot"  # 圏の荷の 1 口（lots.parcel。MK-53）に満たないので、たまるのを待っている
 # 財の状態: 次のターンの輸入の注文を分けて出す圏（FX-108）。よい順の [圏, 買えそうな量]。貿易の段の
 # 終わりに modules/trade の _keep_sources が書く。引き合う圏が 1 つなら書かない（item["bm"] に全部）
@@ -2807,6 +2809,15 @@ def export_floors(f: Facility, found: dict[str, Prospect]) -> dict[int, int]:
             c = p.export_currency
             out[c] = min(out.get(c, p.export_rate), p.export_rate)
     return out
+
+
+def short_of_fx(island: IslandState, config: GameConfig) -> bool:
+    """商社に、外貨が足りずに頼んだ量を買えなかった輸入があるか。"""
+    return any(
+        item.get("dir") == IMPORT and item.get("why") in (WHY_MONEY, WHY_PRIORITY)
+        for f in traders_of(island, config)
+        for item in goods_of(f).values()
+    )
 
 
 def imported(island: IslandState, config: GameConfig, *, buying: bool = False) -> set[str]:

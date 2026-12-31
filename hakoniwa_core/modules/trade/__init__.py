@@ -129,14 +129,14 @@ WHY_NO_PRICE = "no_price"  # 圏にまだ値段がない
 WHY_PRICE = traders.WHY_PRICE
 WHY_SHIPS = "ships"  # 空いている輸送船が足りない
 WHY_CAPACITY = "capacity"  # 商社の1ターンに扱える重さの上限
-WHY_MONEY = "money"  # 払う決済通貨（外貨）が足りない
+WHY_MONEY = traders.WHY_MONEY
 WHY_SELLERS = "sellers"  # 圏の売りが足りないか、売りの指値が高い
 WHY_BUYERS = traders.WHY_BUYERS
 WHY_FUNDS = "funds"  # 払うお金（商社の預金）が足りない（決済通貨が自国の通貨のとき）
 WHY_QUOTA = "quota"  # 輸入の割り当て（フェーズ3-3）の上限まで買った
 WHY_EXPORT_CAP = "export_cap"  # 輸出の上限（W-348・FS-31）まで売りに出した
 WHY_BLOCKADE = "blockade"  # 封鎖で船出を断られた（MI-34。船が足りないのとは分ける。W-187）
-WHY_PRIORITY = "fx_priority"  # 計画経済の商社が、外貨を使う順で先の財に外貨を取り置いた（FX-76）
+WHY_PRIORITY = traders.WHY_PRIORITY
 WHY_LOT = traders.WHY_LOT
 # 板寄せの後のわけ（W-308 案 4a）。item["why"] は注文を出す前のわけ（扱える重さ・決済通貨など）で、
 # 注文が板寄せで約定しきらなかったときは、そのわけを消さずに、板寄せの後のわけをここに残す
