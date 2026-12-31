@@ -1,0 +1,1612 @@
+{
+ "name": "home-keep-1231",
+ "commit": "83c58e175d037c62a2463be44a3ca92ece42ced6",
+ "pool": "any",
+ "files": [
+  "four_probe.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "hk-off-full-plan-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-plan-s311"
+   ],
+   "summary": [
+    "hk-off-full-plan-s311.json",
+    "hk-off-full-plan-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-plan-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-plan-s312"
+   ],
+   "summary": [
+    "hk-off-full-plan-s312.json",
+    "hk-off-full-plan-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-plan-s313",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-plan-s313"
+   ],
+   "summary": [
+    "hk-off-full-plan-s313.json",
+    "hk-off-full-plan-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-plan-s314",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-plan-s314"
+   ],
+   "summary": [
+    "hk-off-full-plan-s314.json",
+    "hk-off-full-plan-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-small-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-small-s311"
+   ],
+   "summary": [
+    "hk-off-full-small-s311.json",
+    "hk-off-full-small-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-small-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-small-s312"
+   ],
+   "summary": [
+    "hk-off-full-small-s312.json",
+    "hk-off-full-small-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-small-s313",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-small-s313"
+   ],
+   "summary": [
+    "hk-off-full-small-s313.json",
+    "hk-off-full-small-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-small-s314",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-small-s314"
+   ],
+   "summary": [
+    "hk-off-full-small-s314.json",
+    "hk-off-full-small-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-open-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-open-s311"
+   ],
+   "summary": [
+    "hk-off-full-open-s311.json",
+    "hk-off-full-open-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-open-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-off-full-open-s312"
+   ],
+   "summary": [
+    "hk-off-full-open-s312.json",
+    "hk-off-full-open-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-none-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-none-s311"
+   ],
+   "summary": [
+    "hk-off-full-none-s311.json",
+    "hk-off-full-none-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-none-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-none-s312"
+   ],
+   "summary": [
+    "hk-off-full-none-s312.json",
+    "hk-off-full-none-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-independent-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-independent-s311"
+   ],
+   "summary": [
+    "hk-off-full-independent-s311.json",
+    "hk-off-full-independent-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-independent-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-independent-s312"
+   ],
+   "summary": [
+    "hk-off-full-independent-s312.json",
+    "hk-off-full-independent-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-war-s311",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-war-s311"
+   ],
+   "summary": [
+    "hk-off-full-war-s311.json",
+    "hk-off-full-war-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-off-full-war-s312",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-off-full-war-s312"
+   ],
+   "summary": [
+    "hk-off-full-war-s312.json",
+    "hk-off-full-war-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-plan-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "plan",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-plan-s311"
+   ],
+   "summary": [
+    "hk-home-full-plan-s311.json",
+    "hk-home-full-plan-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-plan-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "plan",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-plan-s312"
+   ],
+   "summary": [
+    "hk-home-full-plan-s312.json",
+    "hk-home-full-plan-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-plan-s313",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "plan",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-plan-s313"
+   ],
+   "summary": [
+    "hk-home-full-plan-s313.json",
+    "hk-home-full-plan-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-plan-s314",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "plan",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-plan-s314"
+   ],
+   "summary": [
+    "hk-home-full-plan-s314.json",
+    "hk-home-full-plan-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-small-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "small",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-small-s311"
+   ],
+   "summary": [
+    "hk-home-full-small-s311.json",
+    "hk-home-full-small-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-small-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "small",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-small-s312"
+   ],
+   "summary": [
+    "hk-home-full-small-s312.json",
+    "hk-home-full-small-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-small-s313",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "small",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-small-s313"
+   ],
+   "summary": [
+    "hk-home-full-small-s313.json",
+    "hk-home-full-small-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-small-s314",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "small",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-small-s314"
+   ],
+   "summary": [
+    "hk-home-full-small-s314.json",
+    "hk-home-full-small-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-open-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "open",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-open-s311"
+   ],
+   "summary": [
+    "hk-home-full-open-s311.json",
+    "hk-home-full-open-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-open-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "open",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-home-full-open-s312"
+   ],
+   "summary": [
+    "hk-home-full-open-s312.json",
+    "hk-home-full-open-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-none-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "none",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-none-s311"
+   ],
+   "summary": [
+    "hk-home-full-none-s311.json",
+    "hk-home-full-none-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-none-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "none",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-none-s312"
+   ],
+   "summary": [
+    "hk-home-full-none-s312.json",
+    "hk-home-full-none-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-independent-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "independent",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-independent-s311"
+   ],
+   "summary": [
+    "hk-home-full-independent-s311.json",
+    "hk-home-full-independent-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-independent-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "independent",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-independent-s312"
+   ],
+   "summary": [
+    "hk-home-full-independent-s312.json",
+    "hk-home-full-independent-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-war-s311",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "war",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-war-s311"
+   ],
+   "summary": [
+    "hk-home-full-war-s311.json",
+    "hk-home-full-war-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-home-full-war-s312",
+   "args": [
+    "--arm",
+    "home",
+    "--scenario",
+    "war",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-home-full-war-s312"
+   ],
+   "summary": [
+    "hk-home-full-war-s312.json",
+    "hk-home-full-war-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-plan-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-plan-s311"
+   ],
+   "summary": [
+    "hk-keep-full-plan-s311.json",
+    "hk-keep-full-plan-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-plan-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-plan-s312"
+   ],
+   "summary": [
+    "hk-keep-full-plan-s312.json",
+    "hk-keep-full-plan-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-plan-s313",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-plan-s313"
+   ],
+   "summary": [
+    "hk-keep-full-plan-s313.json",
+    "hk-keep-full-plan-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-plan-s314",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "plan",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-plan-s314"
+   ],
+   "summary": [
+    "hk-keep-full-plan-s314.json",
+    "hk-keep-full-plan-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-small-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "small",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-small-s311"
+   ],
+   "summary": [
+    "hk-keep-full-small-s311.json",
+    "hk-keep-full-small-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-small-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "small",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-small-s312"
+   ],
+   "summary": [
+    "hk-keep-full-small-s312.json",
+    "hk-keep-full-small-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-small-s313",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "small",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-small-s313"
+   ],
+   "summary": [
+    "hk-keep-full-small-s313.json",
+    "hk-keep-full-small-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-small-s314",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "small",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-small-s314"
+   ],
+   "summary": [
+    "hk-keep-full-small-s314.json",
+    "hk-keep-full-small-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-open-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "open",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-open-s311"
+   ],
+   "summary": [
+    "hk-keep-full-open-s311.json",
+    "hk-keep-full-open-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-open-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "open",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-keep-full-open-s312"
+   ],
+   "summary": [
+    "hk-keep-full-open-s312.json",
+    "hk-keep-full-open-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-none-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "none",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-none-s311"
+   ],
+   "summary": [
+    "hk-keep-full-none-s311.json",
+    "hk-keep-full-none-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-none-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "none",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-none-s312"
+   ],
+   "summary": [
+    "hk-keep-full-none-s312.json",
+    "hk-keep-full-none-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-independent-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "independent",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-independent-s311"
+   ],
+   "summary": [
+    "hk-keep-full-independent-s311.json",
+    "hk-keep-full-independent-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-independent-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "independent",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-independent-s312"
+   ],
+   "summary": [
+    "hk-keep-full-independent-s312.json",
+    "hk-keep-full-independent-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-war-s311",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "war",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-war-s311"
+   ],
+   "summary": [
+    "hk-keep-full-war-s311.json",
+    "hk-keep-full-war-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-keep-full-war-s312",
+   "args": [
+    "--arm",
+    "keep",
+    "--scenario",
+    "war",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-keep-full-war-s312"
+   ],
+   "summary": [
+    "hk-keep-full-war-s312.json",
+    "hk-keep-full-war-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-plan-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-plan-s311"
+   ],
+   "summary": [
+    "hk-all-full-plan-s311.json",
+    "hk-all-full-plan-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-plan-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-plan-s312"
+   ],
+   "summary": [
+    "hk-all-full-plan-s312.json",
+    "hk-all-full-plan-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-plan-s313",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-plan-s313"
+   ],
+   "summary": [
+    "hk-all-full-plan-s313.json",
+    "hk-all-full-plan-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-plan-s314",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-plan-s314"
+   ],
+   "summary": [
+    "hk-all-full-plan-s314.json",
+    "hk-all-full-plan-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-small-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-small-s311"
+   ],
+   "summary": [
+    "hk-all-full-small-s311.json",
+    "hk-all-full-small-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-small-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-small-s312"
+   ],
+   "summary": [
+    "hk-all-full-small-s312.json",
+    "hk-all-full-small-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-small-s313",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-small-s313"
+   ],
+   "summary": [
+    "hk-all-full-small-s313.json",
+    "hk-all-full-small-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-small-s314",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "small",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-small-s314"
+   ],
+   "summary": [
+    "hk-all-full-small-s314.json",
+    "hk-all-full-small-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-open-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-open-s311"
+   ],
+   "summary": [
+    "hk-all-full-open-s311.json",
+    "hk-all-full-open-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-open-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "open",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-all-full-open-s312"
+   ],
+   "summary": [
+    "hk-all-full-open-s312.json",
+    "hk-all-full-open-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-none-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-none-s311"
+   ],
+   "summary": [
+    "hk-all-full-none-s311.json",
+    "hk-all-full-none-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-none-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "none",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-none-s312"
+   ],
+   "summary": [
+    "hk-all-full-none-s312.json",
+    "hk-all-full-none-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-independent-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-independent-s311"
+   ],
+   "summary": [
+    "hk-all-full-independent-s311.json",
+    "hk-all-full-independent-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-independent-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "independent",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-independent-s312"
+   ],
+   "summary": [
+    "hk-all-full-independent-s312.json",
+    "hk-all-full-independent-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-war-s311",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-war-s311"
+   ],
+   "summary": [
+    "hk-all-full-war-s311.json",
+    "hk-all-full-war-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-all-full-war-s312",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "war",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-all-full-war-s312"
+   ],
+   "summary": [
+    "hk-all-full-war-s312.json",
+    "hk-all-full-war-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-plan-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-plan-s311"
+   ],
+   "summary": [
+    "hk-mid-full-plan-s311.json",
+    "hk-mid-full-plan-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-plan-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-plan-s312"
+   ],
+   "summary": [
+    "hk-mid-full-plan-s312.json",
+    "hk-mid-full-plan-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-plan-s313",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-plan-s313"
+   ],
+   "summary": [
+    "hk-mid-full-plan-s313.json",
+    "hk-mid-full-plan-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-plan-s314",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-plan-s314"
+   ],
+   "summary": [
+    "hk-mid-full-plan-s314.json",
+    "hk-mid-full-plan-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-small-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-small-s311"
+   ],
+   "summary": [
+    "hk-mid-full-small-s311.json",
+    "hk-mid-full-small-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-small-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-small-s312"
+   ],
+   "summary": [
+    "hk-mid-full-small-s312.json",
+    "hk-mid-full-small-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-small-s313",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "313",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-small-s313"
+   ],
+   "summary": [
+    "hk-mid-full-small-s313.json",
+    "hk-mid-full-small-s313.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-small-s314",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "314",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-small-s314"
+   ],
+   "summary": [
+    "hk-mid-full-small-s314.json",
+    "hk-mid-full-small-s314.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-open-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "311",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-open-s311"
+   ],
+   "summary": [
+    "hk-mid-full-open-s311.json",
+    "hk-mid-full-open-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-open-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "312",
+    "--turns",
+    "500",
+    "--name",
+    "hk-mid-full-open-s312"
+   ],
+   "summary": [
+    "hk-mid-full-open-s312.json",
+    "hk-mid-full-open-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-none-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-none-s311"
+   ],
+   "summary": [
+    "hk-mid-full-none-s311.json",
+    "hk-mid-full-none-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-none-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-none-s312"
+   ],
+   "summary": [
+    "hk-mid-full-none-s312.json",
+    "hk-mid-full-none-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-independent-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-independent-s311"
+   ],
+   "summary": [
+    "hk-mid-full-independent-s311.json",
+    "hk-mid-full-independent-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-independent-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-independent-s312"
+   ],
+   "summary": [
+    "hk-mid-full-independent-s312.json",
+    "hk-mid-full-independent-s312.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-war-s311",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "311",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-war-s311"
+   ],
+   "summary": [
+    "hk-mid-full-war-s311.json",
+    "hk-mid-full-war-s311.hk.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "hk-mid-full-war-s312",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "312",
+    "--turns",
+    "300",
+    "--name",
+    "hk-mid-full-war-s312"
+   ],
+   "summary": [
+    "hk-mid-full-war-s312.json",
+    "hk-mid-full-war-s312.hk.json"
+   ],
+   "large": []
+  }
+ ]
+}
