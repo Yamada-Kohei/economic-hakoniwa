@@ -152,9 +152,15 @@ def rotating(island: IslandState, ctx: StageContext, good: str) -> int:
 
 
 def sellable(island: IslandState, ctx: StageContext, good: str) -> tuple[int, str]:
+    return spare(island, ctx.defs, ctx.config, good)
+
+
+def spare(island: IslandState, defs: Defs, config: GameConfig, good: str) -> tuple[int, str]:
+    """国の倉庫の財 good のうち、軍と工事に取っておく分を除いて売りに出せる量と、足りない時のわけ
+    （画面も同じ数を使う。UI-137）。"""
     from hakoniwa_core import autoplan
 
     held = stock.total(island.warehouse, good)
-    military = autoplan._military_keep(island, ctx.config).get(good, 0)
-    works = autoplan._reserved_materials(island, ctx.defs).get(good, 0)
+    military = autoplan._military_keep(island, config).get(good, 0)
+    works = autoplan._reserved_materials(island, defs).get(good, 0)
     return max(0, held - military - works), "military" if military else "stock"
