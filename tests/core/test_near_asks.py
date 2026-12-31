@@ -1,5 +1,5 @@
 """売りが余った市場で、値札の近い売り手が分け合う（MK-68、台帳 W-469。切り替え
-market.share_near_asks、既定は切）。
+market.share_near_asks）。
 
 切のときは、値札の安い順に全部売り切る。1% 高いだけの工場は 1 か月まるごと売れず、次の月に
 値札を下げて入れ替わる。作る量と人とお金が大きく揺れ、赤字の月が重なった工場から止まっていた。
@@ -37,11 +37,11 @@ def switch(game, monkeypatch):  # noqa: F811
     return turn
 
 
-def test_switch_is_off_by_default(game, switch):  # noqa: F811
-    assert game.config.get("market")["share_near_asks"]["enabled"] is False
-    assert near_ask_width(game.config) == 0
-    switch(True)
+def test_switch_is_on_by_default(game, switch):  # noqa: F811
+    assert game.config.get("market")["share_near_asks"]["enabled"] is True
     assert near_ask_width(game.config) == NEAR
+    switch(False)
+    assert near_ask_width(game.config) == 0
 
 
 def test_sellers_one_percent_apart_share_a_glut():

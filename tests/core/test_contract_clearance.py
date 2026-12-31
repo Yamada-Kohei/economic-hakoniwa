@@ -612,9 +612,7 @@ def test_goods_kept_in_the_warehouse_are_not_counted(
     assert all(r.book is None and r.left == 0 for r in rows)
 
 
-@pytest.mark.parametrize(
-    ("good", "sells"), [("consumer_goods", True), ("building_materials", False)]
-)
+@pytest.mark.parametrize(("good", "sells"), [("luxury_crop", True), ("building_materials", False)])
 def test_a_whole_run_sells_off_the_excess_only_at_home(
     game,  # noqa: F811
     traded,  # noqa: F811
@@ -624,8 +622,8 @@ def test_a_whole_run_sells_off_the_excess_only_at_home(
     sells,
 ):
     """ターンを通して回す: 入なら、持ちすぎの分が、島の値段では買えなかった島の人に値引きで売れる
-    （消費財）。安ければ買うのがおもに海外の商人の財（建材）は、値引きで売りに出しても、島の外へ売る
-    人は 1 つも買えない。
+    （嗜好作物）。安ければ買うのがおもに海外の商人の財（建材）は、値引きで売りに出しても、島の外へ
+    売る人は 1 つも買えない。
 
     荷は 4 倍ずつ: 値札の近い売り手で分け合う（MK-68）と荷も毎ターン売れるので、2 倍では 10 ターンの
     うちに持ちすぎの線を超えない。"""
