@@ -212,8 +212,13 @@ POWER_CAP = 2.0  # 電気料金が初めの値段のこの倍を超えたら、�
 # island.ext: [見直したターン, そのとき付けた上限, その前の上限]
 POWER_CAP_KEY = "autoplan_power_cap"
 RECIPE_REVIEW_KEY = "autoplan_recipe_review"  # 施設の番号（文字列）→ 原料待ちの初回
-# 作り方を替えて試している国営工場: 施設の番号（文字列）→ [替えたターン, 前の作り方, 前の稼働率]
+# 作り方を替えて試している国営工場: 施設の番号（文字列）→
+# [替えたターン, 前の作り方, 前の稼働率, 前より動いた月の数]
 RECIPE_TRIAL_KEY = "autoplan_recipe_trial"
+# 「前より動いた」と数える、稼働率の上がり幅（全力に対する割合）と、試しが済むまでの月の数。端数の
+# 原料で少しだけ動いた月や、荷の着いた 1 か月だけで決めないため（ネオンの見直し #10440）
+TRIAL_GAIN = 0.05
+TRIAL_MONTHS = 2
 # 上げ直す上限は、新しい火力の原価 × firms.cost_ratio のこの倍（値段の合図に余地を残す）
 POWER_CAP_ROOM = 1.25
 POWER_CAP_STEP = 1.5  # 1 回の見直しで上げるのは、今の上限のこの倍まで（料金の改定は少しずつ）
@@ -762,12 +767,11 @@ def _recipe_orders(
             or stops.short_good(f.status) == power
             or fac.grow_turns(defs, f.kind, f.recipe)
             or power in defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]
-            or fac.RECIPE_NEXT in f.ext
+            or _switch_waits(config, f)
             or (
                 fac.RECIPE_CHANGED in f.ext
                 and turn - f.ext[fac.RECIPE_CHANGED] < config.get("firms.recipe_turns")
             )
-            or (ship_orders.priced(config) and ship_orders.backlog(f))
             or f.operating_rate >= fac.FULL * UNDERUSED  # 少し足りないだけなら替えない
         ):
             continue
@@ -828,7 +832,7 @@ def _recipe_orders(
             choices.append((unit_cost(defs, config, f.kind, recipe, prices, wage), name))
         if choices:
             trials = island.ext.setdefault(RECIPE_TRIAL_KEY, {})
-            trials[str(f.id)] = [turn, f.recipe, f.operating_rate]
+            trials[str(f.id)] = [turn, f.recipe, f.operating_rate, 0]
             return [("change_recipe", {"x": f.x, "y": f.y, "recipe": min(choices)[1]})]
     return []
 
@@ -837,12 +841,18 @@ def _main_product(defs: Defs, f: Facility) -> str | None:
     return next(iter(defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]), None)
 
 
+def _switch_waits(config: GameConfig, f: Facility) -> bool:
+    """もう作り方の変更を待っているか、受注残のある造船所か（どちらも、作り方を替えない）。"""
+    return fac.RECIPE_NEXT in f.ext or bool(ship_orders.priced(config) and ship_orders.backlog(f))
+
+
 def _recipe_trials(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> tuple[list[tuple[str, dict]], set[str | None]]:
-    """作り方を替えて試している国営工場を見る（GT-59）。前より動いた月があれば、試しは済み。
-    `firms.price_turns` ターンのうちに 1 度も前より動かなければ、前の作り方に戻し、同じ物を作る
-    工場の作り方は `firms.recipe_turns` ターン替えない。
+    """作り方を替えて試している国営工場を見る（GT-59）。前より動いた月（替える前の稼働率を全力の
+    TRIAL_GAIN 以上上回るか、UNDERUSED に届いた月）が TRIAL_MONTHS たまれば、試しは済み。
+    `firms.price_turns` ターンのうちにたまらなければ、前の作り方に戻し、同じ物を作る工場の作り方は
+    `firms.recipe_turns` ターン替えない。
 
     返すのは（戻す命令, まだ替えない物）。"""
     trials = island.ext.get(RECIPE_TRIAL_KEY)
@@ -851,22 +861,28 @@ def _recipe_trials(
     plants = {str(f.id): f for f in island.facilities}
     back: list[tuple[str, dict]] = []
     hold: set[str | None] = set()
-    for key, (since, before, rate) in sorted(trials.items(), key=lambda kv: int(kv[0])):
+    for key, (since, before, rate, months) in sorted(trials.items(), key=lambda kv: int(kv[0])):
         f = plants.get(key)
         age = turn - since
         if f is None or f.owner != OWNER_STATE:
             done = True
         elif before is None:  # 前の作り方に戻した
             done = age >= config.get("firms.recipe_turns")
-        else:  # 替えたターンの稼働率は、前の作り方の分
-            done = age > 1 and (f.recipe == before or f.operating_rate > rate)
+        elif age < 2:  # 替えたターンの稼働率は、前の作り方の分
+            done = False
+        else:
+            better = min(rate + fac.FULL * TRIAL_GAIN, fac.FULL * UNDERUSED)
+            months += f.operating_rate >= better
+            trials[key][3] = months
+            done = f.recipe == before or months >= TRIAL_MONTHS
         if done or f is None:
             del trials[key]
             continue
         hold.add(_main_product(defs, f))
         if before is not None and age > config.get("firms.price_turns") and not back:
-            trials[key] = [turn, None, 0]
-            if not is_shut(f) and fac.switch_problem(defs, island, f, before) is None:
+            trials[key] = [turn, None, 0, 0]
+            stay = is_shut(f) or _switch_waits(config, f)
+            if not stay and fac.switch_problem(defs, island, f, before) is None:
                 back = [("change_recipe", {"x": f.x, "y": f.y, "recipe": before})]
     if not trials:
         island.ext.pop(RECIPE_TRIAL_KEY)

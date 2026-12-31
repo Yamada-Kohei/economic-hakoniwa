@@ -301,9 +301,9 @@ def _switched(f, recipe, turn):
 
 
 def test_one_plant_is_tried_before_the_next(game, yard):
-    """同じ物を作る工場は 1 軒ずつ替える。替えた先で前より動いた月を見てから、次の工場を替える
-    （1 回目の測りで、消費財工場を 2 軒とも手に入らない化学品の作り方に替え、消費財が 1 年以上
-    なくなった国があった。W-425）。"""
+    """同じ物を作る工場は 1 軒ずつ替える。替えた先で前より動いた月が 2 か月たまってから、次の工場を
+    替える（1 回目の測りで、消費財工場を 2 軒とも手に入らない化学品の作り方に替え、消費財が 1 年
+    以上なくなった国があった。W-425）。端数の原料で少し動いただけの月は数えない。"""
     island = yard.islands[1]
     first = island.facilities[0]
     island.facilities.append(
@@ -315,11 +315,28 @@ def test_one_plant_is_tried_before_the_next(game, yard):
     assert _orders(game, yard, 6) == [CHANGE]
     _switched(first, "default", 6)
     assert not _orders(game, yard, 7)  # 稼働率は、まだ前の作り方の分
-    first.operating_rate = 300
-    assert not _orders(game, yard, 8)  # 前より動いていない
-    first.operating_rate = 301
-    assert _orders(game, yard, 9) == [("change_recipe", {"x": 2, "y": 0, "recipe": "default"})]
+    for t, rate in ((8, 350), (9, 349), (10, 0)):  # 前より動いた月は、まだ 1 か月
+        first.operating_rate = rate
+        assert not _orders(game, yard, t)
+    assert island.ext[autoplan.RECIPE_TRIAL_KEY] == {"1": [6, "aluminium", 300, 1]}
+    first.operating_rate = 350
+    assert _orders(game, yard, 11) == [("change_recipe", {"x": 2, "y": 0, "recipe": "default"})]
     assert list(island.ext[autoplan.RECIPE_TRIAL_KEY]) == ["2"]
+
+
+def test_reaching_the_running_line_counts_as_better(game, yard):
+    """7 割近くで動いていた工場は、7 割（この決まりが替えない線）に届けば、前より動いたと数える。"""
+    f = yard.islands[1].facilities[0]
+    f.operating_rate = 680
+    for t in range(1, 7):
+        _orders(game, yard, t)
+    _switched(f, "default", 6)
+    f.operating_rate = 700
+    for t in (7, 8):
+        _orders(game, yard, t)
+    assert yard.islands[1].ext[autoplan.RECIPE_TRIAL_KEY] == {"1": [6, "aluminium", 680, 1]}
+    _orders(game, yard, 9)
+    assert autoplan.RECIPE_TRIAL_KEY not in yard.islands[1].ext
 
 
 def test_a_failed_trial_goes_back_and_rests_a_year(game, yard):
@@ -330,8 +347,9 @@ def test_a_failed_trial_goes_back_and_rests_a_year(game, yard):
         assert not _orders(game, yard, t)
     assert _orders(game, yard, 6) == [CHANGE]
     _switched(f, "default", 6)
-    f.status, f.operating_rate = "input:steel", 0
+    f.status = "input:steel"
     for t in range(7, 13):
+        f.operating_rate = 1000 if t == 10 else 0  # 荷の着いた 1 か月だけでは、済みにしない
         assert not _orders(game, yard, t)
     assert _orders(game, yard, 13) == [("change_recipe", {"x": 1, "y": 0, "recipe": "aluminium"})]
     _switched(f, "aluminium", 13)
@@ -341,6 +359,26 @@ def test_a_failed_trial_goes_back_and_rests_a_year(game, yard):
     for t in range(14, 25):
         assert not _orders(game, yard, t)  # 同じ物を作る別の工場も、1 年は替えない
     assert _orders(game, yard, 25) == [("change_recipe", {"x": 2, "y": 0, "recipe": "default"})]
+
+
+@pytest.mark.parametrize("why", ["pending", "backlog"])
+def test_a_failed_trial_does_not_go_back_while_a_switch_has_to_wait(game, yard, monkeypatch, why):
+    """もう作り方の変更を待っている工場と、受注残のある造船所は、戻す命令も出さない。"""
+    f = yard.islands[1].facilities[0]
+    f.operating_rate = 400
+    for t in range(1, 7):
+        _orders(game, yard, t)
+    _switched(f, "default", 6)
+    f.status, f.operating_rate = "input:steel", 0
+    for t in range(7, 13):
+        assert not _orders(game, yard, t)
+    if why == "pending":
+        f.ext[fac.RECIPE_NEXT] = "aluminium"
+    else:
+        monkeypatch.setattr(autoplan.ship_orders, "priced", lambda *args: True)
+        monkeypatch.setattr(autoplan.ship_orders, "backlog", lambda *args: 1)
+    assert not _orders(game, yard, 13)
+    assert yard.islands[1].ext[autoplan.RECIPE_TRIAL_KEY] == {"1": [13, None, 0, 0]}
 
 
 @pytest.mark.parametrize("how", ["gone", "sold", "by_player"])
@@ -466,7 +504,7 @@ def test_npc_carries_its_own_memories_only(game, yard, monkeypatch):
         else:
             assert autoplan.RECIPE_REVIEW_KEY not in plan.memory
         assert plan.memory.get(autoplan.RECIPE_TRIAL_KEY) == (
-            {"1": [6, "aluminium", 0]} if t == 6 else None
+            {"1": [6, "aluminium", 0, 0]} if t == 6 else None
         )
         island.ext[npc.MEMORY_KEY] = plan.memory
 
