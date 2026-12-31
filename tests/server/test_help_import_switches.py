@@ -43,6 +43,10 @@ from server.game import get_game
         ),
         ("trade.planned_loss_cover", ("赤字なら、国庫が補給金で残らず埋めます",)),
         (
+            "market.ask_follows_stock",
+            ("作った量より多く売れて在庫が減ったターンは希望価格を上げ",),
+        ),
+        (
             "market.share_near_asks.enabled",
             ("希望価格の差が 5% までの売り手どうしで、売れる量を分け合います",),
         ),
