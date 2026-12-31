@@ -1018,6 +1018,8 @@ def _owner_lists(
     「今月すべきこと」（島のホームと国の要約で同じ値から作る。stats は直近の統計、before はその
     前のターンの統計、why は電力が足りないわけ）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
+    low = power_why.reserve(island, stats)  # 発電所の燃料が国の備蓄頼み（UI-139）
+    alerts += [low] if low is not None else []
     alerts += _subsidy_alerts(island, stats)
     blocs = bloc_advice(island)
     alerts += _merchant_alerts(island, blocs)

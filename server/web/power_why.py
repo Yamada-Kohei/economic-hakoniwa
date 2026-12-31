@@ -19,9 +19,11 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stock, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import equipment, is_seized, is_stopped, standing
+from hakoniwa_core.modules.market import GROUP_WAREHOUSE
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.state import OWNER_STATE, Facility, IslandState
+from hakoniwa_core.trade import contracts
 from hakoniwa_core.units import QUANTITY_SCALE, to_milli
 from server.economy.models import MarketRecord
 from server.game import get_game
@@ -111,6 +113,78 @@ def look(row: m.Island, stats: dict[str, float]) -> Why | None:
     if spare:
         return _split(row, max(spare, key=lambda net: net.unsold))
     return _too_few(row, plants, missing - cut)
+
+
+def reserve(row: m.Island, stats: dict[str, float]) -> todo.Alert | None:
+    """発電所の燃料を、国の倉庫の備蓄を取り崩して賄っている国に、備蓄が尽きる前に出す注意
+    （UI-139。持ち主にだけ出す）。stats は直近のターンの統計。備蓄がある間は市場に品不足が出ない
+    ので、発電所の燃料が細った時の知らせ（UI-87）も商社の輸入も始まらず、尽きた後に電気が
+    いっぺんに止まる。倉庫に残る量が取り崩しの 1 年分を切ったら、あと何か月分かと手を出す。"""
+    drawn = _drawn(row, stats)
+    if not drawn:
+        return None
+    defs, config = get_game().defs, get_game().config
+    island = load_island(row)
+    found: list[tuple[float, int, str, Facility]] = []
+    for f in island.facilities:
+        if not f.built or is_stopped(f) or is_seized(f) or fac.is_halted(f, row.world.turn):
+            continue
+        recipe = fac.recipe_of(defs, f)
+        if recipe["outputs"].get(_power()):
+            for good in sorted(drawn.keys() & recipe["inputs"].keys()):
+                left = standing.spare(island, defs, config, good)[0]
+                found.append((left / drawn[good], f.id, good, f))
+    if not found or min(found)[0] >= TURNS_PER_YEAR:
+        return None
+    months, _, good, plant = min(found)
+    name = defs.name("goods", good, display.defs_lang(defs))
+    cause = gettext("発電所の{good}は、国の倉庫の備蓄を取り崩して足りています").format(good=name)
+    if months >= 1:
+        rest = gettext("備蓄はあと約 {months} か月分です").format(months=int(months))
+    else:
+        rest = gettext("備蓄はあと 1 か月分もありません")
+    remedy = _supply(row, island, plant, good, sell=False)
+    if remedy.page == "facilities":  # 輸入できないわけが、記録に無い
+        action = gettext("「二国間契約の申し込み」で{good}を輸入できます").format(good=name)
+        url = reverse("trade_contracts", args=[row.id]) + "#contracts"
+        remedy = Remedy(action, "trade", url, gettext("契約のタブへ"))
+    text = todo.with_hint(display.sentences([cause, rest]), remedy.action)
+    return todo.Alert("fuel", text, remedy.url, remedy.link)
+
+
+def _drawn(row: m.Island, stats: dict[str, float]) -> dict[str, int]:
+    """直近のターンに島で渡った量の半分より多くを、国の倉庫の備蓄の取り崩しが支えた発電所の燃料と、
+    その 1 か月の取り崩し（1000 分の 1 単位）。取り崩しは、倉庫から市場で売れた量と、国営の施設が
+    倉庫から直に使った量の和から、倉庫が市場で買った量と、契約で毎月届く量を引いた物。"""
+    kinds = get_game().defs.facilities.values()
+    recipes = [r for kind in kinds for r in kind.get("recipes", {}).values()]
+    fuels = {good for r in recipes if r["outputs"].get(_power()) for good in r["inputs"]}
+    turn = reports.market_turn(row)
+    records = MarketRecord.objects.filter(island=row, turn=turn, good__in=fuels)
+    traded = {r.good: r for r in records}
+    out = {}
+    for good in fuels:
+        sold = bought = volume = 0
+        direct = to_milli(stats.get(f"warehouse.to_state.{good}", 0))
+        if r := traded.get(good):
+            volume = r.volume
+            sold, bought = (
+                (groups or {}).get(GROUP_WAREHOUSE, (0, 0))[1] for groups in (r.sellers, r.buyers)
+            )
+        if sold + direct > 0:
+            falls = sold + direct - bought - _delivered(row, good)
+            if 2 * falls > volume + direct:
+                out[good] = falls
+    return out
+
+
+def _delivered(row: m.Island, good: str) -> int:
+    """結んである契約で、財 good が毎月この国へ届く量（直近に届かなかった分を引く）。"""
+    return sum(
+        max(0, c["qty"] - (c.get("short") or 0))
+        for c in trade.world_state(row.world)["contracts"]
+        if c["buyer"] == row.id and c["good"] == good and contracts.running(c, row.world.turn + 1)
+    )
 
 
 def _power() -> str:
