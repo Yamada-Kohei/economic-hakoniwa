@@ -1,0 +1,687 @@
+{
+ "name": "w482-grow-1231",
+ "commit": "d43145319c39fd1cd646d8a086f68b66776220b0",
+ "pool": "any",
+ "files": [
+  "grow_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "fx137.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w482g-off-full-plan-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-plan-s241"
+   ],
+   "summary": [
+    "w482g-off-full-plan-s241.json",
+    "w482g-off-full-plan-s241.w444.json",
+    "w482g-off-full-plan-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-plan-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "plan",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-plan-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-plan-s241.json",
+    "w482g-grow-full-plan-s241.w444.json",
+    "w482g-grow-full-plan-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-plan-s242",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-plan-s242"
+   ],
+   "summary": [
+    "w482g-off-full-plan-s242.json",
+    "w482g-off-full-plan-s242.w444.json",
+    "w482g-off-full-plan-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-plan-s242",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "plan",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-plan-s242"
+   ],
+   "summary": [
+    "w482g-grow-full-plan-s242.json",
+    "w482g-grow-full-plan-s242.w444.json",
+    "w482g-grow-full-plan-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-plan-s243",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-plan-s243"
+   ],
+   "summary": [
+    "w482g-off-full-plan-s243.json",
+    "w482g-off-full-plan-s243.w444.json",
+    "w482g-off-full-plan-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-plan-s243",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "plan",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-plan-s243"
+   ],
+   "summary": [
+    "w482g-grow-full-plan-s243.json",
+    "w482g-grow-full-plan-s243.w444.json",
+    "w482g-grow-full-plan-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-plan-s244",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "244",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-plan-s244"
+   ],
+   "summary": [
+    "w482g-off-full-plan-s244.json",
+    "w482g-off-full-plan-s244.w444.json",
+    "w482g-off-full-plan-s244.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-plan-s244",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "plan",
+    "--seed",
+    "244",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-plan-s244"
+   ],
+   "summary": [
+    "w482g-grow-full-plan-s244.json",
+    "w482g-grow-full-plan-s244.w444.json",
+    "w482g-grow-full-plan-s244.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-plan-s245",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "245",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-plan-s245"
+   ],
+   "summary": [
+    "w482g-off-full-plan-s245.json",
+    "w482g-off-full-plan-s245.w444.json",
+    "w482g-off-full-plan-s245.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-plan-s245",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "plan",
+    "--seed",
+    "245",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-plan-s245"
+   ],
+   "summary": [
+    "w482g-grow-full-plan-s245.json",
+    "w482g-grow-full-plan-s245.w444.json",
+    "w482g-grow-full-plan-s245.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-open-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-open-s241"
+   ],
+   "summary": [
+    "w482g-off-full-open-s241.json",
+    "w482g-off-full-open-s241.w444.json",
+    "w482g-off-full-open-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-open-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "open",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-open-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-open-s241.json",
+    "w482g-grow-full-open-s241.w444.json",
+    "w482g-grow-full-open-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-open-s242",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-open-s242"
+   ],
+   "summary": [
+    "w482g-off-full-open-s242.json",
+    "w482g-off-full-open-s242.w444.json",
+    "w482g-off-full-open-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-open-s242",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "open",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-open-s242"
+   ],
+   "summary": [
+    "w482g-grow-full-open-s242.json",
+    "w482g-grow-full-open-s242.w444.json",
+    "w482g-grow-full-open-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-open-s243",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-open-s243"
+   ],
+   "summary": [
+    "w482g-off-full-open-s243.json",
+    "w482g-off-full-open-s243.w444.json",
+    "w482g-off-full-open-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-open-s243",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "open",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-open-s243"
+   ],
+   "summary": [
+    "w482g-grow-full-open-s243.json",
+    "w482g-grow-full-open-s243.w444.json",
+    "w482g-grow-full-open-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-small-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-small-s241"
+   ],
+   "summary": [
+    "w482g-off-full-small-s241.json",
+    "w482g-off-full-small-s241.w444.json",
+    "w482g-off-full-small-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-small-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "small",
+    "--seed",
+    "241",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-small-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-small-s241.json",
+    "w482g-grow-full-small-s241.w444.json",
+    "w482g-grow-full-small-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-small-s242",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-small-s242"
+   ],
+   "summary": [
+    "w482g-off-full-small-s242.json",
+    "w482g-off-full-small-s242.w444.json",
+    "w482g-off-full-small-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-small-s242",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "small",
+    "--seed",
+    "242",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-small-s242"
+   ],
+   "summary": [
+    "w482g-grow-full-small-s242.json",
+    "w482g-grow-full-small-s242.w444.json",
+    "w482g-grow-full-small-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-small-s243",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-small-s243"
+   ],
+   "summary": [
+    "w482g-off-full-small-s243.json",
+    "w482g-off-full-small-s243.w444.json",
+    "w482g-off-full-small-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-small-s243",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "small",
+    "--seed",
+    "243",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-small-s243"
+   ],
+   "summary": [
+    "w482g-grow-full-small-s243.json",
+    "w482g-grow-full-small-s243.w444.json",
+    "w482g-grow-full-small-s243.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-small-s244",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "244",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-off-full-small-s244"
+   ],
+   "summary": [
+    "w482g-off-full-small-s244.json",
+    "w482g-off-full-small-s244.w444.json",
+    "w482g-off-full-small-s244.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-small-s244",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "small",
+    "--seed",
+    "244",
+    "--turns",
+    "500",
+    "--name",
+    "w482g-grow-full-small-s244"
+   ],
+   "summary": [
+    "w482g-grow-full-small-s244.json",
+    "w482g-grow-full-small-s244.w444.json",
+    "w482g-grow-full-small-s244.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-independent-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-off-full-independent-s241"
+   ],
+   "summary": [
+    "w482g-off-full-independent-s241.json",
+    "w482g-off-full-independent-s241.w444.json",
+    "w482g-off-full-independent-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-independent-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "independent",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-grow-full-independent-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-independent-s241.json",
+    "w482g-grow-full-independent-s241.w444.json",
+    "w482g-grow-full-independent-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-independent-s242",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "242",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-off-full-independent-s242"
+   ],
+   "summary": [
+    "w482g-off-full-independent-s242.json",
+    "w482g-off-full-independent-s242.w444.json",
+    "w482g-off-full-independent-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-independent-s242",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "independent",
+    "--seed",
+    "242",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-grow-full-independent-s242"
+   ],
+   "summary": [
+    "w482g-grow-full-independent-s242.json",
+    "w482g-grow-full-independent-s242.w444.json",
+    "w482g-grow-full-independent-s242.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-none-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-off-full-none-s241"
+   ],
+   "summary": [
+    "w482g-off-full-none-s241.json",
+    "w482g-off-full-none-s241.w444.json",
+    "w482g-off-full-none-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-none-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "none",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-grow-full-none-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-none-s241.json",
+    "w482g-grow-full-none-s241.w444.json",
+    "w482g-grow-full-none-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-off-full-war-s241",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-off-full-war-s241"
+   ],
+   "summary": [
+    "w482g-off-full-war-s241.json",
+    "w482g-off-full-war-s241.w444.json",
+    "w482g-off-full-war-s241.grow.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w482g-grow-full-war-s241",
+   "args": [
+    "--arm",
+    "grow",
+    "--scenario",
+    "war",
+    "--seed",
+    "241",
+    "--turns",
+    "300",
+    "--name",
+    "w482g-grow-full-war-s241"
+   ],
+   "summary": [
+    "w482g-grow-full-war-s241.json",
+    "w482g-grow-full-war-s241.w444.json",
+    "w482g-grow-full-war-s241.grow.json"
+   ],
+   "large": []
+  }
+ ]
+}
