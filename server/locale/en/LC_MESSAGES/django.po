@@ -10725,6 +10725,10 @@ msgstr "Difference between import purchase price and official price paid by the 
 msgid "国営の商社の赤字（運賃・賃金・利子など）を政府が埋めた額（1ターン）"
 msgstr "Losses of the state trading company (freight, wages, interest, etc.) covered by the government (1 turn)"
 
+#: server/templates/web/help.html:2057
+msgid "国営の商社は、建っているマスを選んで「施設の建設」を命令すると、規模 %(size)s まで建て増せます。扱える量と働き手は規模の分だけ増えます。計画経済の国の商社は自分では大きくならないので、扱える量の足りない月が続くときに使います。"
+msgstr "A state trading company can be expanded up to size %(size)s: select the tile it stands on and order \"Build Facility\". The amount it can handle and its workers grow with its size. In a planned economy the trading company does not grow by itself, so use this when it stays short of handling capacity month after month."
+
 #: server/templates/web/help.html:3343
 msgid "国営の商社（独立採算）の月の決算が赤字なら、国庫が補給金で残らず埋めます。国庫のお金が足りない月は、払える分だけです。"
 msgstr "If the monthly accounts of a state trading company (self-supporting) show a loss, the treasury covers all of it with a subsidy. In a month when the treasury is short of money, it pays only as much as it can."
