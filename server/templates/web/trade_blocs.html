@@ -139,6 +139,26 @@
           </tbody>
         </table>
       </div>
+      <div class="section-head">
+        <h3>{% translate "直近 12 ターンの推移" %}</h3>
+        {% if c.recent.turns|length >= 2 %}
+        <button type="button" class="chart-fold" hidden aria-expanded="true"
+                data-fold-key="{{ request.resolver_match.url_name|default:'page' }}"
+                data-fold-label="{% translate 'グラフをたたむ' %}" data-open-label="{% translate 'グラフを開く' %}">{% translate "グラフをたたむ" %}</button>
+        <script type="module" src="{% static 'js/chart-fold.js' %}"></script>
+        {% endif %}
+      </div>
+      {% if c.recent.turns|length >= 2 %}
+      {{ c.recent|json_script:"compare-recent" }}
+      <div class="charts" id="compare-charts" data-unit="{{ c.unit }}" data-currency="{{ currency }}">
+        <figure class="chart" data-chart="price_own"><figcaption>{% translate "値段（自国通貨）" %}</figcaption><div class="line-chart"></div></figure>
+        <figure class="chart" data-chart="volume"><figcaption>{% translate "約定した量" %}</figcaption><div class="line-chart"></div></figure>
+      </div>
+      <p class="hint">{% translate "過去のターンも、今の為替レートで自国通貨に直した値段です（為替の動きは入っていません）。" %}
+        {% if c.recent.more %}{% blocktranslate count n=c.recent.more %}ほかの {{ n }} 圏は、線に出していません（上の表にあります）。{% plural %}ほかの {{ n }} 圏は、線に出していません（上の表にあります）。{% endblocktranslate %}{% endif %}</p>
+      {% else %}
+      <p class="muted">{% translate "推移は、次の更新から貯まります。" %}</p>
+      {% endif %}
       {% else %}
       <p class="muted">{% translate "この資源の値段がある貿易圏はありません。" %}</p>
       {% endif %}

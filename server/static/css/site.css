@@ -391,6 +391,9 @@ table.bloc-table th, table.bloc-table td, table.traders-table th, table.traders-
 /* 貿易圏の一覧と、資源ごとに貿易圏を比べる表（UI-126）: 圏の名前の列だけ折り返し、ほかの列は字を縦に積まない */
 table.other-blocs-table td, table.compare-table td small { white-space: nowrap; }
 table.other-blocs-table td:first-child, table.compare-table td:first-child { white-space: normal; min-width: 7em; }
+/* 比べの推移は 2 枚だけなので、広い画面でも空の列を残さない（UI-134） */
+#compare .section-head { margin-top: 12px; }
+#compare-charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
 table.bonds-table td:nth-child(9), table.bonds-table th:nth-child(9) { text-align: left; }
 table.banks-table td:nth-child(7), table.banks-table th:nth-child(7) { text-align: left; }
 /* 順位・称号・外国の国債の表の、国や持ち手の名前の欄は左に寄せる（フェーズ3-3） */

@@ -8,7 +8,7 @@
    "server/accounts": 73,
    "server/board": 126,
    "server/country": 91,
-   "server/economy": 121,
+   "server/economy": 141,
    "server/feedback": 83,
    "server/hall": 21,
    "server/letters": 36,
@@ -22,7 +22,7 @@
    "admin": 51
   }
  },
- "base_commit": "1d8662c5855eb225823388548bfbe5da1126f57b",
+ "base_commit": "c03a6678860398dc99372a9c0830ae329345cde8",
  "files": {
   "js": {
    "server/static/js/map/preview.js": 11,
@@ -90,7 +90,8 @@
    "server/economy/migrations/0003_market_record_kind.py": 1,
    "server/economy/migrations/0004_market_record_groups.py": 2,
    "server/economy/migrations/0005_market_record_unmet.py": 1,
-   "server/economy/models.py": 58,
+   "server/economy/migrations/0006_bloc_market_record.py": 10,
+   "server/economy/models.py": 68,
    "server/feedback/admin.py": 7,
    "server/feedback/apps.py": 1,
    "server/feedback/migrations/0001_initial.py": 21,
@@ -150,9 +151,9 @@
   }
  },
  "totals": {
-  "all": 1330,
+  "all": 1350,
   "js": 13,
-  "python": 1266,
+  "python": 1286,
   "template": 51
  },
  "version": 1
