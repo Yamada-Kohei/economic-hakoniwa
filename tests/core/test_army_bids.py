@@ -22,8 +22,8 @@ from hakoniwa_core.modules.market import (
     Party,
     gross_cost,
 )
-from hakoniwa_core.modules.military import AMMUNITION, FOOD, FUEL, Military
-from hakoniwa_core.units import QUANTITY_SCALE, to_basis
+from hakoniwa_core.modules.military import AMMUNITION, FOOD, FUEL, Military, food_need
+from hakoniwa_core.units import QUANTITY_SCALE, money_of, to_basis
 from tests.core.test_military_war import plain_tiles, put_unit
 from tests.core.test_military_war import world as world  # noqa: F401
 from tests.core.test_recession_round1 import context
@@ -93,7 +93,7 @@ def _turn(game, island, good, sells, buys=(), turn=1):
 
 
 def _order(game, island, good, want, budget=BUDGET_PROCUREMENT, wait=False):
-    Military._order(island, game.config, good, want, budget, wait)
+    Military._order(island, context(game, 1), good, want, budget, wait)
 
 
 def _bought(island, good):
@@ -265,6 +265,35 @@ def test_the_units_abroad_are_supplied_without_waiting(game, on):
         (AMMUNITION, 5_000, TOP),
         (FOOD, 500, 0),
     ]
+
+
+def test_food_that_spoils_this_turn_is_not_in_stock(game, arm):
+    """まとめて買った食べ物は、持ち越せる期間の終わりに全部いっぺんに捨てられる。軍は、このターン
+    の終わりに捨てられる分を、持っている分に数えずに買い足す。切なら、捨てられてから買う。"""
+    life = game.defs.goods[FOOD]["shelf_life"]
+    for made, spoils in [(0, True), (1, False)]:
+        island = _island(game)
+        ctx = context(game, life)
+        assert ctx.turn == life
+        stock.add(island.warehouse, FOOD, 800, made, game.defs.goods)
+        stock.add(island.warehouse, FOOD, 100, ctx.turn, game.defs.goods)
+        Military._order(island, ctx, FOOD, 1_000, BUDGET_PERSONNEL)
+        (order,) = island.economy.ext["warehouse_orders"]
+        assert order["quantity"] == (900 if arm and spoils else 100)
+
+
+def test_the_money_for_spoiling_food_is_kept_before_wages(game, arm):
+    """兵の食べ物を買い足すお金は賃金より先に残す（W-184）。このターンの終わりに捨てられる分も、
+    買い足す量に数える（先にその分から食べる）。"""
+    island = _island(game)
+    forces.state_of(island, game.config)["volunteers"] = 1_000
+    need = food_need(island, game.config)
+    ctx = context(game, game.defs.goods[FOOD]["shelf_life"])
+    stock.add(island.warehouse, FOOD, 3 * need, 0, game.defs.goods)
+    held = Military._food_hold(island, ctx)
+    assert held == (money_of(TOP, 2 * need) if arm else 0)
+    stock.add(island.warehouse, FOOD, 2 * need, 1, game.defs.goods)
+    assert Military._food_hold(island, ctx) == 0
 
 
 def test_what_the_units_abroad_use_is_remembered(game, arm, world):  # noqa: F811
