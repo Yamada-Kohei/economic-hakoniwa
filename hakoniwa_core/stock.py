@@ -17,6 +17,9 @@ Warehouse = Stock  # フェーズ1からの呼び名
 # 持ち越せる期間が無期限の財は、作られたターンを区別せずこの番号の組1つにまとめる
 _NO_EXPIRY = 0
 
+# その月に施設が作って在庫に入れた量の控え（island.scratch の鍵。{(施設の番号, 財): 量}。MK-71）
+MADE_NOW = "made_now"
+
 
 def total(stock: Stock, good: str) -> int:
     return sum(qty for _, qty in stock.get(good, ()))

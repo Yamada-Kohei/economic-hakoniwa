@@ -373,6 +373,8 @@ class Production(IslandStage):
         recycle = recycling.enabled(config)
         spent_electronics = 0
         worked: dict[int, int] = {}  # 施設の番号 → このターンの稼働率（湖から使った水。W-154）
+        made_now: dict[tuple[int, str], int] = {}  # 作って在庫に入れた量（MK-71）
+        island.scratch[stock.MADE_NOW] = made_now
         for run in runs:
             f, rate, cause = run.f, run.rate, run.cause
             burned: dict[str, int] = {}  # 自家発電で燃やす、自分の作った燃料（FM-106）
@@ -429,6 +431,7 @@ class Production(IslandStage):
                     # （MK-52）
                     amount = lots.finish(f, good, amount, lots.lot_of(config, defs.goods, good))
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
+                    made_now[f.id, good] = made_now.get((f.id, good), 0) + amount
                     books.stock_moved(island, f.id, good, amount)
             self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
             worked[f.id] = rate
