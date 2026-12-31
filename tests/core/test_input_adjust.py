@@ -88,6 +88,26 @@ def test_only_the_materials_of_factories_use_it(game, monkeypatch):  # noqa: F81
     after, more = look()
     assert after == same
     assert more["wood"] > plain["wood"]
+    # 上の操業目標と商社の荷は、製品の割合（inventory_adjust）なら動く所で見ている
+    monkeypatch.setitem(game.config.get("market"), "inventory_adjust", 0.5)
+    moved, again = look()
+    assert moved[0] != same[0] and moved[1] != same[1]
+    assert (moved[2:], again) == (same[2:], more)
     # 次のターンの分の見込み（LB-45）には、目安との差を足さない
     _, f, ctx = _works(game)
     assert Market._input_needs(ctx, f, "electricity", stockpile=False) == [("wood", 4800)]
+
+
+def test_imported_materials_keep_their_own_share(game, monkeypatch):  # noqa: F811
+    """輸入の原料を多めに持つ決まり（MK-49）が入の間は、輸入している原料だけ、その割合のまま。"""
+    monkeypatch.setitem(game.config.raw["market"]["import_input_stock"], "enabled", True)
+    _, f, ctx = _works(game, "steel_mill", None)
+
+    def needs():
+        return dict(Market._input_needs(ctx, f, "electricity", imported=frozenset({"coal"})))
+
+    before = needs()
+    monkeypatch.setitem(game.config.get("market"), "input_adjust", 0.5)
+    after = needs()
+    assert after["coal"] == before["coal"] > 0
+    assert after["iron_ore"] > before["iron_ore"]
