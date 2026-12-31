@@ -196,7 +196,7 @@
 | MK-65 | 積算し直した後の国の工事の資材の買い値は、1 か月に決めた割合までの値上がりに付いていく（202… | 実装済み・既定で入（2026-12-28 | tests/core/test_works_slide.py |
 | MK-66 | 契約で届いて市場に出した荷の、持ちすぎの分の値引き（2026-12-30、台帳 W-443 | 実装済み・既定で入（2026-12-31 | tests/core/test_contract_clearance.py |
 | MK-68 | 値札の近い売り手で分け合う（台帳 W-469） | 実装済み・既定で切 | tests/core/test_near_asks.py、tests/core/test_works_slide.py |
-| MK-69 | 売り手のいない財の値段の上げ探りを、安い買い注文で止めない（2026-12-31、台帳 W-47… | 実装済み・既定は切 | tests/core/test_search_past_bids.py |
+| MK-69 | 売り手のいない財の値段の上げ探りを、安い買い注文で止めない（2026-12-31、台帳 W-47… | 実装済み・既定で入（2026-12-31 | tests/core/test_search_past_bids.py |
 
 ## [4 仕事と家計](04-labor.md)
 
