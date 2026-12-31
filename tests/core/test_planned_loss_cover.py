@@ -45,7 +45,7 @@ def scene(game, base):  # noqa: F811
     assert f.owner == OWNER_STATE and not f.economy.get("treasury_run")
     island.journal.clear()
     island.books.clear()
-    island.stats.pop(traders.LOSS_COVERS, None)  # 育てた世界の、前の月の補給金
+    island.stats.pop(traders.LOSS_COVERS, None)  # 前の月の分。赤字の月だったかは世界の流れで変わる
     island.scratch["opening_accounts"] = dict(island.accounts)
     ledger.pay(island, ledger.CB, ledger.GOV, 100 * LOSS, "test")
     return world, island, f
