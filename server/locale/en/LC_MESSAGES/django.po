@@ -151,9 +151,9 @@ msgstr "%(done)s / %(count)s times"
 msgid "%(exclusion)s ターンのあいだ銀行は国債を買わないので、入札でも売れません。新しい発行の売れ残りは、上と同じく中央銀行の引き受けか支出の削減になります。"
 msgstr "For %(exclusion)s turns, banks do not buy government bonds and they cannot be sold at auction. Unsold new issues are handled as above: taken up by the central bank, or spending is cut."
 
-#: server/templates/web/help.html:2216
-msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、%(turns)s ターンで完全になくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
-msgstr "After %(from)s turns, the amount merchants bring in and buy gradually decreases, reaching 0 after %(turns)s turns, and they stop coming. Before that, set up a way to produce goods on your island or obtain them through trade with other countries."
+#: server/templates/web/help.html:2224
+msgid "%(from)s ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、%(turns)s ターンで完全になくなります。どの貿易圏にも入っていない国は、商人が去ると、輸入が二国間の契約だけになります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。"
+msgstr "After %(from)s turns, the amount merchants bring in and buy gradually decreases, reaching 0 after %(turns)s turns, and they stop coming. Once they leave, countries outside a trade bloc can only import through bilateral contracts. Before then, arrange to produce goods on your island or obtain them through trade with other countries."
 
 #: server/templates/web/help.html:1236
 msgid "%(good)sは、前の段階の%(times)s倍使います。"
@@ -3184,6 +3184,10 @@ msgstr "This side's bid"
 msgid "この 1 分の平均"
 msgstr "This 1-minute average"
 
+#: server/web/overview.py:917
+msgid "この 1 年に商人から多く買った物: {goods}"
+msgstr "Top purchases from foreign merchants over the past year: {goods}"
+
 #: server/web/mcp.py:2222
 msgid "この Origin からは使えません"
 msgstr "Not usable from this Origin"
@@ -3432,6 +3436,10 @@ msgstr "Only the owner can change this island's orders"
 #: server/web/api.py:1567
 msgid "この島の命令は持ち主だけが確かめられます"
 msgstr "Only the owner can check this island's orders"
+
+#: server/web/shortage_advice.py:78
+msgid "この島の気候・地下資源では作れません。貿易圏に入って圏の市場から買うか、「二国間契約の申し込み」で輸入します"
+msgstr "This island’s climate and mineral resources prevent local production. Join a trade bloc to buy on its market, or import through “Propose Bilateral Contract”"
 
 #: server/web/shortage_advice.py:75
 msgid "この島の気候・地下資源では作れません。貿易圏の市場か「二国間契約の申し込み」で輸入します"
@@ -3925,6 +3933,18 @@ msgstr "Which facility uses what and makes what, listed as-is from the game's de
 #: server/templates/web/help.html:2524
 msgid "どの流れも経常収支と金融収支の両方に同じ額を入れるので、2つは必ず同じ額になります。"
 msgstr "Every flow puts the same amount in both the current account and the financial account, so the two always have the same amount."
+
+#: server/web/overview.py:911
+msgid "どの貿易圏にも入っていないので、その後の輸入は二国間の契約だけになります。"
+msgstr "Since you do not belong to a trade bloc, you will only be able to import through bilateral contracts once the merchants leave."
+
+#: server/web/todo.py:691
+msgid "どの貿易圏にも入っていないので、足りない{goods}の輸入は二国間の契約だけです"
+msgstr "You are short of {goods}. Since you do not belong to a trade bloc, you can only import these goods through bilateral contracts"
+
+#: server/web/todo.py:685
+msgid "どの貿易圏にも入っていないので、足りない{goods}を貿易圏の市場から買えません。入れる貿易圏が {count} あります"
+msgstr "You are short of {goods} and cannot buy these goods on a bloc market because you do not belong to a trade bloc. Trade blocs you can join: {count}"
 
 #: server/templates/web/bloc_reach.html:3
 msgid "どの貿易圏にも入っていない間は、商社は貿易圏の市場で売り買いしません（どれかの圏に入ると始まります）。"
@@ -23441,6 +23461,10 @@ msgstr "Trade Blocs and Routes"
 msgid "貿易圏に入り、その圏の決済通貨がほかの国の通貨のとき（商社が圏の市場で売り買いするのに、その通貨が要ります）。"
 msgstr "Join a Trade Bloc whose settlement currency is another country's currency (Trading Companies need that currency to trade on the bloc market)."
 
+#: server/web/overview.py:904
+msgid "貿易圏に入ると、圏の市場からも買えます"
+msgstr "Join a trade bloc to buy on its market as well"
+
 #: server/templates/web/trade.html:103
 msgid "貿易圏に入る・作る・抜けるのは"
 msgstr "To join, create or leave a trade bloc, open "
@@ -23489,6 +23513,10 @@ msgstr "A Trade Bloc is created by order, and the country that created it become
 #: server/templates/web/trade_blocs.html:187
 msgid "貿易圏を作る"
 msgstr "Create Trade Bloc"
+
+#: server/web/overview.py:906
+msgid "貿易圏を作るか、できた貿易圏に入ると、圏の市場からも買えます"
+msgstr "Create a trade bloc or join one when it forms to buy on its market as well"
 
 #: server/templates/web/island_home.html:48
 msgid "貿易（1ターン）"

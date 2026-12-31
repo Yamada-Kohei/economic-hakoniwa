@@ -80,7 +80,7 @@ from hakoniwa_core import infra, ledger, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import ELECTRONICS, is_recycled, is_variant
+from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS, is_recycled, is_variant
 from hakoniwa_core.economy import (
     OWNERS,
     SEIZED,
@@ -146,7 +146,7 @@ from hakoniwa_core.modules import stocks as stock_market
 from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
 from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import GROUP_MERCHANT, MISSED, free_price
+from hakoniwa_core.modules.market import ELECTRONICS_LEFT, GROUP_MERCHANT, MISSED, free_price
 from hakoniwa_core.modules.production import (
     hookup_lengths,
     hookup_line,
@@ -1067,7 +1067,12 @@ class EntryExit(IslandStage):
 
         回収業者（FM-88）は、続けて集められるくずで動ける割合（recycling.outlook）を利益に掛けて
         比べ、その割合が recycling.entry_share に届かない作り方へは替えない（銅くずのない島で
-        銅くずの作り方に替えて止まらないように。ネオンの見直し #9589）。"""
+        銅くずの作り方に替えて止まらないように。ネオンの見直し #9589）。
+
+        これから替える自動化の作り方は、automation.pays_ask が入なら、新しく使う電子機器を売れ残り
+        から買うときの売り手の言い値で採算を見て（MI-74。島の値段の方が高ければ島の値段）、その値段で
+        赤字なら選ばない。商人や商社の荷が売れ残り、島の値段だけが安いまま止まっている島で、買えない
+        値段の自動化に替えて止まり、戻ってはまた替えるのをくり返した。"""
         defs, config = ctx.defs, ctx.config
         power = config.get("power.good")
         gap = config.get("firms.entry_gap")
@@ -1086,6 +1091,8 @@ class EntryExit(IslandStage):
         wage = f.economy.get("wage", 0)
         sole = _sole_food(island, defs, f)
         filled = EntryExit._electronics_share(config, f)
+        pays_ask = config.get("automation").get("pays_ask", False)
+        left = island.scratch.get(ELECTRONICS_LEFT, [])  # 売れ残りの電子機器の（言い値, 量）
         out = {}
         for name, recipe in sorted(defs.facilities[f.kind]["recipes"].items()):
             if name != f.recipe and (
@@ -1133,7 +1140,15 @@ class EntryExit(IslandStage):
                     },
                 }
             costed = EntryExit._costed(priced, imports or {}, recipe)
+            extra = 0  # 自動化すると新しく買う電子機器（MI-74）
+            if pays_ask and AUTOMATES in recipe and name != f.recipe:
+                extra = recipe["inputs"].get(ELECTRONICS, 0) * size - now.get(ELECTRONICS, 0)
+            if extra > 0:
+                ask = _price_to_fill(left, extra)
+                costed[ELECTRONICS] = max(costed.get(ELECTRONICS, 0), ask)
             profit = variable_profit(defs, config, probe, costed, wage, rate)
+            if extra > 0 and profit <= 0:
+                continue  # 買える値段で赤字の自動化へは替えない（MI-74）
             if yard:
                 profit = fac.scale(profit, reach)
             if filled < fac.FULL and profit > 0 and ELECTRONICS in recipe["inputs"]:
@@ -4012,6 +4027,16 @@ def _missing(finance: dict[str, Any]) -> set[str]:
         for g, wanted in finance.get("demand", {}).items()
         if any(wanted) and not any(supply.get(g, []))
     }
+
+
+def _price_to_fill(offers: list[tuple[int, int]], need: int) -> int:
+    """売れ残り（言い値と量。安い順）から need だけ買うときに払う、一番高い言い値。足りなければ
+    全部買うときの値段、売れ残りが無ければ 0（MI-74）。"""
+    for ask, qty in offers:
+        need -= qty
+        if need <= 0:
+            return ask
+    return offers[-1][0] if offers else 0
 
 
 def _spare(finance: dict[str, Any], good: str) -> float:

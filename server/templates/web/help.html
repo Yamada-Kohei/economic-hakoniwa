@@ -2223,7 +2223,7 @@
     <dd>
       <ul>
         <li>{% blocktranslate with turns=trade.merchant_turns goods=trade.merchant_goods %}貿易が始まったターン（建国、古い版から続く島は移し替え）から {{ turns }} ターンのあいだ、海外の商人が島の市場に来て、{{ goods }}を決まった値段と1ターンの上限（その財を作る施設1つの全力の産出）で売ります。港も船も外貨も要らず、まだ作れない資材を手に入れる助けになります。{% endblocktranslate %}</li>
-        <li>{% blocktranslate with from=trade.merchant_taper_from turns=trade.merchant_turns %}{{ from }} ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、{{ turns }} ターンで完全になくなります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。{% endblocktranslate %}</li>
+        <li>{% blocktranslate with from=trade.merchant_taper_from turns=trade.merchant_turns %}{{ from }} ターンを過ぎると、商人が持ってくる量と買っていく量は少しずつ減っていき、{{ turns }} ターンで完全になくなります。どの貿易圏にも入っていない国は、商人が去ると、輸入が二国間の契約だけになります。それまでに、島で作るか、ほかの国との貿易で手に入れる道を作ってください。{% endblocktranslate %}</li>
         <li>{% translate "戦争で港が封鎖されると、商人はその強さの分だけ少なく来ます。" %}</li>
       </ul>
     </dd>

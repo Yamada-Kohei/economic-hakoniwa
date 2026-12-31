@@ -62,6 +62,7 @@ from hakoniwa_core.allocation import by_priority, proportional
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
+from hakoniwa_core.defs.kinds import AUTOMATES, ELECTRONICS
 from hakoniwa_core.economy import (
     CONSTRUCTION,
     GENERAL,
@@ -213,6 +214,8 @@ MERCHANT_GAP = Payer(ledger.GOV, GOV_TRADE)  # 計画経済の島で、海外の
 # 床を足す資材の注文)
 MORTGAGE_DRAWN = "mortgage_drawn"
 CLEARING = "market_clearing"  # island.scratch: 板寄せの払いに使う（運送業, 道のり）
+# island.scratch: 買い足しの後も売れ残っている電子機器の（言い値, 量）、安い順（MI-74。切なら無い）
+ELECTRONICS_LEFT = "electronics_left"
 IMPORTED = "imported"  # 国の倉庫に届いた腐る物の売り（Party.layer）
 # economy.ext: 国の穀物の備蓄を輸入で積む形（W-239。FS-25）の買い足しの指値。商社はこの指値を島の
 # 値段として輸入を決める（trade/traders.py の prospects）
@@ -4054,6 +4057,10 @@ class Market(IslandStage):
             )
         if ships.contract_carriage_on(ctx.config):  # 船の燃料は発電所の後（SH-08）
             self._ship_fuel_after_clearing(island, ctx, books_by_good, results, official, persons)
+        if ctx.config.get("automation").get("pays_ask", False):
+            self._electronics_after_clearing(
+                island, ctx, books_by_good, results, rates, official, persons
+            )
         if len(island.trades) > trades_before:
             # 2巡目に商社が売った分も仕入れ値の記録から引く（1巡目の分は _trade_settled が済ませた）
             self._trade_settled(island, ctx, rates, trades_before)
@@ -4161,8 +4168,6 @@ class Market(IslandStage):
         残した余りから出す。管財人が動かしている発電所（FM-59）も、ふだんの注文と同じく次のターンに
         使う分は買う（備えの積み増しだけをしない。FM-63）。"""
         defs, config = ctx.defs, ctx.config
-        prices = island.economy.prices
-        width = to_basis(config.get("market.band"))
         late: dict[str, int] = {}
         plants = [
             f
@@ -4178,59 +4183,139 @@ class Market(IslandStage):
             if expected <= 0:  # 次のターンに動けない（災害・休止など）
                 continue
             inputs = fac.recipe_of(defs, f)["inputs"]
-            rate = rates.get(f.id, 0)
-            payer = payer_of(defs, config, f)
-            subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
             for good in sorted(power_fuel.fuel_goods(defs, f)):
-                book, result = books_by_good.get(good), results.get(good)
                 use = fac.scale(inputs[good], expected)
-                if good in official or book is None or stock.total(f.stock, good) >= use:
-                    continue
-                freight = freight_on(rate, good)
-                _, limit = self._bid(ctx, f, good, prices, rate, False, subsidy)
-                most = net_limit(limit, freight, 0)
-                (floor, top), _ = self._limits(island, ctx, good, book, official, persons)
-                low, _ = auction.band(prices.get(good, 1), width)
-                asks = {
-                    max(floor, low if order.limit is None else order.limit)
-                    for i, (order, seller) in enumerate(book.sells)
-                    if order.quantity > (result.sold[i] if result is not None else 0)
-                    and not outlet_only(seller)
-                }
-                why = dict(f.economy.get("fuel_restock_short") or {})
-                for ask in sorted(a for a in asks if a <= min(top, most)):
-                    want = use - stock.total(f.stock, good)
-                    if want <= 0:
-                        break
-                    money = funds.available(island, payer)
-                    if is_self_supporting(f):  # 次のターンの賃金と返済の分を残す
-                        money -= self._next_wages(config, f)
-                        money -= banks.debt_service(island, payer.entity, ctx.turn)
-                    qty, cost = self._within_money(max(0, money), want, ask, freight, 0)
-                    if qty <= 0:
-                        break
-                    party = Party(
-                        FACILITY, facility_entity(f.id), payer, freight, 0, f, fuel_reserve=True
-                    )
-                    party.at_ask = True
-                    party.fuel_use = use
-                    party.reserved = cost
-                    funds.commit(island, payer, cost)
-                    second = Book([(Order(qty, ask, FUEL_RESERVE_PRIORITY), party)])
-                    before = stock.total(f.stock, good)
-                    self._second_round(
-                        island, ctx, good, second, books_by_good, results, official, persons, at=ask
-                    )
-                    late[good] = late.get(good, 0) + stock.total(f.stock, good) - before
-                # 備えを買えなかったわけ（発電所の知らせが読む）は、備えの買い足しの分のまま。言い値
-                # ごとに注文を出すので、1 つ目の言い値では足りないことがある
-                if why:
-                    f.economy["fuel_restock_short"] = why
-                else:
-                    f.economy.pop("fuel_restock_short", None)
+                late[good] = late.get(good, 0) + self._buy_at_ask(
+                    island, ctx, f, good, use, books_by_good, results, rates, official, persons
+                )
         for good, qty in late.items():
             if qty > 0:
                 island.stats[f"power.fuel_late.{good}"] = from_milli(qty)
+
+    def _electronics_after_clearing(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        books_by_good: dict[str, Book],
+        results: dict[str, auction.Result],
+        rates: dict[int, int],
+        official: dict[str, int],
+        persons: dict[str, int],
+    ) -> None:
+        """自動化した工場の電子機器の買い足し（MI-74。automation.pays_ask が入のとき）。発電所の燃料
+        （FM-103）と同じ形で、板寄せで次のターンに使う分に足りなかった、電子機器で人手を減らす
+        作り方の工場が、足りない分だけを、売れ残りから売り手の言い値で、採算の上限まで買う。
+
+        島の値段が売り手の言い値より何割も安いまま止まっている島では、替えたばかりの工場の指値が
+        1 ターンに market.band ずつ上がって言い値に届く前に、MI-72 が元の作り方に戻し、次の見直しで
+        また自動化して止まるのをくり返す。学校と大学（digital）は、払えるのが今の値段の market.band
+        増しまでのままなので入れない（何ターン分も手元に持ち、切れたら戻る）。
+
+        まだ売れ残っている分の言い値は、民営の作り方の見直し（firms の _recipe_profits）が、自動化の
+        採算を実際に買える値段で見るのに使う。"""
+        defs, config = ctx.defs, ctx.config
+        bought = 0
+        for f in sorted(island.facilities, key=lambda f: (-fac.priority_of(defs, config, f), f.id)):
+            if not f.built or not fac.located(f) or f.ext.get("occupied") or is_stopped(f):
+                continue
+            recipe = fac.recipe_of(defs, f)
+            if AUTOMATES not in recipe:
+                continue
+            use = fac.scale(recipe["inputs"].get(ELECTRONICS, 0), self._input_plan(ctx, f))
+            bought += self._buy_at_ask(
+                island, ctx, f, ELECTRONICS, use, books_by_good, results, rates, official, persons
+            )
+        if bought > 0:
+            island.stats["automation.late"] = from_milli(bought)
+        book = books_by_good.get(ELECTRONICS)
+        if book is not None and ELECTRONICS not in official:
+            asks, _ = self._unsold_asks(
+                island, ctx, ELECTRONICS, book, results.get(ELECTRONICS), official, persons
+            )
+            island.scratch[ELECTRONICS_LEFT] = sorted(asks.items())
+
+    def _unsold_asks(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        good: str,
+        book: Book,
+        result: auction.Result | None,
+        official: dict[str, int],
+        persons: dict[str, int],
+    ) -> tuple[dict[int, int], int]:
+        """売れ残った財 good の、売り手の言い値 → 量と、値幅の上限。施設に売らない売り手は除く。"""
+        (floor, top), _ = self._limits(island, ctx, good, book, official, persons)
+        width = to_basis(ctx.config.get("market.band"))
+        low, _ = auction.band(island.economy.prices.get(good, 1), width)
+        asks: dict[int, int] = {}
+        for i, (order, seller) in enumerate(book.sells):
+            left = order.quantity - (result.sold[i] if result is not None else 0)
+            if left > 0 and not outlet_only(seller):
+                ask = max(floor, low if order.limit is None else order.limit)
+                asks[ask] = asks.get(ask, 0) + left
+        return asks, top
+
+    def _buy_at_ask(
+        self,
+        island: IslandState,
+        ctx: StageContext,
+        f: Facility,
+        good: str,
+        use: int,
+        books_by_good: dict[str, Book],
+        results: dict[str, auction.Result],
+        rates: dict[int, int],
+        official: dict[str, int],
+        persons: dict[str, int],
+    ) -> int:
+        """施設 f の手元の原料 good が次のターンに使う分 use に足りないとき、足りない分だけを、
+        売れ残りから、安い売りの順に、売り手の言い値で買う（FM-103・MI-74）。買えた量を返す。払うのは
+        採算の上限まで。公定価格の財は買わない。"""
+        defs, config = ctx.defs, ctx.config
+        prices = island.economy.prices
+        book, result = books_by_good.get(good), results.get(good)
+        if good in official or book is None or stock.total(f.stock, good) >= use:
+            return 0
+        payer = payer_of(defs, config, f)
+        rate = rates.get(f.id, 0)
+        freight = freight_on(rate, good)
+        subsidy = production_subsidy_rate(island, defs, config, f, ctx.turn)
+        seen = ship_orders.prices_for(defs, config, f, prices)  # 前注文のある造船所（FX-117）
+        _, limit = self._bid(ctx, f, good, seen, rate, False, subsidy)
+        most = net_limit(limit, freight, 0)
+        asks, top = self._unsold_asks(island, ctx, good, book, result, official, persons)
+        why = dict(f.economy.get("fuel_restock_short") or {})
+        bought = 0
+        for ask in sorted(a for a in asks if a <= min(top, most)):
+            want = use - stock.total(f.stock, good)
+            if want <= 0:
+                break
+            money = funds.available(island, payer)
+            if is_self_supporting(f):  # 次のターンの賃金と返済の分を残す
+                money -= self._next_wages(config, f)
+                money -= banks.debt_service(island, payer.entity, ctx.turn)
+            qty, cost = self._within_money(max(0, money), want, ask, freight, 0)
+            if qty <= 0:
+                break
+            party = Party(FACILITY, facility_entity(f.id), payer, freight, 0, f, fuel_reserve=True)
+            party.at_ask = True
+            party.fuel_use = use
+            party.reserved = cost
+            funds.commit(island, payer, cost)
+            second = Book([(Order(qty, ask, FUEL_RESERVE_PRIORITY), party)])
+            before = stock.total(f.stock, good)
+            self._second_round(
+                island, ctx, good, second, books_by_good, results, official, persons, at=ask
+            )
+            bought += stock.total(f.stock, good) - before
+        # 備えを買えなかったわけ（発電所の知らせが読む）は、備えの買い足しの分のまま。言い値
+        # ごとに注文を出すので、1 つ目の言い値では足りないことがある
+        if why:
+            f.economy["fuel_restock_short"] = why
+        else:
+            f.economy.pop("fuel_restock_short", None)
+        return bought
 
     @staticmethod
     def _next_wages(config: GameConfig, f: Facility) -> int:
@@ -6629,6 +6714,9 @@ class Market(IslandStage):
         prices = island.economy.prices
         site = trade.site_of(island, config)
         sites = trade.sites_of(island, config)
+        event = merchant.event(island, config, ctx.turn)
+        if event is not None:
+            island.log.append(event)
         # 海外の商人（決まった値段の売り）。計画経済の島では、商人の値段が公定価格より高ければ、
         # 差を政府（貿易の項目）が払って公定価格で売る（国の貿易の独占。払える量まで）
         official = planning.official(island) if planning.is_planned(island, defs) else {}

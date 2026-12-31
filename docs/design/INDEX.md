@@ -735,7 +735,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 135 個、うち仮の決まりの表にあるもの 0 個。
+決まり 136 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -873,6 +873,7 @@
 | UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
 | UI-133 | 「足りない」と知らせるのは品不足の財だけにし、どの画面も同じ数え方にそろえる（公開の世界の Co… | 決定 | tests/server/test_home_todo.py、tests/server/test_short_supply_notices.py、tests/server/test_shortage_advice.py |
 | UI-134 | 貿易圏の比べの表（UI-126）の下に、直近 12 ターンの自国通貨での値段と約定した量を折れ線… | 決定 | tests/server/test_bloc_prices.py |
+| UI-135 | 貿易圏に入っていない国の持ち主に、海外の商人が去った後の輸入手段を案内する（FX-27、台帳 W… | 決定 | tests/core/test_merchant_events.py、tests/server/test_bloc_notices.py |
 | UI-136 | 国が値段を決めている財は、GDP に、その値段と原価（原価＋1割 | 実装済み | tests/core/test_gdp_at_cost.py |
 
 ## [12 確かめ方](12-checks.md)
@@ -944,7 +945,7 @@
 
 ## [15 軍事と戦争](15-military.md)
 
-決まり 73 個、うち仮の決まりの表にあるもの 3 個。
+決まり 74 個、うち仮の決まりの表にあるもの 3 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -1019,8 +1020,9 @@
 | MI-69 | 代わりの材料（2026-11-12、W-234）: 電子機器工場に、銅の代わりにアルミを使う作り… | 決定 | test_exploration |
 | MI-70 | アルミ版の自動化（2026-12-20、公開世界の掲示板 t/25 #154 | 実装済み・既定は入（2026-12-21 | tests/core/test_aluminium_automation.py |
 | MI-71 | 製油所の化学品寄りの作り方の自動化（2026-12-31、公開世界の掲示板 t/25 #206 | 実装済み・既定は入（2026-12-31 | tests/core/test_petrochemical_automation.py |
-| MI-72 | 電子機器が足りない自動化の施設の戻り方（2026-12-31、公開の世界で見つけた | 実装済み・既定は切（測りの前） | tests/core/test_return_when_short.py |
+| MI-72 | 電子機器が足りない自動化の施設の戻り方（2026-12-31、公開の世界で見つけた | 実装済み・既定は切（測り w474-return-1231 は線 7 本のうち 1 本が外 | tests/core/test_return_when_short.py |
 | MI-73 | 軍の買いの指値（2026-12-31、公開の世界で見つけた | 実装済み・既定は切（測りの前） | tests/core/test_army_bids.py |
+| MI-74 | 電子機器の足りない自動化の工場は、足りない分だけを、売れ残りの電子機器から売り手の言い値で買う（… | 実装済み・既定は切（測りの前） | tests/core/test_automation_pays_ask.py |
 
 ## [16 株式市場](16-stocks.md)
 

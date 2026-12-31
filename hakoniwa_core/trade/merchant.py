@@ -30,7 +30,7 @@ from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy.prices import initial_prices, price_at
 from hakoniwa_core.economy.stats import price_level
 from hakoniwa_core.exploration import base_resources
-from hakoniwa_core.state import IslandState
+from hakoniwa_core.state import IslandState, LogEntry
 from hakoniwa_core.trade import island_state
 from hakoniwa_core.units import BASIS
 
@@ -48,6 +48,20 @@ def turns_left(island: IslandState, config: GameConfig, turn: int) -> int:
     if since is None or not active(island, config, turn):
         return 0
     return since + config.get("foreign_merchant.turns") - turn
+
+
+def event(island: IslandState, config: GameConfig, turn: int) -> LogEntry | None:
+    """量を減らし始めた月と、来なくなった最初の月だけ、島の出来事に残す（FX-27）。"""
+    settings = config.get("foreign_merchant")
+    since = island_state(island).get("merchant_from")
+    if not settings.get("enabled") or since is None or settings["turns"] <= 0:
+        return None
+    age = turn - since
+    if age == settings["turns"]:
+        return LogEntry("merchant_left")
+    if age == settings["taper_from"] + 1 and age < settings["turns"]:
+        return LogEntry("merchant_tapering", {"turns": turns_left(island, config, turn)})
+    return None
 
 
 def multiplier(island: IslandState, config: GameConfig, turn: int) -> float:
