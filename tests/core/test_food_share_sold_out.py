@@ -197,7 +197,7 @@ def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch
         ranch.economy["target"] = 10
         ranch.economy["expected"]["meat"] = fac.scale(fac.outputs_of(game.defs, ranch)["meat"], 10)
         ranch.stock.clear()
-        run(game, world, 5)
+        run(game, world, 4)  # 5 ターン目には、入の売りが買いたい量の半分を超える
         record = next(m for m in island.markets if m.good == "meat")
         assert record.volume < record.supply < record.demand / 2  # 端数を残したまま足りない
         assert ("meat" in ranch.economy.get(SOLD_OUT, ())) is enabled
