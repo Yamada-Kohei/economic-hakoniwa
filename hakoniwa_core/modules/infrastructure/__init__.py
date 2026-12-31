@@ -54,6 +54,7 @@ from hakoniwa_core.units import from_milli, money_of
 from . import contracts
 
 WORKS = "works"  # island.scratch: このターンの公共事業の計画と雇えた人手
+CONNECT = "works_connect"  # island.scratch: 先に引く、動けない施設への線（種類, x, y → 順。IN-47）
 UPKEEP = "works_upkeep"  # island.scratch: 維持の仕事の一覧（整備度か工事の列が変わったら捨てる）
 MATERIALS = "works_materials"  # island.scratch: 種類ごとに、決まった資材（True）か代わりの資材か
 AUTO = "auto"  # economy.infra: 役所が並べた工事 [種類, x, y]（命令の工事の後に進める）
@@ -185,7 +186,16 @@ class Works:
                 amount = self._amount(tile, kind, now, True)
                 if amount > 0:
                     items.append(Item(kind, tile.x, tile.y, amount, True))
-        items.sort(key=lambda i: ((i.x, i.y) not in near, i.y, i.x, i.kind))
+        first = island.scratch.get(CONNECT) or {}  # 動けない施設へ届く線（IN-47）
+        items.sort(
+            key=lambda i: (
+                first.get((i.kind, i.x, i.y), len(first)),
+                (i.x, i.y) not in near,
+                i.y,
+                i.x,
+                i.kind,
+            )
+        )
         # 同じ種類を同じだけ直すマスは費用も同じ。この一覧を作る間だけ見積もりを使い回す。
         costs: dict[tuple[str, int], Item] = {}
         for item in items:
@@ -267,6 +277,40 @@ def _scale(works: Works, item: Item, amount: int) -> Item:
 
 
 # --- 雇用の段から -------------------------------------------------------------------
+
+
+def connect_first(island: IslandState, ctx: StageContext) -> None:
+    """電線がつながらずに動けない施設へ届く送電線の工事を、ほかの工事より先に進める（IN-47。W-357）。
+
+    施設（建った物と工事中の物）を動かすのに要る線は、1 マスでも、前に並んだ道路や水道の後になると
+    何年も引かれない。今ある施設を働かせるための工事なので、維持の工事の初めに引く（線のマスの維持の
+    目標を 100% にする。引き終えた線の目標と同じ）。お金・人手・資材は維持と同じ順で取る。画面の
+    「列の何番目」とも合うように、列の先頭へ移す。移した線どうしと、残りの工事の順は変えない。"""
+    if not ctx.config.get("infrastructure.connect_first") or not island.has_economy:
+        return
+    kind = infra.power_kind(ctx.defs)
+    queue = infra.queue(island)
+    queued = {(x, y) for k, x, y in queue if k == kind}
+    if not queued:
+        return
+    from hakoniwa_core.modules.production import waiting_lines  # production は後から読む
+
+    lines = waiting_lines(island, ctx.defs, ctx.config, queued)
+    first = [e for e in queue if e[0] == kind and (e[1], e[2]) in lines]
+    island.scratch[CONNECT] = {tuple(e): n for n, e in enumerate(first)}
+    moved = [  # 列の先頭にないか、維持の目標がまだ低い線（一度引いて傷んだ線が並び直した時も）
+        (x, y)
+        for n, (_, x, y) in enumerate(first)
+        if queue[n] != first[n] or infra.keep(island.tile(x, y), kind) < infra.FULL
+    ]
+    if not moved:  # 待っている施設がないか、もう先に進めている
+        return
+    for x, y in moved:
+        tile = island.tile(x, y)
+        infra.set_level(tile, kind, infra.level(tile, kind), infra.FULL)
+    forget_upkeep(island)
+    queue[:] = first + [e for e in queue if e not in first]
+    island.log.append(LogEntry("public_works_connect", {"infra": kind, "count": len(moved)}))
 
 
 def needs(island: IslandState, ctx: StageContext) -> list[int]:
