@@ -17,7 +17,7 @@ from server.orders.models import Order, OrderQueueLock
 from server.turns import services
 from server.turns.models import Backup, TurnLog
 from server.turns.services import LOCK_GRACE, TurnError, order_write_blocked, rollback, run_turn
-from server.world.models import Island, StatRecord, Stock, Tile, World
+from server.world.models import Facility, Island, StatRecord, Stock, Tile, World
 
 pytestmark = pytest.mark.django_db
 
@@ -50,6 +50,11 @@ def test_setup_dev_sample_produces_and_trades_new_goods() -> None:
     start_turn = world.turn
     turns = 36
     goods = ("automobile", "clothing")
+    # 衣料は 3 つの島がどれも作るので、島どうしの値段の差しだいで、1 度も渡らない道すじもある（計算
+    # を少し替えただけで落ちた。2026-12-31）。1 つ目の島の工場を除いて、買うしかない島へ渡るのを見る
+    mills = Facility.objects.filter(island=min(island_ids), kind="textile_mill")
+    assert mills.count() == 1
+    mills.delete()
     # 完成品の初期在庫なしで始め、更新で生産した品が圏の市場で別の島へ渡ることを見る。
     assert not Stock.objects.filter(island__world=world, good__in=goods, quantity__gt=0).exists()
     shipped_to: dict[str, set[int]] = {good: set() for good in goods}
