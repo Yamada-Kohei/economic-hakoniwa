@@ -4481,7 +4481,7 @@ class Market(IslandStage):
         次のターンに使う量 u（操業目標の分。雇いたいだけ雇えなかった施設は、今の人手より少し多い分
         market.target_step まで）の足りない分に、原料の在庫の目安 S* = u × 在庫のターン数
         （製品と同じ market.inventory_turns。持ち越せる期間の短い物は短く）との差の
-        market.inventory_adjust の割合を足す。手元の在庫は先に u に充て、残りだけを目安と比べる
+        market.input_adjust の割合（MK-73）を足す。手元の在庫は先に u に充て、残りだけを目安と比べる
         （二重に引かない）。製品が売れ残れば操業目標が下がり、u と S* が下がるので、売れ残りのある
         工場は原料を買わない。前は操業目標の上がる分（market.max_target_change）を毎ターン先に
         買っていて、売れ残りがあっても原料を買い増した。
@@ -4522,7 +4522,8 @@ class Market(IslandStage):
                 want = max(0, use - have)
                 if buffer and good not in fuels:
                     rest = max(0, have - use)
-                    turns, adjust = settings["inventory_turns"], settings["inventory_adjust"]
+                    turns = settings["inventory_turns"]
+                    adjust = settings.get("input_adjust", settings["inventory_adjust"])
                     if good in imported:  # 輸入している原料は多めに持つ（W-331）
                         turns, adjust = held_import["turns"], held_import["adjust"]
                     goal = round_money(use * stock.target_turns(turns, ctx.defs.goods, good))
