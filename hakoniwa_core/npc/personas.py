@@ -29,7 +29,7 @@ def autoplan_ministry(ctx: Context) -> dict[int, list[Proposal]]:
     world = ctx.world
     saved = {i: dict(world.islands[i].ext) for i in ctx.npc}  # 標準の計画が書く覚えを残さない
     # 公定価格の改定は測り専用。電気料金の上限と原料待ちの覚えだけを係の側に残す。
-    keys = (autoplan.POWER_CAP_KEY, autoplan.RECIPE_REVIEW_KEY)
+    keys = (autoplan.POWER_CAP_KEY, autoplan.RECIPE_REVIEW_KEY, autoplan.RECIPE_TRIAL_KEY)
     out: dict[int, list[Proposal]] = {}
     try:
         for i in sorted(ctx.npc):

@@ -294,6 +294,109 @@ def test_not_reviewed(game, yard, why):
         assert autoplan.RECIPE_REVIEW_KEY not in island.ext
 
 
+def _switched(f, recipe, turn):
+    """市場の段で作り方が替わった後の形（その月からまだ 1 度も動いていない）。"""
+    f.recipe = recipe
+    f.ext[fac.RECIPE_CHANGED] = turn + 1
+
+
+def test_one_plant_is_tried_before_the_next(game, yard):
+    """同じ物を作る工場は 1 軒ずつ替える。替えた先で前より動いた月を見てから、次の工場を替える
+    （1 回目の測りで、消費財工場を 2 軒とも手に入らない化学品の作り方に替え、消費財が 1 年以上
+    なくなった国があった。W-425）。"""
+    island = yard.islands[1]
+    first = island.facilities[0]
+    island.facilities.append(
+        _plant("shipyard", 2, recipe="aluminium", status="input:aluminium", operating_rate=300)
+    )
+    first.operating_rate = 300
+    for t in range(1, 6):
+        assert not _orders(game, yard, t)
+    assert _orders(game, yard, 6) == [CHANGE]
+    _switched(first, "default", 6)
+    assert not _orders(game, yard, 7)  # 稼働率は、まだ前の作り方の分
+    first.operating_rate = 300
+    assert not _orders(game, yard, 8)  # 前より動いていない
+    first.operating_rate = 301
+    assert _orders(game, yard, 9) == [("change_recipe", {"x": 2, "y": 0, "recipe": "default"})]
+    assert list(island.ext[autoplan.RECIPE_TRIAL_KEY]) == ["2"]
+
+
+def test_a_failed_trial_goes_back_and_rests_a_year(game, yard):
+    island = yard.islands[1]
+    f = island.facilities[0]
+    f.operating_rate = 400
+    for t in range(1, 6):
+        assert not _orders(game, yard, t)
+    assert _orders(game, yard, 6) == [CHANGE]
+    _switched(f, "default", 6)
+    f.status, f.operating_rate = "input:steel", 0
+    for t in range(7, 13):
+        assert not _orders(game, yard, t)
+    assert _orders(game, yard, 13) == [("change_recipe", {"x": 1, "y": 0, "recipe": "aluminium"})]
+    _switched(f, "aluminium", 13)
+    other = _plant("shipyard", 2, recipe="aluminium", status="input:aluminium")
+    island.facilities.append(other)
+    f.status = "input:aluminium"
+    for t in range(14, 25):
+        assert not _orders(game, yard, t)  # 同じ物を作る別の工場も、1 年は替えない
+    assert _orders(game, yard, 25) == [("change_recipe", {"x": 2, "y": 0, "recipe": "default"})]
+
+
+@pytest.mark.parametrize("how", ["gone", "sold", "by_player"])
+def test_a_trial_ends_when_the_plant_is_no_longer_ours_to_try(game, yard, how):
+    island = yard.islands[1]
+    f = island.facilities[0]
+    for t in range(1, 7):
+        _orders(game, yard, t)
+    assert autoplan.RECIPE_TRIAL_KEY in island.ext
+    if how == "gone":
+        island.facilities.clear()
+    elif how == "sold":
+        f.owner = OWNER_PRIVATE
+    # by_player: 命令が通らず、前の作り方のまま
+    f.status = ""
+    _orders(game, yard, 8)
+    assert autoplan.RECIPE_TRIAL_KEY not in island.ext
+
+
+def test_a_plant_that_mostly_runs_is_not_changed(game, yard):
+    f = yard.islands[1].facilities[0]
+    f.operating_rate = round(fac.FULL * autoplan.UNDERUSED)
+    for t in range(1, 8):
+        assert not _orders(game, yard, t)
+    f.operating_rate -= 1
+    for t in range(8, 13):
+        assert not _orders(game, yard, t)
+    assert _orders(game, yard, 13) == [CHANGE]
+
+
+def test_imports_count_only_while_they_can_be_paid_for(game, yard, monkeypatch):
+    """外貨が足りずに買えない輸入がある間は、先月、島で売りに出ていた物だけを当てにする。"""
+    island = yard.islands[1]
+    monkeypatch.setattr(traders, "short_of_fx", lambda *args: True)
+    for t in range(1, 8):
+        assert not _orders(game, yard, t)
+    island.markets = [MarketRecord(g, 1, 0, 0, 1) for g in ("steel", "machinery")]
+    assert _orders(game, yard, 8) == [CHANGE]
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        ({"dir": "m", "why": "money"}, True),
+        ({"dir": "m", "why": "fx_priority"}, True),
+        ({"dir": "m", "why": "sellers"}, False),
+        ({"dir": "m"}, False),
+        ({"dir": "x", "why": "money"}, False),
+    ],
+)
+def test_short_of_fx(game, yard, monkeypatch, item, expected):
+    monkeypatch.setattr(traders, "traders_of", lambda *args: [None])
+    monkeypatch.setattr(traders, "goods_of", lambda f: {"steel": item})
+    assert traders.short_of_fx(yard.islands[1], game.config) is expected
+
+
 def test_cooldown_and_cleanup(game, yard):
     island = yard.islands[1]
     f = island.facilities[0]
@@ -333,7 +436,7 @@ def test_off_keeps_order_and_ext(game, yard, monkeypatch):
     assert yard.islands[1].ext == before
 
 
-def test_npc_carries_two_memories_only(game, yard, monkeypatch):
+def test_npc_carries_its_own_memories_only(game, yard, monkeypatch):
     island = yard.islands[1]
 
     def policies(island, defs, config, turn):
@@ -362,6 +465,9 @@ def test_npc_carries_two_memories_only(game, yard, monkeypatch):
             assert plan.memory[autoplan.RECIPE_REVIEW_KEY] == {"1": 1}
         else:
             assert autoplan.RECIPE_REVIEW_KEY not in plan.memory
+        assert plan.memory.get(autoplan.RECIPE_TRIAL_KEY) == (
+            {"1": [6, "aluminium", 0]} if t == 6 else None
+        )
         island.ext[npc.MEMORY_KEY] = plan.memory
 
 
@@ -376,8 +482,10 @@ def test_local_steel_has_to_cover_existing_demand_and_what_the_change_adds(game,
     # 鋼鉄の全力 5 に、今の 1.05 と、替えると増える 0.45 が収まる。ほかの造船所が 2 軒
     # （1.5 ずつ）なら4.5 で足り、3 軒なら 6 で足りない
     assert _orders(game, yard, 6) == [CHANGE]
+    island.ext.pop(autoplan.RECIPE_TRIAL_KEY)  # 命令は出しただけで、替えていない
     island.facilities += [_plant("shipyard", 3), _plant("shipyard", 4)]
     assert _orders(game, yard, 7) == [CHANGE]
+    island.ext.pop(autoplan.RECIPE_TRIAL_KEY)
     island.facilities.append(_plant("shipyard", 5))
     assert not _orders(game, yard, 7)
     island.facilities = island.facilities[:2]
@@ -417,6 +525,7 @@ def test_inputs_it_already_uses_are_not_counted_twice(game, yard):
     for t in range(1, 6):
         assert not _orders(game, yard, t)
     assert _orders(game, yard, 6) == [CHANGE]
+    island.ext.pop(autoplan.RECIPE_TRIAL_KEY)
     plant.status = "input:steel"  # 機械を作る所が止まれば、替えても動けない
     assert not _orders(game, yard, 7)
 
