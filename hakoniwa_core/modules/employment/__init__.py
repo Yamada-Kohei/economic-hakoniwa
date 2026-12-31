@@ -163,6 +163,7 @@ ATTRITION = "attrition"  # f.economy: 人を抱える施設の、辞める人の
 STAFF_CAPPED = planning.STAFF_CAPPED  # f.ext: 人員の枠で、生産目標に要る人を雇えなかった（PL-59）
 SHORT_MATERIALS = funds.SHORT_MATERIALS
 PENDING_MATERIALS = "pending_material_holds"  # island.scratch: 雇用の段の終わりに取り置く材料の代金
+POWER_HOLDS = "power_holds"  # island.scratch: 雇用の段の間だけ取り置く電気代（LB-55）
 GUARANTEED = "guaranteed"  # f.economy: このターンに雇用の保障で配った人数（LB-46）
 STAFF_LIMITS = "staff_limits"  # island.scratch: 施設の番号 → このターンの人員の枠の人数（動員も）
 
@@ -179,7 +180,9 @@ class _Terms:
     kept: int  # 払えないときに遅配で残る人の上限
     engineers: int  # 全力の技術者の数
     per_worker: int  # 1人あたりの賃金・電気代・技術者の上乗せ
-    power: int = 0  # 1人あたりの電気代（per_worker の中。取り置かず、材料の取り置きから残す）
+    # 1人あたりの電気代（per_worker の中）。LB-55 が入なら _settle で取り置き、切なら取り置かずに
+    # 材料の取り置き（_hold_materials）から残すだけ
+    power: int = 0
     want: int = 0  # 賃金を取り置いた人数
     unpaid: int = 0  # 払えないまま働き続ける人（賃金の遅配。回3）
     quits: int = 0  # 遅配が続いて自分から辞める人
@@ -515,6 +518,8 @@ class Employment(IslandStage):
                 f.economy.pop("arrears_months", None)
         # 国庫の項目の組の材料の代金は、賃金と遅配を埋めた後に取り置く（LB-45）
         self._hold_materials(island)
+        for payer, hold in island.scratch.pop(POWER_HOLDS, []):  # 次の生産の段で電気を買う（LB-55）
+            funds.release(island, payer, hold)
         # 土木業者が雇えた人で届ける工事を決め直し、通勤圏に残った失業者を次の注文の見込みに残す
         contracts.finish_hiring(island, defs, config, free)
         for tile in island.tiles:
@@ -769,11 +774,11 @@ class Employment(IslandStage):
 
         要る額（雇いたい人数の賃金・電気代・技術者の上乗せと、材料の代金の見込み）の合計が項目の
         使える額を超えるときは、要る額に比例して同じ割合で分け、分けた額 ÷ 1人あたりの額まで雇う。
-        電気代は人数を抑えるのに使うだけで取り置かない（今までと同じ）。材料の見込みは施設ごとに
-        取り置き、市場の段でその施設の買い注文の直前に戻す（FACILITY_HOLDS）。国庫の残りで止まって
-        いる（賃金の遅配に進む）ときは、賃金を先に分け、材料は残った分だけ。人を抱える施設（PL-57）と
-        解雇の決まりで残す人（LB-43）は、生産目標に要る人数で分け、残す人の賃金は項目に残りが
-        あるときだけ取り置く。"""
+        電気代は、分けるときは人数を抑えるのに使うだけで、取り置くのは LB-55 が入のときだけ
+        （_settle）。材料の見込みは施設ごとに取り置き、市場の段でその施設の買い注文の直前に戻す
+        （FACILITY_HOLDS）。国庫の残りで止まっている（賃金の遅配に進む）ときは、賃金を先に分け、
+        材料は残った分だけ。人を抱える施設（PL-57）と解雇の決まりで残す人（LB-43）は、生産目標に
+        要る人数で分け、残す人の賃金は項目に残りがあるときだけ取り置く。"""
         payer = group[0].payer
         money = funds.available(island, payer)
         treasury = money >= funds.available(island, payer, capped=False)
@@ -846,6 +851,8 @@ class Employment(IslandStage):
             return
         # 材料の取り置きは、雇用の段の終わり（遅配を埋めた後）にする（_hold_materials）。賃金を先に
         power = sum(t.want * t.power for t in group)
+        if ctx.config.get("labor.arrears_keep_power"):
+            power = 0  # 電気代は取り置いてある（LB-55）ので、残りのお金から引かない
         pending = island.scratch.setdefault(PENDING_MATERIALS, [])
         pending.append((payer, asks, rationed, power, budget, {t.f.id: t.f for t in group}))
 
@@ -912,6 +919,14 @@ class Employment(IslandStage):
             contracts.set_covered(island, f, total - own)
             total = own
         funds.commit(island, t.payer, total)
+        if t.power > 0 and island.has_economy and config.get("labor.arrears_keep_power"):
+            # 払える人が操業目標まで働く分の電気代も、雇用の段が終わるまで取り置く（LB-55）。後から
+            # 決める賃金（ほかの施設・雇用の保障・動員・遅配を埋める分）に使うと、電気を買えずに
+            # 止まる。目標に要る人数を超えて抱えた人は、電気を使わない
+            hold = min(min(want, t.need) * t.power, funds.available(island, t.payer))
+            if hold > 0:
+                funds.commit(island, t.payer, hold)
+                island.scratch.setdefault(POWER_HOLDS, []).append((t.payer, hold))
         # 賃金を払うお金が足りずに雇いたい分を雇えなかったことは、施設の状態に出す（人手不足と
         # 分けて、国庫が空で止まった施設が「労働者不足」と出ないように）。年の予算の月割りで減らした
         # ときは項目の名前を残す（LB-45）。抱えた人を手放しただけなら、払えなかったとは出さない
