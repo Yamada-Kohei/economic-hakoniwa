@@ -131,7 +131,9 @@ def test_fuel_from_the_state_warehouse_leaves_the_reserve_order_whole(game: Game
 
 
 @pytest.mark.usefixtures("switched_on")
-def test_planned_islands_are_left_as_they_were(game: Game) -> None:
+def test_planned_islands_are_left_as_they_were(game: Game, monkeypatch: pytest.MonkeyPatch) -> None:
+    """計画経済の島の備えも数える切り替え（FM-105）が切なら、計画経済の島は前のまま。"""
+    monkeypatch.setitem(game.config.raw["power"], "fuel_reserve_in_plan", False)
     island, _, use = _plant(game)
     island.regime["economy"] = "planned"
     book, results = _sold_first(game, island, use * 2, use)
