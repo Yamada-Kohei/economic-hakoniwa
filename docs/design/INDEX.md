@@ -736,7 +736,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 135 個、うち仮の決まりの表にあるもの 0 個。
+決まり 136 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -874,6 +874,7 @@
 | UI-132 | 倒産して管財人のもとにある施設と、清算に移った施設が、いつまでにどうなるかを画面に出す（2026… | 決定 | tests/server/test_receiver_terms.py |
 | UI-133 | 「足りない」と知らせるのは品不足の財だけにし、どの画面も同じ数え方にそろえる（公開の世界の Co… | 決定 | tests/server/test_home_todo.py、tests/server/test_short_supply_notices.py、tests/server/test_shortage_advice.py |
 | UI-134 | 貿易圏の比べの表（UI-126）の下に、直近 12 ターンの自国通貨での値段と約定した量を折れ線… | 決定 | tests/server/test_bloc_prices.py |
+| UI-135 | 貿易圏に入っていない国の持ち主に、海外の商人が去った後の輸入手段を案内する（FX-27、台帳 W… | 決定 | tests/core/test_merchant_events.py、tests/server/test_bloc_notices.py |
 | UI-136 | 国が値段を決めている財は、GDP に、その値段と原価（原価＋1割 | 実装済み | tests/core/test_gdp_at_cost.py |
 
 ## [12 確かめ方](12-checks.md)
