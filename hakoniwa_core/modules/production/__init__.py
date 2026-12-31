@@ -76,7 +76,13 @@ from hakoniwa_core.geo import components, distance, neighbors4, shortest_path, w
 from hakoniwa_core.market import auction
 from hakoniwa_core.market.auction import Order
 from hakoniwa_core.modules.infrastructure import contracts
-from hakoniwa_core.modules.market import SOLD_OUT, curve_cost, elastic_orders, retail_keep
+from hakoniwa_core.modules.market import (
+    SOLD_OUT,
+    curve_cost,
+    curve_within,
+    elastic_orders,
+    retail_keep,
+)
 from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
 from hakoniwa_core.state import (
     OWNER_STATE,
@@ -1075,13 +1081,10 @@ class Production(IslandStage):
 
         b.curve = orders(10**18)  # 予算の縛りのない曲線
         out = orders(budget) if budget > 0 else []
-        cost = curve_cost(out, 0, b.tax)
-        b.wanted = cost
+        b.wanted = curve_cost(out, 0, b.tax)
         money = max(0, funds.available(island, b.payer) - keep)
-        if cost > money:
-            out = [(q * money // cost, lim) for q, lim in out] if cost > 0 else []
-            out = [(q, lim) for q, lim in out if q > 0]
-            cost = curve_cost(out, 0, b.tax)
+        out, cost = curve_within(out, money, 0, b.tax)
+        out = [(q, lim) for q, lim in out if q > 0]
         if cost > 0:
             b.reserved = cost
             funds.commit(island, b.payer, cost)
