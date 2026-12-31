@@ -1,0 +1,171 @@
+diff --git a/game.yaml b/game.yaml
+index 5808c3854..def41f313 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1502,6 +1502,10 @@ infrastructure:
+   # 上がる分を足した整備度から数える。切だと、このターンに直す分の資材をもう一度数えて（傷みだけのふだんのターンで 2 倍）
+   # 公共事業費を多く取り置き、月割りが余っているのに国の施設の工事が作業員を雇えないターンがあった
+   estimate_after_work: true
++  # IN-47（W-357。既定は切）: 入なら、電線がつながらずに動けない施設（建った物と工事中の物）へ届く送電線を、工事の
++  # 列の先頭へ移し、維持の工事の初めに引く。切だと並んだ順で、維持と施設の工事の後に残った公共事業費だけで進むので、
++  # 線 1 マスが前に並んだ道路の後になり、働き手のそろった工場が何年も動けない
++  connect_first: false
+ 
+ education:
+   start: 0.6            # 建国と移し替えのときの教育水準（インフラと教育の係数が 1 になる値）
+diff --git a/hakoniwa_core/modules/employment/__init__.py b/hakoniwa_core/modules/employment/__init__.py
+index 34d83acac..df358e1fe 100644
+--- a/hakoniwa_core/modules/employment/__init__.py
++++ b/hakoniwa_core/modules/employment/__init__.py
+@@ -249,6 +249,7 @@ class Employment(IslandStage):
+             f.economy["wage"] = wage
+             plans.append((f, wage))
+         planned = planning.is_planned(island, defs)
++        infrastructure.connect_first(island, ctx)  # 動けない施設への送電線を列の先頭へ（IN-47）
+         # 公共事業が要る人手を土木業者に注文する（施設が雇いたい人数を決める前。IN-31）。施設の
+         # 工事の人手も頼む（W-284。切り替えが入のとき、維持の後・新しいインフラの工事の前に）
+         infrastructure.order_contracts(island, ctx, self._site_needs(island, ctx, plans))
+diff --git a/hakoniwa_core/modules/infrastructure/__init__.py b/hakoniwa_core/modules/infrastructure/__init__.py
+index 13793c76c..a7fc307f9 100644
+--- a/hakoniwa_core/modules/infrastructure/__init__.py
++++ b/hakoniwa_core/modules/infrastructure/__init__.py
+@@ -54,6 +54,7 @@ from hakoniwa_core.units import from_milli, money_of
+ from . import contracts
+ 
+ WORKS = "works"  # island.scratch: このターンの公共事業の計画と雇えた人手
++CONNECT = "works_connect"  # island.scratch: 先に引く、動けない施設への線（種類, x, y → 順。IN-47）
+ UPKEEP = "works_upkeep"  # island.scratch: 維持の仕事の一覧（整備度か工事の列が変わったら捨てる）
+ MATERIALS = "works_materials"  # island.scratch: 種類ごとに、決まった資材（True）か代わりの資材か
+ AUTO = "auto"  # economy.infra: 役所が並べた工事 [種類, x, y]（命令の工事の後に進める）
+@@ -185,7 +186,16 @@ class Works:
+                 amount = self._amount(tile, kind, now, True)
+                 if amount > 0:
+                     items.append(Item(kind, tile.x, tile.y, amount, True))
+-        items.sort(key=lambda i: ((i.x, i.y) not in near, i.y, i.x, i.kind))
++        first = island.scratch.get(CONNECT) or {}  # 動けない施設へ届く線（IN-47）
++        items.sort(
++            key=lambda i: (
++                first.get((i.kind, i.x, i.y), len(first)),
++                (i.x, i.y) not in near,
++                i.y,
++                i.x,
++                i.kind,
++            )
++        )
+         # 同じ種類を同じだけ直すマスは費用も同じ。この一覧を作る間だけ見積もりを使い回す。
+         costs: dict[tuple[str, int], Item] = {}
+         for item in items:
+@@ -269,6 +279,40 @@ def _scale(works: Works, item: Item, amount: int) -> Item:
+ # --- 雇用の段から -------------------------------------------------------------------
+ 
+ 
++def connect_first(island: IslandState, ctx: StageContext) -> None:
++    """電線がつながらずに動けない施設へ届く送電線の工事を、ほかの工事より先に進める（IN-47。W-357）。
++
++    施設（建った物と工事中の物）を動かすのに要る線は、1 マスでも、前に並んだ道路や水道の後になると
++    何年も引かれない。今ある施設を働かせるための工事なので、維持の工事の初めに引く（線のマスの維持の
++    目標を 100% にする。引き終えた線の目標と同じ）。お金・人手・資材は維持と同じ順で取る。画面の
++    「列の何番目」とも合うように、列の先頭へ移す。移した線どうしと、残りの工事の順は変えない。"""
++    if not ctx.config.get("infrastructure.connect_first") or not island.has_economy:
++        return
++    kind = infra.power_kind(ctx.defs)
++    queue = infra.queue(island)
++    queued = {(x, y) for k, x, y in queue if k == kind}
++    if not queued:
++        return
++    from hakoniwa_core.modules.production import waiting_lines  # production は後から読む
++
++    lines = waiting_lines(island, ctx.defs, ctx.config, queued)
++    first = [e for e in queue if e[0] == kind and (e[1], e[2]) in lines]
++    island.scratch[CONNECT] = {tuple(e): n for n, e in enumerate(first)}
++    moved = [  # 列の先頭にないか、維持の目標がまだ低い線（一度引いて傷んだ線が並び直した時も）
++        (x, y)
++        for n, (_, x, y) in enumerate(first)
++        if queue[n] != first[n] or infra.keep(island.tile(x, y), kind) < infra.FULL
++    ]
++    if not moved:  # 待っている施設がないか、もう先に進めている
++        return
++    for x, y in moved:
++        tile = island.tile(x, y)
++        infra.set_level(tile, kind, infra.level(tile, kind), infra.FULL)
++    forget_upkeep(island)
++    queue[:] = first + [e for e in queue if e not in first]
++    island.log.append(LogEntry("public_works_connect", {"infra": kind, "count": len(moved)}))
++
++
+ def needs(island: IslandState, ctx: StageContext) -> list[int]:
+     """このターンの維持と新しい工事に要る人手 [維持, 工事]（1000 分の 1 人）。手元の工事の資材で進め
+     られる分だけ（維持の分が先に使う）で、公共事業費では削らない（土木業者への注文の量。IN-31）。"""
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index ea26ca689..979e3884d 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -272,6 +272,44 @@ def hookup_lengths(island: IslandState, defs: Defs, config: Any) -> dict[tuple[i
+     return lengths
+ 
+ 
++def waiting_lines(
++    island: IslandState, defs: Defs, config: Any, queued: set[tuple[int, int]]
++) -> set[tuple[int, int]]:
++    """工事の列に並ぶ送電線のマス queued のうち、電線がつながらずに動けない施設（建った物と工事中の
++    物）へ届く一番短い道にあるマス（IN-47・W-357）。
++
++    電力を使う施設は発電所（建っているもの。止まっていても数える）のある送電網へ、発電所は首都の
++    送電網へ、並んだマスともうつながっているマスだけを通って届く道を見る。並んだ工事を全部しても
++    届かない施設の線は、先にしても動けないので入れない。送電網の数え方は Production._grids と
++    同じで、町の中の店（回7）は町のマスで見る（unplugged_users と同じ）。"""
++    if not queued:
++        return set()
++    power = config.get("power.good")
++    grid_of = Production._grids(island, defs)
++    home = grid_of.get((island.capital_x, island.capital_y))
++    plants: set[int] = set()
++    # （施設のマス, 発電所か）。同じ町の店は 1 度だけ見る
++    sites: dict[tuple[tuple[int, int], bool], None] = {}
++    for f in island.facilities:
++        pos = fac.position(f)
++        if not fac.located(f) or pos not in grid_of:
++            continue
++        recipe = fac.recipe_of(defs, f)
++        makes = bool(recipe["outputs"].get(power))
++        if makes and f.built:
++            plants.add(grid_of[pos])
++        if makes or recipe["inputs"].get(power):
++            sites[(pos, makes)] = None
++    lines: set[tuple[int, int]] = set()
++    for pos, makes in sites:
++        if grid_of[pos] == home if makes else grid_of[pos] in plants:
++            continue
++        goal = [p for p, g in grid_of.items() if (g == home if makes else g in plants)]
++        path = shortest_path(island, goal, pos, lambda p: p in queued or p in grid_of)
++        lines.update(p for p in path or () if p in queued)
++    return lines
++
++
+ def unplugged_users(island: IslandState, defs: Defs, power: str) -> set[int]:
+     """電力を使う建った施設のうち、発電所（止まっているものも数える）のない送電網にある施設の番号
+     （Production._unplugged と同じ数え方）。"""
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 6d5f4836a..5b2bc8727 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -29,6 +29,7 @@ power_line_built: "Built power lines (tiles: {count})"
+ power_line_removed: "Removed the power line at ({x}, {y})"
+ infrastructure_ordered: "Queued {infra} works (tiles: {count})"
+ public_works_auto: "As standing works, the government office queued {infra} works (tiles: {count})"
++public_works_connect: "Some facilities cannot run because no power line reaches them, so {infra} works were moved to the front of the queue (tiles: {count})"
+ public_works_on: "Started the government office's standing works (it queues water & sewage and road works with what is left of the public works budget)"
+ public_works_off: "Stopped the government office's standing works (only works queued by order and upkeep go on)"
+ infrastructure_built: "Finished {infra} works (tiles: {count})"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index 6be605180..2173691f2 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -30,6 +30,7 @@ power_line_built: "送電線を {count} マス敷設しました"
+ power_line_removed: "({x}, {y}) の送電線を撤去しました"
+ infrastructure_ordered: "{infra}の工事を {count} マス分、工事の列に並べました"
+ public_works_auto: "役所が決まった事業として、{infra}の工事を {count} マス分、工事の列に並べました"
++public_works_connect: "電線がつながらずに動けない施設があるので、{infra}の工事 {count} マス分を、工事の列の先頭に移しました"
+ public_works_on: "役所の決まった事業（公共事業費の残りで上下水道と道路の工事を並べる）を始めました"
+ public_works_off: "役所の決まった事業を止めました（命令で並べた工事と、手入れだけ進めます）"
+ infrastructure_built: "{infra}を {count} マス整備しました"

@@ -1,0 +1,1264 @@
+{
+ "name": "w357-line-1231",
+ "commit": "d75603e568c3bb6c7fdf354d5aacac79de546fae",
+ "pool": "any",
+ "files": [
+  "w357_probe.py",
+  "age-s23.b64.txt",
+  "age-s24.b64.txt"
+ ],
+ "patches": [
+  "w357.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w357-base-plan-s431",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "431",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s431"
+   ],
+   "summary": [
+    "w357-base-plan-s431.json",
+    "w357-base-plan-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s431",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "431",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s431"
+   ],
+   "summary": [
+    "w357-line-plan-s431.json",
+    "w357-line-plan-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-plan-s432",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "432",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s432"
+   ],
+   "summary": [
+    "w357-base-plan-s432.json",
+    "w357-base-plan-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s432",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "432",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s432"
+   ],
+   "summary": [
+    "w357-line-plan-s432.json",
+    "w357-line-plan-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-plan-s433",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "433",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s433"
+   ],
+   "summary": [
+    "w357-base-plan-s433.json",
+    "w357-base-plan-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s433",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "433",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s433"
+   ],
+   "summary": [
+    "w357-line-plan-s433.json",
+    "w357-line-plan-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-plan-s434",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "434",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s434"
+   ],
+   "summary": [
+    "w357-base-plan-s434.json",
+    "w357-base-plan-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s434",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "434",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s434"
+   ],
+   "summary": [
+    "w357-line-plan-s434.json",
+    "w357-line-plan-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-plan-s435",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "435",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s435"
+   ],
+   "summary": [
+    "w357-base-plan-s435.json",
+    "w357-base-plan-s435.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s435",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "435",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s435"
+   ],
+   "summary": [
+    "w357-line-plan-s435.json",
+    "w357-line-plan-s435.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-plan-s436",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "436",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-plan-s436"
+   ],
+   "summary": [
+    "w357-base-plan-s436.json",
+    "w357-base-plan-s436.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-plan-s436",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "plan",
+    "--seed",
+    "436",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-plan-s436"
+   ],
+   "summary": [
+    "w357-line-plan-s436.json",
+    "w357-line-plan-s436.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s431",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "431",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s431"
+   ],
+   "summary": [
+    "w357-base-open-s431.json",
+    "w357-base-open-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s431",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "431",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s431"
+   ],
+   "summary": [
+    "w357-line-open-s431.json",
+    "w357-line-open-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s432",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "432",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s432"
+   ],
+   "summary": [
+    "w357-base-open-s432.json",
+    "w357-base-open-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s432",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "432",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s432"
+   ],
+   "summary": [
+    "w357-line-open-s432.json",
+    "w357-line-open-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s433",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "433",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s433"
+   ],
+   "summary": [
+    "w357-base-open-s433.json",
+    "w357-base-open-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s433",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "433",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s433"
+   ],
+   "summary": [
+    "w357-line-open-s433.json",
+    "w357-line-open-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s434",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "434",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s434"
+   ],
+   "summary": [
+    "w357-base-open-s434.json",
+    "w357-base-open-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s434",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "434",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s434"
+   ],
+   "summary": [
+    "w357-line-open-s434.json",
+    "w357-line-open-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s435",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "435",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s435"
+   ],
+   "summary": [
+    "w357-base-open-s435.json",
+    "w357-base-open-s435.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s435",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "435",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s435"
+   ],
+   "summary": [
+    "w357-line-open-s435.json",
+    "w357-line-open-s435.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-open-s436",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "436",
+    "--turns",
+    "500",
+    "--name",
+    "w357-base-open-s436"
+   ],
+   "summary": [
+    "w357-base-open-s436.json",
+    "w357-base-open-s436.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-open-s436",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "open",
+    "--seed",
+    "436",
+    "--turns",
+    "500",
+    "--name",
+    "w357-line-open-s436"
+   ],
+   "summary": [
+    "w357-line-open-s436.json",
+    "w357-line-open-s436.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-independent-s431",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "431",
+    "--turns",
+    "300",
+    "--name",
+    "w357-base-independent-s431"
+   ],
+   "summary": [
+    "w357-base-independent-s431.json",
+    "w357-base-independent-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-independent-s431",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "431",
+    "--turns",
+    "300",
+    "--name",
+    "w357-line-independent-s431"
+   ],
+   "summary": [
+    "w357-line-independent-s431.json",
+    "w357-line-independent-s431.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-independent-s432",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "432",
+    "--turns",
+    "300",
+    "--name",
+    "w357-base-independent-s432"
+   ],
+   "summary": [
+    "w357-base-independent-s432.json",
+    "w357-base-independent-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-independent-s432",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "432",
+    "--turns",
+    "300",
+    "--name",
+    "w357-line-independent-s432"
+   ],
+   "summary": [
+    "w357-line-independent-s432.json",
+    "w357-line-independent-s432.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-independent-s433",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "433",
+    "--turns",
+    "300",
+    "--name",
+    "w357-base-independent-s433"
+   ],
+   "summary": [
+    "w357-base-independent-s433.json",
+    "w357-base-independent-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-independent-s433",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "433",
+    "--turns",
+    "300",
+    "--name",
+    "w357-line-independent-s433"
+   ],
+   "summary": [
+    "w357-line-independent-s433.json",
+    "w357-line-independent-s433.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-independent-s434",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "434",
+    "--turns",
+    "300",
+    "--name",
+    "w357-base-independent-s434"
+   ],
+   "summary": [
+    "w357-base-independent-s434.json",
+    "w357-base-independent-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-independent-s434",
+   "args": [
+    "--arm",
+    "line",
+    "--scenario",
+    "independent",
+    "--seed",
+    "434",
+    "--turns",
+    "300",
+    "--name",
+    "w357-line-independent-s434"
+   ],
+   "summary": [
+    "w357-line-independent-s434.json",
+    "w357-line-independent-s434.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d20000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d20000"
+   ],
+   "summary": [
+    "w357-base-c23-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d20000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d20000"
+   ],
+   "summary": [
+    "w357-line-c23-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d30000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d30000"
+   ],
+   "summary": [
+    "w357-base-c23-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d30000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d30000"
+   ],
+   "summary": [
+    "w357-line-c23-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d40000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d40000"
+   ],
+   "summary": [
+    "w357-base-c23-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d40000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d40000"
+   ],
+   "summary": [
+    "w357-line-c23-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d50000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d50000"
+   ],
+   "summary": [
+    "w357-base-c23-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d50000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d50000"
+   ],
+   "summary": [
+    "w357-line-c23-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d60000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d60000"
+   ],
+   "summary": [
+    "w357-base-c23-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d60000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d60000"
+   ],
+   "summary": [
+    "w357-line-c23-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d70000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d70000"
+   ],
+   "summary": [
+    "w357-base-c23-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d70000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d70000"
+   ],
+   "summary": [
+    "w357-line-c23-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d80000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "80000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d80000"
+   ],
+   "summary": [
+    "w357-base-c23-d80000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d80000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "80000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d80000"
+   ],
+   "summary": [
+    "w357-line-c23-d80000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c23-d90000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "23",
+    "--shift",
+    "90000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c23-d90000"
+   ],
+   "summary": [
+    "w357-base-c23-d90000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c23-d90000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "23",
+    "--shift",
+    "90000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c23-d90000"
+   ],
+   "summary": [
+    "w357-line-c23-d90000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d20000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d20000"
+   ],
+   "summary": [
+    "w357-base-c24-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d20000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "20000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d20000"
+   ],
+   "summary": [
+    "w357-line-c24-d20000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d30000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d30000"
+   ],
+   "summary": [
+    "w357-base-c24-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d30000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "30000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d30000"
+   ],
+   "summary": [
+    "w357-line-c24-d30000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d40000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d40000"
+   ],
+   "summary": [
+    "w357-base-c24-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d40000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "40000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d40000"
+   ],
+   "summary": [
+    "w357-line-c24-d40000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d50000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d50000"
+   ],
+   "summary": [
+    "w357-base-c24-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d50000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "50000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d50000"
+   ],
+   "summary": [
+    "w357-line-c24-d50000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d60000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d60000"
+   ],
+   "summary": [
+    "w357-base-c24-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d60000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "60000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d60000"
+   ],
+   "summary": [
+    "w357-line-c24-d60000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d70000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d70000"
+   ],
+   "summary": [
+    "w357-base-c24-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d70000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "70000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d70000"
+   ],
+   "summary": [
+    "w357-line-c24-d70000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d80000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "80000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d80000"
+   ],
+   "summary": [
+    "w357-base-c24-d80000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d80000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "80000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d80000"
+   ],
+   "summary": [
+    "w357-line-c24-d80000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-base-c24-d90000",
+   "args": [
+    "--arm",
+    "base",
+    "--copy",
+    "24",
+    "--shift",
+    "90000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-base-c24-d90000"
+   ],
+   "summary": [
+    "w357-base-c24-d90000.w469.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w357-line-c24-d90000",
+   "args": [
+    "--arm",
+    "line",
+    "--copy",
+    "24",
+    "--shift",
+    "90000",
+    "--turns",
+    "156",
+    "--name",
+    "w357-line-c24-d90000"
+   ],
+   "summary": [
+    "w357-line-c24-d90000.w469.json"
+   ],
+   "large": []
+  }
+ ]
+}
