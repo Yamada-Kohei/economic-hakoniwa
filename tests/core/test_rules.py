@@ -535,7 +535,7 @@ def test_facility_hires_only_for_inputs_on_hand(game):
 
 def test_inputs_are_bought_up_to_a_stock_target(game):
     """原料は次のターンに使う量 u（操業目標の分）の足りない分と、在庫の目安 S* = u × 在庫の
-    ターン数との差の inventory_adjust の割合を買う（MK-47。W-285 の 3a）。手元の在庫は先に u に
+    ターン数との差の input_adjust の割合を買う（MK-47。W-285 の 3a）。手元の在庫は先に u に
     充てる。目安まで持っていれば買わない（前は目標の上がる分を毎ターン先に買っていた）。
     雇いたいだけ雇えなかった施設は、今の人手より少し多い分まで。"""
     island = make_island(game)
@@ -546,7 +546,7 @@ def test_inputs_are_bought_up_to_a_stock_target(game):
     plant.workers = 400
     ctx = SimpleNamespace(defs=game.defs, config=game.config, turn=1)
     turns = stock.target_turns(game.config.get("market.inventory_turns"), game.defs.goods, "wood")
-    adjust = game.config.get("market.inventory_adjust")
+    adjust = game.config.get("market.input_adjust")
 
     def wants(use, have):
         rest = max(0, have - use)
