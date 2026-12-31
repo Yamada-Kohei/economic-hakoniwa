@@ -1242,6 +1242,13 @@ def price_update(price: int, offered: int, sold: int, shortage: float, ctx) -> i
     return scale_price(price, 1 + max(-width, min(width, change)))
 
 
+def near_ask_width(config: GameConfig) -> int:
+    """売りが余ったとき、同じ値札とみて分け合う値札の差（BASIS 分の割合。MK-68・W-469、
+    market.share_near_asks）。切と古い設定では 0。"""
+    settings = config.get("market").get("share_near_asks") or {}
+    return to_basis(settings["width"]) if settings.get("enabled", False) else 0
+
+
 def landed_ask_by_demand_on(config: GameConfig) -> bool:
     """船で国の倉庫に届いた傷みやすい食料の売りの指値を、欲しい量と売りの量で決める切り替え（MK-56・
     W-359、market.landed_ask_by_demand）。古い設定では切。"""
@@ -2372,6 +2379,13 @@ class Market(IslandStage):
         sells = [o if o.limit is not None else replace(o, limit=default) for o, _ in first.sells]
         for k, order in self._landed_asks(island, ctx, good, first, default, bounds[1]).items():
             sells[k] = order
+        # 公定価格の財（値幅なし）は、だれの値札も同じなので効かせない（売る順も変えない）
+        near = near_ask_width(ctx.config) if bounds[0] < bounds[1] else 0
+        if near:
+            # 値段を問わない売り（今夜傷む物・倉庫から出す物）は、同じ組の中でも先に売れる（MK-68）
+            for k, (placed, _) in enumerate(first.sells):
+                if placed.limit is None:
+                    sells[k] = replace(sells[k], priority=sells[k].priority + 1)
         if sells and ctx.config.get("market").get("state_bid_match", False):
             ask = min((auction.sell_limit(o) for o in sells if o.quantity > 0), default=None)
             if ask is not None and bounds[0] <= ask <= bounds[1]:
@@ -2393,6 +2407,7 @@ class Market(IslandStage):
             bounds=bounds,
             allocate_buys=allocate,
             lot=lots.lot_of(ctx.config, ctx.defs.goods, good),
+            near=near,
         )
         if any(result.bought[i] > 0 for i in raised):
             island.scratch.setdefault(WORKS_PAID, {})[good] = result.price
@@ -7930,7 +7945,11 @@ class Market(IslandStage):
         前は、品薄の建材を民営の工事が上げた指値で毎ターン少し買い、商社の安い輸入が約定価格で
         売り切れていたので、役所の工事の指値（12 ターンの平均 × 1.05）が相場をわずかに下回ったまま
         7 ターン積算し直されず、買い手のいない建材工場が作る量を 71% から 26% まで下げた（公開の
-        世界の島 2、T217〜T224）。"""
+        世界の島 2、T217〜T224）。
+
+        値札の近い売り手で分け合う形（MK-68）では、安い売り手にも売れ残りが出るが、その値札で買えた
+        買い手はいない（みな約定価格で払った）ので、約定価格より低くは積算しない。低く積算すると、
+        工事の指値が相場に届かないまま、ほかの買い手だけが買い続ける。"""
         bought = island.scratch.get(SITE_BOUGHT, {})
         available = reprice_by_estimate_on(ctx.config)
         asks = {}
@@ -7945,8 +7964,11 @@ class Market(IslandStage):
             ]
             limits = [limit for limit, _ in offers]
             if result is not None and offers:
+                paid = result.price if result.volume > 0 else 0
                 left = [limit for limit, unsold in offers if unsold]
-                limits = left or ([result.price] if result.volume > 0 else limits)
+                if near_ask_width(ctx.config) > 0:
+                    left = [max(limit, paid) for limit in left]
+                limits = left or ([paid] if paid else limits)
             asks[good] = min(limits) if limits else 0
         width = to_basis(ctx.config.get("market.band"))
         adapt_materials(island, ctx.config, width, asks, bought, island.scratch.get(WORKS_PAID, {}))

@@ -9983,6 +9983,10 @@ msgstr "On an island where all trading companies are gone, a new trading company
 msgid "商社が1ターンに扱える重さのうち、輸出で使うのは、圏で売れて船に積んだ荷の分だけです。売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります。"
 msgstr "Of the weight a trading company can handle per turn, exports use up only the part for cargo that is sold in the trade bloc and loaded onto ships. The weight of unsold cargo goes to exporting or importing other goods in the same turn."
 
+#: server/templates/web/help.html:1137
+msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
+msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."
+
 #: server/templates/web/bloc_reach.html:3
 msgid "商社が売り買いするのは、加盟している貿易圏だけです。"
 msgstr "Trading companies buy and sell only in the trade blocs you belong to."
