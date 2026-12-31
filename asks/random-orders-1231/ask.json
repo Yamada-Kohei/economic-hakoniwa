@@ -1,0 +1,620 @@
+{
+ "name": "random-orders-1231",
+ "commit": "ad313b80e9a6932dbec3aa9b0e07bbe9c0d63526",
+ "pool": "any",
+ "files": [
+  "rand_run.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rand31-next-s20270101",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270101",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270101"
+   ],
+   "summary": [
+    "rand31-next-s20270101.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270101",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270101",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270101"
+   ],
+   "summary": [
+    "rand31-all-s20270101.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270102",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270102",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270102"
+   ],
+   "summary": [
+    "rand31-next-s20270102.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270102",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270102",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270102"
+   ],
+   "summary": [
+    "rand31-all-s20270102.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270103",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270103",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270103"
+   ],
+   "summary": [
+    "rand31-next-s20270103.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270103",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270103",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270103"
+   ],
+   "summary": [
+    "rand31-all-s20270103.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270104",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270104",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270104"
+   ],
+   "summary": [
+    "rand31-next-s20270104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270104",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270104",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270104"
+   ],
+   "summary": [
+    "rand31-all-s20270104.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270105",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270105",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270105"
+   ],
+   "summary": [
+    "rand31-next-s20270105.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270105",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270105",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270105"
+   ],
+   "summary": [
+    "rand31-all-s20270105.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270106",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270106",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270106"
+   ],
+   "summary": [
+    "rand31-next-s20270106.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270106",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270106",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270106"
+   ],
+   "summary": [
+    "rand31-all-s20270106.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270107",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270107",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270107"
+   ],
+   "summary": [
+    "rand31-next-s20270107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270107",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270107",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270107"
+   ],
+   "summary": [
+    "rand31-all-s20270107.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270108",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270108",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270108"
+   ],
+   "summary": [
+    "rand31-next-s20270108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270108",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270108",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270108"
+   ],
+   "summary": [
+    "rand31-all-s20270108.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270109",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270109",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270109"
+   ],
+   "summary": [
+    "rand31-next-s20270109.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270109",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270109",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270109"
+   ],
+   "summary": [
+    "rand31-all-s20270109.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270110",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270110",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270110"
+   ],
+   "summary": [
+    "rand31-next-s20270110.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270110",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270110",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270110"
+   ],
+   "summary": [
+    "rand31-all-s20270110.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270111",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270111",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270111"
+   ],
+   "summary": [
+    "rand31-next-s20270111.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270111",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270111",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270111"
+   ],
+   "summary": [
+    "rand31-all-s20270111.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270112",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270112",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270112"
+   ],
+   "summary": [
+    "rand31-next-s20270112.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270112",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270112",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270112"
+   ],
+   "summary": [
+    "rand31-all-s20270112.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270113",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270113",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270113"
+   ],
+   "summary": [
+    "rand31-next-s20270113.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270113",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270113",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270113"
+   ],
+   "summary": [
+    "rand31-all-s20270113.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270114",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270114",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270114"
+   ],
+   "summary": [
+    "rand31-next-s20270114.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270114",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270114",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270114"
+   ],
+   "summary": [
+    "rand31-all-s20270114.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270115",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270115",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270115"
+   ],
+   "summary": [
+    "rand31-next-s20270115.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270115",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270115",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270115"
+   ],
+   "summary": [
+    "rand31-all-s20270115.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-next-s20270116",
+   "args": [
+    "--arm",
+    "next",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270116",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-next-s20270116"
+   ],
+   "summary": [
+    "rand31-next-s20270116.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rand31-all-s20270116",
+   "args": [
+    "--arm",
+    "all",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270116",
+    "--turns",
+    "300",
+    "--name",
+    "rand31-all-s20270116"
+   ],
+   "summary": [
+    "rand31-all-s20270116.json"
+   ],
+   "large": []
+  }
+ ]
+}
