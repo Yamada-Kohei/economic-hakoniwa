@@ -408,6 +408,8 @@ state_facility_losses: "The state {facility} at ({x}, {y}) keeps losing money (t
 
 # Trade and foreign exchange
 trade_started: "The port and shipping business are ready, and trade with other countries began ({ships} transport ships. Foreign merchants come for {turns} turns)"
+merchant_tapering: "Foreign merchants have started bringing and buying less (they will stop coming in {turns} turns)"
+merchant_left: "Foreign merchants have stopped coming"
 food_merchant_came: "Food ran short, and foreign merchants came to sell {amount:g} {unit} of {good} at {price:,} per unit (the food merchants who come when supplies run out)"
 food_merchant_cut: "The trade budget could not cover the gap between the foreign merchants' price for {good} and the official price, so their {good} was cut to {amount:g} {unit}"
 port_placed: "Opened a Port at ({x}, {y})"

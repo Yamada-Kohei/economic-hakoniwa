@@ -11,8 +11,8 @@
 2. 飢えている層・食料の不足・飢えの前の合図（食べ物の輸入への頼り方・外貨の残り・作る量の落ち）
 3. 戦争・停戦、体制の選び直し待ち
 4. 破綻した銀行の処理待ち、条約の返事待ち、申し込まれた契約、契約の条件の変更の申し込み
-5. 電力の不足、家計が電気料金を払えない、止まった施設、続く品不足、このターンの品不足の財、失業の
-   急な増え
+5. 電力の不足、家計が電気料金を払えない、止まった施設、続く品不足と輸入の案内、
+   このターンの品不足の財、失業の急な増え
 6. 政情・混乱期間・燃料・燃料が足りず手作業の農場・売りに出した施設・赤字の施設・補助金の予算
    （UI-115）・海外の商人・国債の利回りの上限・休止の間の条約
 7. 貿易圏への加盟の申し込み（代表のとき）、札を入れられる入札、最初の 1 年の手順（工業団地・
@@ -53,8 +53,7 @@ from django.utils.translation import gettext, gettext_lazy
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.naming import facility_name
 from hakoniwa_core.state import ACCOUNTING_SELF, ACCOUNTING_TREASURY, OWNER_STATE
-from hakoniwa_core.trade import KEY as TRADE_KEY
-from hakoniwa_core.trade import port_of, started
+from hakoniwa_core.trade import port_of, started, tradable_goods
 from hakoniwa_core.trade.contracts import KEEP_ENDED
 from hakoniwa_core.trade.tenders import CLAIM_TURNS
 from hakoniwa_core.trade.tenders import OPEN as TENDER_OPEN
@@ -84,6 +83,7 @@ ORDER = [
     "power_bill",
     "stopped",
     "shortage",
+    "no_bloc_import",
     "unmet",
     "unmet_good",
     "unemployment",
@@ -95,6 +95,7 @@ ORDER = [
     "losing",
     "subsidy_budget",
     "merchant",
+    "merchant_bloc",
     "yield_capped",
     "caretaker",
     "caretaker_contracts",
@@ -128,6 +129,7 @@ LINKS: dict[str, tuple[str, str, str]] = {
     "on_sale": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
     "losing": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
     "merchant": ("trade_merchant", "#merchant", gettext_lazy("海外の商人のタブへ")),
+    "merchant_bloc": ("trade_blocs", "#other-blocs", gettext_lazy("貿易圏のタブへ")),
     "yield_capped": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "subsidy_budget": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "caretaker": ("island_diplomacy", "", gettext_lazy("外交の画面へ")),
@@ -233,16 +235,23 @@ def _stopped(island: m.Island, facilities: dict[str, Any]) -> list[dict[str, Any
     return _capped(rows, facilities["stopped_count"], "stopped", more, url, gettext("施設の一覧へ"))
 
 
-def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
+def _continued_shortages(island: m.Island) -> list[tuple[int, str]]:
     """品不足がターンログで知らせるターン数（records.shortage.turns）以上続いている財。"""
     game = get_game()
     least = game.config.get("records.shortage")["turns"]
     streaks = ((island.economy or {}).get("ext") or {}).get("shortage") or {}
-    goods = sorted(
+    return sorted(
         (-turns, good)
         for good, turns in streaks.items()
         if turns >= least and good in game.defs.goods
     )
+
+
+def _shortages(
+    island: m.Island, goods: list[tuple[int, str]], outside: bool
+) -> tuple[list[dict[str, Any]], set[str]]:
+    """続く品不足（_continued_shortages）の行と、行にした財。outside は貿易圏への案内が要る国か。"""
+    game = get_game()
     state = display.island_for_naming(island) if goods else None
     settling = shortage_advice.settling(island)
     rows = [
@@ -252,7 +261,9 @@ def _shortages(island: m.Island) -> tuple[list[dict[str, Any]], set[str]]:
                 gettext("{good}の品不足が {turns} ターン続いています").format(
                     good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
                 ),
-                shortage_advice.advice(state, good, settling)["text"] if i < CAP else "",
+                shortage_advice.advice(state, good, settling, outside=outside)["text"]
+                if i < CAP
+                else "",
             ),
             reverse("market_good", args=[island.id, good]),
             gettext("品目のページへ"),
@@ -287,7 +298,9 @@ def short_goods(goods: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [g for g in goods if g.get("short") and g.get("lacking")]
 
 
-def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _unmet_goods(
+    island: m.Island, goods: list[dict[str, Any]], blocs: trade.BlocAdvice | None = None
+) -> list[dict[str, Any]]:
     """品不足の財を、買いたかった量に売りが足りなかった割合の大きい順に 1 件ずつ、作る施設の名前と
     一緒に。売りが残っていて、指値が届かずに買えなかっただけの財は出さない（UI-133）。"""
     picked = [(g["lacking"] / g["demand"], g) for g in short_goods(goods)]
@@ -295,6 +308,7 @@ def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str
     out = []
     state = display.island_for_naming(island) if picked else None
     settling = shortage_advice.settling(island)
+    outside = (blocs or trade.bloc_advice(island)).outside
     for share, g in picked[:UNMET_ROWS]:
         free, town = _makers(g["good"])
         parts = [
@@ -304,7 +318,7 @@ def _unmet_goods(island: m.Island, goods: list[dict[str, Any]]) -> list[dict[str
         ]
         # 何でも「建てる」と言わない（島で作れない物は輸入、作り方の替え、店の物は商業地。
         # NEC の 3 年の試し、2026-12-06。shortage_advice）
-        advice = shortage_advice.advice(state, g["good"], settling)
+        advice = shortage_advice.advice(state, g["good"], settling, outside=outside)
         if advice["kind"] == "import":
             free, town = [], []
             url, link = reverse("island_trade", args=[island.id]), gettext("貿易の画面へ")
@@ -624,7 +638,11 @@ def _tender_claims(island: m.Island, state: dict[str, list], pending: set) -> li
     return _capped(rows, len(rows), "tender_claim", more, url, link)
 
 
-def _blocs(island: m.Island, state: dict[str, list]) -> list[dict[str, Any]]:
+def _blocs(
+    island: m.Island,
+    state: dict[str, list],
+    blocs: trade.BlocAdvice,
+) -> list[dict[str, Any]]:
     """代表をしている圏への加盟の申し込みと、どの圏にも入っていないこと（入れる圏があるとき）。"""
     url = reverse("trade_blocs", args=[island.id])
     rows = []
@@ -642,21 +660,40 @@ def _blocs(island: m.Island, state: dict[str, list]) -> list[dict[str, Any]]:
                     gettext("貿易圏のタブへ"),
                 )
             )
-    if member or "since" not in ((island.ext or {}).get(TRADE_KEY) or {}):
-        return rows
-    joinable = [b for b in state["blocs"] if island.id not in b.get("applicants", [])]
-    if joinable:
-        rows.append(
-            _row(
-                "bloc",
-                gettext("どの貿易圏にも入っていません。入れる貿易圏が {count} あります").format(
-                    count=len(joinable)
-                ),
-                url + "#other-blocs",
-                gettext("貿易圏のタブへ"),
-            )
+    if blocs.outside and blocs.count:
+        text = gettext("どの貿易圏にも入っていません。入れる貿易圏が {count} あります").format(
+            count=blocs.count
         )
+        rows.append(_row("bloc", text, url + "#other-blocs", gettext("貿易圏のタブへ")))
     return rows
+
+
+def _no_bloc_import(
+    island: m.Island, blocs: trade.BlocAdvice, shortages: list[tuple[int, str]]
+) -> list[dict[str, Any]]:
+    """圏の市場で扱う財の品不足が続くとき、加盟か二国間契約へ案内する（UI-135）。"""
+    if not blocs.outside or not shortages or shortage_advice.settling(island):
+        return []
+    defs = get_game().defs
+    market = set(tradable_goods(defs))
+    goods = [g for _, g in shortages if g in market]
+    if not goods:
+        return []
+    shown = gettext("・").join(defs.name("goods", g, display.defs_lang(defs)) for g in goods[:3])
+    if len(goods) > 3:
+        shown = gettext("{goods}など").format(goods=shown)
+    if blocs.count:
+        text = gettext(
+            "どの貿易圏にも入っていないので、足りない{goods}を貿易圏の市場から買えません。"
+            "入れる貿易圏が {count} あります"
+        ).format(goods=shown, count=blocs.count)
+        url = reverse("trade_blocs", args=[island.id]) + "#other-blocs"
+        return [_row("no_bloc_import", text, url, gettext("貿易圏のタブへ"))]
+    text = gettext(
+        "どの貿易圏にも入っていないので、足りない{goods}の輸入は二国間の契約だけです"
+    ).format(goods=shown)
+    url = reverse("trade_contracts", args=[island.id]) + "#contracts"
+    return [_row("no_bloc_import", text, url, gettext("契約のタブへ"))]
 
 
 # 貿易の画面の「いますべきこと」に出す種類（W-247 (6)）
@@ -667,12 +704,19 @@ TRADE_KINDS = (
     "tender_claim",
     "tender_open",
     "merchant",
+    "merchant_bloc",
+    "no_bloc_import",
     "bloc_applicants",
     "bloc",
 )
 
 
-def _trade_itemized(island: m.Island, pending: dict[str, set]) -> list[dict[str, Any]]:
+def _trade_itemized(
+    island: m.Island,
+    pending: dict[str, set],
+    blocs: trade.BlocAdvice,
+    shortages: list[tuple[int, str]],
+) -> list[dict[str, Any]]:
     """今月すべきことの貿易の行のうち、世界の貿易の状態から作る物（申し込まれた契約・条件の変更の
     申し込み・罰金を決める入札の契約・札を入れられる入札・貿易圏）。"""
     state = trade.world_state(island.world)
@@ -683,19 +727,30 @@ def _trade_itemized(island: m.Island, pending: dict[str, set]) -> list[dict[str,
         + _contract_changes(island, contracts, pending["change"], pending["contract"])
         + _tender_claims(island, state, pending["tender"])
         + _open_tenders(island, state, names, pending["bid"])
-        + _blocs(island, state)
+        + _blocs(island, state, blocs)
+        + _no_bloc_import(island, blocs, shortages)
     )
 
 
-def trade_rows(island: m.Island, alerts: list[Alert]) -> list[dict[str, Any]]:
+def _ordered(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """圏の案内が具体的な行にあれば、末尾の案内は重ねない（ホーム・貿易共通）。"""
+    if any(r["kind"] in ("merchant_bloc", "no_bloc_import") for r in rows):
+        rows = [r for r in rows if r["kind"] != "bloc"]
+    return sorted(rows, key=lambda r: RANK.get(r["kind"], len(ORDER)))
+
+
+def trade_rows(
+    island: m.Island, alerts: list[Alert], blocs: trade.BlocAdvice | None = None
+) -> list[dict[str, Any]]:
     """今月すべきことのうち、貿易の種類（TRADE_KINDS）の行だけ（貿易の画面の「いますべきこと」）。
     rows と同じ作り方で、貿易の行だけを作る（次にすることに貿易の種類はなく、貿易の行が代わる
     「注意」もないので、rows の答えから TRADE_KINDS の行を抜いたものと同じになる）。alerts は
     持ち主の「注意」（海外の商人と、休止の間に留守の政府が受けた契約の行だけを使う）。"""
-    out = _trade_itemized(island, _pending(island))
+    blocs = blocs or trade.bloc_advice(island)
+    shortages = _continued_shortages(island) if blocs.outside else []
+    out = _trade_itemized(island, _pending(island), blocs, shortages)
     out += [_alert_row(island, a) for a in alerts if a.kind in TRADE_KINDS]
-    out.sort(key=lambda r: RANK.get(r["kind"], len(ORDER)))
-    return out
+    return _ordered(out)
 
 
 def rows(
@@ -707,22 +762,25 @@ def rows(
     dip: dict[str, Any],
     now: dict[str, float],
     before: dict[str, float],
+    blocs: trade.BlocAdvice | None = None,
 ) -> list[dict[str, Any]]:
     """今月すべきこと（急ぐ順）。alerts は持ち主の「注意」、steps は「次にすること」、
     facilities は facility_state、goods は国の要約の財、dip は diplomacy.brief、now と before は
     今と前のターンの統計。"""
     pending = _pending(island)
-    shortage_rows, short = _shortages(island)
+    blocs = blocs or trade.bloc_advice(island)
+    shortages = _continued_shortages(island)
+    shortage_rows, short = _shortages(island, shortages, blocs.outside)
     itemized = (
         _stopped(island, facilities)
         + shortage_rows
-        + _unmet_goods(island, goods)
+        + _unmet_goods(island, goods, blocs)
         + _unemployment(island, now, before)
         + _banks(island, pending["bank"])
         + _treaties(island, dip, pending["treaty"])
         + _fuel_farms(island, facilities, pending["treasury"])
         + _regime(island)
-        + _trade_itemized(island, pending)
+        + _trade_itemized(island, pending, blocs, shortages)
     )
     covered = set(ITEMIZED)
     # 品不足の財が全部「品不足が続いています」の行にあれば、名前を並べるだけの行は要らない
@@ -738,5 +796,4 @@ def rows(
     out += step_rows
     covered |= {r["kind"] for r in step_rows}
     out += [_alert_row(island, a) for a in alerts if a.kind not in covered | NOT_TODO]
-    out.sort(key=lambda r: RANK.get(r["kind"], len(ORDER)))
-    return out
+    return _ordered(out)
