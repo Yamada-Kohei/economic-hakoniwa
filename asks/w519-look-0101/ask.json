@@ -1,0 +1,351 @@
+{
+ "name": "w519-look-0101",
+ "commit": "903f317c2c9adf85a482a01c64da9d1971282944",
+ "pool": "any",
+ "files": [
+  "restock_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "w519-code.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w519k-scar-full-plan-s321",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "plan",
+    "--seed",
+    "321",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-plan-s321"
+   ],
+   "summary": [
+    "w519k-scar-full-plan-s321.json",
+    "w519k-scar-full-plan-s321.w444.json",
+    "w519k-scar-full-plan-s321.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-plan-s322",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "plan",
+    "--seed",
+    "322",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-plan-s322"
+   ],
+   "summary": [
+    "w519k-scar-full-plan-s322.json",
+    "w519k-scar-full-plan-s322.w444.json",
+    "w519k-scar-full-plan-s322.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-plan-s323",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "plan",
+    "--seed",
+    "323",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-plan-s323"
+   ],
+   "summary": [
+    "w519k-scar-full-plan-s323.json",
+    "w519k-scar-full-plan-s323.w444.json",
+    "w519k-scar-full-plan-s323.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-plan-s324",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "plan",
+    "--seed",
+    "324",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-plan-s324"
+   ],
+   "summary": [
+    "w519k-scar-full-plan-s324.json",
+    "w519k-scar-full-plan-s324.w444.json",
+    "w519k-scar-full-plan-s324.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-plan-s325",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "plan",
+    "--seed",
+    "325",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-plan-s325"
+   ],
+   "summary": [
+    "w519k-scar-full-plan-s325.json",
+    "w519k-scar-full-plan-s325.w444.json",
+    "w519k-scar-full-plan-s325.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-open-s321",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "open",
+    "--seed",
+    "321",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-open-s321"
+   ],
+   "summary": [
+    "w519k-scar-full-open-s321.json",
+    "w519k-scar-full-open-s321.w444.json",
+    "w519k-scar-full-open-s321.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-open-s322",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "open",
+    "--seed",
+    "322",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-open-s322"
+   ],
+   "summary": [
+    "w519k-scar-full-open-s322.json",
+    "w519k-scar-full-open-s322.w444.json",
+    "w519k-scar-full-open-s322.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-open-s323",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "open",
+    "--seed",
+    "323",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-open-s323"
+   ],
+   "summary": [
+    "w519k-scar-full-open-s323.json",
+    "w519k-scar-full-open-s323.w444.json",
+    "w519k-scar-full-open-s323.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-small-s361",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "small",
+    "--seed",
+    "361",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-small-s361"
+   ],
+   "summary": [
+    "w519k-scar-full-small-s361.json",
+    "w519k-scar-full-small-s361.w444.json",
+    "w519k-scar-full-small-s361.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-small-s362",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "small",
+    "--seed",
+    "362",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-small-s362"
+   ],
+   "summary": [
+    "w519k-scar-full-small-s362.json",
+    "w519k-scar-full-small-s362.w444.json",
+    "w519k-scar-full-small-s362.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-small-s363",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "small",
+    "--seed",
+    "363",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-small-s363"
+   ],
+   "summary": [
+    "w519k-scar-full-small-s363.json",
+    "w519k-scar-full-small-s363.w444.json",
+    "w519k-scar-full-small-s363.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-small-s364",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "small",
+    "--seed",
+    "364",
+    "--turns",
+    "500",
+    "--name",
+    "w519k-scar-full-small-s364"
+   ],
+   "summary": [
+    "w519k-scar-full-small-s364.json",
+    "w519k-scar-full-small-s364.w444.json",
+    "w519k-scar-full-small-s364.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-independent-s321",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "independent",
+    "--seed",
+    "321",
+    "--turns",
+    "300",
+    "--name",
+    "w519k-scar-full-independent-s321"
+   ],
+   "summary": [
+    "w519k-scar-full-independent-s321.json",
+    "w519k-scar-full-independent-s321.w444.json",
+    "w519k-scar-full-independent-s321.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-independent-s322",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "independent",
+    "--seed",
+    "322",
+    "--turns",
+    "300",
+    "--name",
+    "w519k-scar-full-independent-s322"
+   ],
+   "summary": [
+    "w519k-scar-full-independent-s322.json",
+    "w519k-scar-full-independent-s322.w444.json",
+    "w519k-scar-full-independent-s322.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-none-s321",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "none",
+    "--seed",
+    "321",
+    "--turns",
+    "300",
+    "--name",
+    "w519k-scar-full-none-s321"
+   ],
+   "summary": [
+    "w519k-scar-full-none-s321.json",
+    "w519k-scar-full-none-s321.w444.json",
+    "w519k-scar-full-none-s321.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w519k-scar-full-war-s321",
+   "args": [
+    "--arm",
+    "scar",
+    "--scenario",
+    "war",
+    "--seed",
+    "321",
+    "--turns",
+    "300",
+    "--name",
+    "w519k-scar-full-war-s321"
+   ],
+   "summary": [
+    "w519k-scar-full-war-s321.json",
+    "w519k-scar-full-war-s321.w444.json",
+    "w519k-scar-full-war-s321.set.json"
+   ],
+   "large": []
+  }
+ ]
+}
