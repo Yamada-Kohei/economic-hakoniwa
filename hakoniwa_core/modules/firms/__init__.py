@@ -3264,6 +3264,13 @@ class EntryExit(IslandStage):
             service += ledger.interest(piece, rate) + -(-piece // turns)
         if target is not None:
             service += banks.debt_service(island, facility_entity(target.id), ctx.turn)
+        coverage = config.get("loans.coverage")
+        if earnings < coverage * service:  # 何倍の余裕が要るかも書く（試し遊びで分からなかった）
+            args = {"earnings": earnings, "service": service, "coverage": coverage}
+            return ("loan_short_of_coverage", args)
+        # 値下がりの審査（BK-60）は、いつもの審査に通った段階工事だけにする（断った数が、値下がりを
+        # 見込んだために増えた分になる）。新しい参入や建て増しへ広げる時は、画面に出るわけの文
+        # entry_block_loan_short_when_cheap を足す
         if service > 0 and price_earnings is not None and price_earnings < service:
             key = "firms.grade_price_refused"
             island.stats[key] = island.stats.get(key, 0) + 1
@@ -3271,10 +3278,6 @@ class EntryExit(IslandStage):
                 "loan_short_when_cheap",
                 {"earnings": price_earnings, "service": service, "coverage": 1},
             )
-        coverage = config.get("loans.coverage")
-        if earnings < coverage * service:  # 何倍の余裕が要るかも書く（試し遊びで分からなかった）
-            args = {"earnings": earnings, "service": service, "coverage": coverage}
-            return ("loan_short_of_coverage", args)
         island.scratch[ENTRY_PLEDGE] = pledge_plan
         island.scratch[ENTRY_POOL] = pool
         return plan

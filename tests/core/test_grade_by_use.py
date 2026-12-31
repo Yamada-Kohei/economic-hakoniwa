@@ -279,6 +279,11 @@ def test_coverage_still_required_and_exact_service_accepted(farm, monkeypatch):
     assert (
         finance(island, ctx, 10, 119, f.kind, f, price_earnings=100)[0] == "loan_short_of_coverage"
     )
+    # いつもの審査に落ちる工事は、値下がりの審査にも落ちるとしても、いつものわけで断り、数えない
+    assert (
+        finance(island, ctx, 10, 119, f.kind, f, price_earnings=99)[0] == "loan_short_of_coverage"
+    )
+    assert "firms.grade_price_refused" not in island.stats
 
 
 @pytest.mark.parametrize("pos", [(0, 0), (1, 0)])
