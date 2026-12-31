@@ -1,0 +1,351 @@
+{
+ "name": "w425-form2-1231",
+ "commit": "d43145319c39fd1cd646d8a086f68b66776220b0",
+ "pool": "any",
+ "files": [
+  "plan_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "w425.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w425f2-off-full-plan-s181",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-plan-s181"
+   ],
+   "summary": [
+    "w425f2-off-full-plan-s181.json",
+    "w425f2-off-full-plan-s181.w444.json",
+    "w425f2-off-full-plan-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-plan-s181",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-plan-s181"
+   ],
+   "summary": [
+    "w425f2-both-full-plan-s181.json",
+    "w425f2-both-full-plan-s181.w444.json",
+    "w425f2-both-full-plan-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-plan-s182",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "182",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-plan-s182"
+   ],
+   "summary": [
+    "w425f2-off-full-plan-s182.json",
+    "w425f2-off-full-plan-s182.w444.json",
+    "w425f2-off-full-plan-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-plan-s182",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "182",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-plan-s182"
+   ],
+   "summary": [
+    "w425f2-both-full-plan-s182.json",
+    "w425f2-both-full-plan-s182.w444.json",
+    "w425f2-both-full-plan-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-plan-s183",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "183",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-plan-s183"
+   ],
+   "summary": [
+    "w425f2-off-full-plan-s183.json",
+    "w425f2-off-full-plan-s183.w444.json",
+    "w425f2-off-full-plan-s183.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-plan-s183",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "plan",
+    "--seed",
+    "183",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-plan-s183"
+   ],
+   "summary": [
+    "w425f2-both-full-plan-s183.json",
+    "w425f2-both-full-plan-s183.w444.json",
+    "w425f2-both-full-plan-s183.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-open-s181",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-open-s181"
+   ],
+   "summary": [
+    "w425f2-off-full-open-s181.json",
+    "w425f2-off-full-open-s181.w444.json",
+    "w425f2-off-full-open-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-open-s181",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-open-s181"
+   ],
+   "summary": [
+    "w425f2-both-full-open-s181.json",
+    "w425f2-both-full-open-s181.w444.json",
+    "w425f2-both-full-open-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-open-s182",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "182",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-open-s182"
+   ],
+   "summary": [
+    "w425f2-off-full-open-s182.json",
+    "w425f2-off-full-open-s182.w444.json",
+    "w425f2-off-full-open-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-open-s182",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "open",
+    "--seed",
+    "182",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-open-s182"
+   ],
+   "summary": [
+    "w425f2-both-full-open-s182.json",
+    "w425f2-both-full-open-s182.w444.json",
+    "w425f2-both-full-open-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-independent-s181",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "181",
+    "--turns",
+    "300",
+    "--name",
+    "w425f2-off-full-independent-s181"
+   ],
+   "summary": [
+    "w425f2-off-full-independent-s181.json",
+    "w425f2-off-full-independent-s181.w444.json",
+    "w425f2-off-full-independent-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-independent-s181",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "181",
+    "--turns",
+    "300",
+    "--name",
+    "w425f2-both-full-independent-s181"
+   ],
+   "summary": [
+    "w425f2-both-full-independent-s181.json",
+    "w425f2-both-full-independent-s181.w444.json",
+    "w425f2-both-full-independent-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-independent-s182",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "182",
+    "--turns",
+    "300",
+    "--name",
+    "w425f2-off-full-independent-s182"
+   ],
+   "summary": [
+    "w425f2-off-full-independent-s182.json",
+    "w425f2-off-full-independent-s182.w444.json",
+    "w425f2-off-full-independent-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-independent-s182",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "independent",
+    "--seed",
+    "182",
+    "--turns",
+    "300",
+    "--name",
+    "w425f2-both-full-independent-s182"
+   ],
+   "summary": [
+    "w425f2-both-full-independent-s182.json",
+    "w425f2-both-full-independent-s182.w444.json",
+    "w425f2-both-full-independent-s182.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-off-full-small-s181",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-off-full-small-s181"
+   ],
+   "summary": [
+    "w425f2-off-full-small-s181.json",
+    "w425f2-off-full-small-s181.w444.json",
+    "w425f2-off-full-small-s181.plan.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w425f2-both-full-small-s181",
+   "args": [
+    "--arm",
+    "both",
+    "--scenario",
+    "small",
+    "--seed",
+    "181",
+    "--turns",
+    "500",
+    "--name",
+    "w425f2-both-full-small-s181"
+   ],
+   "summary": [
+    "w425f2-both-full-small-s181.json",
+    "w425f2-both-full-small-s181.w444.json",
+    "w425f2-both-full-small-s181.plan.json"
+   ],
+   "large": []
+  }
+ ]
+}
