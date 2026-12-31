@@ -290,6 +290,13 @@ class Party:
     # 民営の工事が買い負けて上げた指値（W-292）や、値幅の上端まで払う直しの注文は偽（積算の
     # 見直しの「工事が買えた」に数えない。material_reprice_by_estimate）
     estimate: bool = False
+    # 軍の待たない買い（MI-73）の指値を、足りる値段まで上げてよい上限。0 は上げない
+    reach: int = 0
+
+    @property
+    def by_estimate(self) -> bool:
+        """積算の値段で待つ買い手か（工事・インフラ・設備の直しの資材と、軍の待つ買い MI-73）。"""
+        return self.kind in MATERIAL_BUYERS or (self.kind == STORE and self.estimate)
 
 
 def stock_keys(party: Party) -> tuple[Any, ...]:
@@ -2400,6 +2407,7 @@ class Market(IslandStage):
                 self._match_state_bids(island, good, first, ask)
         cap = min(works_price_cap(island, ctx.config, good), bounds[1])
         raised = self._slide_works_bids(island, good, first, sells, cap) if cap > 0 else []
+        self._raise_army_bids(island, first, sells, bounds[1])
         if ctx.defs.goods[good].get("food"):
             # 前のターンの値段で約定できた量（W-285 の 1-C の見張り）: 前の値段以上の指値の買いと、
             # 前の値段以下の指値の売りの小さいほう
@@ -2589,6 +2597,61 @@ class Market(IslandStage):
             book.buys[i] = (replace(order, limit=limit, quantity=qty), party)
             raised.append(i)
         return raised
+
+    @staticmethod
+    def _raise_army_bids(island: IslandState, book: Book, sells: list[Order], high: int) -> None:
+        """軍の待たない買い（Party.reach のある注文。兵と捕虜の食べ物、部隊が使う燃料、買い手が国
+        だけの軍事品。MI-73）の指値を、上限 reach までで足りる一番低い値段へ上げる。積算の値段と
+        上限は、同じ財のどの注文も同じ。
+
+        買える量は、その値段以下の売りから、同じか高い指値のほかの買い手の分を除いた残りまで。だから
+        上げる先は、売りの指値か、ほかの買い手の指値の 1 つ上になる。上限まで上げても足りなければ、
+        買える量が一番多い中で一番低い値段にする（買い手が国だけの弾薬は、売り手の値札まで。それより
+        上げても出てくる量は増えず、値段だけが上がる）。お金が足りなければ、その値段で買える量に
+        減らす。"""
+        army = [
+            i
+            for i, (order, party) in enumerate(book.buys)
+            if party.reach and order.limit is not None and order.quantity > 0
+        ]
+        if not army:
+            return
+        plain = min(book.buys[i][0].limit or 0 for i in army)
+        top = min(high, max(book.buys[i][1].reach for i in army))
+        rivals = [
+            (auction.buy_limit(order, high), order.quantity)
+            for i, (order, _) in enumerate(book.buys)
+            if i not in army and order.quantity > 0
+        ]
+        offers = [(auction.sell_limit(o), o.quantity) for o in sells if o.quantity > 0]
+        wanted: dict[Payer, int] = {}
+        purse: dict[Payer, int] = {}
+        for i in army:
+            order, party = book.buys[i]
+            wanted[party.payer] = wanted.get(party.payer, 0) + order.quantity
+            held = purse.get(party.payer, funds.available(island, party.payer))
+            purse[party.payer] = held + party.reserved
+
+        def filled(price: int) -> int:
+            offered = sum(qty for ask, qty in offers if ask <= price)
+            ahead = sum(qty for bid, qty in rivals if bid >= price)
+            want = sum(min(qty, qty_for(purse[payer], price)) for payer, qty in wanted.items())
+            return min(want, max(0, offered - ahead))
+
+        marks = {ask for ask, _ in offers} | {bid + 1 for bid, _ in rivals}
+        prices = [plain, *(p for p in marks if plain < p <= top)]
+        limit = max(prices, key=lambda price: (filled(price), -price))
+        for i in army:
+            order, party = book.buys[i]
+            if limit <= (order.limit or 0):
+                continue
+            money = party.reserved + funds.available(island, party.payer)
+            qty = min(order.quantity, qty_for(money, limit))
+            reserved = gross_cost(limit, qty, party.freight, party.tax)
+            funds.commit(island, party.payer, reserved - party.reserved)
+            funds.release(island, party.payer, party.reserved - reserved)
+            party.reserved = reserved
+            book.buys[i] = (replace(order, limit=limit, quantity=qty), party)
 
     def _outlet(
         self,
@@ -2975,6 +3038,7 @@ class Market(IslandStage):
         controlled = politics.trait(island, ctx.defs, "price_controls", False)
         limits = [o.limit for o, _ in book.buys if o.limit]
         limits += [o.limit for o, _ in book.sells if o.limit]
+        limits += [p.reach for _, p in book.buys if p.reach]  # 軍の買いを上げてよい上限（MI-73）
         low, high = 1, max([island.economy.prices.get(good, 1), *limits])
         if not ((cap or floor) and controlled):
             return (low, high), None
@@ -5803,9 +5867,10 @@ class Market(IslandStage):
         まで。国が自分で決めた、島の値段より安い売りは、市場に出す荷からも出す（FS-32）。"""
         orders = island.economy.ext.pop("warehouse_orders", [])
         offered: dict[str, int] = {}
-        # 命令の注文（財, 売り買い, 命令の量, 出した注文, 量を削ったわけ, 軍の買い入れか）。結果を
-        # ログに出す（軍の買い入れは軍の状態にも書く）
-        placed: list[tuple[str, str, int, Order | None, str, bool]] = []
+        # 命令の注文（財, 売り買い, 命令の量, 出した注文, 量を削ったわけ, 軍の買い入れか, 軍の買い
+        # 手）。結果をログに出す（軍の買い入れは軍の状態にも書く）。軍の注文は、板寄せの直前に指値と
+        # 量を直して作り直す事があるので（_raise_army_bids）、結果を買い手で探す
+        placed: list[tuple[str, str, int, Order | None, str, bool, Party | None]] = []
 
         def sell(
             good: str, qty: int, limit: int | None, layer: str | None = None, priority: int = 0
@@ -5849,15 +5914,18 @@ class Market(IslandStage):
             good, qty, limit = item["good"], item["quantity"], item["limit"]
             if item["side"] == "sell":
                 room = stock.total(island.warehouse, good) - offered.get(good, 0)
-                placed.append((good, "sell", qty, sell_own(good, qty, room, limit), "stock", False))
+                order = sell_own(good, qty, room, limit)
+                placed.append((good, "sell", qty, order, "stock", False, None))
                 continue
             buyer = Payer(ledger.GOV, item.get("budget", WAREHOUSE))
             plan = self._afford(island, buyer, {good: (qty, limit)}, 0, 0)
             # 削ったわけ: 年の予算の月割りで止まったか、国庫のお金そのものが足りないか
             capped = funds.available(island, buyer) < funds.available(island, buyer, capped=False)
-            order = None
+            order = party = None
             for g, (q, lim) in plan.items():
                 party = Party(STORE, ledger.GOV, buyer)
+                if "reach" in item:  # 軍の買い（MI-73）。上限のない注文は、積算の値段で待つ
+                    party.reach, party.estimate = item["reach"], not item["reach"]
                 party.reserved = gross_cost(lim, q, 0, 0)
                 funds.commit(island, buyer, party.reserved)
                 order = Order(q, lim)
@@ -5867,7 +5935,7 @@ class Market(IslandStage):
                 cut = f"budget_{buyer.item}" if military else "budget"
             else:
                 cut = "treasury"
-            placed.append((good, "buy", qty, order, cut, military))
+            placed.append((good, "buy", qty, order, cut, military, party if military else None))
         manual = {item["good"] for item in orders if not item.get("military")}
         grain = ctx.config.get("food_reserve.good")
         grain_standing = standing.settings(island).get(grain, {}).get("kind") == "reserve"
@@ -6336,15 +6404,16 @@ class Market(IslandStage):
                 paid = gross_cost(order.limit, order.quantity, 0, 0) - party.reserved
                 key = "warehouse.food_refill"
                 island.stats[key] = island.stats.get(key, 0) + paid
-        for good, side, wanted, order, cut, military in island.scratch.pop(WAREHOUSE_PLACED, []):
+        for entry in island.scratch.pop(WAREHOUSE_PLACED, []):
+            good, side, wanted, order, cut, military, army = entry
             book, result = books_by_good.get(good), results.get(good)
             filled = 0
             if order is not None and book is not None and result is not None:
                 rows = book.buys if side == "buy" else book.sells
                 done = result.bought if side == "buy" else result.sold
-                for i, (o, _) in enumerate(rows):
-                    if o is order and i < len(done):
-                        filled = done[i]
+                for i, (o, p) in enumerate(rows):
+                    if (o is order if army is None else p is army) and i < len(done):
+                        order, filled = o, done[i]
                         break
             args: dict[str, Any] = {
                 "good": good,
@@ -6367,7 +6436,7 @@ class Market(IslandStage):
                 and order.limit
                 and (order.limit < result.price if side == "buy" else order.limit > result.price)
             ):
-                why = "limit"
+                why = "wait" if army is not None and army.estimate else "limit"
             else:
                 why = "few_sellers" if side == "buy" else "few_buyers"
             args["reason"] = f"{'military' if military else 'warehouse'}_why_{why}"
@@ -7216,7 +7285,7 @@ class Market(IslandStage):
     ) -> None:
         qty = sum(q for _, q in batches)
         if (
-            buyer.kind in MATERIAL_BUYERS
+            buyer.by_estimate
             and qty > 0
             and (buyer.estimate or not reprice_by_estimate_on(ctx.config))
         ):
@@ -7987,7 +8056,7 @@ class Market(IslandStage):
         available = reprice_by_estimate_on(ctx.config)
         asks = {}
         for good, book in sorted(books_by_good.items()):
-            if not any(party.kind in MATERIAL_BUYERS for _, party in book.buys):
+            if not any(party.by_estimate for _, party in book.buys):
                 continue
             result = (results or {}).get(good) if available else None
             offers = [
