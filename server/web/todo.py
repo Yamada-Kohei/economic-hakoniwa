@@ -148,13 +148,16 @@ UNMET_ROWS = 4  # 品不足の財を 1 件ずつ出す件数
 
 
 class Alert(NamedTuple):
-    """「注意」の 1 行（kind は ORDER の種類。画面と国の要約には text だけを出す）。"""
+    """「注意」の 1 行（kind は ORDER の種類。画面と国の要約には text だけを出す）。url と link は、
+    種類ごとの決まった行き先（LINKS）でない所へつなぐときの、行き先とリンクの文。"""
 
     kind: str
     text: str
+    url: str = ""
+    link: str = ""
 
 
-def _join(text: str, hint: str) -> str:
+def with_hint(text: str, hint: str) -> str:
     """行の文に打てる手を添える（「。」でつなぐ。手がなければ文だけ）。"""
     hint = hint.strip()
     if not hint:
@@ -167,6 +170,8 @@ def _row(kind: str, text: str, url: str, link_text: str) -> dict[str, Any]:
 
 
 def _alert_row(island: m.Island, alert: Alert) -> dict[str, Any]:
+    if alert.url:
+        return _row(alert.kind, alert.text, alert.url, alert.link)
     if alert.kind in PLAIN_LINKS:
         name, link = PLAIN_LINKS[alert.kind]
         return _row(alert.kind, alert.text, reverse(name), link)
@@ -219,7 +224,7 @@ def _stopped(island: m.Island, facilities: dict[str, Any]) -> list[dict[str, Any
     rows = [
         _row(
             "stopped",
-            _join(
+            with_hint(
                 gettext("{name}が止まっています（{status}）").format(
                     name=f["name"], status=f["status_text"]
                 ),
@@ -257,7 +262,7 @@ def _shortages(
     rows = [
         _row(
             "shortage",
-            _join(
+            with_hint(
                 gettext("{good}の品不足が {turns} ターン続いています").format(
                     good=game.defs.name("goods", good, display.defs_lang(game.defs)), turns=-turns
                 ),
@@ -363,7 +368,7 @@ def _unemployment(
     # 試し、2026-12-06）
     left = int(before.get("subsistence", 0) - now.get("subsistence", 0))
     if left > 0:
-        text = _join(
+        text = with_hint(
             text,
             gettext(
                 "村が町に育ち、自給の農家だった {count} 人が職を探しています。工業団地を広げると、"
@@ -596,7 +601,7 @@ def _fuel_farms(island: m.Island, facilities: dict[str, Any], pending: set) -> l
             )
             url = reverse("market_good", args=[island.id, fac.FUEL])
             link = gettext("品目のページへ")
-        rows.append(_row("farm_fuel", _join(text, hint), url, link))
+        rows.append(_row("farm_fuel", with_hint(text, hint), url, link))
     total = len(rows) + max(0, facilities.get("fuel_short_count", 0) - len(listed))
     url = reverse("island_facilities", args=[island.id])
     more = gettext("ほかに燃料が足りず手作業で動いている農場が {n} か所あります")

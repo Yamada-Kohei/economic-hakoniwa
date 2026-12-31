@@ -1443,6 +1443,22 @@ def tender_rows(
     }
 
 
+def import_reason(here: IslandState, good: str) -> str:
+    """財 good を輸入しきれなかったわけ（trader_rows の行と同じ文。UI-137）: 輸入の向きの商社と、
+    計画経済で圏の値段が輸入価格の上限を超えて見送った商社のうち、狙う量の一番多い物のわけ。輸出の
+    向きのわけは使わない。わけがなければ空。"""
+    config, planned = get_game().config, traders.is_planned(here)
+    found = []
+    for f in here.facilities:
+        item = traders.goods_of(f).get(good) if is_trader(config, f) else None
+        if item is None or item.get("dir") == traders.EXPORT:
+            continue
+        importing = item.get("dir") == traders.IMPORT
+        if importing or (planned and item.get("why") == trade_stage.WHY_PRICE):
+            found.append((-item.get("m", 0) if importing else 0, f.id, _why_text(item, planned)))
+    return next((why for _, _, why in sorted(found) if why), "")
+
+
 def trader_rows(
     here: IslandState, islands: dict[int, dict[str, Any]], blocs: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
