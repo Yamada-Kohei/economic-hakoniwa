@@ -467,19 +467,28 @@ class Production(IslandStage):
         学校と大学の digital は default。
 
         猶予の数え始めは、作り方を替えたターンと工事が終わったターンの遅い方。建てた時点で
-        この作り方になっている施設は替えた記録がないので、完成したターンから数える（Q.1007）。"""
+        この作り方になっている施設は替えた記録がないので、完成したターンから数える（Q.1007）。
+
+        automation.return_when_short が入なら、手元がちょうど 0 かでなく、動けた割合の直近の
+        平均で決める（_ran_short。MI-72）。"""
         fdef = ctx.defs.facilities[f.kind]
         recipe = fdef["recipes"].get(f.recipe, {})
         if (f.recipe not in OPTIONAL_RECIPES and AUTOMATES not in recipe) or not f.built:
+            f.economy.pop(fac.ELECTRONICS_SEEN, None)
             return
         if fac.is_paused(f):  # 休止の間は電子機器を買わないので、作り方は戻さない（FM-102）
             return
-        never = -(10**9)
-        started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
-        if ctx.turn - started < ctx.config.get("automation.grace_turns"):
-            return
-        if stock.total(f.stock, ELECTRONICS) > 0:
-            return
+        if ctx.config.get("automation.return_when_short")["enabled"]:
+            if not Production._ran_short(f, ctx):
+                return
+            f.economy.pop(fac.ELECTRONICS_SEEN, None)
+        else:
+            never = -(10**9)
+            started = max(f.ext.get(fac.RECIPE_CHANGED, never), f.ext.get(fac.FINISHED, never))
+            if ctx.turn - started < ctx.config.get("automation.grace_turns"):
+                return
+            if stock.total(f.stock, ELECTRONICS) > 0:
+                return
         base = recipe.get(AUTOMATES) or fdef.get("automation", {}).get("from", "default")
         fac.switch_recipe(ctx.defs, f, base if base in fdef["recipes"] else "default", ctx.turn)
         island.log.append(
@@ -493,6 +502,37 @@ class Production(IslandStage):
                 },
             )
         )
+
+    @staticmethod
+    def _ran_short(f: Facility, ctx: StageContext) -> bool:
+        """電子機器を使う作り方の施設 f を、電子機器が足りないので元の作り方に戻すか（MI-72）。
+
+        このターンに手元の電子機器で動ける割合（動くつもりの分に足りれば 1000）を economy の
+        ELECTRONICS_SEEN に足し、直近 automation.grace_turns ターンの平均が全力の
+        automation.return_when_short.share に届かなければ戻す。手元がちょうど 0 かどうかで見ると、
+        使い切れない端数が残った工場が、止まったまま戻らない（公開の世界）。動くつもりのないターンと、
+        作り方を替えたばかりでまだ買う番の来ていないターンは数えない。学校と大学は何ターン分も手元に
+        持つので、待たずに切れたターンに戻す（授業を止めない）。
+
+        前のターンが電子機器待ちなら、動くつもりの分に足りても、動ける割合をそのまま数える。
+        操業目標は、電子機器待ちの間、動けた割合に 1 歩足した分まで下がる（modules/market の
+        operating_target）。何か月も切れた後に全力の 1 割 5 分だけ届いた月を、1 割に下がった目標と
+        比べて「足りた」と数えると、平均が跳ねて戻らない（ネオンの見直し #10395）。"""
+        settings = ctx.config.get("automation")
+        grace = max(1, settings["grace_turns"])
+        plan = f.economy.get("input_plan", fac.FULL)
+        seen = f.economy.get(fac.ELECTRONICS_SEEN, [])
+        if plan > 0 and f.ext.get(fac.RECIPE_CHANGED) != ctx.turn:
+            need = fac.recipe_of(ctx.defs, f)["inputs"].get(ELECTRONICS, 0)
+            have = fac.ratio(stock.total(f.stock, ELECTRONICS), need)
+            keep = max(grace, ctx.config.get("firms.price_turns"))
+            enough = have >= plan and stops.short_good(f.status) != ELECTRONICS
+            seen = [*seen, fac.FULL if enough else have][-keep:]
+            f.economy[fac.ELECTRONICS_SEEN] = seen
+        if len(seen) < grace:
+            return False
+        recent = seen[-1:] if is_public_service(ctx.defs, f) else seen[-grace:]
+        return sum(recent) < settings["return_when_short"]["share"] * fac.FULL * len(recent)
 
     @staticmethod
     def _operates(f: Facility, ctx: StageContext) -> bool:

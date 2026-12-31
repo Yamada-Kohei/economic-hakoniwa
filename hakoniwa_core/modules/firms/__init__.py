@@ -80,7 +80,7 @@ from hakoniwa_core import infra, ledger, stock, stops, trade
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.defs.kinds import is_recycled, is_variant
+from hakoniwa_core.defs.kinds import ELECTRONICS, is_recycled, is_variant
 from hakoniwa_core.economy import (
     OWNERS,
     SEIZED,
@@ -1046,6 +1046,7 @@ class EntryExit(IslandStage):
         made = fac.field_goods(defs, f)  # 畑を作り替えている途中の前の作物も、作っている物と見る
         wage = f.economy.get("wage", 0)
         sole = _sole_food(island, defs, f)
+        filled = EntryExit._electronics_share(config, f)
         out = {}
         for name, recipe in sorted(defs.facilities[f.kind]["recipes"].items()):
             if name != f.recipe and (
@@ -1094,8 +1095,21 @@ class EntryExit(IslandStage):
                 }
             costed = EntryExit._costed(priced, imports or {}, recipe)
             profit = variable_profit(defs, config, probe, costed, wage, rate)
-            out[name] = fac.scale(profit, reach) if yard else profit
+            if yard:
+                profit = fac.scale(profit, reach)
+            if filled < fac.FULL and profit > 0 and ELECTRONICS in recipe["inputs"]:
+                profit = fac.scale(profit, filled)
+            out[name] = profit
         return out
+
+    @staticmethod
+    def _electronics_share(config: GameConfig, f: Facility) -> int:
+        """電子機器を使う作り方の施設 f が、直近（firms.price_turns ターン）に手元の電子機器で動けた
+        割合の平均（1000 分の 1。MI-72）。ほかの作り方の施設と、記録のない施設は 1000。"""
+        seen = f.economy.get(fac.ELECTRONICS_SEEN)
+        if not seen or not config.get("automation.return_when_short")["enabled"]:
+            return fac.FULL
+        return sum(seen) // len(seen)
 
     @staticmethod
     def _steady(island: IslandState, ctx: StageContext, good: str) -> float:
