@@ -8,10 +8,17 @@ from __future__ import annotations
 
 import pytest
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import stock
 from hakoniwa_core.economy import GENERAL, freight, funds
 from hakoniwa_core.economy.prices import ask_follows_stock, expected_price
-from hakoniwa_core.modules.market import CLEARING, Market, stock_change_ask
+from hakoniwa_core.modules.market import (
+    CLEARING,
+    DRAWDOWN,
+    Market,
+    stock_change_ask,
+    stock_drawdown,
+)
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, WorldState
 from hakoniwa_core.trade.traders import CONTRACT_TAKEN
@@ -90,20 +97,47 @@ def test_the_tag_moves_with_the_change_in_stock(game):  # noqa: F811
     ctx = context(game, WorldState(seed=1, turn=5, islands={}), "market")
     k, band = game.config.get("market.price_speed"), game.config.get("market.band")
 
-    def moved(held, left, keep=200):  # 月に 100 売れる所の、先月と今月の売れ残り
-        return stock_change_ask(ASK, held, left, keep, 100, ctx) / ASK - 1
+    def moved(fell):  # 月に 100 売れる所の、1 か月に減った量
+        return stock_change_ask(ASK, fell, 100, ctx) / ASK - 1
 
-    assert moved(60, 60) == 0
+    assert moved(0) == 0
     # 1 か月分の 2 割減れば k × 0.2 だけ上がり、同じだけ増えれば同じだけ下がる
-    assert moved(60, 40) == pytest.approx(k * 0.2, abs=1e-5)
-    assert moved(40, 60) == pytest.approx(-k * 0.2, abs=1e-5)
-    # 目安を超えた分は数えない（超えた分の値下げは今までの決まり）
-    assert moved(260, 230) == 0
-    assert moved(230, 180) == pytest.approx(k * 0.2, abs=1e-5)
-    assert moved(180, 230) == pytest.approx(-k * 0.2, abs=1e-5)
+    assert moved(20) == pytest.approx(k * 0.2, abs=1e-5)
+    assert moved(-20) == pytest.approx(-k * 0.2, abs=1e-5)
     # 1 か月に値幅まで
-    assert moved(100, 0) == pytest.approx(band, abs=1e-5)
-    assert moved(0, 100) == pytest.approx(-band, abs=1e-5)
+    assert moved(100) == pytest.approx(band, abs=1e-5)
+    assert moved(-100) == pytest.approx(-band, abs=1e-5)
+
+
+def test_the_change_in_stock_is_smoothed(game):  # noqa: F811
+    """在庫の減りは、売れ行きの見込みと同じ割合でならす。1 か月だけのむらは半分に、続く減りには
+    数か月で追いつく。目安を超えた分は数えない（超えた分の値下げは今までの決まり）。"""
+    ctx = context(game, WorldState(seed=1, turn=5, islands={}), "market")
+    pace = game.config.get("market.sales_smoothing")
+
+    def noted(*months, keep=200):  # 先月と今月の売れ残りの組を、月の順に渡す
+        _, _, f = _site(game, "farm", "grain", 100)
+        for held, left in months:
+            fell = stock_drawdown(f, "grain", held, left, keep, ctx)
+        assert f.economy[DRAWDOWN] == {"grain": fell}
+        return fell
+
+    assert noted((60, 60)) == 0
+    assert noted((60, 40)) == noted((230, 180)) == round(20 * pace)
+    assert noted((40, 60)) == noted((180, 230)) == -round(20 * pace)
+    assert noted((260, 230)) == 0
+    assert 0 < noted((60, 40), (40, 60)) + round(20 * pace) <= round(20 * pace)
+    assert noted(*[(100, 80)] * 6) == pytest.approx(20, abs=1)
+
+
+def test_a_new_product_forgets_the_old_stock_change(game):  # noqa: F811
+    """作る物を替えたら、売り値や売れ行きの見込みと同じく、前の物のならした減りも捨てる。"""
+    _, _, f = _site(game, "scrap_yard", "iron_scrap", 20)
+    f.economy[DRAWDOWN] = {"iron_scrap": 5}
+    fac.switch_recipe(game.defs, f, "default", 6)
+    assert f.economy[DRAWDOWN] == {"iron_scrap": 5}
+    fac.switch_recipe(game.defs, f, "copper", 6)
+    assert f.economy[DRAWDOWN] == {}
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -115,8 +149,9 @@ def test_a_shrinking_stock_raises_the_tag_before_it_runs_out(game, switch, on): 
     for held in (24, 20, 16, 12):  # 売れ残り 20 → 16 → 12 → 8（どれも目安 40 の内）
         asks.append(_month(game, world, island, f, "grain", made=16, held=held, wanted=20))
     if on:
-        assert all(b > a for a, b in zip(asks, asks[1:], strict=False))
-        assert asks[1] == pytest.approx(ASK * (1 + 0.2 * 4 / 20), rel=0.001)
+        steps = [b / a - 1 for a, b in zip(asks, asks[1:], strict=False)]
+        assert steps[0] == pytest.approx(0.2 * 4 / 20 / 2, abs=0.001)  # 初めの月は半分
+        assert steps == sorted(steps) and steps[-1] == pytest.approx(0.2 * 4 / 20, rel=0.1)
     else:
         assert asks == [ASK] * 5
 
@@ -127,7 +162,7 @@ def test_a_growing_stock_lowers_the_tag(game, switch, on):  # noqa: F811
     switch(on)
     world, island, f = _site(game, "farm", "grain", 20)
     ask = _month(game, world, island, f, "grain", made=20, held=4, wanted=16)
-    assert ask == (pytest.approx(ASK * (1 - 0.2 * 4 / 20), rel=0.001) if on else ASK)
+    assert ask == (pytest.approx(ASK * (1 - 0.2 * 4 / 20 / 2), rel=0.001) if on else ASK)
 
 
 def test_a_lasting_shortage_reads_the_same_as_before(game, switch):  # noqa: F811
@@ -146,7 +181,7 @@ def test_using_up_the_last_of_the_stock_raises_the_tag(game, switch, on):  # noq
     switch(on)
     world, island, f = _site(game, "farm", "grain", 20)
     ask = _month(game, world, island, f, "grain", made=16, held=4, wanted=20)
-    assert ask == (pytest.approx(ASK * (1 + 0.2 * 4 / 20), rel=0.001) if on else ASK)
+    assert ask == (pytest.approx(ASK * (1 + 0.2 * 4 / 20 / 2), rel=0.001) if on else ASK)
 
 
 @pytest.mark.parametrize("on", [False, True])
@@ -186,6 +221,62 @@ def test_a_tag_above_the_market_comes_down_only_to_it(game, switch, made, held, 
         assert ASK * 0.9 < ask <= price
     else:
         assert price > ask == pytest.approx(ASK * 0.9, abs=1)
+
+
+def _rivals(game, asks, helds, *, made=15, wanted=30, months=1):  # noqa: F811
+    """月に 15 ずつ売れる農場 2 つの市場を months 回まわし、月ごとの（値段, 2 つの値札）を返す。"""
+    world, island, f = _site(game, "farm", "grain", 20)
+    rival = add(island, "farm", 12, 13, owner=OWNER_PRIVATE, accounting=ACCOUNTING_SELF)
+    with_economy(game, island)
+    farms = [f, rival]
+    for farm, ask, held in zip(farms, asks, helds, strict=True):
+        farm.accounting = ACCOUNTING_SELF
+        farm.economy.update({"expected": {"grain": 15 * Q}, "ask": {"grain": ask}})
+        farm.stock = {"grain": [[world.turn - 1, held * Q]]} if held else {}
+    ctx, seen = context(game, world, "market"), []
+    for _ in range(months):
+        purse = dict(island.accounts)
+        island.scratch.clear()
+        island.markets.clear()
+        for farm in farms:
+            farm.stock.setdefault("grain", []).append([world.turn, made * Q])
+        island.scratch[stock.MADE_NOW] = {(farm.id, "grain"): made * Q for farm in farms}
+        market, books, results = Market(), {}, {}
+        market._facility_orders(island, ctx, books, {})
+        market._household_buy(island, books, "grain", wanted * Q, BID, 0, 0, GENERAL, 8)
+        routes = freight.Routes(island, game.defs)
+        island.scratch[CLEARING] = (market._transport_entity(island, ctx), routes)
+        market._clear(island, ctx, "grain", books, {}, {GENERAL: 6000}, results, {})
+        for _, buyer in books["grain"].buys:
+            funds.release(island, buyer.payer, buyer.reserved)
+        market._record(island, ctx, {"grain": books["grain"]}, results, {})
+        market._update_prices(island, ctx, {"grain": books["grain"]}, results)
+        island.accounts = purse
+        seen.append((results["grain"].price, *(farm.economy["ask"]["grain"] for farm in farms)))
+    return seen
+
+
+def test_rivals_meet_at_the_market_price_instead_of_leapfrogging(game, switch):  # noqa: F811
+    """安い農場が売り切れ、高い農場が同じだけ売れ残る月。2 つを合わせた在庫は変わらないので、
+    安い方は約定した値段より上へ行かず、高い方は下へ行かない（前の形では、両方が値幅いっぱいに
+    動いて値札が入れ替わり、値段が 1 か月おきに上がって下がった）。"""
+    switch(True)
+    cheap = round(ASK * 0.93)
+    seen = _rivals(game, (ASK, cheap), (10, 10), months=8)
+    price, dear, low = seen[0]
+    assert cheap < low < dear and price == ASK  # 安い方だけが、約定した値段へ寄る
+    assert dear == pytest.approx(ASK, rel=0.02)
+    # 3 か月目からは動かない（前の形では 270・307 → 297・276 → 272・304 と入れ替わり続けた）
+    assert all(row == pytest.approx(seen[2], rel=0.001) for row in seen[3:])
+
+
+def test_rivals_rise_together_when_the_whole_market_runs_down(game, switch):  # noqa: F811
+    """島じゅうの在庫が減っていく時は、2 つの農場とも、約定した値段を越えて上げていく。"""
+    switch(True)
+    seen = _rivals(game, (ASK, ASK), (30, 30), made=11, months=6)
+    for farm in (1, 2):
+        tags = [ASK, *(row[farm] for row in seen)]
+        assert all(b > a for a, b in zip(tags, tags[1:], strict=False))
 
 
 @pytest.mark.parametrize("on", [False, True])
