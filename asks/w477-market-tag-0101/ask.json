@@ -1,0 +1,1906 @@
+{
+ "name": "w477-market-tag-0101",
+ "commit": "c30086b799f2cd90d6104a19dbe7073bea66352b",
+ "pool": "any",
+ "files": [
+  "w477_probe2.py",
+  "grown-s25.b85.txt",
+  "grown-s26.b85.txt",
+  "grown-s27.b85.txt",
+  "grown-s28.b85.txt"
+ ],
+ "patches": [
+  "mk71b.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w477b-base-open-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s511"
+   ],
+   "summary": [
+    "w477b-base-open-s511.w477.json",
+    "w477b-base-open-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s511"
+   ],
+   "summary": [
+    "w477b-stock-open-s511.w477.json",
+    "w477b-stock-open-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s512"
+   ],
+   "summary": [
+    "w477b-base-open-s512.w477.json",
+    "w477b-base-open-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s512"
+   ],
+   "summary": [
+    "w477b-stock-open-s512.w477.json",
+    "w477b-stock-open-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s513",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s513"
+   ],
+   "summary": [
+    "w477b-base-open-s513.w477.json",
+    "w477b-base-open-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s513",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s513"
+   ],
+   "summary": [
+    "w477b-stock-open-s513.w477.json",
+    "w477b-stock-open-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s514",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s514"
+   ],
+   "summary": [
+    "w477b-base-open-s514.w477.json",
+    "w477b-base-open-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s514",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s514"
+   ],
+   "summary": [
+    "w477b-stock-open-s514.w477.json",
+    "w477b-stock-open-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s515",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "515",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s515"
+   ],
+   "summary": [
+    "w477b-base-open-s515.w477.json",
+    "w477b-base-open-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s515",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "515",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s515"
+   ],
+   "summary": [
+    "w477b-stock-open-s515.w477.json",
+    "w477b-stock-open-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s516",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "516",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s516"
+   ],
+   "summary": [
+    "w477b-base-open-s516.w477.json",
+    "w477b-base-open-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s516",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "516",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s516"
+   ],
+   "summary": [
+    "w477b-stock-open-s516.w477.json",
+    "w477b-stock-open-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s517",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "517",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s517"
+   ],
+   "summary": [
+    "w477b-base-open-s517.w477.json",
+    "w477b-base-open-s517.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s517",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "517",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s517"
+   ],
+   "summary": [
+    "w477b-stock-open-s517.w477.json",
+    "w477b-stock-open-s517.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-open-s518",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "open",
+    "--seed",
+    "518",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-open-s518"
+   ],
+   "summary": [
+    "w477b-base-open-s518.w477.json",
+    "w477b-base-open-s518.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-open-s518",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "open",
+    "--seed",
+    "518",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-open-s518"
+   ],
+   "summary": [
+    "w477b-stock-open-s518.w477.json",
+    "w477b-stock-open-s518.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s511"
+   ],
+   "summary": [
+    "w477b-base-small-s511.w477.json",
+    "w477b-base-small-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s511"
+   ],
+   "summary": [
+    "w477b-stock-small-s511.w477.json",
+    "w477b-stock-small-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s512"
+   ],
+   "summary": [
+    "w477b-base-small-s512.w477.json",
+    "w477b-base-small-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s512"
+   ],
+   "summary": [
+    "w477b-stock-small-s512.w477.json",
+    "w477b-stock-small-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s513",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s513"
+   ],
+   "summary": [
+    "w477b-base-small-s513.w477.json",
+    "w477b-base-small-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s513",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s513"
+   ],
+   "summary": [
+    "w477b-stock-small-s513.w477.json",
+    "w477b-stock-small-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s514",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s514"
+   ],
+   "summary": [
+    "w477b-base-small-s514.w477.json",
+    "w477b-base-small-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s514",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s514"
+   ],
+   "summary": [
+    "w477b-stock-small-s514.w477.json",
+    "w477b-stock-small-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s515",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "515",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s515"
+   ],
+   "summary": [
+    "w477b-base-small-s515.w477.json",
+    "w477b-base-small-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s515",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "515",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s515"
+   ],
+   "summary": [
+    "w477b-stock-small-s515.w477.json",
+    "w477b-stock-small-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s516",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "516",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s516"
+   ],
+   "summary": [
+    "w477b-base-small-s516.w477.json",
+    "w477b-base-small-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s516",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "516",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s516"
+   ],
+   "summary": [
+    "w477b-stock-small-s516.w477.json",
+    "w477b-stock-small-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s517",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "517",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s517"
+   ],
+   "summary": [
+    "w477b-base-small-s517.w477.json",
+    "w477b-base-small-s517.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s517",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "517",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s517"
+   ],
+   "summary": [
+    "w477b-stock-small-s517.w477.json",
+    "w477b-stock-small-s517.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-small-s518",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "small",
+    "--seed",
+    "518",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-small-s518"
+   ],
+   "summary": [
+    "w477b-base-small-s518.w477.json",
+    "w477b-base-small-s518.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-small-s518",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "small",
+    "--seed",
+    "518",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-small-s518"
+   ],
+   "summary": [
+    "w477b-stock-small-s518.w477.json",
+    "w477b-stock-small-s518.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-plan-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-plan-s511"
+   ],
+   "summary": [
+    "w477b-base-plan-s511.w477.json",
+    "w477b-base-plan-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-plan-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "plan",
+    "--seed",
+    "511",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-plan-s511"
+   ],
+   "summary": [
+    "w477b-stock-plan-s511.w477.json",
+    "w477b-stock-plan-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-plan-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-plan-s512"
+   ],
+   "summary": [
+    "w477b-base-plan-s512.w477.json",
+    "w477b-base-plan-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-plan-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "plan",
+    "--seed",
+    "512",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-plan-s512"
+   ],
+   "summary": [
+    "w477b-stock-plan-s512.w477.json",
+    "w477b-stock-plan-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-plan-s513",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-plan-s513"
+   ],
+   "summary": [
+    "w477b-base-plan-s513.w477.json",
+    "w477b-base-plan-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-plan-s513",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "plan",
+    "--seed",
+    "513",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-plan-s513"
+   ],
+   "summary": [
+    "w477b-stock-plan-s513.w477.json",
+    "w477b-stock-plan-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-plan-s514",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "plan",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-base-plan-s514"
+   ],
+   "summary": [
+    "w477b-base-plan-s514.w477.json",
+    "w477b-base-plan-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-plan-s514",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "plan",
+    "--seed",
+    "514",
+    "--turns",
+    "500",
+    "--name",
+    "w477b-stock-plan-s514"
+   ],
+   "summary": [
+    "w477b-stock-plan-s514.w477.json",
+    "w477b-stock-plan-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s511"
+   ],
+   "summary": [
+    "w477b-base-independent-s511.w477.json",
+    "w477b-base-independent-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s511"
+   ],
+   "summary": [
+    "w477b-stock-independent-s511.w477.json",
+    "w477b-stock-independent-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s512"
+   ],
+   "summary": [
+    "w477b-base-independent-s512.w477.json",
+    "w477b-base-independent-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s512"
+   ],
+   "summary": [
+    "w477b-stock-independent-s512.w477.json",
+    "w477b-stock-independent-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s513",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "513",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s513"
+   ],
+   "summary": [
+    "w477b-base-independent-s513.w477.json",
+    "w477b-base-independent-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s513",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "513",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s513"
+   ],
+   "summary": [
+    "w477b-stock-independent-s513.w477.json",
+    "w477b-stock-independent-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s514",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "514",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s514"
+   ],
+   "summary": [
+    "w477b-base-independent-s514.w477.json",
+    "w477b-base-independent-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s514",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "514",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s514"
+   ],
+   "summary": [
+    "w477b-stock-independent-s514.w477.json",
+    "w477b-stock-independent-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s515",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "515",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s515"
+   ],
+   "summary": [
+    "w477b-base-independent-s515.w477.json",
+    "w477b-base-independent-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s515",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "515",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s515"
+   ],
+   "summary": [
+    "w477b-stock-independent-s515.w477.json",
+    "w477b-stock-independent-s515.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-independent-s516",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "independent",
+    "--seed",
+    "516",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-independent-s516"
+   ],
+   "summary": [
+    "w477b-base-independent-s516.w477.json",
+    "w477b-base-independent-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-independent-s516",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "independent",
+    "--seed",
+    "516",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-independent-s516"
+   ],
+   "summary": [
+    "w477b-stock-independent-s516.w477.json",
+    "w477b-stock-independent-s516.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-war-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-war-s511"
+   ],
+   "summary": [
+    "w477b-base-war-s511.w477.json",
+    "w477b-base-war-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-war-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "war",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-war-s511"
+   ],
+   "summary": [
+    "w477b-stock-war-s511.w477.json",
+    "w477b-stock-war-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-war-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-war-s512"
+   ],
+   "summary": [
+    "w477b-base-war-s512.w477.json",
+    "w477b-base-war-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-war-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "war",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-war-s512"
+   ],
+   "summary": [
+    "w477b-stock-war-s512.w477.json",
+    "w477b-stock-war-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-war-s513",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "513",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-war-s513"
+   ],
+   "summary": [
+    "w477b-base-war-s513.w477.json",
+    "w477b-base-war-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-war-s513",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "war",
+    "--seed",
+    "513",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-war-s513"
+   ],
+   "summary": [
+    "w477b-stock-war-s513.w477.json",
+    "w477b-stock-war-s513.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-war-s514",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "war",
+    "--seed",
+    "514",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-war-s514"
+   ],
+   "summary": [
+    "w477b-base-war-s514.w477.json",
+    "w477b-base-war-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-war-s514",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "war",
+    "--seed",
+    "514",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-war-s514"
+   ],
+   "summary": [
+    "w477b-stock-war-s514.w477.json",
+    "w477b-stock-war-s514.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-none-s511",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-none-s511"
+   ],
+   "summary": [
+    "w477b-base-none-s511.w477.json",
+    "w477b-base-none-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-none-s511",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "none",
+    "--seed",
+    "511",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-none-s511"
+   ],
+   "summary": [
+    "w477b-stock-none-s511.w477.json",
+    "w477b-stock-none-s511.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-none-s512",
+   "args": [
+    "--arm",
+    "base",
+    "--scenario",
+    "none",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-base-none-s512"
+   ],
+   "summary": [
+    "w477b-base-none-s512.w477.json",
+    "w477b-base-none-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-none-s512",
+   "args": [
+    "--arm",
+    "stock",
+    "--scenario",
+    "none",
+    "--seed",
+    "512",
+    "--turns",
+    "300",
+    "--name",
+    "w477b-stock-none-s512"
+   ],
+   "summary": [
+    "w477b-stock-none-s512.w477.json",
+    "w477b-stock-none-s512.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g25-j1",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "25",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g25-j1"
+   ],
+   "summary": [
+    "w477b-base-g25-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g25-j1",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "25",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g25-j1"
+   ],
+   "summary": [
+    "w477b-stock-g25-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g25-j2",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "25",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g25-j2"
+   ],
+   "summary": [
+    "w477b-base-g25-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g25-j2",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "25",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g25-j2"
+   ],
+   "summary": [
+    "w477b-stock-g25-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g25-j3",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "25",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g25-j3"
+   ],
+   "summary": [
+    "w477b-base-g25-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g25-j3",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "25",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g25-j3"
+   ],
+   "summary": [
+    "w477b-stock-g25-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g25-j4",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "25",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g25-j4"
+   ],
+   "summary": [
+    "w477b-base-g25-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g25-j4",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "25",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g25-j4"
+   ],
+   "summary": [
+    "w477b-stock-g25-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g26-j1",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "26",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g26-j1"
+   ],
+   "summary": [
+    "w477b-base-g26-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g26-j1",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "26",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g26-j1"
+   ],
+   "summary": [
+    "w477b-stock-g26-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g26-j2",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "26",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g26-j2"
+   ],
+   "summary": [
+    "w477b-base-g26-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g26-j2",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "26",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g26-j2"
+   ],
+   "summary": [
+    "w477b-stock-g26-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g26-j3",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "26",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g26-j3"
+   ],
+   "summary": [
+    "w477b-base-g26-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g26-j3",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "26",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g26-j3"
+   ],
+   "summary": [
+    "w477b-stock-g26-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g26-j4",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "26",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g26-j4"
+   ],
+   "summary": [
+    "w477b-base-g26-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g26-j4",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "26",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g26-j4"
+   ],
+   "summary": [
+    "w477b-stock-g26-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g27-j1",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "27",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g27-j1"
+   ],
+   "summary": [
+    "w477b-base-g27-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g27-j1",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "27",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g27-j1"
+   ],
+   "summary": [
+    "w477b-stock-g27-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g27-j2",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "27",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g27-j2"
+   ],
+   "summary": [
+    "w477b-base-g27-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g27-j2",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "27",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g27-j2"
+   ],
+   "summary": [
+    "w477b-stock-g27-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g27-j3",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "27",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g27-j3"
+   ],
+   "summary": [
+    "w477b-base-g27-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g27-j3",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "27",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g27-j3"
+   ],
+   "summary": [
+    "w477b-stock-g27-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g27-j4",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "27",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g27-j4"
+   ],
+   "summary": [
+    "w477b-base-g27-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g27-j4",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "27",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g27-j4"
+   ],
+   "summary": [
+    "w477b-stock-g27-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g28-j1",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "28",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g28-j1"
+   ],
+   "summary": [
+    "w477b-base-g28-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g28-j1",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "28",
+    "--jolt",
+    "1",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g28-j1"
+   ],
+   "summary": [
+    "w477b-stock-g28-j1.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g28-j2",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "28",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g28-j2"
+   ],
+   "summary": [
+    "w477b-base-g28-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g28-j2",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "28",
+    "--jolt",
+    "2",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g28-j2"
+   ],
+   "summary": [
+    "w477b-stock-g28-j2.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g28-j3",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "28",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g28-j3"
+   ],
+   "summary": [
+    "w477b-base-g28-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g28-j3",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "28",
+    "--jolt",
+    "3",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g28-j3"
+   ],
+   "summary": [
+    "w477b-stock-g28-j3.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-base-g28-j4",
+   "args": [
+    "--arm",
+    "base",
+    "--grown",
+    "28",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-base-g28-j4"
+   ],
+   "summary": [
+    "w477b-base-g28-j4.w477.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w477b-stock-g28-j4",
+   "args": [
+    "--arm",
+    "stock",
+    "--grown",
+    "28",
+    "--jolt",
+    "4",
+    "--turns",
+    "156",
+    "--name",
+    "w477b-stock-g28-j4"
+   ],
+   "summary": [
+    "w477b-stock-g28-j4.w477.json"
+   ],
+   "large": []
+  }
+ ]
+}
