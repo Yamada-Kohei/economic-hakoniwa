@@ -93,8 +93,9 @@ def test_automated_factory_falls_back_when_electronics_never_arrive(game):
         before=None,
     )
     fac.switch_recipe(game.defs, f, AUTOMATED, 9)
-    Production._fall_back(island, f, ctx)
-    assert f.recipe == AUTOMATED  # 替えたばかり
+    for ctx.turn in range(9, 9 + game.config.get("automation.grace_turns")):
+        Production._fall_back(island, f, ctx)
+        assert f.recipe == AUTOMATED  # 替えたばかり
     ctx.turn = 9 + game.config.get("automation.grace_turns")
     Production._fall_back(island, f, ctx)
     assert f.recipe == "default"
@@ -124,8 +125,8 @@ def _ctx(game, turn):
 
 def test_automated_factory_built_that_way_counts_grace_from_completion(game):
     """建てた時点で自動化の作り方の施設は、替えた記録がなくても完成したターンから
-    猶予を数える（Q.1007）。完成から3ターンは戻らず、電子機器が無いままなら
-    4ターン目に戻る。"""
+    猶予を数える（Q.1007）。完成したターンの後の2ターンは戻らず、電子機器が無いままなら
+    3ターン目に戻る（生産の段は工事の段より先なので、完成したターンにはまだ動かない）。"""
     from hakoniwa_core.modules.production import Production
 
     island = make_island(game)
@@ -135,11 +136,10 @@ def test_automated_factory_built_that_way_counts_grace_from_completion(game):
     f.ext[fac.FINISHED] = 10  # 工事が終わったターン（construction の _complete が付ける）
     grace = game.config.get("automation.grace_turns")
     ctx = _ctx(game, 10)
-    for turn in (10, 11, 10 + grace - 1):  # 完成から3ターン
-        ctx.turn = turn
+    for ctx.turn in range(11, 10 + grace):
         Production._fall_back(island, f, ctx)
         assert f.recipe == AUTOMATED
-    ctx.turn = 10 + grace  # 4ターン目
+    ctx.turn = 10 + grace
     Production._fall_back(island, f, ctx)
     assert f.recipe == "default"
     assert island.log[-1].kind == "recipe_fell_back"
@@ -156,9 +156,10 @@ def test_automated_factory_switched_by_order_counts_grace_from_the_switch(game):
     f.ext[fac.FINISHED] = 1  # 完成は昔
     fac.switch_recipe(game.defs, f, AUTOMATED, 20)
     grace = game.config.get("automation.grace_turns")
-    ctx = _ctx(game, 20 + grace - 1)
-    Production._fall_back(island, f, ctx)
-    assert f.recipe == AUTOMATED  # 替えてから grace ターンは戻らない
+    ctx = _ctx(game, 20)
+    for ctx.turn in range(20, 20 + grace):
+        Production._fall_back(island, f, ctx)
+        assert f.recipe == AUTOMATED  # 替えてから grace ターンは戻らない
     ctx.turn = 20 + grace
     Production._fall_back(island, f, ctx)
     assert f.recipe == "default"

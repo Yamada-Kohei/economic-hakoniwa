@@ -26200,9 +26200,9 @@ msgstr "Uses of Electronics"
 msgid "電子機器は、電子機器工場で銅と化学品と機械と電力から作ります。"
 msgstr "Electronics are made at an Electronics Plant from Copper, Chemicals, Machinery, and electricity."
 
-#: server/templates/web/help.html:818
-msgid "電子機器は毎ターン使うので、手に入らないまま続くと基本の作り方に戻ります。"
-msgstr "Electronics are used each turn, so if they remain unavailable, it returns to the basic method."
+#: server/templates/web/help.html:823
+msgid "電子機器は毎ターン使うので、ほとんど手に入らないまま続くと、電子機器を使わない元の作り方に戻ります。学校と大学は、手元の電子機器が切れたターンに戻ります。"
+msgstr "Electronics are used each turn, so if almost none can be obtained for several turns, the facility returns to its original method that uses no Electronics. Schools and universities return on the turn their own Electronics run out."
 
 #: server/templates/web/help.html:812
 msgid "電子機器を使う作り方"
@@ -26212,10 +26212,14 @@ msgstr "Methods Using Electronics"
 msgid "電子機器を使う作り方では工場の人手を減らし、学校と大学の育ちを上げられます。国営の施設は施設のページで切り替えを命令に追加します。民営の工場は持ち主の企業が採算を見て自分で替えます。"
 msgstr "A method using Electronics reduces factory manpower and can raise growth at schools and universities. A state facility adds the switch on the facility's page to orders. A private factory is switched by its owning firm on its own judgment of profitability."
 
+#: server/templates/web/help.html:822
+msgid "電子機器を使う作り方の工場は、次のターンに使う分に足りなければ、市場の取引が終わった後に、売れ残った電子機器を売り手の言い値で買い足します（採算が合う値段まで。公定価格のときを除く。学校と大学はしません）。"
+msgstr "After the market closes, a factory using Electronics that lacks what it needs for the next turn buys the shortfall from unsold stock at the seller's asking price (only up to a price at which it still covers its running costs, and not when Electronics have an official price; schools and universities do not do this)."
+
 #: server/templates/web/facility.html:137
 #: server/templates/web/recipe_text.html:6
-msgid "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。"
-msgstr "Production methods that use Electronics consume Electronics every turn, and if they continue without any on hand, they revert to the basic method."
+msgid "電子機器を使う作り方は毎ターン電子機器を使い、ほとんど手に入らないまま続くと、電子機器を使わない元の作り方に戻ります。"
+msgstr "Production methods that use Electronics consume Electronics every turn, and if almost none can be obtained for several turns, the facility returns to its original method that uses no Electronics."
 
 #: server/web/display.py:1719
 msgid "電気が足りない間も、作った燃料の一部で発電して、全力の{share}%まで動きます。"

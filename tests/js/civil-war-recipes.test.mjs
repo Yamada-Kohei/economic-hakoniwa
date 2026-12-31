@@ -12,7 +12,7 @@ Object.assign(globalThis, catalogStubs());
 const recipeText = {
   labor: "人手 {count} 割", education: "育ち +{count}%", method: "生産方式",
   change: "生産方式の切り替え", current: "現在", next: "次のターンに「{name}」に切り替えます。",
-  electronicsHint: "毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。",
+  electronicsHint: "毎ターン電子機器を使い、ほとんど手に入らないまま続くと、電子機器を使わない元の作り方に戻ります。",
   ownershipHint: "国営は命令に追加、民営の工場は企業が採算を見て替え、画面からは替えられません。",
   transition: "切り替えたターンは稼働率が半分になります。", add: "命令に追加", none: "なし",
 };
@@ -49,7 +49,7 @@ test("建設の候補に効果と電子機器の注意を出し、名前をエ�
   const panel = panelWithRecipes();
   const build = panel.recipeSelect("factory");
   assert.match(build, /自動化&lt;工場&gt;・人手 6.5 割/);
-  assert.match(build, /基本の作り方に戻ります/);
+  assert.match(build, /元の作り方に戻ります/);
   assert.ok(build.indexOf("毎ターン") < build.indexOf("<select"));
   assert.match(panel.recipeSelect("school"), /電子教材・育ち \+20%/);
   // 国営の施設の切り替えは施設のページで出す（UI-78。地図の窓には欄を出さない）

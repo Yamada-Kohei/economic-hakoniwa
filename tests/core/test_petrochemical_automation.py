@@ -148,9 +148,9 @@ def test_it_falls_back_to_the_chemical_version_without_electronics(versions):
     grace = versions.config.get("automation.grace_turns")
     fac.switch_recipe(versions.defs, refinery, NAME, 20)
     ctx = _ctx_of(versions, island)
-    ctx.turn = 20 + grace - 1
-    Production._fall_back(island, refinery, ctx)
-    assert refinery.recipe == NAME  # 替えてから grace ターンは戻らない
+    for ctx.turn in range(20, 20 + grace):
+        Production._fall_back(island, refinery, ctx)
+        assert refinery.recipe == NAME  # 替えてから grace ターンは戻らない
     ctx.turn = 20 + grace
     Production._fall_back(island, refinery, ctx)
     assert refinery.recipe == PETRO

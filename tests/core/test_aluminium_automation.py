@@ -150,9 +150,10 @@ def test_it_falls_back_to_the_aluminium_version_without_electronics(versions):
     yard = add(island, "shipyard", 9, 9, recipe="aluminium")
     grace = versions.config.get("automation.grace_turns")
     fac.switch_recipe(versions.defs, yard, NAME, 20)
-    ctx = _stage_ctx(versions, 20 + grace - 1)
-    Production._fall_back(island, yard, ctx)
-    assert yard.recipe == NAME  # 替えてから grace ターンは戻らない
+    ctx = _stage_ctx(versions, 20)
+    for ctx.turn in range(20, 20 + grace):
+        Production._fall_back(island, yard, ctx)
+        assert yard.recipe == NAME  # 替えてから grace ターンは戻らない
     ctx.turn = 20 + grace
     Production._fall_back(island, yard, ctx)
     assert yard.recipe == "aluminium"

@@ -134,7 +134,7 @@
   {% if "change_recipe" in actions %}
   <form class="actions facility-action" data-order="change_recipe">
     <h3>{% translate "生産方式の切り替え" %}{% translate "（" %}{% translate "今" %}: {{ facility.recipe_name }}{% translate "）" %}</h3>
-    {% if recipe_form.electronics %}<p class="hint">{% translate "電子機器を使う作り方は毎ターン電子機器を使い、手元にないまま続くと基本の作り方に戻ります。" %}</p>{% endif %}
+    {% if recipe_form.electronics %}<p class="hint">{% translate "電子機器を使う作り方は毎ターン電子機器を使い、ほとんど手に入らないまま続くと、電子機器を使わない元の作り方に戻ります。" %}</p>{% endif %}
     <select name="recipe" aria-label="{% translate '生産方式' %}">{% for r in recipe_form.choices %}<option value="{{ r.recipe }}">{{ r.label }}{% translate "（" %}{% for g in r.inputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %} → {% for g in r.outputs %}{{ g.name }} {{ g.amount|qty }}{% if not forloop.last %}{% translate "・" %}{% endif %}{% empty %}{% translate "なし" %}{% endfor %}{% translate "）" %}</option>{% endfor %}</select>
     <p class="hint">{{ recipe_form.hint }}</p>
     <button type="submit">{% translate "命令に追加" %}</button>
