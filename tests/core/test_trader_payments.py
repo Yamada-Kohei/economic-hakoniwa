@@ -21,7 +21,7 @@ from hakoniwa_core.trade import fx as fxrates
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.trade import traders
 from hakoniwa_core.units import BASIS, part, to_basis
-from tests.core.test_trade_finance import _importer, _round
+from tests.core.test_trade_finance import _importers, _round
 from tests.core.test_trade_finance import game as game  # noqa: F401  （試験の部品を使い回す）
 from tests.core.test_trade_finance import traded as traded  # noqa: F401
 
@@ -55,15 +55,26 @@ def _hold(island, entity, amount):
         ledger.pay(island, ledger.CB, entity, amount - money, "capital_injection")
 
 
+def _need(game, world, island, f, currency):  # noqa: F811
+    """輸入の見込みに要るお金（自国通貨）。"""
+    need = sum(q for _, q, _, _, _ in _round(game, world)._import_plan(island, f, {}))
+    return fxrates.to_own(island, currency, need)
+
+
 def _borrower(game, traded):  # noqa: F811
-    """運転資金の借りと、輸入の見込みの 1 割ほどのお金を持つ商社。(世界, 島, 商社, 主体, 払う分)"""
+    """運転資金の借りと、輸入の見込みの 1 割ほどのお金を持つ商社。(世界, 島, 商社, 主体, 払う分)
+
+    賃金に比べて輸入の見込みの一番大きい商社を選ぶ（見込みがわずかだと、その分の借りの利子が
+    1 に届かず、払う分が 0 になる）。"""
     world = copy.deepcopy(traded)
-    island, f, currency = _importer(game, world)
+    island, f, currency = max(
+        _importers(game, world),
+        key=lambda found: _need(game, world, *found) / _wages(game, found[0], found[1]),
+    )
     entity = entity_of(game.config, f)
     rate = 600
     lender = banks.active_banks(island)[0]
-    need = sum(q for _, q, _, _, _ in _round(game, world)._import_plan(island, f, {}))
-    own = fxrates.to_own(island, currency, need)
+    own = _need(game, world, island, f, currency)
     banks.lend(island, lender, entity, own, banks.WORKING, 6, world.turn, rate)
     bill = banks.debt_service(island, entity, world.turn + 1)
     assert bill > 0

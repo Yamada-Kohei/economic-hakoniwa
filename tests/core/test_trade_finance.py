@@ -121,10 +121,12 @@ def test_island_order_does_not_change_fx_lending(game, monkeypatch):
         assert trade_stage.check(settled) == []
 
 
-def _importer(game, world, foreign=True):
+def _importers(game, world, foreign=True):
     """輸入している財がある、市場経済の島の商社（foreign なら決済通貨が外貨の島）。今の見込みで
     輸入が引き合う財のある商社だけを選ぶ（前のターンまで輸入していても、今は引き合わない島がある。
     試しの世界の動きが少し変わるだけで選ぶ島が変わらないように）。"""
+    from hakoniwa_core.trade import blocs
+
     for island in world.islands.values():
         if traders.is_planned(island):
             continue
@@ -137,11 +139,15 @@ def _importer(game, world, foreign=True):
                 p = found.get(good)
                 if p is None or not traders.importable(p) or p.import_bloc != bloc:
                     continue
-                from hakoniwa_core.trade import blocs
-
                 currency = blocs.find(world, bloc)["currency"]
                 if (currency != island.id) == foreign:
-                    return island, f, currency
+                    yield island, f, currency
+
+
+def _importer(game, world, foreign=True):
+    """輸入している商社（_importers）の、初めの 1 社。"""
+    for found in _importers(game, world, foreign):
+        return found
     pytest.skip("輸入している商社がない")
 
 
