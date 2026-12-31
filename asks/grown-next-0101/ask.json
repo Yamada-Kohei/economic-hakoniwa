@@ -1,0 +1,544 @@
+{
+ "name": "grown-next-0101",
+ "commit": "903f317c2c9adf85a482a01c64da9d1971282944",
+ "pool": "any",
+ "files": [
+  "grown_run.py",
+  "restock_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "w487-code.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "grown-plan-s333",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "333",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s333"
+   ],
+   "summary": [
+    "grown-plan-s333.json",
+    "grown-plan-s333.w444.json",
+    "grown-plan-s333.set.json",
+    "grown-plan-s333.why.json",
+    "grown-plan-s333.t240.json.gz",
+    "grown-plan-s333.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-plan-s334",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "334",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s334"
+   ],
+   "summary": [
+    "grown-plan-s334.json",
+    "grown-plan-s334.w444.json",
+    "grown-plan-s334.set.json",
+    "grown-plan-s334.why.json",
+    "grown-plan-s334.t240.json.gz",
+    "grown-plan-s334.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-plan-s335",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "335",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s335"
+   ],
+   "summary": [
+    "grown-plan-s335.json",
+    "grown-plan-s335.w444.json",
+    "grown-plan-s335.set.json",
+    "grown-plan-s335.why.json",
+    "grown-plan-s335.t240.json.gz",
+    "grown-plan-s335.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-plan-s336",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "336",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s336"
+   ],
+   "summary": [
+    "grown-plan-s336.json",
+    "grown-plan-s336.w444.json",
+    "grown-plan-s336.set.json",
+    "grown-plan-s336.why.json",
+    "grown-plan-s336.t240.json.gz",
+    "grown-plan-s336.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-plan-s337",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "337",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s337"
+   ],
+   "summary": [
+    "grown-plan-s337.json",
+    "grown-plan-s337.w444.json",
+    "grown-plan-s337.set.json",
+    "grown-plan-s337.why.json",
+    "grown-plan-s337.t240.json.gz",
+    "grown-plan-s337.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-plan-s338",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "338",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-plan-s338"
+   ],
+   "summary": [
+    "grown-plan-s338.json",
+    "grown-plan-s338.w444.json",
+    "grown-plan-s338.set.json",
+    "grown-plan-s338.why.json",
+    "grown-plan-s338.t240.json.gz",
+    "grown-plan-s338.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-open-s333",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "333",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-open-s333"
+   ],
+   "summary": [
+    "grown-open-s333.json",
+    "grown-open-s333.w444.json",
+    "grown-open-s333.set.json",
+    "grown-open-s333.why.json",
+    "grown-open-s333.t240.json.gz",
+    "grown-open-s333.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-open-s334",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "334",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-open-s334"
+   ],
+   "summary": [
+    "grown-open-s334.json",
+    "grown-open-s334.w444.json",
+    "grown-open-s334.set.json",
+    "grown-open-s334.why.json",
+    "grown-open-s334.t240.json.gz",
+    "grown-open-s334.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-open-s335",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "335",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-open-s335"
+   ],
+   "summary": [
+    "grown-open-s335.json",
+    "grown-open-s335.w444.json",
+    "grown-open-s335.set.json",
+    "grown-open-s335.why.json",
+    "grown-open-s335.t240.json.gz",
+    "grown-open-s335.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-open-s336",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "336",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-open-s336"
+   ],
+   "summary": [
+    "grown-open-s336.json",
+    "grown-open-s336.w444.json",
+    "grown-open-s336.set.json",
+    "grown-open-s336.why.json",
+    "grown-open-s336.t240.json.gz",
+    "grown-open-s336.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-open-s337",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "337",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-open-s337"
+   ],
+   "summary": [
+    "grown-open-s337.json",
+    "grown-open-s337.w444.json",
+    "grown-open-s337.set.json",
+    "grown-open-s337.why.json",
+    "grown-open-s337.t240.json.gz",
+    "grown-open-s337.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-independent-s333",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "333",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-independent-s333"
+   ],
+   "summary": [
+    "grown-independent-s333.json",
+    "grown-independent-s333.w444.json",
+    "grown-independent-s333.set.json",
+    "grown-independent-s333.why.json",
+    "grown-independent-s333.t240.json.gz",
+    "grown-independent-s333.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-independent-s334",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "334",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-independent-s334"
+   ],
+   "summary": [
+    "grown-independent-s334.json",
+    "grown-independent-s334.w444.json",
+    "grown-independent-s334.set.json",
+    "grown-independent-s334.why.json",
+    "grown-independent-s334.t240.json.gz",
+    "grown-independent-s334.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-independent-s335",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "335",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-independent-s335"
+   ],
+   "summary": [
+    "grown-independent-s335.json",
+    "grown-independent-s335.w444.json",
+    "grown-independent-s335.set.json",
+    "grown-independent-s335.why.json",
+    "grown-independent-s335.t240.json.gz",
+    "grown-independent-s335.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-independent-s336",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "336",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-independent-s336"
+   ],
+   "summary": [
+    "grown-independent-s336.json",
+    "grown-independent-s336.w444.json",
+    "grown-independent-s336.set.json",
+    "grown-independent-s336.why.json",
+    "grown-independent-s336.t240.json.gz",
+    "grown-independent-s336.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-small-s379",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "379",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-small-s379"
+   ],
+   "summary": [
+    "grown-small-s379.json",
+    "grown-small-s379.w444.json",
+    "grown-small-s379.set.json",
+    "grown-small-s379.why.json",
+    "grown-small-s379.t240.json.gz",
+    "grown-small-s379.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-small-s380",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "380",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-small-s380"
+   ],
+   "summary": [
+    "grown-small-s380.json",
+    "grown-small-s380.w444.json",
+    "grown-small-s380.set.json",
+    "grown-small-s380.why.json",
+    "grown-small-s380.t240.json.gz",
+    "grown-small-s380.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-small-s381",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "381",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-small-s381"
+   ],
+   "summary": [
+    "grown-small-s381.json",
+    "grown-small-s381.w444.json",
+    "grown-small-s381.set.json",
+    "grown-small-s381.why.json",
+    "grown-small-s381.t240.json.gz",
+    "grown-small-s381.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-none-s333",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "333",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-none-s333"
+   ],
+   "summary": [
+    "grown-none-s333.json",
+    "grown-none-s333.w444.json",
+    "grown-none-s333.set.json",
+    "grown-none-s333.why.json",
+    "grown-none-s333.t240.json.gz",
+    "grown-none-s333.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-none-s334",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "334",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-none-s334"
+   ],
+   "summary": [
+    "grown-none-s334.json",
+    "grown-none-s334.w444.json",
+    "grown-none-s334.set.json",
+    "grown-none-s334.why.json",
+    "grown-none-s334.t240.json.gz",
+    "grown-none-s334.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-war-s333",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "333",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-war-s333"
+   ],
+   "summary": [
+    "grown-war-s333.json",
+    "grown-war-s333.w444.json",
+    "grown-war-s333.set.json",
+    "grown-war-s333.why.json",
+    "grown-war-s333.t240.json.gz",
+    "grown-war-s333.t420.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "grown-war-s334",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "334",
+    "--turns",
+    "500",
+    "--save",
+    "240,420",
+    "--name",
+    "grown-war-s334"
+   ],
+   "summary": [
+    "grown-war-s334.json",
+    "grown-war-s334.w444.json",
+    "grown-war-s334.set.json",
+    "grown-war-s334.why.json",
+    "grown-war-s334.t240.json.gz",
+    "grown-war-s334.t420.json.gz"
+   ],
+   "large": []
+  }
+ ]
+}
