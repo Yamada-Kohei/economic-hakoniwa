@@ -21,7 +21,7 @@ from hakoniwa_core.game import load_game
 from hakoniwa_core.market import auction
 from hakoniwa_core.modules.market import GROUP_PRIVATE, GROUP_TRADER
 from hakoniwa_core.state.model import PRICE_QUOTE, MarketRecord
-from hakoniwa_core.trade import traders
+from hakoniwa_core.trade import blocs, traders
 from tests.core.test_trade import run
 
 GOOD = "machinery"
@@ -437,11 +437,14 @@ def in_glut(game, base, turns=3):
 def stranded(world, game, glut):
     """回した世界で、商社が島の売れ残りを輸出している財を 1 つ選び（引き合いの一番大きい物）、荷を
     わずかな輸入の残りに替える。傷む財（魚・肉など）は選ばない。切でも、残りが数ターンで傷んで
-    捨てられ、輸出に戻るため。glut（in_glut）は、この後も売りが余り続ける財。"""
+    捨てられ、輸出に戻るため。圏に買い手のほとんどいない財（圏の買い注文が、島の買い注文の 1 割に
+    届かない）も選ばない。輸出に戻っても、圏で売れずに狙う量が 0 になる月があるため。
+    glut（in_glut）は、この後も売りが余り続ける財。"""
     best = None
     for island in world.islands.values():
         if traders.is_planned(island):
             continue
+        joined = blocs.member_of(world, island.id)
         found = traders.prospects(island, game.defs, game.config)
         records = {m.good: m for m in island.markets}
         for f in traders.traders_of(island, game.config, world.turn):
@@ -456,6 +459,7 @@ def stranded(world, game, glut):
                     or traders.importable(p)
                     or record.supply < 2 * record.demand
                     or (island.id, good) not in glut
+                    or 10 * sum(b["demand"].get(good, 0) for b in joined) < record.demand
                 ):
                     continue
                 margin = p.export_limit / home
