@@ -266,6 +266,16 @@ def grid_hookup(
         return ("no_grid", {})
     if not tiles:
         return None
+    work = _line_work(defs, len(tiles), goods)
+    if isinstance(work, tuple):
+        return work
+    return {"tiles": [[x, y] for x, y in tiles], **work}
+
+
+def _line_work(
+    defs: Defs, n: int, goods: set[str] | None
+) -> dict[str, Any] | tuple[str, dict[str, Any]]:
+    """引き込みの資材と人手は、経路のうち新しく引くマスの数だけで決まる。"""
     line = infra.power_kind(defs)
     spec = defs.infrastructure[line]
     materials = spec["materials"]
@@ -274,9 +284,7 @@ def grid_hookup(
         if fallback is None or set(fallback) - goods:
             return ("materials", {"goods": sorted(set(materials) - goods)})
         materials = fallback
-    n = len(tiles)
     return {
-        "tiles": [[x, y] for x, y in tiles],
         "materials": {g: int(q) * n for g, q in sorted(materials.items())},
         "labor": round(spec.get("labor", 0) * n),
     }
@@ -616,7 +624,21 @@ def group_earnings(
     return round(profit * extra / total * portion / fac.FULL)
 
 
-def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None:
+class EntrySupply:
+    """市場が 1 島の値段を記録する間、値段の変更に左右されない参入の条件。"""
+
+    def __init__(self, island: IslandState, ctx: StageContext):
+        self.threshold = EntryExit._threshold(island, ctx)
+        if self.threshold == float("inf"):
+            return  # 銀行がなければ原料や設備を調べない
+        self.supplied = EntryExit._supplied(island, ctx)
+        self.capacity = EntryExit._capacity(island, ctx)
+        self.busy = EntryExit._pipeline(island, ctx)
+
+
+def entry_price(
+    island: IslandState, ctx: StageContext, good: str, supply: EntrySupply | None = None
+) -> int | None:
     """島に新しく建つ民営の施設が、財 good を作って参入に要る利益率（_threshold）に届く一番安い
     値段（W-186 回2。market の _record が、売りに出ない財の値段を上げる先に使う）。
 
@@ -629,25 +651,27 @@ def entry_price(island: IslandState, ctx: StageContext, good: str) -> int | None
     島で最後の農場が閉じると、買いたい人がいても穀物の値段が動かず、新しい農場の見込みが赤字の
     まま建たなかった）。"""
     defs, config = ctx.defs, ctx.config
-    threshold = EntryExit._threshold(island, ctx)
+    if supply is None:
+        supply = EntrySupply(island, ctx)
+    threshold = supply.threshold
     if threshold == float("inf"):
         return None
+    # 履歴のない財は、直前に探り直した値段がほかの財の原価にも入る。
     prices = average_prices(island, config.get("firms.price_turns"))
     wage = island.economy.average_wage
-    supplied = EntryExit._supplied(island, ctx)
+    supplied, capacity, busy = supply.supplied, supply.capacity, supply.busy
     estimate = ctx.formula("entry_return")
     settings = config.get("firms")
     shortages = island.economy.finance.get("shortages", {})
     demand = island.economy.finance.get("demand", {})
-    capacity = EntryExit._capacity(island, ctx)
-    busy = EntryExit._pipeline(island, ctx)
     small_on = settings["small_entry"]["enabled"]  # 小さく建てる（FM-85）
-    supply = island.economy.finance.get("supply", {})
-    on_sale = {g for g, h in supply.items() if any(h)} if small_on else set()  # 4 版
+    history = island.economy.finance.get("supply", {})
+    on_sale = {g for g, h in history.items() if any(h)} if small_on else set()  # 4 版
     best = None
-    for kind, fdef in sorted(defs.facilities.items()):
+    for kind in defs.makers_of(good):
         if not private_allowed(defs, island, kind):
             continue
+        fdef = defs.facilities[kind]
         capital = round_money(construction_cost(defs, kind, prices, wage))
         for rname, recipe in sorted(fdef["recipes"].items()):
             if is_variant(rname, recipe) or not recipe["outputs"].get(good):
@@ -1487,8 +1511,8 @@ class EntryExit(IslandStage):
         shortages = island.economy.finance.get("shortages", {})
         demand = island.economy.finance.get("demand", {})
         spare = self._spare(island, ctx)
-        capacity = self._capacity(island, ctx)
-        uses = self._capacity(island, ctx, "inputs")
+        uses: dict[str, int] = {}
+        capacity = self._capacity(island, ctx, uses=uses)
         busy = self._pipeline(island, ctx)
         supplied = self._supplied(island, ctx)
         on_sale = {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
@@ -1861,8 +1885,8 @@ class EntryExit(IslandStage):
         wage = island.economy.average_wage
         rates = freight_rates.facility_rates(island, defs, config)
         shortages = island.economy.finance.get("shortages", {})
-        capacity = self._capacity(island, ctx)
-        uses = self._capacity(island, ctx, "inputs")
+        uses: dict[str, int] = {}
+        capacity = self._capacity(island, ctx, uses=uses)
         demand = island.economy.finance.get("demand", {})
         building = {
             g
@@ -2266,6 +2290,7 @@ class EntryExit(IslandStage):
         side: str = "outputs",
         *,
         with_productivity: bool = False,
+        uses: dict[str, int] | None = None,
     ) -> dict[str, int]:
         """財ごとの、動いている施設（閉鎖中・差し押さえ中と、国が休止にした施設 FM-102 を除く）の
         全力の産出（side が "inputs" なら使う量）の合計。設備が傷んだ施設は、傷んだ分を除いて数える
@@ -2273,6 +2298,10 @@ class EntryExit(IslandStage):
         recycling.outlook。全力で数えると、くずが集まらないのに電炉が建つ。たまった量 × reach で
         数えると、たまった分を集め終えた後のくずの足りなさが見えない。ネオンの見直し #9589）。"""
         total: dict[str, int] = {}
+        # 参入と建て増しでは、同じ作り方と傷みで原料の量も一緒に数える。
+        sides = [(side, total)]
+        if uses is not None:
+            sides.append(("inputs", uses))
         for f in island.facilities:
             if not f.built or is_shut(f):
                 continue
@@ -2280,13 +2309,16 @@ class EntryExit(IslandStage):
             if recycling.is_yard(ctx.defs, f):
                 worn = min(worn, recycling.outlook(island, ctx.defs, ctx.config, f))
             # 段階工事の余地だけ、増産分と同じく施設の生産性を含める（FM-99）。
-            amounts = (
-                fac.outputs_of(ctx.defs, f)
-                if with_productivity and side == "outputs"
-                else fac.recipe_of(ctx.defs, f).get(side, {})
-            )
-            for g, qty in amounts.items():
-                total[g] = total.get(g, 0) + fac.scale(qty, worn)
+            recipe = None
+            for key, totals in sides:
+                if with_productivity and key == "outputs":
+                    amounts = fac.outputs_of(ctx.defs, f)
+                else:
+                    if recipe is None:
+                        recipe = fac.recipe_of(ctx.defs, f)
+                    amounts = recipe.get(key, {})
+                for g, qty in amounts.items():
+                    totals[g] = totals.get(g, 0) + fac.scale(qty, worn)
         return total
 
     @staticmethod
@@ -2487,12 +2519,13 @@ class EntryExit(IslandStage):
         recent = ctx.turn - ctx.config.get("firms.price_turns")
         goods: set[str] = set()
         for f in island.facilities:
+            if not is_private_site(f) and f.economy.get("entered", -(10**9)) <= recent:
+                continue
             if retail.sells_retail(ctx.defs, ctx.config, f):
                 continue
             if not yards and recycling.is_yard(ctx.defs, f):
                 continue
-            if is_private_site(f) or f.economy.get("entered", -(10**9)) > recent:
-                goods |= set(ctx.defs.facilities[f.kind]["recipes"][f.recipe]["outputs"])
+            goods.update(ctx.defs.facilities[f.kind]["recipes"][f.recipe]["outputs"])
         return goods
 
     @staticmethod
@@ -2650,9 +2683,10 @@ class EntryExit(IslandStage):
             if good in busy:
                 return None  # 作る工場が建っている途中か、動き出したばかり
             choices = []
-            for kind, fdef in sorted(defs.facilities.items()):
+            for kind in defs.makers_of(good):
                 if not private_allowed(defs, island, kind):
                     continue
+                fdef = defs.facilities[kind]
                 for rname, recipe in sorted(fdef["recipes"].items()):
                     if is_variant(
                         rname, recipe
@@ -2820,7 +2854,8 @@ class EntryExit(IslandStage):
         occupied = island.facilities_by_tile()
         open_land = kind in config.get("firms.open_land")
         dark = False  # 枠の空いた町がどれも発電所のある送電網につながっていない（FM-84）
-        if retail.is_shop(defs, kind):  # 町の中の店（回7）: 枠の空いた町のマス
+        is_shop = retail.is_shop(defs, kind)
+        if is_shop:  # 町の中の店（回7）: 枠の空いた町のマス
             occupied = {}
             towns = {pos for pos, _ in retail.free_towns(island, defs, config)}
             power = config.get("power.good")
@@ -2837,7 +2872,7 @@ class EntryExit(IslandStage):
         spots = []
         fitting = 0
         for tile in island.tiles:
-            if retail.is_shop(defs, kind):
+            if is_shop:
                 if (tile.x, tile.y) not in towns:
                     continue
             elif (tile.x, tile.y) in occupied:
@@ -2849,11 +2884,11 @@ class EntryExit(IslandStage):
             fitting += 1
             if self._idle_near(island, defs, (tile.x, tile.y), radius, shop) * 2 >= need:
                 spots.append((tile.x, tile.y))
-        if not spots and not retail.is_shop(defs, kind) and portion == fac.FULL:
+        if not spots and not is_shop and portion == fac.FULL:
             # 空いたマスがなければ、同じ作り方の民営の同じ施設を建て増す（段6 A3）
             spots = self._expansion_spots(island, ctx, kind, rname, need, radius, shop)
         industrial = zone == ZONE_INDUSTRIAL and not open_land
-        if not spots and industrial and not retail.is_shop(defs, kind):
+        if not spots and industrial and not is_shop:
             # それもなければ、工業団地の外の指定のない人の住んでいないマスに造成して建つ（FM-61）
             for tile in island.tiles:
                 if (tile.x, tile.y) in occupied or not _open_tile(tile):
@@ -2868,10 +2903,10 @@ class EntryExit(IslandStage):
                 return "no_workers"
             if dark:
                 return "no_grid_town"  # 枠の空いた町に電気が来ていない（FM-84）
-            if retail.is_shop(defs, kind):
+            if is_shop:
                 return "no_town"  # 店の枠の空いた町がない（回7）
             return "no_commercial" if zone == ZONE_COMMERCIAL else "no_zone"
-        if retail.is_shop(defs, kind):  # 運賃は見ない（マスを取らない）。人の多い町から
+        if is_shop:  # 運賃は見ない（マスを取らない）。人の多い町から
             best = max(spots, key=lambda p: (island.tile(*p).population, -p[1], -p[0]))
             return best, 0
         rates = freight_rates.candidate_rates(island, defs, config, kind, rname, spots)
@@ -2925,7 +2960,12 @@ class EntryExit(IslandStage):
         for (_, clearing, n), (rate, y, x) in groups.items():
             capital = plain + (works if clearing else 0)
             if n:
-                line = grid_hookup(island, ctx, kind, rname, (x, y), goods)
+                # 長さは _line_lengths で分かっている。差し替えた式が途中で送電網を
+                # 変え得るときだけ、これまでどおり経路を探し直す。
+                if ctx.formulas.get("entry_return") is entry_return:
+                    line = _line_work(defs, n, goods)
+                else:
+                    line = grid_hookup(island, ctx, kind, rname, (x, y), goods)
                 if isinstance(line, tuple):
                     continue  # 線の資材がそろわない
                 cost = round_money(hookup_cost(line, prices, wage))
