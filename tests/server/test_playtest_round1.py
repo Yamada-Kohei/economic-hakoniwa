@@ -63,7 +63,7 @@ def test_budget_items_are_listed_and_unknown_items_fail(client, world):
     orders = client.get("/api/defs/orders").json()["orders"]
     names = orders["set_budget"]["payload"]["propertyNames"]["enum"]
     assert names == funds.budget_items(get_game().config)
-    assert "health" not in names
+    assert ("health" in names) is get_game().config.get("population.health.enabled")
     url = f"/api/islands/{island.id}/orders/check"
 
     def check(payload):
