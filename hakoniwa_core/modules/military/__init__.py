@@ -79,6 +79,14 @@ def planned(island: IslandState, config) -> dict[str, int]:
     return {BUDGET_PERSONNEL: wage_bill(island) + food * config.get("military.food_stock_turns")}
 
 
+def spoiling(island: IslandState, ctx: StageContext, good: str) -> int:
+    """国の倉庫の good のうち、このターンの終わりに傷んで捨てられる量。軍の買いは、次のターンに
+    残らないこの分を、持っている分に数えない（MI-73。military.buy_by_estimate が切なら 0）。"""
+    if not buy_by_estimate_on(ctx.config):
+        return 0
+    return stock.expiring(island.warehouse, good, ctx.turn, ctx.defs.goods)
+
+
 class Military(IslandStage):
     name = "military"
 
@@ -90,11 +98,11 @@ class Military(IslandStage):
         if not forces.soldiers(island):  # 兵がいなくても、編成中の部隊の装備は買い集める
             self._supplies(island, ctx, island.ext.get(forces.KEY, {}).get("wanted", {}), {})
             if occupation.held(island):  # 兵がいなくても捕虜には食べさせる（W-113）
-                self._feed_prisoners(island, config)
+                self._feed_prisoners(island, ctx)
             return
         state = forces.state_of(island, config)
         stats = island.stats
-        unpaid = self._pay(island, state, self._food_hold(island, config))
+        unpaid = self._pay(island, state, self._food_hold(island, ctx))
         self._morale(island, state, config, unpaid > 0)
         whole = forces.soldiers(island)
         new = min(state["new"], whole)  # 入ったターンは家で食べる
@@ -111,8 +119,8 @@ class Military(IslandStage):
         ammo = self._train(island, state, config)
         self._desert(island, state, config)
         food = food_need(island, config) * config.get("military.food_stock_turns")
-        self._order(island, config, FOOD, food, BUDGET_PERSONNEL)
-        self._order(island, config, AMMUNITION, ammo * 2, BUDGET_PROCUREMENT)
+        self._order(island, ctx, FOOD, food, BUDGET_PERSONNEL)
+        self._order(island, ctx, AMMUNITION, ammo * 2, BUDGET_PROCUREMENT)
         # 部隊に集める装備と燃料、備蓄の目標（外国へ送る補給のもと）
         self._supplies(island, ctx, state.get("wanted", {}), state.get("reserve", {}))
         stats["military.soldiers"] = forces.soldiers(island)
@@ -120,16 +128,17 @@ class Military(IslandStage):
         stats["military.training"] = state["training"] / BASIS
         stats["military.wages_unpaid"] = unpaid
 
-    def _feed_prisoners(self, island: IslandState, config) -> None:
+    def _feed_prisoners(self, island: IslandState, ctx: StageContext) -> None:
         """兵のいない国が捕らえている捕虜に、国の倉庫の食べ物を食べさせ、次の分を国として買う
         （ジュネーブ条約の捕虜の給養。お金は兵の食べ物と同じ国防費の賃金と食べ物の枠）。足りなければ
         捕虜が病気と飢えで亡くなる。"""
+        config = ctx.config
         need = food_need(island, config)
         eaten = stock.take(island.warehouse, FOOD, need)
         if eaten < need:
             starve_prisoners(island, config, BASIS - eaten * BASIS // need)
         food = food_need(island, config) * config.get("military.food_stock_turns")
-        self._order(island, config, FOOD, food, BUDGET_PERSONNEL)
+        self._order(island, ctx, FOOD, food, BUDGET_PERSONNEL)
 
     def _supplies(
         self,
@@ -153,7 +162,7 @@ class Military(IslandStage):
             for good, qty in reserve.items():
                 wanted[good] = max(wanted.get(good, 0), qty)
             for good, qty in sorted(wanted.items()):
-                self._order(island, config, good, qty, BUDGET_PROCUREMENT)
+                self._order(island, ctx, good, qty, BUDGET_PROCUREMENT)
             return
         arms = {good for good, spec in ctx.defs.goods.items() if spec.get("arms")}
         first = dict(needed)
@@ -161,9 +170,9 @@ class Military(IslandStage):
             first[good] = max(first.get(good, 0), qty)
         for good, qty in sorted(first.items()):
             wait = good not in {*arms, FOOD, FUEL}
-            self._order(island, config, good, qty, BUDGET_PROCUREMENT, wait)
+            self._order(island, ctx, good, qty, BUDGET_PROCUREMENT, wait)
         for good, qty in sorted(reserve.items()):  # 注文ずみの分は重ねない
-            self._order(island, config, good, qty, BUDGET_PROCUREMENT, good not in arms)
+            self._order(island, ctx, good, qty, BUDGET_PROCUREMENT, good not in arms)
 
     @staticmethod
     def _urgent(
@@ -180,16 +189,18 @@ class Military(IslandStage):
         return {good: min(reserve.get(good, 0), home[good] + q * turns) for good, q in use.items()}
 
     @staticmethod
-    def _food_hold(island: IslandState, config) -> int:
+    def _food_hold(island: IslandState, ctx: StageContext) -> int:
         """このターンに兵の食べ物を買い足すのに要るお金（国防費の賃金と食べ物の月割りから、賃金より
         先に取り分けておく額。W-184: 補給は賃金より先に確保する。買い注文は指値の額を取り置くので、
         指値で数える）。国の倉庫の食べ物がこのターンに食べる分を引いても目標に届くなら 0。"""
+        config = ctx.config
         price = island.economy.prices.get(FOOD, 0)
         if price <= 0:
             return 0
         need = food_need(island, config)
         target = need * config.get("military.food_stock_turns")
-        left = max(0, stock.total(island.warehouse, FOOD) - need)
+        gone = max(need, spoiling(island, ctx, FOOD))  # 傷む組から食べる
+        left = max(0, stock.total(island.warehouse, FOOD) - gone)
         buy = target - left
         if buy <= 0:
             return 0
@@ -274,7 +285,12 @@ class Military(IslandStage):
 
     @staticmethod
     def _order(
-        island: IslandState, config, good: str, want: int, budget: str, wait: bool = False
+        island: IslandState,
+        ctx: StageContext,
+        good: str,
+        want: int,
+        budget: str,
+        wait: bool = False,
     ) -> None:
         """good が国の倉庫に want まで足りなければ、国として市場で買う注文を出す。
 
@@ -286,8 +302,9 @@ class Military(IslandStage):
         切なら、いつも今の値段の military.buy_limit 倍。買い手が国だけの武器や弾薬は、売りが注文
         に少しでも足りない月の値段がその指値そのものになり、足りない間は毎月 2 倍になった（W-478）。
         """
+        config = ctx.config
         price = island.economy.prices.get(good, 0)
-        buy = want - stock.total(island.warehouse, good)
+        buy = want - stock.total(island.warehouse, good) + spoiling(island, ctx, good)
         for item in island.economy.ext.get("warehouse_orders", []):  # 同じ財の注文を重ねない
             if item.get("military") and item["good"] == good:
                 buy -= item["quantity"]
