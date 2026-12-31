@@ -42,6 +42,7 @@ from server.game import get_game
             ("売れ残った分の重さは、同じターンのほかの物の輸出や輸入に回ります",),
         ),
         ("trade.planned_loss_cover", ("赤字なら、国庫が補給金で残らず埋めます",)),
+        ("fx.rate_moves_by_size", ("わずかな取引しかない通貨は、レートもわずかしか動きません",)),
         (
             "market.ask_follows_stock",
             ("作った量より多く売れて在庫が減ったターンは希望価格を上げ",),

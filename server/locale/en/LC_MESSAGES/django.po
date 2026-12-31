@@ -23085,6 +23085,10 @@ msgstr "The amount of passive orders is decided in line with the depth of tradin
 msgid "買い支えと売り支えをするのは、その島の中央銀行だけです。"
 msgstr "The only one that trades passively is that island's central bank."
 
+#: server/templates/web/help.html:2365
+msgid "買い支えや売り支えが相手をした取引では、レートは取引の量に応じて動きます。わずかな取引しかない通貨は、レートもわずかしか動きません。"
+msgstr "When passive orders take the other side of a trade, the rate moves in proportion to the amount traded. The rate of a currency that is barely traded moves only slightly."
+
 #: server/templates/web/bloc_goods.html:8
 #: server/templates/web/households.html:31
 #: server/templates/web/market.html:15
