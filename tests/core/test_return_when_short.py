@@ -62,7 +62,7 @@ def plant(game, kind=KIND, recipe=AUTOMATED, owner=OWNER_PRIVATE, since=-100):
     f.workers = fac.workers_of(game.defs, f)
     for good in fac.recipe_of(game.defs, f)["inputs"]:
         f.stock[good] = [[0, PLENTY]]
-    f.stock.pop(ELECTRONICS)
+    f.stock.pop(ELECTRONICS, None)
     return island, f
 
 
