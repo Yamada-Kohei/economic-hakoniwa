@@ -1,0 +1,306 @@
+diff --git a/game.yaml b/game.yaml
+index c12fa5267..28633a7fd 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -597,6 +597,16 @@ trade:
+   # （FX-126、台帳 W-457。前は戻らず、売れ残りの多い商社で、財の名前の順で後に来る輸入の注文が出せなかった）。
+   # 2026-12-31 に既定で入（測り w457-copies-1231・w457-unsold-1231）
+   unsold_frees_capacity: true
++  # 計画経済の国の国営の商社が、輸出する物を買う自国のお金を切らさない（FX-127、台帳 W-459。既定は切）。入なら、
++  # 公定価格で買う注文は、公定価格と運賃の分だけお金を取り置く。次の月の支払いの見込みに、買いたい量の代金と
++  # 運賃、未払いの賃金と税、この月の法人税を入れ、足りない分を国の銀行から借りる（外貨は売らない。売ると
++  # 中央銀行の物になって、貿易が細る）。切なら、買えた額の平均で見込むので、いちどお金が足りなくなると、外貨を持って
++  # いるのに輸出の荷を買えない月が続く
++  planned_export_cash: false
++  # FX-133（台帳 W-472。既定は切）: 入なら、計画経済の島の国営の商社（独立採算）の月の決算が、値段の差の補給金（FX-52）を
++  # 入れてもまだ赤字のとき、残り（運賃・賃金・利子・減価償却）も政府が貿易の項目から埋める（払える分だけ）。切なら、
++  # 値段の差だけを埋めるので、残りの赤字と利子を借りて払い、その利子でまた借りがふくらむ
++  planned_loss_cover: false
+   plan_fx_reserved: 0   # 計画経済の国営の商社が、財の名前の順で後に来ても外貨を先に取り置く財（財の定義の fx_priority がこれ以下。0 は取り置かない。FX-76。1 にすると輸出の計画の上でも停電・崩れが悪くなった）
+   trader_capital: 3000  # 商社を開くときに持ち主が出す資金（平均賃金の何倍か）
+   # FX-124（台帳 W-449。2026-12-30 から既定で入）: 入なら、商社は元手（持ち主が出した額のうち、上の trader_capital の目安まで）を割り込む
+diff --git a/hakoniwa_core/economy/receivership.py b/hakoniwa_core/economy/receivership.py
+index bdf5af50f..7f3140960 100644
+--- a/hakoniwa_core/economy/receivership.py
++++ b/hakoniwa_core/economy/receivership.py
+@@ -340,17 +340,21 @@ def arrears_due(island: IslandState, f: Facility) -> int:
+     return arrears.total(island, entity) + arrears.total(island, entity, arrears.TAX_ARREARS)
+ 
+ 
+-def tax_ahead(island: IslandState, ctx: Any, f: Facility) -> int:
++def tax_ahead(island: IslandState, ctx: Any, f: Facility, gain: int = 0) -> int:
+     """この月の決算の段で払う法人税の見込み（銀行の段は決算の前なので、まだ預金から出ていない）:
+     この月の売上から仕入れ・賃金・電気代・運賃・利子などを引き、まだ使える繰り越した赤字
+     （firms.loss_carry_turns）を引いた利益 × 法人税率。決算で決まる在庫の増減と減価償却は入れない
+     （減価償却の分だけ多めに見る。在庫が減価償却より大きく増えた月だけは、払う税が見込みを上回る）。
+-    この月の決算が済んでいれば 0（倒産の段で差し押さえた月。税はもう払った）。"""
++    この月の決算が済んでいれば 0（倒産の段で差し押さえた月。税はもう払った）。
++
++    gain は、在庫の増減のうち銀行の段で分かる分（計画経済の国営の商社の荷。FX-127）。管財人の施設は
++    渡さない。"""
+     if any(book.facility == f.id for book in island.books):
+         return 0
+     items = books.facility_items(island).get(f.id, {})
+     profit = (
+         books.operating_margin(items)
++        + gain
+         + items.get(books.INTEREST, 0)
+         + items.get(books.FX_REALIZED, 0)
+     )
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index df74ee1c0..8ebf70f5b 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -194,13 +194,18 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+         spent = f.economy["trade"].get("spent", [])
+         home = sum(spent) // len(spent) if spent else 0
+         if traders.is_planned(island):
++            keeps = traders.keeps_export_cash(island, config)
+             abroad = sum(
+                 fx.to_own(island, int(c), traders.abroad_average(f, int(c)))
+                 for c in f.economy["trade"].get("abroad", {})
++                # 外貨で払う輸入は、持っている外貨だけを使う（自国のお金は要らない。FX-127）
++                if not keeps or int(c) == island.id
+             )
+             # 輸出の計画（PL-62）の財を島の市場で買う代金も、計画の量で見込む（直近の平均だけでは、
+             # 計画が増えた月に買うお金が足りない）
+             home = max(home, traders.plan_spend(island, f))
++            if keeps:  # 買いたい量の代金（FX-127）
++                home = max(home, traders.state_of(f).get(traders.BUYING, 0))
+         else:
+             abroad = traders.import_need_own(island, f)
+         return f.economy.get("wanted", 0) * wage + home + abroad
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index a6d412f1f..57a750698 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -32,6 +32,8 @@ released）だけを損益に入れ、残り（まだ売っていない評価損
+ - 生産補助: 品目か工業団地のマスを指定し、独立採算の施設の売上の決めた割合を払う。
+ - 救済補助: 施設を指定し、そのターンの赤字を埋める。
+ - 設備投資補助は、工事が済んだときに払う（工事の段）。
++- 計画経済の島の国営の商社（独立採算）は、trade.planned_loss_cover が入なら、補助金を受けた後もまだ
++  残る赤字（運賃・賃金・利子など）を、政府が貿易の項目から埋める（FX-133。traders.cover_loss）。
+ 
+ 独立採算の施設と銀行は、利益に法人税（政策の税率。赤字は firms.loss_carry_turns ターン繰り越す）を払
+ い、税引き後の利益の firms.payout を持ち主に払います（民営は資産を持つ層への配当、国営は国庫への納
+@@ -181,6 +183,11 @@ class Accounts(IslandStage):
+                 - items.get(books.WRITE_OFF, 0)
+                 - items[books.DEPRECIATION]
+             )
++            covered = traders.cover_loss(island, config, f, profit)  # 国営の商社の赤字（FX-133）
++            if covered:
++                items[books.SUBSIDY] = items.get(books.SUBSIDY, 0) + covered
++                ebitda += covered
++                profit += covered
+             items[books.PROFIT] = profit
+             bank = is_bank(config, f)
+             if is_self_supporting(f) or bank:
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index da0ef9b69..7de7930d3 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -487,6 +487,14 @@ class Banking(IslandStage):
+                 # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
+                 payments += arrears.total(island, entity)
+                 payments += arrears.total(island, entity, arrears.TAX_ARREARS)
++            elif is_trader(ctx.config, f) and traders.keeps_export_cash(island, ctx.config):
++                # 計画経済の国営の商社（FX-127）: もうけは外貨で入り、賃金と税は自国のお金で払う
++                # ので、未払いの分とこの月の決算の法人税まで見込んで借りる（足りないと、次に入った
++                # お金を先に取られて、輸出の荷を買えない月が続く）
++                payments += arrears.total(island, entity)
++                payments += arrears.total(island, entity, arrears.TAX_ARREARS)
++                gain = traders.cargo_gain(island, ctx.config, f)
++                payments += receivership.tax_ahead(island, ctx, f, gain)
+             short = payments - ledger.money(island, entity)
+             if short <= 0:
+                 continue
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 64eda0348..7a42d85cb 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -6529,6 +6529,7 @@ class Market(IslandStage):
+             funds.commit(island, party.payer, party.reserved)
+             self._add(books_by_good, good, "buy", Order(qty, limit, TRADER_PRIORITY), party)
+         # 商社
++        exact = traders.keeps_export_cash(island, config)
+         for order in traders.home_orders(island, defs, config, ctx.turn):
+             f = order.facility
+             rate = freight_on(rates.get(f.id, 0), order.good)
+@@ -6554,13 +6555,12 @@ class Market(IslandStage):
+             limit = order.limit or 0
+             if order.good not in official:
+                 limit = min(limit, usual)
+-            plan = self._afford(
+-                island,
+-                payer,
+-                {order.good: (order.qty, net_limit(limit, rate, 0))},
+-                rate,
+-                0,
+-            )
++            net = net_limit(limit, rate, 0)
++            if exact and order.good in official:
++                # 公定価格でしか約定しないので、公定価格と運賃の分だけ取り置く（FX-127）。払える上限
++                # まで取り置くと、注文がお金の足りない分だけ削られ、買った後にお金が余る
++                net = min(net, official[order.good])
++            plan = self._afford(island, payer, {order.good: (order.qty, net)}, rate, 0)
+             for good, (qty, limit) in plan.items():
+                 party.reserved = gross_cost(limit, qty, rate, 0)
+                 funds.commit(island, payer, party.reserved)
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index 6f6e98475..e5b528962 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -4104,6 +4104,8 @@ class _Round:
+             )
+             export_plan.deposit_surplus(self.world, island, self.config, self.turn)
+             self._site(island)
++            if traders.keeps_export_cash(island, self.config):  # FX-127
++                traders.note_buying(island, self.defs, self.config, self.turn + 1)
+             # 計画経済の見込みは、輸出の計画で稼ぐ決済通貨が替わるので、計画の後に出し直す
+             self._keep_import_needs(island, None if traders.is_planned(island) else found)
+             state["contracts"] = [
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index 5901849ce..b75d407c0 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -418,6 +418,34 @@ def cover_price_gap(
+     island.stats[PRICE_GAPS] = island.stats.get(PRICE_GAPS, 0) + paid
+ 
+ 
++LOSS_COVERS = "trade.loss_subsidies"  # 統計: 政府が国営の商社に払った赤字の補給金（1ターン）
++
++
++def cover_loss(island: IslandState, config: GameConfig, f: Facility, profit: int) -> int:
++    """計画経済の島の国営の商社（独立採算）の、この月の決算の赤字（profit がマイナス。値段の差の
++    補給金を受けた後で、運賃・賃金・利子・減価償却を引いた額）を、政府が貿易の項目から埋める
++    （払える分だけ。FX-133、W-472、trade.planned_loss_cover）。払った額を返す。
++
++    国の貿易の独占では、値段は公定、売り買いの量は計画で決まるので、商社は値段でも量でも赤字を減らせ
++    ない。値段の差だけを埋めていた時（FX-52）は、残りの運賃・賃金と利子を国の銀行から借りて払い、その
++    利子をまた借りて、稼ぎとかかりが釣り合っている商社でも借りがふくらみ続けた。借りた元のお金は減ら
++    ない（荷と外貨に替わっているので、売れた時に商社が返す）。国庫直轄の商社は国庫の中なので払わない。"""
++    if profit >= 0 or not config.get("trade").get("planned_loss_cover", False):
++        return 0
++    if not is_trader(config, f) or not is_planned(island) or owner_entity(f) != ledger.GOV:
++        return 0
++    entity = entity_of(config, f)
++    if entity == ledger.GOV:
++        return 0
++    payer = Payer(ledger.GOV, GOV_TRADE)
++    paid = min(-profit, funds.available(island, payer))
++    if paid <= 0:
++        return 0
++    funds.pay(island, payer, entity, paid, "trade_loss_subsidy")
++    island.stats[LOSS_COVERS] = island.stats.get(LOSS_COVERS, 0) + paid
++    return paid
++
++
+ ANY_RATE = 10**15  # 計画経済の輸入: どのレートでも引き合う（外貨は持っている分だけ使い、買わない）
+ # island.scratch: 財 → [島の外から来た売り（海外の商人と商社）の量, そのうち売れた量]
+ # （市場の段が書く）
+@@ -1825,6 +1853,15 @@ def cargo_changes(island: IslandState, config: GameConfig, disposed: bool = True
+     }
+ 
+ 
++def cargo_gain(island: IslandState, config: GameConfig, f: Facility) -> int:
++    """決算の段で商社 f の損益に入る、このターンの荷の増減（決算の前に法人税を見込むのに使う。
++    FX-127）。入れないと、荷を買い足した月は仕入れの全部が損に、売り減らした月は売上の全部が
++    もうけに見える。"""
++    if config.get("trade.cargo_at_cost.profit"):
++        return cargo_changes(island, config).get(f.id, 0)
++    return books.inventory_changes(island, island.economy.prices).get(f.id, 0)
++
++
+ # --- 狙う量と向き ------------------------------------------------------------------
+ 
+ 
+@@ -2676,6 +2713,35 @@ def plan_spend(island: IslandState, f: Facility) -> int:
+     return total
+ 
+ 
++BUYING = "buying"  # state_of の印: 次のターンに島の市場で輸出に買いたい物の代金（FX-127）
++
++
++def keeps_export_cash(island: IslandState, config: GameConfig) -> bool:
++    """計画経済の島の国営の商社が、輸出する物を買う自国のお金を切らさない形か（FX-127、W-459）。"""
++    return is_planned(island) and bool(config.get("trade").get("planned_export_cash", False))
++
++
++def note_buying(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> None:
++    """次のターン turn に島の市場で輸出に買いたい物（home_orders の買い。扱える重さと輸出の上限
++    まで）の代金を、商社ごとに、今の値段（公定価格）と島の中の運賃で書き残す（FX-127）。市場の段が
++    取り置く額と同じ数え方。貿易の段の終わり、輸出の計画を商社に分け、蓄えを超えた外貨を預けた
++    後（次のターンの市場の段で見る外貨の残りと同じ）に呼ぶ。運賃の率は、このターンの市場の段で
++    数えて残してある表（facility_rates）でなく、運ぶ財を書き直した今の様子から数え直す。
++
++    前は、次の支払いの見込みに、買えた額の直近の平均（計画の財は計画の量）を入れていた。お金が足りず
++    に買えなかった月は平均も小さくなるので、借りる額も小さいままで、買えない月が続いた。"""
++    prices = island.economy.prices
++    rates = freight_rates.rates_of(island, defs, config, traders_of(island, config))
++    want: dict[int, int] = {}
++    for order in home_orders(island, defs, config, turn):
++        if order.side == "buy":
++            cost = money_of(prices.get(order.good, 0), order.qty)
++            cost += freight_rates.fee(cost, rates.get(order.facility.id, 0), order.good)
++            want[order.facility.id] = want.get(order.facility.id, 0) + cost
++    for f in traders_of(island, config):
++        state_of(f)[BUYING] = want.get(f.id, 0)
++
++
+ def spend_estimate(f: Facility) -> int:
+     """次のターンに島の市場で輸出する物に使う見込み（直近の平均）。"""
+     history = state_of(f).get("spent", [])
+diff --git a/packs/base/data/finance.yaml b/packs/base/data/finance.yaml
+index 8850da908..43bdd1207 100644
+--- a/packs/base/data/finance.yaml
++++ b/packs/base/data/finance.yaml
+@@ -94,6 +94,7 @@ merchant_export:      {type: journal}   # 海外の商人が買った物の代
+ tariff:               {type: journal}   # 関税（輸入した商社 → 政府）
+ export_subsidy:       {type: journal}   # 輸出補助金（政府 → 輸出した商社）
+ price_gap_subsidy:    {type: journal}   # 価格差の補給金（政府 → 輸入を公定価格で売った計画経済の国営の商社。2026-11-01）
++trade_loss_subsidy:   {type: journal}   # 赤字の補給金（政府 → 計画経済の国営の商社。FX-133）
+ contract_reserve:     {type: journal}   # 契約の分の取り置きの代金（政府 → 作った施設。売りの二国間契約に回す。W-303）
+ fx_intervention:      {type: journal}   # 為替の介入（中央銀行の外貨の売り買い）
+ aid:                  {type: journal}   # お金の援助（送る国の政府 → 受け取る国の政府）
+diff --git a/packs/base/locale/en/finance.yaml b/packs/base/locale/en/finance.yaml
+index fc36920f3..0e2fde824 100644
+--- a/packs/base/locale/en/finance.yaml
++++ b/packs/base/locale/en/finance.yaml
+@@ -79,6 +79,7 @@ merchant_export: Proceeds from Foreign Merchant Purchases
+ tariff: Tariff
+ export_subsidy: Export Subsidy
+ price_gap_subsidy: Price Gap Subsidy
++trade_loss_subsidy: Trade Loss Subsidy
+ contract_reserve: Contract Reserve Payment
+ fx_intervention: FX Intervention
+ aid: Aid
+diff --git a/packs/base/locale/glossary.yaml b/packs/base/locale/glossary.yaml
+index 48b4226c6..b1c4185a2 100644
+--- a/packs/base/locale/glossary.yaml
++++ b/packs/base/locale/glossary.yaml
+@@ -2294,6 +2294,13 @@ finance:
+     ko: 가격차 보전금
+     ru: Компенсация разницы цен
+     de: Preisdifferenzausgleich
++  trade_loss_subsidy:
++    ja: 貿易の赤字の補給金
++    en: Trade Loss Subsidy
++    zh: 贸易亏损补贴
++    ko: 무역 적자 보전금
++    ru: Компенсация торговых убытков
++    de: Handelsverlustausgleich
+   fx_intervention:
+     ja: 為替の介入
+     en: FX Intervention
+diff --git a/packs/base/locale/ja/finance.yaml b/packs/base/locale/ja/finance.yaml
+index 200da6562..c947813cf 100644
+--- a/packs/base/locale/ja/finance.yaml
++++ b/packs/base/locale/ja/finance.yaml
+@@ -77,6 +77,7 @@ merchant_export: 海外の商人が買った物の代金
+ tariff: 関税
+ export_subsidy: 輸出補助金
+ price_gap_subsidy: 価格差の補給金
++trade_loss_subsidy: 貿易の赤字の補給金
+ contract_reserve: 契約の分の取り置きの代金
+ fx_intervention: 為替の介入
+ aid: 援助
