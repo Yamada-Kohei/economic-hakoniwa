@@ -490,16 +490,20 @@ def test_service_office_new_offer_is_capped_in_payroll(game, monkeypatch):
     assert office.economy["engineer_wage"] == 4000
 
 
-@pytest.mark.parametrize("pay", [None, 40000])
-def test_a_paused_plant_makes_no_offer(game, monkeypatch, pay):
-    """国が休止にした施設（FM-102）には技術者の席が無いので、募集の賃金を付けも直しもしない。"""
-    switches(game, monkeypatch)
+@pytest.mark.parametrize(
+    ("cap", "pay", "expected"),
+    [(True, None, None), (True, 40000, 2000), (False, None, None), (False, 40000, 40000)],
+)
+def test_a_paused_plant_goes_back_to_the_reference(game, monkeypatch, cap, pay, expected):
+    """国が休止にした施設（FM-102）には技術者の席が無いので、募集の賃金を新しく付けない。前の賃金は、
+    雇用が 0 の施設と同じに目安へ戻し、再開した月に高い賃金で雇い直さない。"""
+    switches(game, monkeypatch, cap=cap)
     island, f, ctx = workplace(game, 0, seats=0, pay=pay)
     f.ext[fac.PAUSED] = {"turn": 1, "crew": 50}
     if pay is None:
         del f.economy["engineer_wage"]
     labor.Payroll().run_island(island, ctx)
-    assert f.economy.get("engineer_wage") == pay
+    assert f.economy.get("engineer_wage") == expected
 
 
 def test_planned_recipe_keeps_old_cost(game, monkeypatch):

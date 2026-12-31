@@ -419,11 +419,15 @@ class Payroll(IslandStage):
                     pay = fac.engineer_wage_of(config, office, f.economy["wage"])
                     f.economy["engineer_wage"] = max(pay, f.economy["wage"])
                 elif fac.is_paused(f):
-                    # 国が休止にした施設は、技術者の席が無いので動かさない。一般の賃金より下げない
-                    # のは、ほかの施設と同じ（FM-102）
+                    # 国が休止にした施設は、技術者の席が無いので、人手の足りなさでは動かさない。
+                    # 一般の賃金より下げないのは、ほかの施設と同じ（FM-102）。目安（LB-52）が
+                    # あれば、雇用が 0 の施設と同じに置き直す（前の賃金を残すと、再開した月に、
+                    # 辞めさせる前の高い賃金で雇い直す）
                     if "engineer_wage" in f.economy:
-                        pay = max(f.economy["engineer_wage"], f.economy["wage"])
-                        f.economy["engineer_wage"] = pay
+                        pay = f.economy["engineer_wage"]
+                        if capped:
+                            pay = engineer_pay.reference(island, config)
+                        f.economy["engineer_wage"] = max(pay, f.economy["wage"])
                 elif "engineer_wage" in f.economy or (
                     capped
                     and fac.engineers_of(defs, f)
