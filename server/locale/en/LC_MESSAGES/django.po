@@ -2778,7 +2778,7 @@ msgstr "The balance of payments on \"Foreign Exchange\" lists the current accoun
 
 #: server/web/display.py:1720
 msgid "「生産方式の変更」で「{recipe}」に替えると、{good}を使わずに動けます。"
-msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}."
+msgstr "Switching to \"{recipe}\" with \"Change Production Method\" lets it run without {good}. "
 
 #: server/templates/web/help_start.html:57
 msgid "「産業の鎖」で、島で作れていない品目と、それを待って止まっている工場を見ます。足りない物は、作る施設を建てる・国の倉庫から売りに出す（「市場」の画面の「国の倉庫の売り買い」）・港と商社で輸入する、のどれかで補います。"
@@ -10038,6 +10038,10 @@ msgstr "Central bank foreign currency is not routed directly to trading company 
 #: server/templates/web/help.html:2052
 msgid "商社は、持ち主が開業の時に出した元手を配当に回さずに残します。荷のない国の商社も、貿易圏に入ればすぐに動き出せます。お金も荷も尽きて人を雇えなくなった商社には、12ターン後に持ち主が元手を出し直します。"
 msgstr "A trading company keeps the capital its owners put in when it opened and never pays it out as dividends, so even one with no cargo can start trading as soon as its country joins a trade bloc. If a company has run out of both money and cargo and cannot hire anyone, its owners put in capital again 12 turns later."
+
+#: server/templates/web/help.html:1137
+msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
+msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."
 
 #: server/templates/web/help.html:1134
 msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます（計画経済の島を除く）。"
