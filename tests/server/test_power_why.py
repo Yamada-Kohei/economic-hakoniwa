@@ -20,7 +20,7 @@ from hakoniwa_core.trade import KEY, traders
 from server.accounts import keys
 from server.economy.models import MarketRecord
 from server.game import get_game
-from server.web import display, overview, power_why
+from server.web import api, display, overview, power_why
 from server.world import models as m
 from server.world.repository import load_island
 from tests.server.test_ai_players import _players, _set_turn
@@ -148,6 +148,49 @@ def test_places_off_the_grid_come_first(land):
     ):
         m.Facility.objects.filter(pk=mill.pk).update(ext=ext, economy=economy, status=status)
         assert _look(land, 0.8).cause.startswith("1 か所の町が、"), status
+
+
+def test_places_across_the_sea_need_their_own_plant(land):
+    """送電線は海のマスに引けないので、別の陸地の町と送電網には、つなぐ手でなく発電所を勧める。"""
+    _plant(land, X, 10, 1, 1)
+    _town(land, X + 1, 10, 1.4)
+    _town(land, X, 14, 0.4)
+    strait = land.tiles.filter(y=12)
+    strait.update(terrain="shallows")
+    why = _look(land, 0.8)
+    assert _marks(why) == ("B", "#island-map")
+    assert why.cause == "1 か所の町が、発電所のある送電網につながっていません"
+    assert why.remedy.action == (
+        "海を挟んで送電線が届かないので、「施設の建設」で 20,14 のある陸地に発電所を建てます"
+    )
+    # 余っている送電網（20,14）と、足りない送電網（20,10）が別の陸地にある
+    _plant(land, X + 1, 14, 1, 0.4)
+    why = _look(land, 0.4)
+    assert _marks(why) == ("B2", "#island-map")
+    assert why.remedy.action == (
+        "海を挟んで送電線が届かないので、「施設の建設」で 20,10 のある陸地に発電所を足します"
+    )
+    # 遠回りでも陸でつながっていれば、送電線
+    strait.filter(x=1).update(terrain="mountain")
+    assert _look(land, 0.4).remedy.action == (
+        "「インフラの工事」の送電線で 2 つをつなぎます（余っている送電網の発電所 21,14）"
+    )
+    land.facilities.filter(x=X + 1, y=14).delete()
+    assert _look(land, 0.8).remedy.action.startswith("「インフラの工事」の送電線でつなぎます")
+
+
+def test_the_build_check_tells_when_no_line_can_reach(land):
+    """建てる命令の確かめも、送電線を引けるマスと、海で離れたマスを言い分ける。"""
+
+    def note(x, y) -> str:
+        return " ".join(api._build_notes(load_island(land), "refinery", x, y, free=10**9))
+
+    assert note(X, 14).startswith("このマスには、発電所のある送電網から送電線を引けません")
+    _plant(land, X, 10, 1, 1)
+    assert note(X + 1, 10) == ""  # 発電所の隣
+    assert note(X, 14).startswith("このマスは発電所のある送電網につながっていないので")
+    land.tiles.filter(y=12).update(terrain="sea")
+    assert note(X, 14).endswith("同じ陸地に発電所を建てるまで、電力が届かず止まります")
 
 
 def test_idle_plants_on_a_grid_with_enough_do_not_hide_the_unlinked_town(land):
@@ -617,6 +660,10 @@ def test_reasons_and_remedies_are_translated(land):
     check("A1")
     _plant(land, X + 2, 10, 1, 1)
     check("B")
+    strait = land.tiles.filter(x=X + 1)
+    strait.update(terrain="sea")
+    check("B")
+    strait.update(terrain="plain")
     _place(land, "refinery", X, 11)
     check("B")
     land.facilities.filter(kind="housing").delete()
@@ -626,6 +673,10 @@ def test_reasons_and_remedies_are_translated(land):
     _plant(land, X + 5, 10, 1, 0, name="West")
     _town(land, X + 6, 10, 0.5)
     check("B2")
+    strait = land.tiles.filter(x=X + 4)
+    strait.update(terrain="sea")
+    check("B2")
+    strait.update(terrain="plain")
     _plant(land, X + 3, 10, 0, 0, "starting", name="North")
     check("C")
     _plant(land, X + 2, 11, 0, 0, "input:coal", name="South")

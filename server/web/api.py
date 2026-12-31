@@ -1615,7 +1615,11 @@ def _build_notes(state, kind: str, x: int, y: int, free: int) -> list[str]:
     game = get_game()
     notes = []
     if production.reaches_power(state, game.defs, game.config, kind, x, y) is False:
-        notes.append(display.message("check_note_no_grid"))
+        # 送電線は海のマスに引けない。陸づたいに届かなければ、線でなく発電所を勧める
+        line = production.hookup_line(state, game.defs, game.config, x, y)
+        notes.append(
+            display.message("check_note_no_line" if line is None else "check_note_no_grid")
+        )
     need = game.defs.facilities[kind].get("workers", 0)
     if need > free:
         notes.append(display.message("check_note_few_workers", free=max(0, free), need=need))

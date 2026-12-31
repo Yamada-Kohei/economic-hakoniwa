@@ -2573,6 +2573,14 @@ msgid "「インフラの工事」の送電線で 2 つをつなぎます（余�
 msgstr "Connect the two with power lines in \"Infrastructure Works\" (a power plant on the grid with spare electricity is at {x},{y})"
 
 #: server/web/power_why.py:210
+msgid "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を建てます"
+msgstr "Power lines cannot cross the sea, so build a power plant on the land that has {x},{y} with \"Build Facility\""
+
+#: server/web/power_why.py:329
+msgid "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を足します"
+msgstr "Power lines cannot cross the sea, so add a power plant on the land that has {x},{y} with \"Build Facility\""
+
+#: server/web/power_why.py:308
 msgid "「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス {x},{y}）"
 msgstr "Connect them with power lines in \"Infrastructure Works\" (the tile that needs the most electricity is {x},{y})"
 

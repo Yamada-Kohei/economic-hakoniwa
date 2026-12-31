@@ -19,6 +19,7 @@ from hakoniwa_core import facilities as fac
 from hakoniwa_core import nature, stock, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.economy import equipment, is_seized, is_stopped, standing
+from hakoniwa_core.geo import shortest_path
 from hakoniwa_core.modules.market import GROUP_WAREHOUSE
 from hakoniwa_core.modules.production import Production
 from hakoniwa_core.naming import facility_name
@@ -99,7 +100,7 @@ def look(row: m.Island, stats: dict[str, float]) -> Why | None:
     dark = [p for net in nets if not net.plants for p in net.places]  # つながっていない所
     cut = sum(p.need for p in dark)
     if dark and cut >= missing - cut:
-        return _cut_off(row, dark)
+        return _cut_off(row, island, plants, dark)
     short = [net for net in nets if net.plants and net.short]
     # わけが target の発電所は、売れ行きに合わせて少なめに動いていて、次のターンは増やす
     idle = [f for net in short for f in net.plants if _lost(f) > 0 and _cause(f) != stops.TARGET]
@@ -107,11 +108,12 @@ def look(row: m.Island, stats: dict[str, float]) -> Why | None:
         # 建ったばかりの発電所は次のターンに動き出すので、ほかに無いときだけ選ぶ
         ready = [f for f in idle if _cause(f) != stops.STARTING]
         return _idle(row, island, max(ready or idle, key=lambda f: (_lost(f), -f.id)))
-    if not any(all(_lost(f) <= 0 for f in net.plants) for net in short):
+    full = [net for net in short if all(_lost(f) <= 0 for f in net.plants)]
+    if not full:
         return None
     spare = [net for net in nets if net.plants and not net.short and net.unsold > 0]
     if spare:
-        return _split(row, max(spare, key=lambda net: net.unsold))
+        return _split(row, island, spare, full)
     return _too_few(row, plants, missing - cut)
 
 
@@ -279,7 +281,17 @@ def _no_plant(row: m.Island, island: IslandState) -> Why:
     return Why("A2", gettext("動かせる発電所がありません"), _on_map(row, action))
 
 
-def _cut_off(row: m.Island, dark: list[_Place]) -> Why:
+def _by_land(island: IslandState, plants: list[Facility], x: int, y: int) -> bool:
+    """発電所 plants のどれかから (x, y) へ、陸だけを通って行けるか。送電線は海のマスに引けない。"""
+    defs = get_game().defs
+    starts = [(f.x, f.y) for f in plants]
+    way = shortest_path(
+        island, starts, (x, y), lambda p: fac.is_land(defs, island.tile(*p).terrain)
+    )
+    return way is not None
+
+
+def _cut_off(row: m.Island, island: IslandState, plants: list[Facility], dark: list[_Place]) -> Why:
     """表の B: 足りない分の半分より多くが、発電所のある送電網につながっていない所の分。"""
     towns = sum(p.town for p in dark)
     others = len(dark) - towns
@@ -292,20 +304,33 @@ def _cut_off(row: m.Island, dark: list[_Place]) -> Why:
     else:
         text = gettext("{others} か所の施設が、発電所のある送電網につながっていません")
     worst = max(dark, key=lambda p: (p.need, -p.y, -p.x))
-    action = gettext(
-        "「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス {x},{y}）"
-    ).format(x=worst.x, y=worst.y)
+    if _by_land(island, plants, worst.x, worst.y):
+        action = gettext("「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス {x},{y}）")
+    else:
+        action = gettext(
+            "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を建てます"
+        )
+    action = action.format(x=worst.x, y=worst.y)
     return Why("B", text.format(towns=towns, others=others), _on_map(row, action))
 
 
-def _split(row: m.Island, net: _Net) -> Why:
-    """表の B2: 電気の余っている送電網と、足りない送電網が別。"""
-    f = max(net.plants, key=lambda f: (_sales(f)[0] - _sales(f)[1], -f.id))
-    action = gettext(
-        "「インフラの工事」の送電線で 2 つをつなぎます（余っている送電網の発電所 {x},{y}）"
-    ).format(x=f.x, y=f.y)
+def _split(row: m.Island, island: IslandState, spare: list[_Net], full: list[_Net]) -> Why:
+    """表の B2: 電気の余っている送電網 spare と、足りない送電網 full が別。"""
+    lacking = [f for net in full for f in net.plants]
+    linked = [net for net in spare if _by_land(island, lacking, net.plants[0].x, net.plants[0].y)]
+    if linked:
+        net = max(linked, key=lambda net: net.unsold)
+        f = max(net.plants, key=lambda f: (_sales(f)[0] - _sales(f)[1], -f.id))
+        action = gettext(
+            "「インフラの工事」の送電線で 2 つをつなぎます（余っている送電網の発電所 {x},{y}）"
+        )
+    else:
+        f = min(lacking, key=lambda f: f.id)
+        action = gettext(
+            "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を足します"
+        )
     text = gettext("電気の余っている送電網と、足りない送電網が分かれています")
-    return Why("B2", text, _on_map(row, action))
+    return Why("B2", text, _on_map(row, action.format(x=f.x, y=f.y)))
 
 
 def _too_few(row: m.Island, plants: list[Facility], missing: float) -> Why:
