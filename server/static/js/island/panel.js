@@ -251,8 +251,13 @@ export class TilePanel {
       rows.push([gettext("段階"), f.grade_name]);
       if (f.machines != null) {
         const pct = Math.round(f.machines * 100);
-        rows.push([gettext("機械"), f.machines < 1
-          ? interpolate(gettext("%(pct)s%（傷んだ分は手作業に戻ります）"), { pct }, true) : `${pct}%`]);
+        let machines = `${pct}%`;
+        if (f.machines_by_use) {
+          machines = interpolate(gettext("%(pct)s%（使う分だけそろえています）"), { pct }, true);
+        } else if (f.machines < 1) {
+          machines = interpolate(gettext("%(pct)s%（傷んだ分は手作業に戻ります）"), { pct }, true);
+        }
+        rows.push([gettext("機械"), machines]);
       }
       if (f.grade_next && f.built) rows.push([
         interpolate(gettext("%(grade)sへの工事"), { grade: f.grade_next.name }, true),

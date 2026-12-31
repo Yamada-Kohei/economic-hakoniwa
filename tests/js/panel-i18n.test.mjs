@@ -9,6 +9,10 @@ const japanese = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}、。・
 
 Object.assign(globalThis, catalogStubs({
   "種類": "Type",
+  "段階": "Grade",
+  "機械": "Machinery",
+  "%(pct)s%（使う分だけそろえています）": "%(pct)s% (only enough machinery for current use)",
+  "%(pct)s%（傷んだ分は手作業に戻ります）": "%(pct)s% (manual labor replaces worn machinery)",
   "所有": "Ownership",
   "%(owner)s・%(accounting)s": "%(owner)s, %(accounting)s",
   "従業者": "Employees",
@@ -58,6 +62,18 @@ test("施設の欄は見出しと区切りを訳し、必要な人数で単数�
   const many = p.facilityHtml({ ...facility, workers: 1, workers_needed: 2 });
   assert.ok(many.includes("<th>Employees</th><td>1 / 2 people</td>"));
   assert.doesNotMatch(one + many, japanese);
+});
+
+test("使う分だけそろえる機械は、全量でも傷みと区別して訳す", () => {
+  const farm = { ...facility, grade_name: "Mechanized", machines: 0.4 };
+  const row = (attrs) => panel().facilityHtml({ ...farm, ...attrs });
+  assert.ok(row({}).includes("40% (manual labor replaces worn machinery)"));
+  assert.ok(row({ machines: 1 }).includes("<th>Machinery</th><td>100%</td>"));
+  for (const machines of [0.4, 1]) {
+    const html = row({ machines, machines_by_use: true });
+    assert.ok(html.includes(`${machines * 100}% (only enough machinery for current use)`));
+    assert.doesNotMatch(html, /worn machinery/);
+  }
 });
 
 test("作付けの切り替えはサーバーの英語の文から先頭の見出しだけを除く", () => {

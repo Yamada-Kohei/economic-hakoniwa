@@ -127,10 +127,11 @@ def _store(defs: Defs, f: Facility, have: dict[str, int]) -> None:
 
 
 def needs_repair(defs: Defs, config: GameConfig, f: Facility) -> bool:
-    """設備を直したいか: 設備の割合が直したい割合に届かないか、機械が新品でない（機械は傷んだ分だけ
-    人手が戻るので、操業目標でなく新品まで直す）。"""
-    return condition(f) < level(config, f) or (
-        bool(machine_goods(defs, f)) and fac.machine_ratio(f) < FULL
+    """機械は新品まで、使う分だけそろえる機械（FM-104）とほかの設備は目標の 1 刻み先まで直す。"""
+    goal = level(config, f)
+    return condition(f) < goal or (
+        bool(machine_goods(defs, f))
+        and fac.machine_ratio(f) < (goal if fac.MACHINES_BY_USE in f.ext else FULL)
     )
 
 
@@ -204,6 +205,7 @@ def wants(
     足りない資材で届く割合までにする（設備の割合は一番少ない資材で決まるので、ほかの資材だけ
     買っても直らない）。"""
     goal = level(config, f)
+    machine_goal = goal if fac.MACHINES_BY_USE in f.ext else FULL
     have = holdings(defs, f)
     machines = machine_goods(defs, f)
     if room is not None:
@@ -218,8 +220,8 @@ def wants(
         goal = min(goal, reach)
     out = {}
     for good, qty in sorted(kit_of(defs, f).items()):
-        if good in machines:  # 機械は新品まで（手に入る量まで）
-            need = qty - have.get(good, 0)
+        if good in machines:  # 機械はほかの資材の不足によらず、手に入る量まで
+            need = fac.scale(qty, machine_goal) - have.get(good, 0)
             if room is not None:
                 need = min(need, room.get(good, 0))
         else:
@@ -297,6 +299,17 @@ def expand(defs: Defs, f: Facility, added: int = 1) -> None:
     for good, qty in kit(defs, f.kind).items():
         have[good] = have.get(good, 0) + qty * added
     _store(defs, f, have)
+
+
+def add_grade_materials(defs: Defs, f: Facility, before: dict[str, int], site: Facility) -> None:
+    """段階を上げる前の残りに実際の工事分だけ足す（FM-104）。新品にも必ず残量を書く。"""
+    for materials in (
+        fac.materials_of(defs, site),
+        site.ext.get(fac.OWN_MATERIALS, {}).get("materials", {}),
+    ):
+        for good, qty in materials.items():
+            before[good] = before.get(good, 0) + qty
+    _store(defs, f, before)
 
 
 def grow(defs: Defs, f: Facility, before: Mapping[str, int]) -> None:
