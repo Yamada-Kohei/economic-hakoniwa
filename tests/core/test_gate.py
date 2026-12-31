@@ -842,12 +842,12 @@ def _check_fuel_shortage(
     # 入にした種 2: 林業場の燃料が切れたのは T236、窓は T237 から。T238 に届いて戻った）
     calm = [t for t, held in farms.items() if t <= window[0] and held and _all_fuelled(held)]
     base = max(calm, default=window[0])
+    most = max(manual(t) for t in window)
+    print(f"  もと T{base}（手作業の畑の割合 {manual(base):.3f}）→ 窓の中の最大 {most:.3f}")
     # もとがもう全部手作業なら、それ以上は増えない（W-291 の直しで燃料の切れが早まった種 1）。
     # 窓の中で燃料が少しずつ届くと、終わりのターンだけ手作業が減ることがある（種 2、W-296 の後の
     # T236・T240 に 1 つの農場へ燃料が届いた）ので、窓のどこかで、もとより増えたかを見る
-    assert max(manual(t) for t in window) > manual(base) or manual(base) >= 1.0, (
-        "品不足になっても手作業の畑が増えない"
-    )
+    assert most > manual(base) or manual(base) >= 1.0, "品不足になっても手作業の畑が増えない"
 
 
 def _all_fuelled(rows: list[tuple[int, int, int, int]]) -> bool:
@@ -863,10 +863,12 @@ def test_fuel_shortage_is_compared_with_the_turns_before_it():
     _check_fuel_shortage({1: [calm], 2: [calm], 3: [dry], 4: [dry], 5: [calm]}, 4, 6)
     # 窓の初めは足りていて、窓の中で切れた（前からの見方と同じ）
     _check_fuel_shortage({3: [calm], 4: [calm], 5: [dry]}, 4, 6)
-    # 燃料が足りないのに、手作業の畑が増えていない（機械の傷みの方が大きい）なら落とす
-    worn = (full // 2, full // 4, 400, 390)
-    with pytest.raises(AssertionError):
-        _check_fuel_shortage({3: [(full, full // 4, 390, 390)], 4: [worn], 5: [worn]}, 4, 6)
+    # 燃料の足りていたターンがなければ窓の初めがもとで、窓の中で手作業の畑が増えなければ落とす
+    half = (full // 2, full, 280, 160)
+    with pytest.raises(AssertionError, match="品不足になっても手作業の畑が増えない"):
+        _check_fuel_shortage({4: [half], 5: [half]}, 4, 6)
+    # 窓の前に足りていたターンがあれば、窓の中が横ばいでも、そのターンより増えている
+    _check_fuel_shortage({3: [calm], 4: [half], 5: [half]}, 4, 6)
 
 
 def test_same_seed_same_result(game):
