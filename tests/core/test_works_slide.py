@@ -62,9 +62,9 @@ def _state(island, f, qty, limit, kind=SITE, freight=0, estimate=True):
     return Order(qty, limit, 1), party
 
 
-def _factory(game, island, qty, limit):
+def _factory(game, island, qty, limit, f=None):
     """工場の買い（国の工事のほかの買い手）。お金は足りている。"""
-    f = add(island, "food_factory", 7, 7)
+    f = f or add(island, "food_factory", 7, 7)
     payer = Payer(facility_entity(f.id))
     ledger.pay(island, ledger.CB, payer.entity, 10 * gross_cost(limit, qty, 0, 0), "trade")
     party = Party(FACILITY, payer.entity, payer, 0, 0, f)
@@ -151,7 +151,15 @@ def test_private_sites_and_official_prices_are_left_alone(game, monkeypatch):
     assert book.buys[0][0].limit == limit
 
 
-def test_buys_from_every_seller_within_the_slide(game, monkeypatch):
+@pytest.fixture(params=[False, True], ids=["cheapest_first", "near_asks_share"])
+def near(request, game, monkeypatch):
+    """売りが余ったとき、安い順に売り切るか、値札の近い売り手で分け合うか（MK-68）。"""
+    setting = {"enabled": request.param, "width": 0.05}
+    monkeypatch.setitem(game.config.get("market"), "share_near_asks", setting)
+    return request.param
+
+
+def test_buys_from_every_seller_within_the_slide(game, monkeypatch, near):
     """一番安い売りだけでは足りないとき、上限までの売りから買う。足りるなら安い値段で買う。"""
     for qty, volume, price in [(3000, 3000, 2015), (1000, 1000, 2005), (9000, 4000, 2015)]:
         island, f = _island(game, monkeypatch, 0.01)
@@ -163,6 +171,22 @@ def test_buys_from_every_seller_within_the_slide(game, monkeypatch):
         assert (result.volume, result.price) == (volume, price)
         # 次の積算は、買えた値段と、売れ残りのある一番安い売りの安い方
         assert _ref(island) == (2005 if qty == 1000 else 2015)
+
+
+def test_a_waiting_site_is_estimated_at_the_price_others_paid(game, monkeypatch, near):
+    """工場が 2080 で買い、積算 2000 の工事が買えない月が続いたら、2080 で積算し直す。値札 2000 の
+    売り手は、分け合う形（MK-68）では売れ残りを持つが、その値札で買えた買い手はいない。"""
+    island, f = _island(game, monkeypatch, 0.01)
+    rival = None
+    for turn in range(1, game.config.get("household.reprice_turns") + 1):
+        island.scratch.clear()
+        order = _factory(game, island, 2000, 2200, rival)
+        rival = order[1].facility
+        buys = [_state(island, f, 1000, _limit(game, island)), order]
+        result = _turn(game, island, Book(buys, [_sell(1000, 2000), _sell(3000, 2080)]), turn)
+        assert (result.price, result.bought) == (2080, [0, 2000])
+        assert result.sold == ([500, 1500] if near else [1000, 1000])
+    assert _limit(game, island) == 2080
 
 
 @pytest.mark.parametrize("rival", [0, 1000])

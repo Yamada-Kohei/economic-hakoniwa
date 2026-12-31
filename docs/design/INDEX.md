@@ -126,7 +126,7 @@
 
 ## [3 物と市場と値段](03-market.md)
 
-決まり 66 個、うち仮の決まりの表にあるもの 2 個。
+決まり 67 個、うち仮の決まりの表にあるもの 2 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -181,7 +181,7 @@
 | MK-50 | 買いだけの月の気配を国営の独立採算の施設の買いだけが上げたときの歯止め（W-333、2026-1… | 実装済み・既定は入 | tests/core/test_w297_one_sided_price.py |
 | MK-51 | 足りずに作れなかった施設は売れ行きの見込みを下げない（W-332、2026-12-07）: `m`… | 実装済み・既定は入（12-07 測り w332-1207 で線 9 本とも合格） | tests/core/test_keep_estimate_when_short.py |
 | MK-52 | 1 つずつ数える財は 1 単位ずつ売り買いする（2026-12-08、本人「小数点以下で売られる… | 実装済み・既定は入（自動車・自動車部品 | tests/core/test_whole_units.py |
-| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（3 つ目の形、入にするかは長い測りの後） | tests/core/test_min_shipment.py、tests/core/test_whole_units.py、tests/server/test_trade.py |
+| MK-53 | 圏の市場の荷は最低 1 単位（2026-12-08、本人「すごく少ない単位で貿易が行われている」… | 実装済み・既定は切（3 つ目の形 | tests/core/test_min_shipment.py、tests/core/test_whole_units.py、tests/server/test_trade.py |
 | MK-54 | 取り分で止まった好みの食料を買えなかった量に数える（2026-12-20、W-355、公開世界の… | 実装済み・既定は入（2026-12-22 から、FM-91 と一緒に） | tests/core/test_food_unmet_signal.py |
 | MK-55 | 食料の質を上げるのは使える額の内（2026-12-20、W-238 の残り | 実装済み・既定は入（2026-12-22 から、13 個を一緒に入にした測り switches-… | tests/core/test_food_within_budget.py |
 | MK-56 | 船で届いた傷みやすい食料の値段（2026-12-22、W-359）: `market.lande`… | 実装済み・既定は入（2026-12-23 | tests/core/test_landed_ask.py |
@@ -195,6 +195,7 @@
 | MK-64 | 国の倉庫に残す、国の工事の備え（2026-12-27、台帳 W-420）: `market.wo`… | 実装済み・既定で入（2026-12-30 | tests/core/test_state_inputs_from_warehouse.py |
 | MK-65 | 積算し直した後の国の工事の資材の買い値は、1 か月に決めた割合までの値上がりに付いていく（202… | 実装済み・既定で入（2026-12-28 | tests/core/test_works_slide.py |
 | MK-66 | 契約で届いて市場に出した荷の、持ちすぎの分の値引き（2026-12-30、台帳 W-443 | 実装済み・既定で入（2026-12-31 | tests/core/test_contract_clearance.py |
+| MK-68 | 値札の近い売り手で分け合う（台帳 W-469） | 実装済み・既定で切 | tests/core/test_near_asks.py、tests/core/test_works_slide.py |
 | MK-69 | 売り手のいない財の値段の上げ探りを、安い買い注文で止めない（2026-12-31、台帳 W-47… | 実装済み・既定は切 | tests/core/test_search_past_bids.py |
 
 ## [4 仕事と家計](04-labor.md)
@@ -354,7 +355,7 @@
 | FM-91 | 今ある施設の使い残しの力を見る参入（2026-12-21、W-355 の残り、切り替え `fir`… | 実装済み・既定は入（2026-12-22 から、MK-54 と一緒に、測り fm91-entry… | tests/core/test_entry_spare.py |
 | FM-92 | 段階を上げる工事の採算の確かめを、参入とそろえる（2026-12-23、W-208 へのネオンの… | 実装済み・既定で入（2026-12-23 | tests/core/test_farm_grades.py |
 | FM-93 | 参入の見込みを、建てる場所で見る（2026-12-30、台帳 W-408 | 実装済み・既定で入（2026-12-30 | tests/core/test_entry_at_site.py、tests/core/test_site_by_return.py |
-| FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り w423-idle-farms-1227 で、止まっている畑が決め… | tests/core/test_idle_by_hand.py |
+| FM-95 | 止まっている畑は、機械（肥料あり）と手作業（肥料なし）のうち安く作れるほうで動き始めるとみる（2… | 実装済み・既定は切（長い測り 2 回、w423-idle-farms-1227 と cargo-… | tests/core/test_idle_by_hand.py |
 | FM-96 | 輸入の原料を当てにした発電所の参入（2026-12-27、台帳 W-377・W-254 | 実装済み・既定で入（2026-12-30 | tests/core/test_entry_counts_imports.py |
 | FM-97 | 発電所の燃料の備えの買いを、運ぶ側と掘る側に見せ、2 か月目の燃料の代金を備えの買いに使えるよう… | 実装済み・既定で入（2026-12-30 | tests/core/test_fuel_reserve_demand.py |
 | FM-98 | 民営の工事が集める、動き出すときの手元の資金（2026-12-28、台帳 W-427 | 実装済み・既定は入（切り替え `labor.pay_finishing_crew`、2026-1… | tests/core/test_finishing_crew.py、tests/server/test_help_import_switches.py |
@@ -363,7 +364,7 @@
 | FM-101 | 技術者の席がある施設の参入では、技術者を島の目安（タブ 4 LB-52）で雇うと見積もる | 実装済み | tests/core/test_engineer_pay.py |
 | FM-102 | 国営の施設の休止と再開（2026-12-30、台帳 W-347、公開の世界の掲示板 t/25 #… | 実装済み（2026-12-30 | tests/core/test_offtake.py、tests/core/test_pause_facility.py、tests/core/test_producer_services.py、tests/server/test_facility_page.py、tests/server/test_order_confirm.py |
 | FM-103 | 燃料の切れる発電所は、足りない分だけを、売れ残りの燃料から売り手の言い値で買う（2026-12-… | 実装済み・既定で入（2026-12-31 | tests/core/test_fuel_pays_ask.py |
-| FM-105 | 計画経済の島でも、発電所の燃料の備えの買いを、国営の商社に見せる（2026-12-31、台帳 W… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_fuel_reserve.py |
+| FM-105 | 計画経済の島でも、発電所の燃料の備えの買いを、国営の商社に見せる（2026-12-31、台帳 W… | 実装済み・既定で入（2026-12-31 | tests/core/test_plan_fuel_reserve.py |
 | FM-106 | 燃料を作る施設の自家発電（2026-12-31、台帳 W-468 | 実装済み・既定で入（2026-12-31 | tests/core/test_own_fuel_power.py |
 
 ## [6 国の財政と政策](06-finance.md)
@@ -522,7 +523,7 @@
 
 ## [9 貿易と為替](09-trade.md)
 
-決まり 126 個、うち仮の決まりの表にあるもの 6 個。
+決まり 127 個、うち仮の決まりの表にあるもの 6 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -651,6 +652,7 @@
 | FX-126 | 計画経済の国営の商社が、圏に売りに出して売れなかった輸出の荷は、扱える重さを使わない（2026-… | 実装済み・既定で入（2026-12-31 | tests/core/test_unsold_frees_capacity.py |
 | FX-127 | 計画経済の国営の商社は、輸出する物を買う自国のお金を切らさない（2026-12-31、台帳 W-… | 実装済み・既定は切 | tests/core/test_planned_export_cash.py |
 | FX-131 | 計画経済の国営の商社の扱える重さが足りないターンは、後から来る燃料と主食の分を先に空ける（202… | 実装済み・既定は切（2026-12-31 | tests/core/test_plan_weight_share.py |
+| FX-132 | 売る圏の直し（2026-12-31、台帳 W-397 | 採らない（2026-12-31 | — |
 | FX-133 | 計画経済の国営の商社の月の赤字は、国庫が残らず埋める（2026-12-31、台帳 W-472 | 実装済み・既定は切 | tests/core/test_planned_loss_cover.py |
 
 ## [10 政治と体制](10-politics.md)

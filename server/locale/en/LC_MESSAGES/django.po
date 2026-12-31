@@ -10039,6 +10039,10 @@ msgstr "Central bank foreign currency is not routed directly to trading company 
 msgid "商社は、持ち主が開業の時に出した元手を配当に回さずに残します。荷のない国の商社も、貿易圏に入ればすぐに動き出せます。お金も荷も尽きて人を雇えなくなった商社には、12ターン後に持ち主が元手を出し直します。"
 msgstr "A trading company keeps the capital its owners put in when it opened and never pays it out as dividends, so even one with no cargo can start trading as soon as its country joins a trade bloc. If a company has run out of both money and cargo and cannot hire anyone, its owners put in capital again 12 turns later."
 
+#: server/templates/web/help.html:1137
+msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます。"
+msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves."
+
 #: server/templates/web/help.html:1134
 msgid "商社は、発電所が備えに買い足す分も見て、輸入する燃料の量を決めます（計画経済の島を除く）。"
 msgstr "When a trader decides how much fuel to import, it also counts what the power plants buy to build up their reserves (except in planned economies)."

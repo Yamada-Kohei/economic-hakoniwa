@@ -17,17 +17,20 @@
 片側が余っているとき）は、多い側の注文をまとめて割当ルールで分けます。割当ルールの既定は
 「優先順位の高い順、同じ優先順位の中は量に比例」（hakoniwa_core/allocation.py の by_priority）。
 
+財の市場では、売りが余ったとき、約定価格の近くの売り手で分け合う形も選べます（clear の near。
+MK-68）。値札の差がわずかな売り手は、買い手から見て同じ値札とみなします。
+
 約定価格は指値より不利にならないので、「量 × 指値」のお金を取り置いて出した注文は、
 払えない約定にはなりません。
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
 from hakoniwa_core.allocation import by_priority
-from hakoniwa_core.units import BASIS
+from hakoniwa_core.units import BASIS, part
 
 Allocate = Callable[[int, Sequence[tuple[int, int, int]]], dict[int, int]]
 
@@ -96,6 +99,7 @@ def clear(
     bounds: tuple[int, int] | None = None,
     allocate_buys: Allocate | None = None,
     lot: int = 1,
+    near: int = 0,
 ) -> Result:
     """板寄せで約定価格と注文ごとの約定量を決める。
 
@@ -106,9 +110,16 @@ def clear(
     lot（1 より大きいとき。1 つずつ数える財、MK-52）を渡すと、注文の量を lot の倍に切り捨て、
     約定量も lot の倍で配る（0.041 隻のような端を約定させない）。量が 0 になった注文は値段と気配を
     決めるのに使わない。
+    near（BASIS 分の割合。MK-68）を渡すと、売りが余ったとき、値札の近い売り手で分け合う。安い方から
+    順に、差が near までの値札を 1 つの組にし（ask_groups）、組の中は同じ値札とみて割当ルールで
+    分ける。約定価格は、余りが出る組の中の一番高い値札まで上げる（自分の値札より安く売らせない）。
+    ただし、買い手が 1 人でも買えなくなる手前で止める: 買い手ごとの約定量は、near が 0 のときと
+    同じで、変わるのは「誰から買うか」と、組の幅の内の値段だけ。
     """
     if lot > 1:
-        return _clear_lots(buys, sells, reference, width, cap, allocate, bounds, allocate_buys, lot)
+        return _clear_lots(
+            buys, sells, reference, width, cap, allocate, bounds, allocate_buys, lot, near
+        )
     low, high = bounds if bounds is not None else band(reference, width, cap)
     demand = sum(o.quantity for o in buys)
     supply = sum(o.quantity for o in sells)
@@ -148,6 +159,17 @@ def clear(
     if volume <= 0:
         result.price = min(max((min(asks) + max(bids)) // 2, low), high)
         return result
+    floor = price
+    groups: dict[int, int] = {}
+    if near > 0 and s >= d and price > low:
+        placed = (a for o, a in zip(sells, asks, strict=True) if o.quantity > 0)
+        groups = ask_groups((a for a in placed if low < a <= high), near)
+        above = (a for a, base in groups.items() if a > price and base == groups.get(price))
+        for ask in sorted(above):
+            if sum(o.quantity for o, b in zip(buys, bids, strict=True) if b >= ask) < d:
+                break  # ここまで上げると、買えなくなる買い手がいる
+            price = ask
+        s = sum(o.quantity for o, a in zip(sells, asks, strict=True) if a <= price)
     result.price = price
     result.volume = volume
     buy_side = [
@@ -156,6 +178,10 @@ def clear(
     sell_side = [
         (i, o.quantity, o.priority, -asks[i]) for i, o in enumerate(sells) if asks[i] <= price
     ]
+    if groups:
+        # 組の中は同じ値札とみる。並びは値札の安い順（割り切れない端は、安い売り手から 1 つずつ）
+        sell_side.sort(key=lambda row: -row[3])
+        sell_side = [(i, qty, rank, -groups.get(-ask, -ask)) for i, qty, rank, ask in sell_side]
     if d >= s:
         result.sold = _fill_all(len(sells), sell_side)
         result.bought = _fill_long(
@@ -164,7 +190,21 @@ def clear(
     else:
         result.bought = _fill_all(len(buys), buy_side)
         result.sold = _fill_long(len(sells), sell_side, volume, price == low, allocate)
+        if groups:  # 約定価格は、実際に売れた売り手の一番高い値札まで
+            result.price = max(floor, *(asks[i] for i, qty in enumerate(result.sold) if qty > 0))
     return result
+
+
+def ask_groups(asks: Iterable[int], near: int) -> dict[int, int]:
+    """値札 → その組の一番安い値札。安い方から順に、一番安い値札との差が near（BASIS 分の割合）
+    までの値札を 1 つの組にする（MK-68）。"""
+    groups: dict[int, int] = {}
+    base = 0
+    for ask in sorted(set(asks)):
+        if not groups or ask > base + part(base, near):
+            base = ask
+        groups[ask] = base
+    return groups
 
 
 def _clear_lots(
@@ -177,6 +217,7 @@ def _clear_lots(
     bounds: tuple[int, int] | None,
     allocate_buys: Allocate | None,
     lot: int,
+    near: int = 0,
 ) -> Result:
     """lot 単位の板寄せ: 量を lot で割った数（1 単位 = 1）で板寄せし、量を lot 倍に戻す。値段は
     そのまま。量が 0 の注文は外して板寄せし、約定量 0 で元の並びに戻す。"""
@@ -205,6 +246,7 @@ def _clear_lots(
         mapped(allocate, s_keep),
         bounds,
         mapped(allocate_buys or allocate, b_keep),
+        near=near,
     )
     bought = [0] * len(buys)
     sold = [0] * len(sells)

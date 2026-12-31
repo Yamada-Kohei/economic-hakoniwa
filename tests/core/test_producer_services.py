@@ -1146,7 +1146,7 @@ def test_unsold_months_are_not_spoiled_goods(game, world, monkeypatch):
     """売れ残った人月は、傷んだ品でなく、使われなかった分として記録する。"""
     island = island_of(world, "market")
     monkeypatch.setattr(Market, "_upkeep_requests", lambda *a, **k: [])  # だれも頼まない
-    before = {f.id: f.economy["ask"][GOOD] for f in offices(island)}
+    before = {f.id: f.economy["ask"][GOOD] * f.economy["productivity"] for f in offices(island)}
     island.economy.prices[GOOD] = round(island.economy.prices[GOOD] * 0.95)  # 定価が上がった月
     run(game, world, 1)
     stats = island.stats
@@ -1154,9 +1154,10 @@ def test_unsold_months_are_not_spoiled_goods(game, world, monkeypatch):
     assert not [e for e in island.log if e.args.get("good") == GOOD]
     # 買わなかった月も、統計は 0 で残る（グラフが途切れない）
     assert [stats[f"upkeep.{k}"] for k in ("hours", "paid", "spared", "share")] == [0, 0, 0, 0]
-    # 売れ残っても定価は下げない（賃金が動いた分だけ動く）
+    # 売れ残っても定価は下げない（動くのは、賃金と働き手の生産性が動いた分だけ）
     for f in offices(island):
-        assert f.economy["ask"][GOOD] == pytest.approx(before[f.id], rel=0.03)
+        cost = f.economy["ask"][GOOD] * f.economy["productivity"]
+        assert cost == pytest.approx(before[f.id], rel=0.03)
         offered, sold, too_dear = f.economy["sales"][GOOD]
         assert offered > 0 == sold == too_dear  # 頼む人がいないだけで、値段のせいではない
         assert stock.total(f.stock, GOOD) == 0  # 翌月へは残らない

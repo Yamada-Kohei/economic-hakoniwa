@@ -34,6 +34,7 @@ from server.game import get_game
         ),
         ("power.staffing.engineers", ("技術者が足りない発電所も、同じように",)),
         ("power.fuel_reserve_in_demand", ("商社は、発電所が備えに買い足す分も見て",)),
+        ("power.fuel_reserve_in_plan", ("輸入する燃料の量を決めます。",)),
         ("power.fuel_pays_ask", ("売れ残った燃料を売り手の言い値で買い足します",)),
         ("power.own_fuel.enabled", ("作った燃料の一部で発電して、全力の50%まで動きます",)),
         (
