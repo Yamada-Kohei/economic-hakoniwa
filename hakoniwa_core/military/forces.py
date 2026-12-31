@@ -26,6 +26,13 @@ KEY = "military"
 BUDGET_PERSONNEL = "defense_personnel"  # 兵の賃金と食べ物（予算の項目）
 BUDGET_PROCUREMENT = "defense_procurement"  # 装備の買い入れと編成（予算の項目。③以降）
 BUDGETS = (BUDGET_PERSONNEL, BUDGET_PROCUREMENT)
+WAIT = "wait"  # 国の備蓄の買いが、高いので待ったわけ（MI-73）
+
+
+def buy_by_estimate_on(config: GameConfig) -> bool:
+    """軍の買いの指値を、公共事業の資材と同じ積算の値段から始める切り替え（MI-73・W-478、
+    military.buy_by_estimate）。古い設定では切。"""
+    return bool(config.get("military").get("buy_by_estimate", False))
 
 
 def state_of(island: IslandState, config: GameConfig | None = None) -> dict[str, Any]:
@@ -49,9 +56,10 @@ def record_purchase(
 ) -> bool:
     """国として買う注文（兵の食べ物・弾薬・装備。MI-10・W-184）の、このターンの結果を残す。wanted は
     買いたかった量、filled は約定した量（1000 分の 1 単位）、why は足りなかったわけ（budget・
-    treasury・limit・no_sellers・few_sellers。足りていれば None）。同じ財の注文が 2 つあれば足す。
-    足りないわけが新しく出た（前のターンは足りていたか、わけが違う）ときだけ True を返す
-    （ログに出す）。"""
+    treasury・limit・no_sellers・few_sellers、高いので待った備蓄の wait（MI-73）。足りていれば
+    None）。同じ財の注文が 2 つあれば足す。足りないわけが新しく出た（前のターンは足りていたか、
+    わけが違う）ときだけ True を返す（ログに出す）。待った備蓄は、困った事ではないのでログに出さず、
+    兵の食べ物など同じ財のほかの注文のわけがあれば、そちらを残す。"""
     state = state_of(island)
     rows = state.setdefault("purchases", {})
     row = rows.get(good)
@@ -59,6 +67,9 @@ def record_purchase(
         row = rows[good] = {"turn": turn, "wanted": 0, "filled": 0, "why": None}
     row["wanted"] += wanted
     row["filled"] += filled
+    if why == WAIT:
+        row["why"] = row["why"] or why
+        return False
     if why is not None:
         row["why"] = why
     seen = state.setdefault("purchase_short", {})

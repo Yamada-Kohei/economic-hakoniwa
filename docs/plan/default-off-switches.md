@@ -26,7 +26,7 @@
 
 `python tools/spec/default_off_switches.py list` で、game.yaml にあって表 A に無い物を、足せる行の形で出せる。
 
-## 表 A: false が既定の切り替え（18 件）
+## 表 A: false が既定の切り替え（19 件）
 
 | 名前 | 何をするか | W・台帳の番号 | 測りの結果（一言） |
 |---|---|---|---|
@@ -48,6 +48,7 @@
 | `infrastructure.connect_first` | 電線がつながらずに動けない施設（建った物と工事中の物）へ届く送電線を、工事の列の先頭へ移し、維持の工事の初めに引く（IN-47。`hakoniwa_core/modules/infrastructure/` の `connect_first`） | W-357 | 短い比べ（49 島の世界 3 つ）で、待ちが延べ 673 か月から 0 に。長い測りに合格したら入にする |
 | `trade.plan_spare_amount` | 値段のない財の余りから新しく動かせる軒数を見積もり、順に加盟国に見せる（FX-122。FX-114 が入のとき） | W-419 | 未測定 |
 | `autoplan.recipe_review` | 原料の品切れ・割高が続く国営工場で、同じ物を作れて原料のそろう作り方に替える（GT-59） | W-425 | 未測定 |
+| `military.buy_by_estimate` | 軍の買いの指値を、公共事業の資材と同じ積算の値段から始める。買い手が国だけの軍事品と、兵の食べ物・部隊が使う燃料（外国の部隊へ送る分も）は、足りなければ今の値段の `military.buy_limit`（2）倍までで足りる一番低い値段へ上げ、ほかの買い手もいる物の備蓄と輸送船は待つ。お金は、部隊にいま要る物から先に使う。切なら、いつも今の値段の 2 倍で、財の名前の順に注文する（設計書 15 軍事と戦争 MI-73。`hakoniwa_core/modules/military/`・`hakoniwa_core/modules/market/`） | W-478 | 未測定 |
 
 ## 表 B: 0 で切になる切り替え（2 件）
 
