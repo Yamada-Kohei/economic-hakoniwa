@@ -3,15 +3,93 @@
 from dataclasses import replace
 from random import Random
 
+from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra, ledger
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.freeze import freeze
 from hakoniwa_core.economy import freight
+from hakoniwa_core.modules import employment, firms, market
 from hakoniwa_core.modules.infrastructure import Works, forget_upkeep
 from hakoniwa_core.trade import merchant
 from tests.core.test_infrastructure import _ctx
-from tests.core.test_rules import freight_island, make_island
+from tests.core.test_rules import add, freight_island, home, make_island, with_economy
 from tests.core.test_rules import game as game  # noqa: F401
+
+
+def test_makers_follow_the_pack():
+    def pack(*kinds):
+        recipes = {key: {"outputs": {"ore": 1}} for key in ("a", "b")}
+        return freeze({"facilities": {kind: {"recipes": recipes} for kind in kinds}})
+
+    first = Defs(pack("mine", "dig"), {}, ())
+    assert first.makers_of("ore") == ("dig", "mine")
+    second = replace(first, tables=pack("pit"))
+    assert second.makers_of("ore") == ("pit",)
+    assert second.makers_of("coal") == ()
+    assert first.makers_of("ore") == ("dig", "mine")
+
+
+def test_entry_supply_lasts_one_record(game, monkeypatch):
+    island, far, *_ = freight_island(game)
+    ctx = _ctx(game, "market")
+    capacity = firms.EntryExit._capacity
+    seen = []
+
+    def count(*args, **kwargs):
+        result = capacity(*args, **kwargs)
+        seen.append(result["wood"])
+        return result
+
+    monkeypatch.setattr(firms.EntryExit, "_capacity", staticmethod(count))
+    monkeypatch.setattr(firms.EntryExit, "_threshold", staticmethod(lambda *_: 0.1))
+    island.scratch[market.WANTED] = {"wood": 10, "steel": 10}
+    market.Market._record(island, ctx, {}, {}, {})
+    assert len(seen) == 1
+    far.ext[fac.SIZE] = 2
+    market.Market._record(island, ctx, {}, {}, {})
+    assert len(seen) == 2 and seen[1] > seen[0]
+    # 差し替えた式は島を変えられるので、財の間でも使い回さない。
+    monkeypatch.setitem(ctx.formulas, "entry_return", lambda *a, **kw: firms.entry_return(*a, **kw))
+    market.Market._record(island, ctx, {}, {}, {})
+    assert len(seen) == 4
+
+
+def test_capacity_tracks_recipe_size(game):
+    island, _, plant, *_ = freight_island(game)
+    ctx = _ctx(game, "firms")
+    before = {}
+    firms.EntryExit._capacity(island, ctx, uses=before)
+    plant.ext[fac.SIZE] = 2
+    after = {}
+    firms.EntryExit._capacity(island, ctx, uses=after)
+    assert after == firms.EntryExit._capacity(island, ctx, "inputs")
+    assert after["wood"] > before["wood"]
+
+
+def test_line_work_follows_length_and_supply(game):
+    goods = set(game.defs.goods)
+    one = firms._line_work(game.defs, 1, goods)
+    two = firms._line_work(game.defs, 2, goods)
+    assert two["materials"] == {g: 2 * q for g, q in one["materials"].items()}
+    goods.clear()
+    assert firms._line_work(game.defs, 2, goods)[0] == "materials"
+
+
+def test_hiring_reorders_after_wage_change(game):
+    island = make_island(game)
+    home(game, island, 5, 6, 1000)
+    home(game, island, 2, 13, 20000, level="metropolis")  # 通勤圏の外で国庫を厚くする
+    farms = [add(island, "farm", x, 5) for x in (5, 6)]
+    with_economy(game, island)
+    stage = employment.Employment()
+    stage.run_island(island, _ctx(game))
+    for first, second in (farms[::-1], farms):
+        before = first.workers
+        first.economy["wage"] = 1500
+        second.economy["wage"] = 800
+        stage.run_island(island, _ctx(game))
+        assert first.workers > before
+        assert second.economy["poached"] > 0
 
 
 def test_new_pack_has_its_own_tables_and_output_limits():

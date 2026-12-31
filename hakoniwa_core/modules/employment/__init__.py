@@ -205,12 +205,12 @@ class Employment(IslandStage):
         refresh_farming(defs, config, island)
         if island.has_economy:
             settle_arrears(island)
-        planned_now = planning.is_planned(island, defs)
+        planned = planning.is_planned(island, defs)
         recycling.refresh_charges(island, defs, config)  # 製鉄所の転炉に混ぜる鉄くず（FM-88）
         for f in island.facilities:
             fac.refresh_fuel(defs, f)  # 燃料の足りない機械の畑は手作業で（FM-51）
             fac.refresh_fertilizer(defs, f)  # 肥料の足りない畑は肥料なしで（FM-53）
-            if planning.STAFF_CAP in f.ext and (not planned_now or f.owner != OWNER_STATE):
+            if planning.STAFF_CAP in f.ext and (not planned or f.owner != OWNER_STATE):
                 # 計画経済をやめた・民営化したら人員の枠は消える（雇わない施設の枠も。PL-59）
                 f.ext.pop(planning.STAFF_CAP, None)
                 f.ext.pop(STAFF_CAPPED, None)
@@ -248,7 +248,6 @@ class Employment(IslandStage):
                 continue
             f.economy["wage"] = wage
             plans.append((f, wage))
-        planned = planning.is_planned(island, defs)
         infrastructure.connect_first(island, ctx)  # 動けない施設への送電線を列の先頭へ（IN-47）
         # 公共事業が要る人手を土木業者に注文する（施設が雇いたい人数を決める前。IN-31）。施設の
         # 工事の人手も頼む（W-284。切り替えが入のとき、維持の後・新しいインフラの工事の前に）
@@ -308,6 +307,7 @@ class Employment(IslandStage):
         general = {fid: wanted[fid] - engineers.get(fid, 0) for fid in wanted}
         # 1. 雇い続ける（遠いマスの人から減らす）
         shops: dict[int, dict[Pos, int]] = {}  # 商業・サービス業の中心ごとの人数
+        food_kinds = {kind for kind in {f.kind for f, _ in plans} if fac.food_maker(defs, kind)}
         for f, _ in plans:
             if services.is_services(config, f):
                 shops[f.id] = services.quotas(island, config, general[f.id])
@@ -316,24 +316,27 @@ class Employment(IslandStage):
                 continue
             keep: dict[Pos, int] = {}
             left = general[f.id]
-            feeds = fac.food_maker(defs, f.kind)
+            field_labor = fields if f.kind in food_kinds else {}
             for pos, count in sorted(
                 staff_of(f).items(), key=lambda kv: (self._dist(f, kv[0]), kv[0][1], kv[0][0])
             ):
-                take = _take(free, fields if feeds else {}, pos, min(count, left))
+                take = _take(free, field_labor, pos, min(count, left))
                 if take > 0:
                     keep[pos] = take
                     left -= take
             staff[f.id] = keep
         # 計画経済の島は、公共事業も前のターンの作業員を雇い続ける（PL-59。賃金は取り置いた分の中）
         kept_works = self._keep_works(island, free) if planned and island.has_economy else {}
-        start = {fid: sum(s.values()) for fid, s in staff.items()}
         poached: dict[int, int] = {}
         limit = config.get("labor.poach_limit")
         gap = config.get("labor.poach_gap")
         poach_needs_wage = config.get("services.poach_needs_wage")
-        by_id = {f.id: (f, wage) for f, wage in plans}
-        shop_ids = [fid for _, fid in sorted((w, f.id) for f, w in plans if f.id in shops)]
+        # 引き抜く順と上限は雇い始めの人数で決まる。残りの人数は各回に確かめる。
+        caps = {fid: int(sum(s.values()) * limit) for fid, s in staff.items()}
+        by_wage = sorted((w, f.id) for f, w in plans if caps[f.id] > 0)
+        by_spare = [(w, fid) for w, fid in by_wage if fid in spare]
+        priorities = {f.id: fac.priority_of(defs, config, f) for f, _ in plans} if planned else {}
+        shop_ids = [fid for _, fid in by_wage if fid in shops]
         hire_works = self._works_hirer(
             island,
             ctx,
@@ -343,9 +346,8 @@ class Employment(IslandStage):
             everywhere,
             staff,
             shop_ids,
-            start,
+            caps,
             poached,
-            limit,
             kept_works,
             planned,
         )
@@ -362,11 +364,11 @@ class Employment(IslandStage):
             if missing <= 0:
                 continue
             area = everywhere if self._island_wide(ctx, f) else self._area(island, ctx, f)
-            feeds = fac.food_maker(defs, f.kind)
+            field_labor = fields if f.kind in food_kinds else {}
             for pos in area:
                 if missing <= 0:
                     break
-                take = _take(free, fields if feeds else {}, pos, missing)
+                take = _take(free, field_labor, pos, missing)
                 if take > 0:
                     staff[f.id][pos] = staff[f.id].get(pos, 0) + take
                     missing -= take
@@ -374,83 +376,55 @@ class Employment(IslandStage):
                 continue
             reach = set(area)
             # 計画経済の島では、賃金の差で引き抜けるのは優先度が相手以上の施設だけ（PL-59）
-            mine = fac.priority_of(defs, config, f)
+            mine = priorities.get(f.id, 0)
             # 抱えている余った人（解雇の決まり）は、人手の足りない施設が賃金の差がなくても先に
             # 雇える。仕事のない席にいる人は、同じか高い賃金の仕事があれば自分から移る（手当は
             # ない）。安い所へは移らず、1 か月に移るのは引き抜きと同じ上限（labor.poach_limit）
             # まで。抱えた人が働かずにいる横で、ほかの施設が人を雇えず、足りない品を島の外から
             # 買っていた（X870 の比べの銀行の救済。2026-11-11）
-            for _, vid in sorted(
-                (other_wage, other.id)
-                for other, other_wage in plans
-                if spare.get(other.id, 0) > 0
-                and other.id != f.id
-                and other_wage <= wage
-                and (not planned or mine >= fac.priority_of(defs, config, other))
-            ):
-                if missing <= 0:
-                    break
-                room = int(start.get(vid, 0) * limit) - poached.get(vid, 0)
-                if room <= 0:
-                    continue
-                for pos in sorted(
-                    (p for p in staff[vid] if p in reach),
-                    key=lambda p: (self._dist(f, p), p[1], p[0]),
-                ):
-                    take = min(staff[vid][pos], missing, spare[vid], room)
-                    if take <= 0:
-                        continue
-                    staff[vid][pos] -= take
-                    staff[f.id][pos] = staff[f.id].get(pos, 0) + take
-                    poached[vid] = poached.get(vid, 0) + take
-                    spare[vid] -= take
-                    room -= take
-                    missing -= take
-                    if missing <= 0 or spare[vid] <= 0 or room <= 0:
+            ceiling = wage * (1 - gap)
+            for surplus, candidates in ((True, by_spare), (False, by_wage)):
+                for other_wage, vid in candidates:
+                    if missing <= 0:
                         break
-            if missing <= 0:
-                continue
-            victims = sorted(
-                (
-                    (other_wage, other.id)
-                    for other, other_wage in plans
-                    if other.id != f.id
-                    and (
-                        (other.id in shops and (wage >= other_wage or not poach_needs_wage))
-                        or (
-                            other_wage <= wage * (1 - gap)
-                            and (not planned or mine >= fac.priority_of(defs, config, other))
-                        )
-                    )
-                ),
-            )
-            for _, vid in victims:
-                if missing <= 0:
-                    break
-                victim, _ = by_id[vid]
-                room = int(start.get(vid, 0) * limit) - poached.get(vid, 0)
-                if room <= 0:
-                    continue
-                for pos in sorted(
-                    (p for p in staff[vid] if p in reach),
-                    key=lambda p: (self._dist(f, p), p[1], p[0]),
-                ):
-                    take = min(staff[vid][pos], missing, room)
-                    if take <= 0:
+                    if vid == f.id:
                         continue
-                    staff[vid][pos] -= take
-                    staff[f.id][pos] = staff[f.id].get(pos, 0) + take
-                    poached[vid] = poached.get(vid, 0) + take
-                    missing -= take
-                    room -= take
-                    if missing <= 0 or room <= 0:
-                        break
+                    allowed = not planned or mine >= priorities[vid]
+                    if surplus:
+                        if not allowed or other_wage > wage or spare[vid] <= 0:
+                            continue
+                    elif not (
+                        (vid in shops and (wage >= other_wage or not poach_needs_wage))
+                        or (other_wage <= ceiling and allowed)
+                    ):
+                        continue
+                    room = caps[vid] - poached.get(vid, 0)
+                    if surplus:
+                        room = min(room, spare[vid])
+                    if room <= 0:
+                        continue
+                    for pos in sorted(
+                        (p for p in staff[vid] if p in reach),
+                        key=lambda p: (self._dist(f, p), p[1], p[0]),
+                    ):
+                        take = min(staff[vid][pos], missing, room)
+                        if take <= 0:
+                            continue
+                        staff[vid][pos] -= take
+                        staff[f.id][pos] = staff[f.id].get(pos, 0) + take
+                        poached[vid] = poached.get(vid, 0) + take
+                        if surplus:
+                            spare[vid] -= take
+                        room -= take
+                        missing -= take
+                        if missing <= 0 or room <= 0:
+                            break
         # 業者が雇いきれずに届けられない施設の工事の分を、工事が直に雇う（W-284。IN-32 と同じ）
         self._backfill_sites(island, ctx, plans, staff, general, wanted, free, fields, everywhere)
         employed = hire_works(None)
         # 店は、ほかの施設と公共事業が雇った後に残った失業者を雇う（引き抜かれた分を数え直してから）
         for fid, plan in shops.items():
-            shop, _ = by_id[fid]
+            shop = terms[fid].f
             if poached.get(fid):
                 services.recount(island, config, shop, plan, staff[fid])
             services.hire(island, config, shop, plan, staff[fid], free)
@@ -486,7 +460,7 @@ class Employment(IslandStage):
             paid_seats = general[f.id] - unpaid[f.id]
             regular = hired - guaranteed.get(f.id, 0)
             unhired = max(0, paid_seats - regular - spared)
-            contracts.release(island, payer_of(defs, config, f), f, unhired * wage)
+            contracts.release(island, terms[f.id].payer, f, unhired * wage)
             owed = max(0, regular + spared - paid_seats)
             if owed:
                 f.economy["unpaid"] = owed
@@ -525,7 +499,7 @@ class Employment(IslandStage):
             owed = f.economy.get("unpaid", 0)
             if owed <= 0 or wage <= 0:
                 continue
-            payer = payer_of(defs, config, f)
+            payer = terms[f.id].payer
             cover = min(owed, funds.available(island, payer) // wage)
             if cover <= 0:
                 continue
@@ -739,7 +713,10 @@ class Employment(IslandStage):
                     continue
                 # 国営の施設の設備を直す資材の代金も、新しい工事の賃金より先に取り置く（回6）
                 payer = Payer(ledger.GOV, CONSTRUCTION)
-                hold = min(sites.repairs(), funds.available(island, payer))
+                # 運送業を雇うと _surcharge で運賃を捨てる。ここで使わない民営の
+                # 修理のためだけに、割り増し前の運賃を全施設で計算しない。
+                reset_rates = any(is_transport(config, f) for f, _ in plans)
+                hold = min(sites.repairs(state_only=reset_rates), funds.available(island, payer))
                 if hold > 0:
                     funds.commit(island, payer, hold)
                     island.scratch.setdefault(SITE_HOLDS, []).append((payer, hold))
@@ -767,7 +744,9 @@ class Employment(IslandStage):
         if t.per_worker > 0:
             want = min(want, (money + cover) // t.per_worker)
         # 年の予算の月割りで止まっている（お金はある）ときは遅配にしない
-        short = money >= funds.available(island, t.payer, capped=False)
+        short = t.payer.entity != ledger.GOV or money >= funds.available(
+            island, t.payer, capped=False
+        )
         self._settle(island, ctx, t, max(0, want), short, None, cover)
         if not t.f.built and sites is not None:
             # 工事は、市場で買う資材の代金も続けて取り置く（作業員の賃金と資材の代金の両方に、
@@ -828,7 +807,6 @@ class Employment(IslandStage):
         ]
         whole = sum(w for _, w in weights)
         rationed = whole > money
-        shares = proportional(money, weights)
         if rationed and payer.item:
             # 要る額に対して分けた割合（項目ごとに一番低い組。国の要約に出す）
             key = f"budget_share.{payer.item}"
@@ -836,6 +814,7 @@ class Employment(IslandStage):
             island.stats[key] = min(ratio, island.stats.get(key, ratio))
         want: dict[int, int] = {}
         left = money
+        shares = proportional(money, weights) if rationed else {}
         for t in group:
             n = t.need
             if rationed and per_worker(t) > 0:
@@ -987,9 +966,8 @@ class Employment(IslandStage):
         everywhere: list[Pos],
         staff: dict[int, dict[Pos, int]],
         shop_ids: list[int],
-        start: dict[int, int],
+        caps: dict[int, int],
         poached: dict[int, int],
-        limit: float,
         kept: dict[Pos, int],
         planned: bool,
     ):
@@ -1004,7 +982,7 @@ class Employment(IslandStage):
         config = ctx.config
 
         def room(fid: int) -> int:
-            return max(0, int(start.get(fid, 0) * limit) - poached.get(fid, 0))
+            return max(0, caps[fid] - poached.get(fid, 0))
 
         def from_shops(missing: int) -> dict[Pos, int]:
             taken: dict[Pos, int] = {}
@@ -1280,8 +1258,10 @@ class Employment(IslandStage):
         self._poach_engineers(island, ctx, plans, seats, out)
         for f, wage in plans:
             empty = seats[f.id] - out.get(f.id, 0)
+            if empty <= 0:
+                continue
             extra = fac.engineer_wage_of(config, f, wage) - wage
-            if empty > 0 and extra > 0:
+            if extra > 0:
                 funds.release(island, payer_of(ctx.defs, config, f), empty * extra)
         island.scratch["engineers_left"] = pool
         return out

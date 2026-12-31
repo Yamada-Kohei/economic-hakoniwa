@@ -1970,13 +1970,13 @@ class SiteFunds:
             amount += gross_cost(limit, buy, freight_on(self.rates.get(f.id, 0), good), 0)
         return amount
 
-    def repairs(self) -> int:
+    def repairs(self, *, state_only: bool = False) -> int:
         """国営の施設の傷んだ設備を直す資材に、市場で払う額の見込み（回6。国の倉庫の分と、前の
         ターンに売りに出ていた量を超える分は除く。運賃は見込まない）。"""
         island, defs, config = self.island, self.ctx.defs, self.ctx.config
         width = to_basis(config.get("market.band"))
         amount = 0
-        for f, _, _ in Market._repairs(island, self.ctx):
+        for f, _, _ in Market._repairs(island, self.ctx, state_only=state_only):
             if f.owner == OWNER_PRIVATE:
                 continue
             for good, want in equipment.wants(defs, config, f).items():
@@ -3062,7 +3062,7 @@ class Market(IslandStage):
 
     @staticmethod
     def _repairs(
-        island: IslandState, ctx: StageContext
+        island: IslandState, ctx: StageContext, *, state_only: bool = False
     ) -> list[tuple[Facility, int | None, dict[str, int]]]:
         """傷んだ設備を直す施設（回6）と、民営なら全力の変動費の利益と比べに使った値段。国営は採算を
         比べず、民営は直す採算が合うときだけ（economy/equipment.py の worthwhile）。差し押さえ中・
@@ -3071,9 +3071,11 @@ class Market(IslandStage):
 
         defs, config = ctx.defs, ctx.config
         prices: dict[str, int] = {}
-        rates = freight_rates.facility_rates(island, defs, config)
+        rates = {} if state_only else freight_rates.facility_rates(island, defs, config)
         found: list[tuple[Facility, int | None, dict[str, int]]] = []
         for f in sorted(island.facilities, key=lambda f: f.id):
+            if state_only and f.owner == OWNER_PRIVATE:
+                continue
             # 管財人のもとの施設は設備を直さない（FM-59。直すのは買い手）
             if not equipment.has_equipment(defs, config, f) or is_stopped(f) or is_seized(f):
                 continue
@@ -7734,7 +7736,7 @@ class Market(IslandStage):
                 prices[good] = price
             elif own > 0:
                 wanted[good] = wanted.get(good, 0) + own
-        from hakoniwa_core.modules.firms import entry_price  # firms は market を読むので、ここで
+        from hakoniwa_core.modules import firms  # firms は market を読むので、ここで
 
         # 買いたい人がいるのに売りに出なかった財は、島で作り始められる一番安い値段
         # （_supply_floors）が今の値段以上なら、値幅の上端まで上げる（作って採算が合う値段まで
@@ -7780,10 +7782,12 @@ class Market(IslandStage):
                 prices[good] = Market._within_controls(island, ctx, good, lowered)
         no_sellers: dict[str, int] = {}  # 上限が低くて売り手の候補がない財 → 一番安い候補の値段
         import_needs_order = bool(ctx.config.get("market").get("import_floor_needs_order", False))
+        entry_supply = None
 
         def candidates(good: str, price: int, more: float = 0.0) -> list[int]:
             """売りに出なかった財 good を作り始める・輸入する・参入する売り手の候補の値段。more は、
             参入に見合う値段に足す割合（MK-69）。"""
+            nonlocal entry_supply
             floors = Market._supply_floors(island, ctx, good, prices, rates)
             if good in found and found[good].import_floor > 0:
                 landed = found[good].import_floor
@@ -7801,7 +7805,11 @@ class Market(IslandStage):
                     floors.append(landed)
             # 新しく建つ施設が参入に見合う値段も、作り始める値段の候補にする（W-186 回2。島で
             # 作る施設がなくなった財も、参入が見合うまで1ターンに値幅ずつ上がる）
-            entering = entry_price(island, ctx, good)
+            # ここで動かすのは値段だけで、施設・輸入契約・工事は変わらない。
+            # 差し替えた式が島を書き換える場合は、財ごとに調べ直す。
+            if entry_supply is None and ctx.formulas.get("entry_return") is firms.entry_return:
+                entry_supply = firms.EntrySupply(island, ctx)
+            entering = firms.entry_price(island, ctx, good, entry_supply)
             if entering is not None:
                 floors.append(round_money(entering * (1 + more)) if more else entering)
             return floors
