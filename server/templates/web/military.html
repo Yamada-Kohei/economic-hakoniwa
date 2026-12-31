@@ -53,7 +53,7 @@
     {% include "web/military_formation.html" %}
     {% if m.wages_late_turns %}<p class="military-warning" role="status">{% blocktranslate with turns=m.wages_late_turns %}兵の賃金が {{ turns }} ターン遅れています。士気の低下と逃亡に注意してください。{% endblocktranslate %}</p>{% endif %}
     {% if m.hungry %}<p class="military-warning" role="status">{% translate "兵の食べ物が尽きています。練度が落ち、亡くなる兵も出ます。" %}</p>{% endif %}
-    {% for p in m.purchases %}{% if p.short and p.good == "food" %}<p class="military-warning" role="status">{% blocktranslate with name=p.good_name why=p.why_text %}兵の{{ name }}の買い入れが足りませんでした: {{ why }}{% endblocktranslate %}</p>{% endif %}{% endfor %}
+    {% for p in m.purchases %}{% if p.short and p.good == "food" and p.why != "wait" %}<p class="military-warning" role="status">{% blocktranslate with name=p.good_name why=p.why_text %}兵の{{ name }}の買い入れが足りませんでした: {{ why }}{% endblocktranslate %}</p>{% endif %}{% endfor %}
     <h3>{% translate "直近のターン" %} <small class="heading-date">{{ stats_turn|turn_date }}</small></h3>
     <div class="table-scroll"><table><tbody>
       <tr><th>{% translate "払った賃金" %}</th><td>{{ currency|currency_prefix }}{{ m.wages_paid|floatformat:"0g" }}</td></tr>
