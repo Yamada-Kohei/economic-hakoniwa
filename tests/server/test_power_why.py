@@ -105,7 +105,7 @@ def _marks(why: power_why.Why | None) -> tuple[str, str] | None:
 def test_a_country_without_a_running_plant(land):
     town = _town(land, X, 10, 1)
     why = _look(land, 1)
-    assert _marks(why) == ("A2", "orders/")
+    assert _marks(why) == ("A2", "#island-map")
     assert why.cause == "動かせる発電所がありません"
     assert why.remedy.action.startswith(
         "「施設の建設」で発電所を建て、「インフラの工事」の送電線で"
@@ -113,7 +113,7 @@ def test_a_country_without_a_running_plant(land):
     # 閉鎖の途中の発電所と、電気を出さない工事中の施設は、発電所に数えない
     _plant(land, X + 1, 10, 0, 0, "target", economy={"closing": 1})
     _place(land, "refinery", X + 3, 10, built=False)
-    assert _marks(_look(land, 1)) == ("A2", "orders/")
+    assert _marks(_look(land, 1)) == ("A2", "#island-map")
     # 工事中の発電所が 2 つあれば、工事の進んだほう
     _place(land, "thermal_power_plant", X + 1, 12, built=False, progress=1000, name="東")
     west = _place(land, "thermal_power_plant", X + 2, 12, built=False, progress=3000, name="西")
@@ -135,7 +135,7 @@ def test_places_off_the_grid_come_first(land):
     assert why.remedy.action == (
         "「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス 20,14）"
     )
-    assert _marks(_look(land, 0.9)) == ("D", "orders/")  # 半分に届かない
+    assert _marks(_look(land, 0.9)) == ("D", "#island-map")  # 半分に届かない
     mill = _place(land, "refinery", X, 18)
     assert _look(land, 0.8).cause.startswith("1 か所の町と 1 か所の施設が、発電所のある")
     # 休止中・災害で止まっている間・閉鎖の途中の施設は、電気が要らない
@@ -222,7 +222,7 @@ def test_two_grids_and_too_few_plants(land):
     _plant(land, X, 10, 1, 1)
     _town(land, X + 1, 10, 2.5)
     why = _look(land, 1.5)
-    assert _marks(why) == ("D", "orders/")
+    assert _marks(why) == ("D", "#island-map")
     assert why.cause == "発電所はどれも目いっぱい動いていますが、要る量に足りません"
     assert why.remedy.action == (
         "「施設の建設」で発電所を増やします（今の不足は、火力発電所 あと 2 つ分）"
@@ -251,7 +251,7 @@ def test_hydro_plants_are_full_when_they_use_all_the_water(land):
     economy = {"sales": sales, "productivity": 400}
     _place(land, "hydro_power_plant", X, 10, economy=economy)
     _town(land, X + 1, 10, 1.5)
-    assert _marks(_look(land, 1)) == ("D", "orders/")
+    assert _marks(_look(land, 1)) == ("D", "#island-map")
 
 
 # --- 打てる手（燃料と、設備を直す資材が手に入らないとき） ---------------------------------
@@ -426,7 +426,7 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
     _bloc(land, member=False)
     plant = _worn(land, "state", steel=0.5, machinery=0.2)
     why = _look(land, 0.8)
-    assert _marks(why) == ("C", "orders/")  # 資材は市場にある
+    assert _marks(why) == ("C", "fiscal/")  # 資材は市場にある
     assert why.remedy.action == (
         "「予算の変更」で公共事業費を増やします"
         "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
@@ -434,7 +434,7 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
     # 稼働の上限を決めている機械は市場にあり、ほかの資材だけが足りない。鋼鉄を輸入しても直らない
     _market(land, "steel", 5_000_000, 0)
     _market(land, "machinery", 1_000_000, 1_000_000)
-    assert _marks(_look(land, 0.8)) == ("C", "orders/")
+    assert _marks(_look(land, 0.8)) == ("C", "fiscal/")
     # 機械も足りなければ、機械の輸入。国の倉庫にあっても、売り出す手は出さない（国営の設備は、
     # 倉庫の資材を先に使う）
     _market(land, "machinery", 1_000_000, 100_000)
@@ -465,7 +465,7 @@ def test_worn_state_plants_need_money_or_the_missing_material(land):
     plant.save(update_fields=["economy"])
     _market(land, "machinery", 1_000_000, 0)
     why = _look(land, 0.8)
-    assert _marks(why) == ("C", "orders/")
+    assert _marks(why) == ("C", "#island-map")
     assert why.remedy.action.startswith("差し押さえ中の発電所の設備は、買い手が付くまで直りません")
     _market(land, "machinery", 1_000_000, 1_000_000)
     # 残りの割合が同じ資材が 2 つなら、足りないほう
@@ -583,6 +583,15 @@ def test_the_reason_follows_the_note_about_the_rivers(land):
     assert "水力発電所の水が少なく" in plain.text and (plain.url, plain.link) == ("", "")
     assert alert.text == f"{plain.text}。{why.cause}。{why.remedy.action}。"
     assert (alert.url, alert.link) == (why.remedy.url, why.remedy.link)
+
+
+def test_remedies_open_the_pages_where_their_orders_are_given(client, land):
+    """「施設の建設」は地図のマスの窓、「予算の変更」は財政の画面。命令のページには、命令を足す欄が
+    無い（UI-74）。"""
+    client.force_login(land.owner)
+    assert 'id="island-map"' in client.get(f"/islands/{land.id}/").content.decode()
+    assert "set_budget" in client.get(f"/islands/{land.id}/fiscal/").content.decode()
+    assert "set_budget" not in client.get(f"/islands/{land.id}/orders/").content.decode()
 
 
 def test_countries_with_enough_power_are_not_read(land, monkeypatch):

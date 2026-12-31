@@ -23122,6 +23122,10 @@ msgstr "It can be stopped under \"Standing Works of Government Offices\" on the 
 msgid "財政の画面へ"
 msgstr "To the finance screen"
 
+#: server/web/overview.py:1097
+msgid "計画の画面へ"
+msgstr "To the plan screen"
+
 #: server/web/mcp.py:328
 msgid "財政（国庫の収入と支出・予算・税率・国債の一覧）"
 msgstr "Finance (the treasury's revenue and spending, the budget, tax rates, and the list of government bonds)"

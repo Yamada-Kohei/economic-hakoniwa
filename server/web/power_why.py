@@ -162,12 +162,14 @@ def _nets(island: IslandState, turn: int) -> list[_Net]:
     return [nets[grid] for grid in sorted(nets)]
 
 
-def _orders(row: m.Island, action: str) -> Remedy:
-    url = reverse("island_orders", args=[row.id])
-    return Remedy(action, "orders", url, gettext("命令のページへ"))
+def _on_fiscal(row: m.Island, action: str) -> Remedy:
+    """「予算の変更」を出す所（命令のページには、命令を足す欄が無い。UI-74）。"""
+    url = reverse("island_fiscal", args=[row.id])
+    return Remedy(action, "fiscal", url, gettext("財政の画面へ"))
 
 
 def _on_map(row: m.Island, action: str) -> Remedy:
+    """「施設の建設」「インフラの工事」を出す所（地図のマスの窓）。"""
     url = reverse("island", args=[row.id]) + "#island-map"
     return Remedy(action, "map", url, gettext("地図へ"))
 
@@ -200,7 +202,7 @@ def _no_plant(row: m.Island, island: IslandState) -> Why:
     action = gettext(
         "「施設の建設」で発電所を建て、「インフラの工事」の送電線で町と施設につなぎます"
     )
-    return Why("A2", gettext("動かせる発電所がありません"), _orders(row, action))
+    return Why("A2", gettext("動かせる発電所がありません"), _on_map(row, action))
 
 
 def _cut_off(row: m.Island, dark: list[_Place]) -> Why:
@@ -248,7 +250,7 @@ def _too_few(row: m.Island, plants: list[Facility], missing: float) -> Why:
         )
         action = display.with_note(action, note)
     text = gettext("発電所はどれも目いっぱい動いていますが、要る量に足りません")
-    return Why("D", text, _orders(row, action))
+    return Why("D", text, _on_map(row, action))
 
 
 def _idle(row: m.Island, island: IslandState, f: Facility) -> Why:
@@ -305,7 +307,7 @@ def _repair(row: m.Island, island: IslandState, f: Facility) -> Remedy:
             "差し押さえ中の発電所の設備は、買い手が付くまで直りません。"
             "急ぐときは「施設の建設」で発電所を増やします"
         )
-        return _orders(row, action)
+        return _on_map(row, action)
     state = f.owner == OWNER_STATE
     good = _scarcest(row, f)
     if good:
@@ -315,7 +317,7 @@ def _repair(row: m.Island, island: IslandState, f: Facility) -> Remedy:
             "「予算の変更」で公共事業費を増やします"
             "（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
         )
-        return _orders(row, action)
+        return _on_fiscal(row, action)
     # 生産補助で増えるのは直すお金だけで、直す採算の比べ（Market._repairs）には入らない
     action = gettext(
         "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の"
