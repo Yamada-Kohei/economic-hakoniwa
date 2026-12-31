@@ -243,6 +243,8 @@ def farm_gate(game, warmed, monkeypatch):  # noqa: F811
         "_inputs_short": lambda *_: None,
         "_inputs_capped": lambda *_: None,
         "_plant_fill": lambda _i, _c, _k, recipe, *_: float(recipe is farm),
+        # 小さく建てる見方（FM-85）でも、ほかの施設の合図は出さない
+        "_small_fill": lambda _d, _c, _k, _recipe, fill, *_: (fill, fac.FULL),
     }.items():
         monkeypatch.setattr(EntryExit, name, staticmethod(func))
     monkeypatch.setattr(EntryExit, "_build", lambda *_, **__: ("reached", {}))
