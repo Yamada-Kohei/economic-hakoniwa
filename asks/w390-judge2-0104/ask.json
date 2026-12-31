@@ -1,0 +1,1358 @@
+{
+ "name": "w390-judge2-0104",
+ "commit": "903f317c2c9adf85a482a01c64da9d1971282944",
+ "pool": "any",
+ "files": [
+  "judge_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w390j-off-plan-s261",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "261",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s261"
+   ],
+   "summary": [
+    "w390j-off-plan-s261.json",
+    "w390j-off-plan-s261.dig.json",
+    "w390j-off-plan-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s261",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "261",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s261"
+   ],
+   "summary": [
+    "w390j-on-plan-s261.json",
+    "w390j-on-plan-s261.dig.json",
+    "w390j-on-plan-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s262",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "262",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s262"
+   ],
+   "summary": [
+    "w390j-off-plan-s262.json",
+    "w390j-off-plan-s262.dig.json",
+    "w390j-off-plan-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s262",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "262",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s262"
+   ],
+   "summary": [
+    "w390j-on-plan-s262.json",
+    "w390j-on-plan-s262.dig.json",
+    "w390j-on-plan-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s263"
+   ],
+   "summary": [
+    "w390j-off-plan-s263.json",
+    "w390j-off-plan-s263.dig.json",
+    "w390j-off-plan-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s263"
+   ],
+   "summary": [
+    "w390j-on-plan-s263.json",
+    "w390j-on-plan-s263.dig.json",
+    "w390j-on-plan-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s264"
+   ],
+   "summary": [
+    "w390j-off-plan-s264.json",
+    "w390j-off-plan-s264.dig.json",
+    "w390j-off-plan-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s264"
+   ],
+   "summary": [
+    "w390j-on-plan-s264.json",
+    "w390j-on-plan-s264.dig.json",
+    "w390j-on-plan-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s265",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "265",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s265"
+   ],
+   "summary": [
+    "w390j-off-plan-s265.json",
+    "w390j-off-plan-s265.dig.json",
+    "w390j-off-plan-s265.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s265",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "265",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s265"
+   ],
+   "summary": [
+    "w390j-on-plan-s265.json",
+    "w390j-on-plan-s265.dig.json",
+    "w390j-on-plan-s265.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s266",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "266",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s266"
+   ],
+   "summary": [
+    "w390j-off-plan-s266.json",
+    "w390j-off-plan-s266.dig.json",
+    "w390j-off-plan-s266.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s266",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "266",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s266"
+   ],
+   "summary": [
+    "w390j-on-plan-s266.json",
+    "w390j-on-plan-s266.dig.json",
+    "w390j-on-plan-s266.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s267",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "267",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s267"
+   ],
+   "summary": [
+    "w390j-off-plan-s267.json",
+    "w390j-off-plan-s267.dig.json",
+    "w390j-off-plan-s267.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s267",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "267",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s267"
+   ],
+   "summary": [
+    "w390j-on-plan-s267.json",
+    "w390j-on-plan-s267.dig.json",
+    "w390j-on-plan-s267.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-plan-s268",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "268",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-plan-s268"
+   ],
+   "summary": [
+    "w390j-off-plan-s268.json",
+    "w390j-off-plan-s268.dig.json",
+    "w390j-off-plan-s268.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-plan-s268",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "268",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-plan-s268"
+   ],
+   "summary": [
+    "w390j-on-plan-s268.json",
+    "w390j-on-plan-s268.dig.json",
+    "w390j-on-plan-s268.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s263"
+   ],
+   "summary": [
+    "w390j-off-small-s263.json",
+    "w390j-off-small-s263.dig.json",
+    "w390j-off-small-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s263"
+   ],
+   "summary": [
+    "w390j-on-small-s263.json",
+    "w390j-on-small-s263.dig.json",
+    "w390j-on-small-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s264"
+   ],
+   "summary": [
+    "w390j-off-small-s264.json",
+    "w390j-off-small-s264.dig.json",
+    "w390j-off-small-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s264"
+   ],
+   "summary": [
+    "w390j-on-small-s264.json",
+    "w390j-on-small-s264.dig.json",
+    "w390j-on-small-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s265",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "265",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s265"
+   ],
+   "summary": [
+    "w390j-off-small-s265.json",
+    "w390j-off-small-s265.dig.json",
+    "w390j-off-small-s265.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s265",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "265",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s265"
+   ],
+   "summary": [
+    "w390j-on-small-s265.json",
+    "w390j-on-small-s265.dig.json",
+    "w390j-on-small-s265.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s266",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "266",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s266"
+   ],
+   "summary": [
+    "w390j-off-small-s266.json",
+    "w390j-off-small-s266.dig.json",
+    "w390j-off-small-s266.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s266",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "266",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s266"
+   ],
+   "summary": [
+    "w390j-on-small-s266.json",
+    "w390j-on-small-s266.dig.json",
+    "w390j-on-small-s266.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s267",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "267",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s267"
+   ],
+   "summary": [
+    "w390j-off-small-s267.json",
+    "w390j-off-small-s267.dig.json",
+    "w390j-off-small-s267.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s267",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "267",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s267"
+   ],
+   "summary": [
+    "w390j-on-small-s267.json",
+    "w390j-on-small-s267.dig.json",
+    "w390j-on-small-s267.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s268",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "268",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s268"
+   ],
+   "summary": [
+    "w390j-off-small-s268.json",
+    "w390j-off-small-s268.dig.json",
+    "w390j-off-small-s268.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s268",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "268",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s268"
+   ],
+   "summary": [
+    "w390j-on-small-s268.json",
+    "w390j-on-small-s268.dig.json",
+    "w390j-on-small-s268.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s269",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "269",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s269"
+   ],
+   "summary": [
+    "w390j-off-small-s269.json",
+    "w390j-off-small-s269.dig.json",
+    "w390j-off-small-s269.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s269",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "269",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s269"
+   ],
+   "summary": [
+    "w390j-on-small-s269.json",
+    "w390j-on-small-s269.dig.json",
+    "w390j-on-small-s269.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-small-s270",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "270",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-small-s270"
+   ],
+   "summary": [
+    "w390j-off-small-s270.json",
+    "w390j-off-small-s270.dig.json",
+    "w390j-off-small-s270.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-small-s270",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "270",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-small-s270"
+   ],
+   "summary": [
+    "w390j-on-small-s270.json",
+    "w390j-on-small-s270.dig.json",
+    "w390j-on-small-s270.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-open-s261",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "261",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-open-s261"
+   ],
+   "summary": [
+    "w390j-off-open-s261.json",
+    "w390j-off-open-s261.dig.json",
+    "w390j-off-open-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-open-s261",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "261",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-open-s261"
+   ],
+   "summary": [
+    "w390j-on-open-s261.json",
+    "w390j-on-open-s261.dig.json",
+    "w390j-on-open-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-open-s262",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "262",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-open-s262"
+   ],
+   "summary": [
+    "w390j-off-open-s262.json",
+    "w390j-off-open-s262.dig.json",
+    "w390j-off-open-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-open-s262",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "262",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-open-s262"
+   ],
+   "summary": [
+    "w390j-on-open-s262.json",
+    "w390j-on-open-s262.dig.json",
+    "w390j-on-open-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-open-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-open-s263"
+   ],
+   "summary": [
+    "w390j-off-open-s263.json",
+    "w390j-off-open-s263.dig.json",
+    "w390j-off-open-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-open-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "263",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-open-s263"
+   ],
+   "summary": [
+    "w390j-on-open-s263.json",
+    "w390j-on-open-s263.dig.json",
+    "w390j-on-open-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-open-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-off-open-s264"
+   ],
+   "summary": [
+    "w390j-off-open-s264.json",
+    "w390j-off-open-s264.dig.json",
+    "w390j-off-open-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-open-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "264",
+    "--turns",
+    "500",
+    "--name",
+    "w390j-on-open-s264"
+   ],
+   "summary": [
+    "w390j-on-open-s264.json",
+    "w390j-on-open-s264.dig.json",
+    "w390j-on-open-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-independent-s261",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-independent-s261"
+   ],
+   "summary": [
+    "w390j-off-independent-s261.json",
+    "w390j-off-independent-s261.dig.json",
+    "w390j-off-independent-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-independent-s261",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-independent-s261"
+   ],
+   "summary": [
+    "w390j-on-independent-s261.json",
+    "w390j-on-independent-s261.dig.json",
+    "w390j-on-independent-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-independent-s262",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-independent-s262"
+   ],
+   "summary": [
+    "w390j-off-independent-s262.json",
+    "w390j-off-independent-s262.dig.json",
+    "w390j-off-independent-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-independent-s262",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-independent-s262"
+   ],
+   "summary": [
+    "w390j-on-independent-s262.json",
+    "w390j-on-independent-s262.dig.json",
+    "w390j-on-independent-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-independent-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-independent-s263"
+   ],
+   "summary": [
+    "w390j-off-independent-s263.json",
+    "w390j-off-independent-s263.dig.json",
+    "w390j-off-independent-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-independent-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-independent-s263"
+   ],
+   "summary": [
+    "w390j-on-independent-s263.json",
+    "w390j-on-independent-s263.dig.json",
+    "w390j-on-independent-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-independent-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-independent-s264"
+   ],
+   "summary": [
+    "w390j-off-independent-s264.json",
+    "w390j-off-independent-s264.dig.json",
+    "w390j-off-independent-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-independent-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-independent-s264"
+   ],
+   "summary": [
+    "w390j-on-independent-s264.json",
+    "w390j-on-independent-s264.dig.json",
+    "w390j-on-independent-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-none-s261",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-none-s261"
+   ],
+   "summary": [
+    "w390j-off-none-s261.json",
+    "w390j-off-none-s261.dig.json",
+    "w390j-off-none-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-none-s261",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-none-s261"
+   ],
+   "summary": [
+    "w390j-on-none-s261.json",
+    "w390j-on-none-s261.dig.json",
+    "w390j-on-none-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-none-s262",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-none-s262"
+   ],
+   "summary": [
+    "w390j-off-none-s262.json",
+    "w390j-off-none-s262.dig.json",
+    "w390j-off-none-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-none-s262",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-none-s262"
+   ],
+   "summary": [
+    "w390j-on-none-s262.json",
+    "w390j-on-none-s262.dig.json",
+    "w390j-on-none-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-none-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-none-s263"
+   ],
+   "summary": [
+    "w390j-off-none-s263.json",
+    "w390j-off-none-s263.dig.json",
+    "w390j-off-none-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-none-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-none-s263"
+   ],
+   "summary": [
+    "w390j-on-none-s263.json",
+    "w390j-on-none-s263.dig.json",
+    "w390j-on-none-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-none-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-none-s264"
+   ],
+   "summary": [
+    "w390j-off-none-s264.json",
+    "w390j-off-none-s264.dig.json",
+    "w390j-off-none-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-none-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-none-s264"
+   ],
+   "summary": [
+    "w390j-on-none-s264.json",
+    "w390j-on-none-s264.dig.json",
+    "w390j-on-none-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-war-s261",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-war-s261"
+   ],
+   "summary": [
+    "w390j-off-war-s261.json",
+    "w390j-off-war-s261.dig.json",
+    "w390j-off-war-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-war-s261",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "261",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-war-s261"
+   ],
+   "summary": [
+    "w390j-on-war-s261.json",
+    "w390j-on-war-s261.dig.json",
+    "w390j-on-war-s261.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-war-s262",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-war-s262"
+   ],
+   "summary": [
+    "w390j-off-war-s262.json",
+    "w390j-off-war-s262.dig.json",
+    "w390j-off-war-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-war-s262",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "262",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-war-s262"
+   ],
+   "summary": [
+    "w390j-on-war-s262.json",
+    "w390j-on-war-s262.dig.json",
+    "w390j-on-war-s262.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-war-s263",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-war-s263"
+   ],
+   "summary": [
+    "w390j-off-war-s263.json",
+    "w390j-off-war-s263.dig.json",
+    "w390j-off-war-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-war-s263",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "263",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-war-s263"
+   ],
+   "summary": [
+    "w390j-on-war-s263.json",
+    "w390j-on-war-s263.dig.json",
+    "w390j-on-war-s263.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-off-war-s264",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-off-war-s264"
+   ],
+   "summary": [
+    "w390j-off-war-s264.json",
+    "w390j-off-war-s264.dig.json",
+    "w390j-off-war-s264.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w390j-on-war-s264",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "264",
+    "--turns",
+    "300",
+    "--name",
+    "w390j-on-war-s264"
+   ],
+   "summary": [
+    "w390j-on-war-s264.json",
+    "w390j-on-war-s264.dig.json",
+    "w390j-on-war-s264.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
