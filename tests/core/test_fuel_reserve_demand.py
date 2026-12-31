@@ -185,7 +185,9 @@ def _targets(game: Game, traded: WorldState, reserves: tuple[int, int] | None) -
     """買いたい人のいない輸入の財を、1 ターン見直した後の財の状態と、見直す前の狙う量。"""
     world = copy.deepcopy(traded)
     island, f, good, item = _importer(game, world)
-    for key in (traders.OUTLET, traders.REEXPORT, traders.REEXPORT_BLOC, traders.STEADY):
+    # 買い手のいない財の場面なので、値下げ・輸出し直し・直近に売れた量（FX-111）の記録も消す
+    reexport = (traders.REEXPORT, traders.REEXPORT_BLOC)
+    for key in (traders.OUTLET, *reexport, traders.STEADY, traders.SALES):
         item.pop(key, None)
     before = item["m"]
     assert before > 0

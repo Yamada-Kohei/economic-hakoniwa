@@ -16,6 +16,7 @@ import pytest
 from hakoniwa_core.autoplan import queue_orders
 from hakoniwa_core.game import load_game
 from hakoniwa_core.state.generate import generate_world
+from hakoniwa_core.trade import world_state
 from hakoniwa_core.turn import rerun
 from server.turns.relief import unsavable
 from tests.core.test_tenders import run
@@ -47,10 +48,15 @@ def test_only_runs_on_a_copy(tmp_path):
     "scene", [s for s in drill.SCENES if s.trip], ids=lambda s: s.trip.__name__
 )
 def test_each_scene_stumbles_where_it_says(game, trading, monkeypatch, scene):
-    hits = drill.pick(trading)[: scene.hits]
+    # 圏の決済通貨を出している国は輸入の外貨を買わず、trip_fx が当たらないので、後ろへ回す
+    issuers = {b["currency"] for b in world_state(trading)["blocs"]}
+    hits = sorted(drill.pick(trading), key=lambda i: i in issuers)[: scene.hits]
     assert len(hits) == scene.hits
     start = copy.deepcopy(trading)
-    queue_orders(start.islands[hits[0]], [(drill.ORDER, {"name": drill.NEW_NAME})])
+    first = start.islands[hits[0]]
+    queue_orders(first, [(drill.ORDER, {"name": drill.NEW_NAME})])
+    # 1 ターンに実行できる命令の数には限りがある。写しでの稽古（add_order）と同じく、列の先頭に置く
+    first.orders[-1].seq = min(o.seq for o in first.orders) - 1
     scene.trip(game, set(hits), monkeypatch.setattr)
     left = iter(range(8, -1, -1))
 
