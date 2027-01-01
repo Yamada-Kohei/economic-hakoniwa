@@ -1,0 +1,1262 @@
+{
+ "name": "w55-flight-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "w55_probe.py"
+ ],
+ "patches": [
+  "w55.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w55-off-mild-s731",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s731"
+   ],
+   "summary": [
+    "w55-off-mild-s731.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s731",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s731"
+   ],
+   "summary": [
+    "w55-on-mild-s731.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s732",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s732"
+   ],
+   "summary": [
+    "w55-off-mild-s732.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s732",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s732"
+   ],
+   "summary": [
+    "w55-on-mild-s732.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s733",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s733"
+   ],
+   "summary": [
+    "w55-off-mild-s733.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s733",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s733"
+   ],
+   "summary": [
+    "w55-on-mild-s733.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s734",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s734"
+   ],
+   "summary": [
+    "w55-off-mild-s734.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s734",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s734"
+   ],
+   "summary": [
+    "w55-on-mild-s734.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s735",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s735"
+   ],
+   "summary": [
+    "w55-off-mild-s735.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s735",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s735"
+   ],
+   "summary": [
+    "w55-on-mild-s735.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s736",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s736"
+   ],
+   "summary": [
+    "w55-off-mild-s736.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s736",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s736"
+   ],
+   "summary": [
+    "w55-on-mild-s736.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s737",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s737"
+   ],
+   "summary": [
+    "w55-off-mild-s737.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s737",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s737"
+   ],
+   "summary": [
+    "w55-on-mild-s737.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-mild-s738",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-mild-s738"
+   ],
+   "summary": [
+    "w55-off-mild-s738.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-mild-s738",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-mild-s738"
+   ],
+   "summary": [
+    "w55-on-mild-s738.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s739",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s739"
+   ],
+   "summary": [
+    "w55-off-hard-s739.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s739",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s739"
+   ],
+   "summary": [
+    "w55-on-hard-s739.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s740",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s740"
+   ],
+   "summary": [
+    "w55-off-hard-s740.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s740",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s740"
+   ],
+   "summary": [
+    "w55-on-hard-s740.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s741",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s741"
+   ],
+   "summary": [
+    "w55-off-hard-s741.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s741",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s741"
+   ],
+   "summary": [
+    "w55-on-hard-s741.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s742",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s742"
+   ],
+   "summary": [
+    "w55-off-hard-s742.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s742",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s742"
+   ],
+   "summary": [
+    "w55-on-hard-s742.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s743",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s743"
+   ],
+   "summary": [
+    "w55-off-hard-s743.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s743",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s743"
+   ],
+   "summary": [
+    "w55-on-hard-s743.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s744",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s744"
+   ],
+   "summary": [
+    "w55-off-hard-s744.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s744",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s744"
+   ],
+   "summary": [
+    "w55-on-hard-s744.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s745",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s745"
+   ],
+   "summary": [
+    "w55-off-hard-s745.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s745",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s745"
+   ],
+   "summary": [
+    "w55-on-hard-s745.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-hard-s746",
+   "args": [
+    "--arm",
+    "off",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-off-hard-s746"
+   ],
+   "summary": [
+    "w55-off-hard-s746.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-hard-s746",
+   "args": [
+    "--arm",
+    "on",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "w55-on-hard-s746"
+   ],
+   "summary": [
+    "w55-on-hard-s746.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s721"
+   ],
+   "summary": [
+    "w55-off-open-s721.w55.json",
+    "w55-off-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s721"
+   ],
+   "summary": [
+    "w55-on-open-s721.w55.json",
+    "w55-on-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s722"
+   ],
+   "summary": [
+    "w55-off-open-s722.w55.json",
+    "w55-off-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s722"
+   ],
+   "summary": [
+    "w55-on-open-s722.w55.json",
+    "w55-on-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s723",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s723"
+   ],
+   "summary": [
+    "w55-off-open-s723.w55.json",
+    "w55-off-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s723",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s723"
+   ],
+   "summary": [
+    "w55-on-open-s723.w55.json",
+    "w55-on-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s724",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s724"
+   ],
+   "summary": [
+    "w55-off-open-s724.w55.json",
+    "w55-off-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s724",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s724"
+   ],
+   "summary": [
+    "w55-on-open-s724.w55.json",
+    "w55-on-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s725",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s725"
+   ],
+   "summary": [
+    "w55-off-open-s725.w55.json",
+    "w55-off-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s725",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s725"
+   ],
+   "summary": [
+    "w55-on-open-s725.w55.json",
+    "w55-on-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-open-s726",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-open-s726"
+   ],
+   "summary": [
+    "w55-off-open-s726.w55.json",
+    "w55-off-open-s726.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-open-s726",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-open-s726"
+   ],
+   "summary": [
+    "w55-on-open-s726.w55.json",
+    "w55-on-open-s726.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-small-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-small-s721"
+   ],
+   "summary": [
+    "w55-off-small-s721.w55.json",
+    "w55-off-small-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-small-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-small-s721"
+   ],
+   "summary": [
+    "w55-on-small-s721.w55.json",
+    "w55-on-small-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-small-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-small-s722"
+   ],
+   "summary": [
+    "w55-off-small-s722.w55.json",
+    "w55-off-small-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-small-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-small-s722"
+   ],
+   "summary": [
+    "w55-on-small-s722.w55.json",
+    "w55-on-small-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-small-s723",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-small-s723"
+   ],
+   "summary": [
+    "w55-off-small-s723.w55.json",
+    "w55-off-small-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-small-s723",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-small-s723"
+   ],
+   "summary": [
+    "w55-on-small-s723.w55.json",
+    "w55-on-small-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-small-s724",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-small-s724"
+   ],
+   "summary": [
+    "w55-off-small-s724.w55.json",
+    "w55-off-small-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-small-s724",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-small-s724"
+   ],
+   "summary": [
+    "w55-on-small-s724.w55.json",
+    "w55-on-small-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-plan-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-plan-s721"
+   ],
+   "summary": [
+    "w55-off-plan-s721.w55.json",
+    "w55-off-plan-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-plan-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-plan-s721"
+   ],
+   "summary": [
+    "w55-on-plan-s721.w55.json",
+    "w55-on-plan-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-plan-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-off-plan-s722"
+   ],
+   "summary": [
+    "w55-off-plan-s722.w55.json",
+    "w55-off-plan-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-plan-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-on-plan-s722"
+   ],
+   "summary": [
+    "w55-on-plan-s722.w55.json",
+    "w55-on-plan-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-independent-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "w55-off-independent-s721"
+   ],
+   "summary": [
+    "w55-off-independent-s721.w55.json",
+    "w55-off-independent-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-independent-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "w55-on-independent-s721"
+   ],
+   "summary": [
+    "w55-on-independent-s721.w55.json",
+    "w55-on-independent-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-independent-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "w55-off-independent-s722"
+   ],
+   "summary": [
+    "w55-off-independent-s722.w55.json",
+    "w55-off-independent-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-independent-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "w55-on-independent-s722"
+   ],
+   "summary": [
+    "w55-on-independent-s722.w55.json",
+    "w55-on-independent-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-war-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "w55-off-war-s721"
+   ],
+   "summary": [
+    "w55-off-war-s721.w55.json",
+    "w55-off-war-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-war-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "w55-on-war-s721"
+   ],
+   "summary": [
+    "w55-on-war-s721.w55.json",
+    "w55-on-war-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-off-war-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "w55-off-war-s722"
+   ],
+   "summary": [
+    "w55-off-war-s722.w55.json",
+    "w55-off-war-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-on-war-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "w55-on-war-s722"
+   ],
+   "summary": [
+    "w55-on-war-s722.w55.json",
+    "w55-on-war-s722.json"
+   ],
+   "large": []
+  }
+ ]
+}
