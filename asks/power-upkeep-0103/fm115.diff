@@ -1,0 +1,166 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a49..0d0c0da 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1056,6 +1056,13 @@ equipment:
+   # 新品で、燃料と肥料もそろった全力）の利益で見る（FM-108、台帳 W-476）。切なら、機械の傷んだ今の姿の利益を、機械も
+   # 含めて直す代金の入った費用と比べる
+   judge_as_repaired: false
++  # 入なら、動いている民営の発電所は、国営の施設と同じに、採算を比べずに設備を直す（FM-115、台帳 W-530。お金は今までどおり
++  # 施設と企業の預金から）。電気はためられず、余裕の分だけいつも売れ残る（MK-57）ので、電気料金は費用ちょうどまで下がり、
++  # 切だと、傷みが進んで停電し、値段が上がるまで直さない。現実の電力会社も、設備を技術基準に合うように保つ義務がある
++  power_keeps_up: false
++  # 入なら、民営の施設を直す採算の利益に、国の生産補助（FM-57）も数える（FM-115）。売り値の下限は補助の分だけ下がるので、
++  # 切だと、補助を出した国ほど「直しても合わない」と出る
++  repair_with_subsidy: false
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 312d8a9..44e9003 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -255,19 +255,31 @@ def worthwhile(
+ ) -> bool:
+     """民営の持ち主が直すか: 全力の変動費の利益 profit の1年分が、直して持ち続ける年の費用
+     （yearly_cost）以上。値段は直近の平均を渡す（一時の安値で閉じない）。利益は as_repaired の姿で
+-    見る。国営は採算を比べずに直す。"""
+-    if f.owner == OWNER_STATE:
++    見る。国営と、keeps_power の発電所は、採算を比べずに直す。"""
++    if f.owner == OWNER_STATE or keeps_power(defs, config, f):
+         return True
+     return profit * YEAR >= yearly_cost(defs, config, f, prices)
+ 
+ 
++def keeps_power(defs: Defs, config: GameConfig, f: Facility) -> bool:
++    """採算を比べずに設備を保つ、動いている発電所か（FM-115。equipment.power_keeps_up）。
++
++    電気はためられず、発電所は余裕を持って動く（MK-57）ので、電気料金は、いちばん高い発電所の費用
++    （全力で動いた時の傷みまで）に落ち着く。直す代金の利子の分は入らないので、採算を比べると、傷みが
++    進んで停電し、値段が上がるまで直さない。止まっている発電所（燃料が無い・売れない）は、今までどおり
++    比べる。"""
++    if not config.get("equipment").get("power_keeps_up", False) or f.operating_rate <= 0:
++        return False
++    return fac.recipe_of(defs, f)["outputs"].get(config.get("power.good"), 0) > 0
++
++
+ def earned_share(
+     defs: Defs, config: GameConfig, f: Facility, profit: int, prices: Mapping[str, int]
+ ) -> float:
+     """設備を直して持ち続ける年の費用（yearly_cost）のうち、全力の変動費の利益 profit の 1 年分で
+     賄える割合（0〜1）。設備の値打ちは、買い替える値段と、それが稼ぐ分の小さいほうなので、買い替える
+     値段にこの割合を掛けた物が今の値打ちになる。直す採算の合う施設（worthwhile）と国営は 1。"""
+-    if f.owner == OWNER_STATE:
++    if f.owner == OWNER_STATE or keeps_power(defs, config, f):
+         return 1.0
+     earned, cost = profit * YEAR, yearly_cost(defs, config, f, prices)
+     if earned <= 0:
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 13c9bb9..aff64ff 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -394,6 +394,17 @@ def production_subsidy_rate(
+     )
+ 
+ 
++def repair_subsidy(
++    island: IslandState, defs: Defs, config: GameConfig, f: Facility, turn: int
++) -> int:
++    """設備を直す採算（equipment.worthwhile）の利益に数える生産補助の率（1万分の1。FM-115、台帳
++    W-530）。売り値の下限（subsidized_floor）は補助の分だけ下がるので、数えないと、補助を受ける
++    施設ほど、直しても合わないと出る。equipment.repair_with_subsidy が切なら 0。"""
++    if not config.get("equipment").get("repair_with_subsidy", False):
++        return 0
++    return production_subsidy_rate(island, defs, config, f, turn)
++
++
+ def subsidized_floor(
+     island: IslandState,
+     defs: Defs,
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c..2a53d16 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -126,6 +126,7 @@ from hakoniwa_core.economy.prices import (
+     expected_price,
+     hookup_cost,
+     plan_own_materials,
++    repair_subsidy,
+     site_cost,
+     site_material_cost,
+     unit_cost,
+@@ -1342,14 +1343,19 @@ class EntryExit(IslandStage):
+     ) -> bool:
+         """設備の傷みきった施設 f が、直す採算の合う施設か。equipment.judge_as_repaired が入なら、
+         直すかを決める所（市場の段の _repairs）と同じ見方（直した後の姿と、直近の平均の値段）で見る
+-        （FM-108）。切なら、この月の値段と今の姿の採算 outlook。"""
++        （FM-108）。切なら、この月の値段と今の姿の採算 outlook。どちらも、国の生産補助を
++        equipment.repair_with_subsidy が入なら数える（FM-115）。"""
+         config = ctx.config
++        aid = repair_subsidy(island, ctx.defs, config, f, ctx.turn)
+         if config.get("equipment").get("judge_as_repaired", False):
+             prices = average_prices(island, config.get("firms.price_turns"))
+             seen = ship_orders.prices_for(ctx.defs, config, f, prices)  # FX-117
+             after = equipment.as_repaired(config, f)
+             wage = f.economy.get("wage", 0)
+-            outlook = variable_profit(ctx.defs, config, after, seen, wage, rate)
++            outlook = variable_profit(ctx.defs, config, after, seen, wage, rate, aid)
++        elif aid:
++            made = fac.outputs_of(ctx.defs, fac.steady(f))
++            outlook += sum(part(money_of(prices.get(g, 0), q), aid) for g, q in made.items())
+         return equipment.worthwhile(ctx.defs, config, f, outlook, prices)
+ 
+     @staticmethod
+@@ -1946,7 +1952,9 @@ class EntryExit(IslandStage):
+                 continue
+             rate = rates.get(f.id, 0)
+             # 今の設備を直す採算が合わない・直しきれていない施設は、先に直す（増やさない）
+-            profit = variable_profit(defs, config, f, prices, f.economy.get("wage", wage), rate)
++            aid = repair_subsidy(island, defs, config, f, ctx.turn)  # 生産補助も数える（FM-115）
++            pay = f.economy.get("wage", wage)
++            profit = variable_profit(defs, config, f, prices, pay, rate, aid)
+             if equipment.has_equipment(defs, config, f) and (
+                 not equipment.worthwhile(defs, config, f, profit, prices)
+                 or equipment.condition(f) + step < equipment.level(config, f)
+@@ -3852,7 +3860,8 @@ class EntryExit(IslandStage):
+             rate = rates.get(f.id, 0)
+             bought = _as_restarted(island, ctx, f)
+             after = equipment.as_repaired(config, bought)  # 直した後の姿で見る（FM-108）
+-            profit = variable_profit(defs, config, after, prices, wage, rate)
++            aid = repair_subsidy(island, defs, config, f, ctx.turn)  # 生産補助も数える（FM-115）
++            profit = variable_profit(defs, config, after, prices, wage, rate, aid)
+             scrap = round(config.get("equipment.scrap") * fac.FULL)
+             if equipment.condition(f) < scrap and not equipment.worthwhile(
+                 defs, config, f, profit, prices
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a09..b6f6da2 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -112,6 +112,7 @@ from hakoniwa_core.economy.prices import (
+     input_limit,
+     material_limit,
+     production_subsidy_rate,
++    repair_subsidy,
+     subsidized_floor,
+     unit_floor,
+     usual_price,
+@@ -3195,7 +3196,8 @@ class Market(IslandStage):
+                 wage = f.economy.get("wage", 0)
+                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+                 after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
+-                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
++                aid = repair_subsidy(island, defs, config, f, ctx.turn)  # 生産補助（FM-115）
++                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0), aid)
+                 if not equipment.worthwhile(defs, config, f, profit, prices):
+                     continue
+             found.append((f, profit, prices))
+@@ -3329,7 +3331,8 @@ class Market(IslandStage):
+                 wage = f.economy.get("wage", 0)
+                 seen = ship_orders.prices_for(defs, config, f, prices)  # FX-117
+                 after = equipment.as_repaired(config, f)  # 直した後の姿で見る（FM-108）
+-                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0))
++                aid = repair_subsidy(island, defs, config, f, ctx.turn)  # 生産補助（FM-115）
++                profit = variable_profit(defs, config, after, seen, wage, rates.get(f.id, 0), aid)
+                 earned = equipment.earned_share(defs, config, f, profit, prices)
+             steps = producer_services.upkeep_steps(defs, config, f, base, prices, earned)
+             table[f.id] = {

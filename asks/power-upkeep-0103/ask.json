@@ -1,0 +1,1264 @@
+{
+ "name": "power-upkeep-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "power_upkeep_probe.py",
+  "age-s23.b64.txt",
+  "age-s24.b64.txt"
+ ],
+ "patches": [
+  "fm115.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "pu-off-c23-d10000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d10000"
+   ],
+   "summary": [
+    "pu-off-c23-d10000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d11000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d11000"
+   ],
+   "summary": [
+    "pu-off-c23-d11000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d12000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d12000"
+   ],
+   "summary": [
+    "pu-off-c23-d12000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d13000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d13000"
+   ],
+   "summary": [
+    "pu-off-c23-d13000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d14000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d14000"
+   ],
+   "summary": [
+    "pu-off-c23-d14000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d15000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d15000"
+   ],
+   "summary": [
+    "pu-off-c23-d15000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d16000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d16000"
+   ],
+   "summary": [
+    "pu-off-c23-d16000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c23-d17000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c23-d17000"
+   ],
+   "summary": [
+    "pu-off-c23-d17000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d10000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d10000"
+   ],
+   "summary": [
+    "pu-off-c24-d10000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d11000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d11000"
+   ],
+   "summary": [
+    "pu-off-c24-d11000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d12000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d12000"
+   ],
+   "summary": [
+    "pu-off-c24-d12000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d13000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d13000"
+   ],
+   "summary": [
+    "pu-off-c24-d13000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d14000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d14000"
+   ],
+   "summary": [
+    "pu-off-c24-d14000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d15000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d15000"
+   ],
+   "summary": [
+    "pu-off-c24-d15000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d16000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d16000"
+   ],
+   "summary": [
+    "pu-off-c24-d16000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-c24-d17000",
+   "args": [
+    "--arm",
+    "off",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-off-c24-d17000"
+   ],
+   "summary": [
+    "pu-off-c24-d17000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-plan-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-plan-s301"
+   ],
+   "summary": [
+    "pu-off-plan-s301.json",
+    "pu-off-plan-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-plan-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-plan-s302"
+   ],
+   "summary": [
+    "pu-off-plan-s302.json",
+    "pu-off-plan-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-plan-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-plan-s303"
+   ],
+   "summary": [
+    "pu-off-plan-s303.json",
+    "pu-off-plan-s303.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-plan-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-plan-s304"
+   ],
+   "summary": [
+    "pu-off-plan-s304.json",
+    "pu-off-plan-s304.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-small-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-small-s301"
+   ],
+   "summary": [
+    "pu-off-small-s301.json",
+    "pu-off-small-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-small-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-small-s302"
+   ],
+   "summary": [
+    "pu-off-small-s302.json",
+    "pu-off-small-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-small-s303",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-small-s303"
+   ],
+   "summary": [
+    "pu-off-small-s303.json",
+    "pu-off-small-s303.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-small-s304",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-small-s304"
+   ],
+   "summary": [
+    "pu-off-small-s304.json",
+    "pu-off-small-s304.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-open-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-open-s301"
+   ],
+   "summary": [
+    "pu-off-open-s301.json",
+    "pu-off-open-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-open-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-off-open-s302"
+   ],
+   "summary": [
+    "pu-off-open-s302.json",
+    "pu-off-open-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-none-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-none-s301"
+   ],
+   "summary": [
+    "pu-off-none-s301.json",
+    "pu-off-none-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-none-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-none-s302"
+   ],
+   "summary": [
+    "pu-off-none-s302.json",
+    "pu-off-none-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-independent-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-independent-s301"
+   ],
+   "summary": [
+    "pu-off-independent-s301.json",
+    "pu-off-independent-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-independent-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-independent-s302"
+   ],
+   "summary": [
+    "pu-off-independent-s302.json",
+    "pu-off-independent-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-war-s301",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-war-s301"
+   ],
+   "summary": [
+    "pu-off-war-s301.json",
+    "pu-off-war-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-off-war-s302",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-off-war-s302"
+   ],
+   "summary": [
+    "pu-off-war-s302.json",
+    "pu-off-war-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d10000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d10000"
+   ],
+   "summary": [
+    "pu-on-c23-d10000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d11000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d11000"
+   ],
+   "summary": [
+    "pu-on-c23-d11000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d12000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d12000"
+   ],
+   "summary": [
+    "pu-on-c23-d12000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d13000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d13000"
+   ],
+   "summary": [
+    "pu-on-c23-d13000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d14000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d14000"
+   ],
+   "summary": [
+    "pu-on-c23-d14000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d15000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d15000"
+   ],
+   "summary": [
+    "pu-on-c23-d15000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d16000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d16000"
+   ],
+   "summary": [
+    "pu-on-c23-d16000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c23-d17000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "23",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c23-d17000"
+   ],
+   "summary": [
+    "pu-on-c23-d17000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d10000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "10000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d10000"
+   ],
+   "summary": [
+    "pu-on-c24-d10000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d11000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "11000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d11000"
+   ],
+   "summary": [
+    "pu-on-c24-d11000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d12000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "12000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d12000"
+   ],
+   "summary": [
+    "pu-on-c24-d12000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d13000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "13000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d13000"
+   ],
+   "summary": [
+    "pu-on-c24-d13000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d14000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "14000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d14000"
+   ],
+   "summary": [
+    "pu-on-c24-d14000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d15000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "15000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d15000"
+   ],
+   "summary": [
+    "pu-on-c24-d15000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d16000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "16000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d16000"
+   ],
+   "summary": [
+    "pu-on-c24-d16000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-c24-d17000",
+   "args": [
+    "--arm",
+    "on",
+    "--copy",
+    "24",
+    "--shift",
+    "17000",
+    "--turns",
+    "240",
+    "--name",
+    "pu-on-c24-d17000"
+   ],
+   "summary": [
+    "pu-on-c24-d17000.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-plan-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-plan-s301"
+   ],
+   "summary": [
+    "pu-on-plan-s301.json",
+    "pu-on-plan-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-plan-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-plan-s302"
+   ],
+   "summary": [
+    "pu-on-plan-s302.json",
+    "pu-on-plan-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-plan-s303",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-plan-s303"
+   ],
+   "summary": [
+    "pu-on-plan-s303.json",
+    "pu-on-plan-s303.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-plan-s304",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-plan-s304"
+   ],
+   "summary": [
+    "pu-on-plan-s304.json",
+    "pu-on-plan-s304.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-small-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-small-s301"
+   ],
+   "summary": [
+    "pu-on-small-s301.json",
+    "pu-on-small-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-small-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-small-s302"
+   ],
+   "summary": [
+    "pu-on-small-s302.json",
+    "pu-on-small-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-small-s303",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "303",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-small-s303"
+   ],
+   "summary": [
+    "pu-on-small-s303.json",
+    "pu-on-small-s303.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-small-s304",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "304",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-small-s304"
+   ],
+   "summary": [
+    "pu-on-small-s304.json",
+    "pu-on-small-s304.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-open-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "301",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-open-s301"
+   ],
+   "summary": [
+    "pu-on-open-s301.json",
+    "pu-on-open-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-open-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "302",
+    "--turns",
+    "500",
+    "--name",
+    "pu-on-open-s302"
+   ],
+   "summary": [
+    "pu-on-open-s302.json",
+    "pu-on-open-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-none-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-none-s301"
+   ],
+   "summary": [
+    "pu-on-none-s301.json",
+    "pu-on-none-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-none-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-none-s302"
+   ],
+   "summary": [
+    "pu-on-none-s302.json",
+    "pu-on-none-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-independent-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-independent-s301"
+   ],
+   "summary": [
+    "pu-on-independent-s301.json",
+    "pu-on-independent-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-independent-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-independent-s302"
+   ],
+   "summary": [
+    "pu-on-independent-s302.json",
+    "pu-on-independent-s302.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-war-s301",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "301",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-war-s301"
+   ],
+   "summary": [
+    "pu-on-war-s301.json",
+    "pu-on-war-s301.pw.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "pu-on-war-s302",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "302",
+    "--turns",
+    "300",
+    "--name",
+    "pu-on-war-s302"
+   ],
+   "summary": [
+    "pu-on-war-s302.json",
+    "pu-on-war-s302.pw.json"
+   ],
+   "large": []
+  }
+ ]
+}
