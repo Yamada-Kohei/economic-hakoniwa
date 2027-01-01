@@ -1,0 +1,1797 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974f..eba42778df 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -9,6 +9,7 @@ schemas_dir: schemas    # 定義データのスキーマ
+ # ターン処理の段。ここに並べた順に実行します。入れ外しもここで行います。
+ stages:
+   - upgrade          # 前のフェーズから続く島の移し替え（1度だけ）
++  - generations      # 世界の段（FM-90）: 技術の水準を数えて島へ写す（equipment.generations が切なら何もしない）
+   - execute_orders   # 計画の実行（命令）。税率・予算などの政策もここで変わる
+   - diplomacy        # 世界の段（フェーズ4-1）: 宣戦布告と条約（提案・署名・破棄）の命令、流れた提案、破棄の予告、講和の賠償の期日
+   - budget           # 国庫の取り置き（支出の項目ごとに、支払いの順番で）
+@@ -1056,6 +1057,16 @@ equipment:
+   # 新品で、燃料と肥料もそろった全力）の利益で見る（FM-108、台帳 W-476）。切なら、機械の傷んだ今の姿の利益を、機械も
+   # 含めて直す代金の入った費用と比べる
+   judge_as_repaired: false
++  # 設備の世代（FM-90、台帳 W-534。設計書 05「設備の世代」。hakoniwa_core/economy/generations.py と
++  # modules/renewal）: 技術の進みは、新しく作る設備に乗って入ってくる。技術の水準は、入にしたターンから interval
++  # ターンごとに 1 段上がり、設備を持つ施設の生産性に（1 ＋ step）^（その施設の設備の年式）を掛ける。民営は
++  # payback_turns ターン分の費用の下がりが作り直しの代金に届く時に、国営は国の方針（命令 set_state_renewal）が入の
++  # 時に、設備を丸ごと作り直す
++  generations:
++    enabled: false
++    step: 0.05          # 1 段で上がる生産性（12 段 = 60 年で 1.8 倍）
++    interval: 60        # 1 段上がるまでのターン（60 = 5 年）
++    payback_turns: 60   # 民営が、作り直しの元を取り戻すのに待つ長さ（5 年。会議 #9455）
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index bb57444fb2..d08f7b515e 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -124,7 +124,15 @@ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
+-from hakoniwa_core.economy import arrears, debt, equipment, is_shut, needs, services
++from hakoniwa_core.economy import (
++    arrears,
++    debt,
++    equipment,
++    generations,
++    is_shut,
++    needs,
++    services,
++)
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+ from hakoniwa_core.economy.prices import initial_prices, unit_cost
+@@ -134,6 +142,7 @@ from hakoniwa_core.i18n import gettext_noop
+ from hakoniwa_core.modules import infrastructure as public_works
+ from hakoniwa_core.modules.firms import average_prices, private_allowed, state_crop_choices
+ from hakoniwa_core.modules.market import MERCHANT
++from hakoniwa_core.modules.renewal import without_sites
+ from hakoniwa_core.state import (
+     ORDER_PENDING,
+     OWNER_PRIVATE,
+@@ -259,11 +268,13 @@ def plan_turn(
+     """ターン turn の処理の前に足す命令（種類, 中身）の並び。"""
+     if any(o.status == ORDER_PENDING for o in island.orders):
+         return []
+-    food = _food_orders(island, defs, config, turn)
++    # 設備の作り直しの工事（FM-90）は別の枠: 工事の数にも、これから増える作る力にも数えない
++    seen = without_sites(island)
++    food = _food_orders(seen, defs, config, turn)
+     return (
+         _warehouse_sales(island, defs, config)
+-        + (food or _crop_orders(island, defs, config, turn))
+-        + ([] if food else _recipe_orders(island, defs, config, turn))
++        + (food or _crop_orders(seen, defs, config, turn))
++        + ([] if food else _recipe_orders(seen, defs, config, turn))
+         + _plan_rest(island, defs, config, turn)
+     )
+ 
+@@ -274,15 +285,19 @@ def _plan_rest(
+     review = _price_review_orders(island, defs, config, turn)
+     if review:
+         return review
++    # 設備の作り直しの工事（FM-90）は別の枠なので数えない。公共事業費の見直しだけは数える（払う元が
++    # 同じで、始めた工事があるあいだは減らさない）
++    whole, island = island, without_sites(island)
+     policies = (
+         _labor_policy_order(island),
+-        _budget_order(island, defs, config, turn),
++        _budget_order(whole, defs, config, turn),
+         _tax_order(island, config, turn),
+         _price_cap_order(island, defs, config, turn),
+         _zone_order(island, defs, config),
+         _commercial_order(island, defs, config),
+         _water_order(island, defs, config),
+         _grade_order(island, defs, config),
++        _renewal_order(island, config),
+     )
+     for policy in policies:
+         if policy is not None:
+@@ -392,6 +407,13 @@ def _suppliers_first(
+         )
+ 
+ 
++def _renewal_order(island: IslandState, config: GameConfig) -> tuple[str, dict] | None:
++    """国営の設備を作り直す方針（FM-90）を入にする命令。技術の水準が初めて上がった後に 1 度だけ。"""
++    if not generations.enabled(config) or island.policy.state_renewal:
++        return None
++    return ("set_state_renewal", {"auto": True}) if generations.level_of(island) > 0 else None
++
++
+ def _starved(island: IslandState) -> bool:
+     """公共事業費が足りずに資材か作業員を待っている国の工事があるか。"""
+     return any(
+diff --git a/hakoniwa_core/economy/equipment.py b/hakoniwa_core/economy/equipment.py
+index 312d8a9169..41ad84e439 100644
+--- a/hakoniwa_core/economy/equipment.py
++++ b/hakoniwa_core/economy/equipment.py
+@@ -65,6 +65,16 @@ def _makes_goods(defs: Defs, kind: str) -> bool:
+     return any(r.get("outputs") for r in defs.facilities[kind].get("recipes", {}).values())
+ 
+ 
++def equips(defs: Defs, config: GameConfig, kind: str) -> bool:
++    """設備を持つ種類の施設か（has_equipment の、種類で決まる分）。"""
++    return (
++        kind != fac.housing_kind(config)
++        and not fac.is_tileless(defs, kind)
++        and _makes_goods(defs, kind)
++        and any(q > 0 for q in kit(defs, kind).values())
++    )
++
++
+ def has_equipment(defs: Defs, config: GameConfig, f: Facility) -> bool:
+     """傷む設備を持つ施設か（建ち終わった、マスを持つ、物を作る施設）。"""
+     return (
+@@ -126,6 +136,11 @@ def _store(defs: Defs, f: Facility, have: dict[str, int]) -> None:
+         f.economy[fac.MACHINES] = _machine_ratio(defs, f, have)
+ 
+ 
++def put(defs: Defs, f: Facility, have: Mapping[str, int]) -> None:
++    """設備を have（資材 → 量）にし、設備の割合を計算し直す（作り直し。FM-90）。"""
++    _store(defs, f, dict(have))
++
++
+ def needs_repair(defs: Defs, config: GameConfig, f: Facility) -> bool:
+     """機械は新品まで、使う分だけそろえる機械（FM-104）とほかの設備は目標の 1 刻み先まで直す。"""
+     goal = level(config, f)
+diff --git a/hakoniwa_core/economy/generations.py b/hakoniwa_core/economy/generations.py
+new file mode 100644
+index 0000000000..2137966171
+--- /dev/null
++++ b/hakoniwa_core/economy/generations.py
+@@ -0,0 +1,235 @@
++"""設備の世代（FM-90、台帳 W-534。設計書 05）: 技術の水準・設備の年式・世代の係数・作り直しの採算。
++
++技術の進みは、新しく作る設備に乗って入ってくる（設備の年式）。切り替えは
++``equipment.generations.enabled``（既定は切。切なら何も書かず、何も掛けない）。
++
++- 水準 L: 世界で 1 つ。切り替えを入にしたターン（``world.ext["generations"]["since"]``）から
++  ``interval`` ターンごとに 1 段上がる。段 generations（modules/renewal）が毎ターンの初めに島の
++  ext（``tech_level``）へ写し、島ごとの段はそこから読む。
++- 年式 v: 設備を持つ施設（economy/equipment.py）が ext（``vintage``）に持つ。1000 分の 1 の段の
++  整数で、書いていなければ 0。建ち終わった月と作り直しの工事が済んだ月の L。建て増しは大きさで
++  重みをつけた平均（切り捨て）。直し（FM-11）と段階の工事（FM-50）は変えない。
++- 世代の係数 G(v) = (1 ＋ step)^v。生産性に掛ける（economy/productivity.py）。経験の累積に足す量は、
++  掛ける前の生産性（``productivity_plain``）で数える。公定価格の原価計算は G を見ない。
++- 作り直し（modules/renewal の工事）: 民営は「payback_turns × S ≥ c × K ＋ I」の月に始める。
++  S は 1 ターンに下がる費用 X ×（1 − G(v) ÷ G(L)）で、X は作った量にかかった変動費の直近
++  firms.price_turns ターンの平均。c は施設の定義の資材だけで見た設備の割合、K はその新品の値打ち、
++  I は据え付けの人件費。
++"""
++
++from __future__ import annotations
++
++from collections.abc import Mapping
++from typing import Any
++
++from hakoniwa_core import facilities as fac
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import equipment
++from hakoniwa_core.state import Facility, IslandState
++
++FULL = fac.FULL
++
++WORLD = "generations"  # world.ext: {"since": 切り替えを入にしたターン}
++LEVEL = "tech_level"  # island.ext: 今の水準（段。整数）
++VINTAGE = "vintage"  # 施設の ext: 年式（1000 分の 1 の段。書いていなければ 0）
++PLAIN = "productivity_plain"  # 施設の economy: 世代の係数を掛ける前の生産性（1000 分の 1）
++SPENT = "running_costs"  # 施設の economy: 作った量にかかった変動費の、直近のターンの並び
++DROPPED = "renewal_dropped"  # 施設の ext: 作り直しをやめたターン（しばらく直しに戻る）
++
++
++def settings(config: GameConfig) -> Mapping[str, Any]:
++    return config.get("equipment").get("generations") or {}
++
++
++def enabled(config: GameConfig) -> bool:
++    return bool(settings(config).get("enabled", False))
++
++
++def steps_since(config: GameConfig, since: int, turn: int) -> int:
++    """since のターンに入にした世界の、ターン turn の水準（段）。"""
++    return max(0, turn - since) // int(settings(config)["interval"])
++
++
++def level_of(island: IslandState) -> int:
++    """島の今の水準 L（1000 分の 1 の段）。"""
++    return int(island.ext.get(LEVEL, 0)) * FULL
++
++
++def vintage_of(f: Facility) -> int:
++    """施設の年式 v（1000 分の 1 の段）。"""
++    return int(f.ext.get(VINTAGE, 0))
++
++
++def shown(vintage: int) -> float:
++    """見せる年式（小数 1 桁）。"""
++    return round(vintage / FULL, 1)
++
++
++def set_vintage(f: Facility, vintage: int) -> None:
++    """年式を書く（0 は書かない。書いていない施設と同じ）。"""
++    if vintage:
++        f.ext[VINTAGE] = vintage
++    else:
++        f.ext.pop(VINTAGE, None)
++
++
++def factor(config: GameConfig, vintage: int) -> float:
++    """世代の係数 G(v) = (1 ＋ step)^v。"""
++    return (1 + settings(config)["step"]) ** (vintage / FULL)
++
++
++def cost_gains(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, float]:
++    """国が値段を決める財の原価計算で、施設の種類ごとに原価を割る係数: 島の建ち終わった施設の
++    世代の係数 G(v) の、大きさで重みをつけた平均。島に無い種類は入れない（無い百貨店を「最新の
++    設備の百貨店」と見て小売の値段を決めると、島の商店の費用を下回る）。切のときと水準が 0 の
++    間は空（原価計算は前と同じ）。"""
++    if not enabled(config) or level_of(island) <= 0:
++        return {}
++    size: dict[str, float] = {}
++    total: dict[str, float] = {}
++    for f in island.facilities:
++        if f.built and equipment.has_equipment(defs, config, f):
++            units = fac.units(f)
++            size[f.kind] = size.get(f.kind, 0.0) + units
++            total[f.kind] = total.get(f.kind, 0.0) + units * factor(config, vintage_of(f))
++    return {kind: total[kind] / size[kind] for kind in sorted(size) if size[kind] > 0}
++
++
++def wage_gain(island: IslandState, defs: Defs, config: GameConfig) -> float:
++    """平均賃金に乗った世代の分の目安: 働き手のいる施設の世代の係数の、働き手の数で重みをつけた平均
++    （設備を持たない店や役所は 1）。"""
++    people = 0
++    total = 0.0
++    for f in island.facilities:
++        if not f.built or f.workers <= 0:
++            continue
++        people += f.workers
++        kept = equipment.has_equipment(defs, config, f)
++        total += f.workers * (factor(config, vintage_of(f)) if kept else 1.0)
++    return total / people if people else 1.0
++
++
++def renewal_kit(defs: Defs, f: Facility) -> dict[str, int]:
++    """作り直す資材: 施設の定義の新品の設備 × 大きさ（農場の段階の機械や用水路は入れない）。丸めは
++    新品の設備（equipment.kit_of）・工事の資材（fac.materials_of）と同じ。"""
++    base = equipment.kit(defs, f.kind)
++    size = fac.size_of(f)
++    if fac.PART in f.ext:
++        return fac.part_amounts(base, size * fac.part_of(f))
++    return {g: q * size for g, q in base.items()}
++
++
++def old_part(defs: Defs, f: Facility) -> dict[str, int]:
++    """今の設備のうち、作り直すと捨てる分（定義の資材の残り。段階の工事と同じ資材があれば、定義の
++    量まで）。"""
++    have = equipment.holdings(defs, f)
++    return {g: min(have.get(g, 0), q) for g, q in renewal_kit(defs, f).items() if q > 0}
++
++
++def renew(defs: Defs, f: Facility, put_in: Mapping[str, int]) -> dict[str, int]:
++    """作り直しの資材 put_in を新品の設備として入れ、同じ分の古い設備を捨てて、捨てた量を返す。
++    工事の間に大きくなった施設は、着工の時の大きさの分（put_in ÷ 今の大きさの新品）だけを
++    入れ替える。"""
++    have = equipment.holdings(defs, f)
++    whole, old = renewal_kit(defs, f), old_part(defs, f)
++    gone: dict[str, int] = {}
++    for good, qty in sorted(put_in.items()):
++        full = whole.get(good, 0)
++        if qty <= 0 or full <= 0:
++            continue
++        gone[good] = old.get(good, 0) * min(qty, full) // full
++        have[good] = have.get(good, 0) - gone[good] + qty
++    equipment.put(defs, f, have)
++    return gone
++
++
++def remaining(defs: Defs, f: Facility) -> int:
++    """作り直す資材だけで見た設備の割合 c（1000 分の 1。残り ÷ 定義の量の、一番小さい資材の物）。"""
++    have = old_part(defs, f)
++    return min(
++        (fac.ratio(have.get(g, 0), q) for g, q in renewal_kit(defs, f).items() if q > 0),
++        default=FULL,
++    )
++
++
++def note_spent(config: GameConfig, f: Facility, amount: int) -> None:
++    """このターンに作った量にかかった変動費を残す（直近 firms.price_turns ターン）。"""
++    rows = [*f.economy.get(SPENT, []), amount]
++    f.economy[SPENT] = rows[-config.get("firms.price_turns") :]
++
++
++def saving(config: GameConfig, island: IslandState, f: Facility) -> float:
++    """今の水準の設備に作り直すと 1 ターンに下がる費用 S。変動費の記録が firms.price_turns ターン分
++    そろうまでは 0。"""
++    rows = f.economy.get(SPENT, [])
++    gap = level_of(island) - vintage_of(f)
++    if gap <= 0 or len(rows) < config.get("firms.price_turns"):
++        return 0.0
++    return sum(rows) / len(rows) * (1 - factor(config, -gap))
++
++
++def material_value(defs: Defs, f: Facility, prices: Mapping[str, int]) -> int:
++    """作り直す資材の新品の値打ち K（今の値段で）。"""
++    return equipment.value(renewal_kit(defs, f), prices)
++
++
++def install_cost(defs: Defs, f: Facility, wage: int) -> int:
++    """据え付けの人件費 I（工事の人手 × 工事のターン × 今の賃金 × 施設の大きさ）。"""
++    construction = defs.facilities[f.kind]["construction"]
++    return fac.scaled(f, construction.get("labor", 0)) * construction["turns"] * wage
++
++
++def pays_back(
++    defs: Defs,
++    config: GameConfig,
++    island: IslandState,
++    f: Facility,
++    prices: Mapping[str, int],
++    wage: int,
++) -> bool:
++    """民営の持ち主が作り直すか: payback_turns × S ≥ c × K ＋ I。傷んだ分 (1 − c) × K は、直しても
++    作り直してもかかるので数えない。"""
++    gain = settings(config)["payback_turns"] * saving(config, island, f)
++    if gain <= 0:
++        return False
++    burden = remaining(defs, f) * material_value(defs, f, prices) / FULL
++    return gain >= burden + install_cost(defs, f, wage)
++
++
++def blended(before: int, size: int, added: int, level: int) -> int:
++    """建て増した施設の年式: 前の年式 before・大きさ size に、水準 level の大きさ added を足した
++    重みの平均（切り捨て。大きさは全力の 1 つ分に対する 1000 分の 1）。"""
++    total = size + added
++    return (before * size + level * added) // total if total > 0 else before
++
++
++def finish_new(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> None:
++    """新しく建ち終わった施設の年式を、今の水準にする。"""
++    if not enabled(config) or not equipment.equips(defs, config, f.kind):
++        return
++    if equipment.has_equipment(defs, config, f):
++        set_vintage(f, level_of(island))
++
++
++def finish_added(
++    island: IslandState, defs: Defs, config: GameConfig, f: Facility, before: int
++) -> None:
++    """建て増しが済んだ施設の年式を、足した分を今の水準として平均する（before は建て増す前の大きさ。
++    1000 分の 1）。その月の市場と決算が新しい年式で動くように、生産性も計算し直す。"""
++    if not enabled(config) or not equipment.equips(defs, config, f.kind):
++        return
++    if not equipment.has_equipment(defs, config, f):
++        return
++    from hakoniwa_core.economy import productivity  # 向こうがこのモジュールを読むので、ここで
++
++    added = fac.size_of(f) * fac.part_of(f) - before
++    set_vintage(f, blended(vintage_of(f), before, added, level_of(island)))
++    productivity.update(island, defs, config, f)
++
++
++def plain_rate(f: Facility, rate: int, made: int) -> int:
++    """経験の累積に足す量のもとの、産出の倍率: 世代の係数を掛ける前の生産性で数える（新しい年式ほど
++    経験が速くたまり、同じ技術の進みを 2 回数えるのを防ぐ）。made は掛けた後の倍率。"""
++    plain = f.economy.get(PLAIN)
++    return made if plain is None else fac.scale(rate, plain)
+diff --git a/hakoniwa_core/economy/plan.py b/hakoniwa_core/economy/plan.py
+index 1b27a5be5e..9ebb7e6dd7 100644
+--- a/hakoniwa_core/economy/plan.py
++++ b/hakoniwa_core/economy/plan.py
+@@ -60,7 +60,7 @@ from hakoniwa_core import ledger, politics
+ from hakoniwa_core.allocation import proportional
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import Payer, books, funds
++from hakoniwa_core.economy import Payer, books, funds, generations
+ from hakoniwa_core.economy.prices import cost_prices
+ from hakoniwa_core.exploration import base_resources
+ from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry
+@@ -126,7 +126,8 @@ def _floor_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[st
+     kept = island.scratch.get("floor_costs")
+     if kept is None:
+         wage = island.economy.average_wage or config.get("labor.initial_wage")
+-        solved = cost_prices(defs, config, base_resources(island), wage, {})
++        gains = generations.cost_gains(island, defs, config)
++        solved = cost_prices(defs, config, base_resources(island), wage, {}, gains)
+         kept = {g: solved[g] for g in sorted(floors) if 0 < solved.get(g, 0) < floors[g]}
+         island.scratch["floor_costs"] = kept
+     return kept
+@@ -212,6 +213,7 @@ RETAIL_MANUAL = "retail_manual"  # 状態: 命令で上書きした小売の値
+ DUAL = "dual"  # 状態: 二重の値段に移し終えた（PL-60。ない島は前の版で、市場の段の初めに移す）
+ FRESH = "fresh"  # 状態: 計画経済に移ったばかり（市場の段の初めに卸の値段を今の原価にする）
+ OWED = "subsidy_owed"  # 状態: 払いきれなかった価格の補助（売り手 → 額。次のターンに先に払う）
++WAGE_GAIN = "wage_gain"  # 状態: 前の原価計算の時の、平均賃金に乗った設備の世代の分（FM-90）
+ GAP = "plan_gap"  # island.scratch: このターンの取引税（tax）と、売り手ごとの価格の補助（owed）
+ PRICE_SUBSIDY = "price_subsidy"  # 政府の支出の項目（価格の補助。人件費と運営費の組の中）
+ SAFE_RATE = -9000  # 小売 ÷ 卸 − 1 の下限（1万分の1）。指値の割り戻しが壊れないための守り
+@@ -225,7 +227,7 @@ def start(island: IslandState, config: GameConfig, turn: int, moved: bool = Fals
+     state = state_of(island)
+     state["prices"] = {g: p for g, p in sorted(island.economy.prices.items()) if p > 0}
+     state.setdefault("manual", {})
+-    for key in ("costs", RETAIL, RETAIL_MANUAL, OWED, "started"):
++    for key in ("costs", RETAIL, RETAIL_MANUAL, OWED, "started", WAGE_GAIN):
+         state.pop(key, None)
+     state[DUAL] = True
+     if moved:
+@@ -261,14 +263,22 @@ def rules(island: IslandState, config: GameConfig) -> tuple[float, list[str]]:
+ def solve_costs(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+     """原価（原価＋1割）を今の平均賃金で解き直して残す。島で作れない財は、前の原価（まだなければ
+     公定価格）に平均賃金の伸びを掛ける。前の原価のない、定義に後から加わった財は、島の値段（段
+-    upgrade の add_missing_prices が置いた、初めの値段 × 物価の倍率）を前の原価の代わりにする。"""
++    upgrade の add_missing_prices が置いた、初めの値段 × 物価の倍率）を前の原価の代わりにする。
++    設備の世代（FM-90）が入なら、島の施設の世代の係数の平均で原価を割り（generations.cost_gains）、
++    島で作れない財に掛ける賃金の伸びからは、世代の分を除く。"""
+     state = state_of(island)
+     wage = island.economy.average_wage or config.get("labor.initial_wage")
+     before = state.get("wage") or wage
+     old = state.get("costs") or state.get("prices", {})
+     fixed = {g: p for g, p in island.economy.prices.items() if p > 0}
+-    fixed.update((g, max(1, round_money(p * wage / before))) for g, p in old.items())
+-    solved = cost_prices(defs, config, base_resources(island), wage, fixed)
++    gains = generations.cost_gains(island, defs, config)
++    grown = wage
++    if gains:
++        gain = generations.wage_gain(island, defs, config)
++        grown = wage * state.get(WAGE_GAIN, gain) / gain
++        state[WAGE_GAIN] = gain
++    fixed.update((g, max(1, round_money(p * grown / before))) for g, p in old.items())
++    solved = cost_prices(defs, config, base_resources(island), wage, fixed, gains)
+     state["costs"] = {g: int(solved[g]) for g in sorted(defs.goods) if solved.get(g)}
+     state["wage"] = wage
+     return state["costs"]
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 13c9bb91d6..9ce3180330 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -157,10 +157,12 @@ def cost_prices(
+     resources: Iterable[str],
+     wage: float,
+     fixed: Prices,
++    gains: Mapping[str, float] | None = None,
+ ) -> dict[str, int]:
+     """初めの値段と同じ解き方（原価＋1割）を、賃金 wage と島の地下資源 resources で解き直した値段
+-    （計画経済の公定価格の自動の見直し。フェーズ3-4）。島で作れない財は fixed の値段のまま。"""
+-    return _solve_prices(defs, config, set(resources), fixed, wage)
++    （計画経済の公定価格の自動の見直し。フェーズ3-4）。島で作れない財は fixed の値段のまま。
++    gains は、施設の種類ごとに原価を割る係数（設備の世代、FM-90。generations.cost_gains）。"""
++    return _solve_prices(defs, config, set(resources), fixed, wage, gains)
+ 
+ 
+ def _usable(recipe: Mapping[str, Any], resources: set[str], made: set[str]) -> bool:
+@@ -174,9 +176,10 @@ def _solve_prices(
+     resources: set[str] | None = None,
+     fixed: Prices | None = None,
+     wage: float | None = None,
++    gains: Mapping[str, float] | None = None,
+ ) -> dict[str, int]:
+     """resources を渡すと、その島で使える作り方だけで解く。作る施設のない財は fixed の値段。
+-    wage を省くと初めの賃金（labor.initial_wage）。"""
++    wage を省くと初めの賃金（labor.initial_wage）。gains は cost_prices の物。"""
+     settings = config.get("market.initial_prices")
+     if wage is None:
+         wage = config.get("labor.initial_wage")
+@@ -212,6 +215,8 @@ def _solve_prices(
+                 unit = unit_cost(defs, config, kind, recipe, prices, wage)
+                 if (kind, rname) in founded:
+                     unit /= skill
++                if gains:
++                    unit /= gains.get(kind, 1.0)
+                 best = unit if best is None else min(best, unit)
+             assert best is not None
+             new = best * markup
+@@ -412,6 +417,28 @@ def subsidized_floor(
+     return round_money(floor * BASIS / (BASIS + subsidy))
+ 
+ 
++def running_cost(
++    defs: Defs,
++    config: GameConfig,
++    f: Facility,
++    prices: Prices,
++    wage: int,
++    freight: int,
++    fuel_prices: Prices | None = None,
++) -> int:
++    """全力で 1 ターン動いて作るのにかかる変動費: 賃金と、投入財の代金と運賃と、電気代（売るときの
++    運賃と設備の傷みは入れない）。畑を作り替えている途中なら、今の作物で見る（回3）。"""
++    power = config.get("power.good")
++    f = fac.steady(f)
++    cost = fac.labor_cost(defs, config, f.kind, wage, f)
++    if fuel_prices is None:
++        fuel_prices = power_fuel.input_prices(defs, config, f, prices)
++    for g, qty in fac.recipe_of(defs, f)["inputs"].items():
++        amount = money_of(fuel_prices.get(g, prices.get(g, 0)), qty)
++        cost += amount if g == power else amount + freight_fee(amount, freight, g)
++    return cost
++
++
+ def unit_floor(
+     defs: Defs,
+     config: GameConfig,
+@@ -431,18 +458,11 @@ def unit_floor(
+     下がるほどその物の取り分が減って値段が 0 に向かい、もう一方の値段は上がり続けた。フェーズ3-2
+     の製油所の燃料と化学品）。
+     """
+-    power = config.get("power.good")
+     f = fac.steady(f)  # 畑を作り替えている途中なら、今の作物で見る（回3）
+-    recipe = fac.recipe_of(defs, f)
+     outputs = fac.outputs_of(defs, f)
+     if good not in outputs or outputs[good] <= 0:
+         return 0
+-    cost = fac.labor_cost(defs, config, f.kind, wage, f)
+-    if fuel_prices is None:
+-        fuel_prices = power_fuel.input_prices(defs, config, f, prices)
+-    for g, qty in recipe["inputs"].items():
+-        amount = money_of(fuel_prices.get(g, prices.get(g, 0)), qty)
+-        cost += amount if g == power else amount + freight_fee(amount, freight, g)
++    cost = running_cost(defs, config, f, prices, wage, freight, fuel_prices)
+     # 設備が1か月に傷む値打ち（回6）。使わなくても傷むが、売り値で取り戻さなければ直せない（国の
+     # 水力発電所が賃金だけの値段で売り、電気料金が初めの 0.3 倍まで下がって火力発電所が閉じた）
+     worn = fac.scaled(f, equipment.yearly_wear(defs, config, f.kind, prices))
+diff --git a/hakoniwa_core/economy/productivity.py b/hakoniwa_core/economy/productivity.py
+index d4489ceb34..0eb2edb6d0 100644
+--- a/hakoniwa_core/economy/productivity.py
++++ b/hakoniwa_core/economy/productivity.py
+@@ -22,6 +22,10 @@ factors の重みは使わず、産業のある施設にいつも掛けます。
+ フェーズ3-4 から、体制を変えた後の混乱期間の倍率（hakoniwa_core/politics.py の
+ productivity_factor）をどの施設にも掛けます。
+ 
++設備の世代（FM-90。equipment.generations.enabled が入のとき）は、設備を持つ施設の年式の係数
++（hakoniwa_core/economy/generations.py）を掛けます。経験の累積に足す量は、掛ける前の生産性
++（economy["productivity_plain"]。1 段も進んでいない施設では書かない）で数えます。
++
+ 係数を掛けた値を施設の生産性として economy["productivity"]（1000 分の 1）に残し、生産の段の
+ 産出の量、発電所の能力、変動費の利益の見込み（economy/prices.py）、操業目標に掛けます。
+ """
+@@ -35,7 +39,7 @@ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import infra, nature, politics
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import experience
++from hakoniwa_core.economy import equipment, experience, generations
+ from hakoniwa_core.geo import NEIGHBORS8
+ from hakoniwa_core.state import Facility, IslandState
+ 
+@@ -71,21 +75,39 @@ def productivity(
+     x: int,
+     y: int,
+     founding: bool = False,
++    vintage: int | None = None,
+ ) -> int:
+     """作り方 recipe の施設を (x, y) に置いたときの生産性（1000 分の 1）。
+ 
+     (x, y) が島の外なら、場所で決まるインフラと汚染の係数は 1 と見ます（場所を決める前の見込み）。
+     経済の始まっていない島は 1 です。founding なら始まる前でも掛けます（建国の施設の数を決める
+     見込み。founding.py の place_start）。道路と教育は、建国の後に置く初めの値で見込む。
++    vintage を渡すと、その年式の世代の係数を掛ける（FM-90）。
+     """
++    value = _coefficient(island, defs, config, recipe, x, y, founding)
++    if vintage:
++        value *= generations.factor(config, vintage)
++    return max(1, round(value * FULL))
++
++
++def _coefficient(
++    island: IslandState,
++    defs: Defs,
++    config: GameConfig,
++    recipe: Mapping[str, Any],
++    x: int,
++    y: int,
++    founding: bool = False,
++) -> float:
++    """生産性の係数（世代の係数を掛ける前。1000 分の 1 に丸める前）。"""
+     weights = recipe.get("factors") or {}
+     industry = recipe.get("industry")
+     if not island.has_economy and not founding:
+-        return FULL
++        return 1.0
+     # 体制を変えた後の混乱期間（フェーズ3-4）は、どの施設にも掛ける
+     value = politics.productivity_factor(island)
+     if not weights and not industry:
+-        return max(1, round(value * FULL))
++        return value
+     road, school = infra_level(island, defs, x, y), island.economy.education
+     if founding:  # 建国の後に置く道路と教育の初めの値（economy/groundwork.py）で見込む
+         road = max(road, round(config.get("infrastructure.start_road") * FULL))
+@@ -110,7 +132,7 @@ def productivity(
+     if industry:
+         value *= experience.factor(island, config, industry)
+         value *= experience.cluster_factor(island, defs, config, recipe, x, y)
+-    return max(1, round(value * FULL))
++    return value
+ 
+ 
+ def probe(
+@@ -122,17 +144,24 @@ def probe(
+     pos: tuple[int, int] | None = None,
+     size: int = 1,
+     part: int | None = None,
++    vintage: int | None = None,
+ ) -> Facility:
+     """建てる前の見込みの計算に使う仮の施設（生産性を入れておく）。pos がなければ場所によらない
+     係数（教育）だけを掛ける。size は建っている施設の作り方を替える見込みのときの規模（段6 A3）。
+-    part は小さく建てる・小さく建てた施設の大きさ（FM-85。1000 分の 1）。"""
++    part は小さく建てる・小さく建てた施設の大きさ（FM-85。1000 分の 1）。vintage は年式（FM-90）:
++    建っている施設の見込みならその施設の年式を渡す。渡さなければ、新しく建てる設備として今の水準。"""
+     x, y = pos if pos is not None else (-1, -1)
+     f = Facility(id=-1, kind=kind, x=x, y=y, recipe=recipe, built=True)
+     if size != 1:
+         f.ext["size"] = size
+     if part is not None and part != FULL:
+         f.ext[fac.PART] = part
+-    value = productivity(island, defs, config, defs.facilities[kind]["recipes"][recipe], x, y)
++    seen = generations.level_of(island) if vintage is None else vintage
++    if not seen or not generations.enabled(config) or not equipment.equips(defs, config, kind):
++        seen = 0
++    generations.set_vintage(f, seen)
++    spec = defs.facilities[kind]["recipes"][recipe]
++    value = productivity(island, defs, config, spec, x, y, vintage=seen)
+     if value != FULL:
+         f.economy["productivity"] = value
+     return f
+@@ -143,7 +172,14 @@ def update(island: IslandState, defs: Defs, config: GameConfig, f: Facility) ->
+     if not f.built or not fac.located(f) or fac.is_housing(config, f):
+         return FULL
+     x, y = fac.position(f)  # 町の中の店（回7）は町のマス
+-    value = productivity(island, defs, config, fac.recipe_of(defs, f), x, y)
++    raw = _coefficient(island, defs, config, fac.recipe_of(defs, f), x, y)
++    value = plain = max(1, round(raw * FULL))
++    vintage = generations.vintage_of(f)
++    if vintage and generations.enabled(config) and equipment.has_equipment(defs, config, f):
++        value = max(1, round(raw * generations.factor(config, vintage) * FULL))
++        f.economy[generations.PLAIN] = plain
++    else:
++        f.economy.pop(generations.PLAIN, None)
+     if value == FULL:
+         f.economy.pop("productivity", None)
+     else:
+diff --git a/hakoniwa_core/economy/recycling.py b/hakoniwa_core/economy/recycling.py
+index 6f5a25cc91..1c7f1d21b5 100644
+--- a/hakoniwa_core/economy/recycling.py
++++ b/hakoniwa_core/economy/recycling.py
+@@ -144,7 +144,7 @@ def building(island: IslandState, defs: Defs, good: str) -> int:
+     return sum(
+         fac.recipe_of(defs, y)["outputs"].get(good, 0)
+         for y in island.facilities
+-        if is_yard(defs, y) and not y.built
++        if is_yard(defs, y) and not y.built and fac.RENEWS not in y.ext
+     )
+ 
+ 
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 5090c97ff5..f1880913d6 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -52,6 +52,10 @@ PART = "part"
+ # 分の 1）。工事の資材は、建て増した後と前の新品の設備の差（part_amounts。済んだとき設備に足す量と
+ # 同じ）
+ PART_FROM = "part_from"
++# 設備の作り直しの工事の印（FM-90、台帳 W-534。modules/renewal）: 着工の時の施設の年式と大きさ
++# {"vintage": 1000 分の 1 の段, "size": 全力の 1 つ分に対する 1000 分の 1}。EXPANDS の施設の設備を
++# 新品に替える工事で、大きさは変えない
++RENEWS = "renews"
+ CRANE = "crane"  # 港の荷役のクレーン（工事の札にも、入った港にも付く。W-310）
+ # 農場の段階（W-190。FM-50・FM-51）: ext の GRADE は段階（書いていなければ 0 = 手作業）。段階を
+ # 上げる工事は建て増しと同じくマスを取らない工事で、上げる先の段階（GRADE_TO）を ext に持つ。
+@@ -198,12 +202,20 @@ def expansion_factor(defs: Defs, kind: str, size: int) -> float:
+ 
+ 
+ def pending_expansions(island: IslandState, target: Facility) -> int:
+-    """施設 target を建て増している工事の数（クレーンの工事は規模を上げないので数えない）。"""
++    """施設 target を建て増している工事の数（クレーンの工事と、設備の作り直しの工事〔FM-90〕は規模を
++    上げないので数えない）。"""
+     return sum(
+-        1 for f in island.facilities if f.ext.get(EXPANDS) == target.id and not f.ext.get(CRANE)
++        1
++        for f in island.facilities
++        if f.ext.get(EXPANDS) == target.id and not f.ext.get(CRANE) and RENEWS not in f.ext
+     )
+ 
+ 
++def renewing(island: IslandState) -> set[int]:
++    """設備を作り直している施設の番号（FM-90）。"""
++    return {int(f.ext[EXPANDS]) for f in island.facilities if RENEWS in f.ext}
++
++
+ def crane_problem(
+     defs: Defs, island: IslandState, x: int, y: int
+ ) -> tuple[str, dict[str, Any]] | None:
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index 57a7506989..ebf74f5d5b 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -76,6 +76,7 @@ from hakoniwa_core.economy import (
+     equipment,
+     facility_entity,
+     funds,
++    generations,
+     is_bank,
+     is_public_service,
+     is_seized,
+@@ -133,6 +134,7 @@ class Accounts(IslandStage):
+         worn_total = 0
+         spared_total = 0  # 保守（企業向けサービス）で防いだ傷みの値打ち
+         conditions = []
++        vintages = []
+         # 傷んだ設備の資材（鉄くずと都市鉱山が入のときだけ数える。FM-88）
+         discarded: dict[str, int] | None = {} if recycling.enabled(config) else None
+         for f in sorted(island.facilities, key=lambda f: f.id):
+@@ -154,7 +156,10 @@ class Accounts(IslandStage):
+                 spared_total += kept
+                 worn_total += worn
+                 conditions.append(equipment.condition(f))
+-                items[books.DEPRECIATION] = self._wear_off(f, worn, before)
++                vintages.append(generations.vintage_of(f))
++                # この月に作り直して捨てた設備の、帳簿の残り（FM-90。modules/renewal の complete）
++                scrapped = items.get(books.DEPRECIATION, 0)
++                items[books.DEPRECIATION] = scrapped + self._wear_off(f, worn, before)
+                 self._watch_wear(island, ctx, f)
+             else:
+                 items[books.DEPRECIATION] = self._depreciate(f, config)
+@@ -171,6 +176,9 @@ class Accounts(IslandStage):
+             recycling.close_turn(island, config)
+         if conditions:
+             island.stats["equipment.condition"] = sum(conditions) / len(conditions) / fac.FULL
++            if generations.enabled(config):  # 今の技術の水準と、施設の設備の平均の年式（FM-90）
++                island.stats["equipment.level"] = generations.level_of(island) / fac.FULL
++                island.stats["equipment.vintage"] = sum(vintages) / len(vintages) / fac.FULL
+         self._subsidies(island, ctx, rows)
+         settings = config.get("firms")
+         for f, items in rows:
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index 516088e8e6..ab51de34b9 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -32,6 +32,7 @@ from hakoniwa_core.economy import (
+     facility_entity,
+     freight,
+     funds,
++    generations,
+     is_bank,
+     is_private_site,
+     is_seized,
+@@ -482,6 +483,11 @@ class Construction(IslandStage):
+ 
+     @staticmethod
+     def _complete(island: IslandState, f: Facility, ctx: StageContext) -> None:
++        if fac.RENEWS in f.ext:  # 設備の作り直し（FM-90）
++            from hakoniwa_core.modules import renewal
++
++            renewal.complete(island, f, ctx)
++            return
+         if fac.expansion_of(f) is not None and not f.ext.get("repair"):
+             _merge_expansion(island, f, ctx)
+             return
+@@ -533,6 +539,7 @@ class Construction(IslandStage):
+             island.economy.average_wage,
+         )
+         f.economy["capital"] = capital
++        generations.finish_new(island, ctx.defs, ctx.config, f)  # 年式は今の水準（FM-90）
+         if is_bank(ctx.config, f):
+             _open_state_bank(island, ctx, f)
+         elif f.ext.pop("private_entry", False):
+@@ -584,7 +591,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         if island.facility_at(x, y) is None:
+             site.x, site.y = x, y
+             for other in island.facilities:  # 同じ施設のほかの建て増しは、この新しい施設を建て増す
+-                if other.ext.get(fac.EXPANDS) == old:
++                if other.ext.get(fac.EXPANDS) == old and fac.RENEWS not in other.ext:
+                     other.ext[fac.EXPANDS] = site.id
+             assign_serial(island, site)
+             Construction._complete(island, site, ctx)
+@@ -614,6 +621,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+     grown = None  # 小さく建てた施設が大きくなった分（FM-85。全力の 1 つ分に対する 1000 分の 1）
+     after = fac.FULL
+     had = dict(equipment.kit_of(defs, target))  # 工事の前の新品の設備（FM-85・W-208）
++    bulk = fac.size_of(target) * fac.part_of(target)  # 工事の前の大きさ（年式の重み。FM-90）
+     if grade is None and (fac.PART in target.ext or fac.PART in site.ext):
+         # 小さく建てた施設（FM-85）: 工事の大きさ（工事の PART。なければ全力の 1 つ分）だけ大きく
+         # する。ちょうど全力の何個分かに届けば、ふつうの施設（その規模）になる
+@@ -658,6 +666,9 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+     else:
+         equipment.expand(defs, target)
+     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
++    if grade is None:
++        # 足した分は今の水準の年式（FM-90）
++        generations.finish_added(island, defs, ctx.config, target, bulk)
+     freight.forget(island)
+     if is_private_site(site):
+         _move_private(island, site, target)
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c9d2..b64a386393 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -97,6 +97,7 @@ from hakoniwa_core.economy import (
+     equipment,
+     facility_entity,
+     funds,
++    generations,
+     household,
+     in_receivership,
+     is_bank,
+@@ -142,6 +143,7 @@ from hakoniwa_core.economy.start import (
+ )
+ from hakoniwa_core.geo import within
+ from hakoniwa_core.i18n import gettext
++from hakoniwa_core.modules import renewal
+ from hakoniwa_core.modules import stocks as stock_market
+ from hakoniwa_core.modules.banking import entry_policy, is_planned, settle_pledge_later
+ from hakoniwa_core.modules.failures import bankrupt, cancel_equity, close_foreclosure
+@@ -311,13 +313,15 @@ def entry_return(
+     freight: int,
+     capital: int,
+     pos: tuple[int, int] | None = None,
++    vintage: int | None = None,
+ ) -> float:
+     """見込みの年の利益率 R = (12 × (変動費の利益 + 生産補助) − 設備の年の傷み) × (1 − 法人税率)
+     ÷ 建設費（名前付きの式 entry_return の既定）。設備の年の傷みは、新品の設備が1年に傷む値打ち
+-    （回6。直す費用）。pos は建てるマス（生産性の係数に使う）。"""
++    （回6。直す費用）。pos は建てるマス（生産性の係数に使う）。vintage は、売りに出ている施設を見る
++    ときのその施設の年式（FM-90。渡さなければ、新しく建てる設備として今の水準）。"""
+     if capital <= 0:
+         return 0.0
+-    probe = productivity.probe(island, ctx.defs, ctx.config, kind, recipe, pos)
++    probe = productivity.probe(island, ctx.defs, ctx.config, kind, recipe, pos, vintage=vintage)
+     probe = producer_services.at_going_pay(island, ctx.config, probe, ctx.defs)
+     prices = producer_services.entry_prices(island, ctx.defs, ctx.config, probe, prices, ctx.turn)
+     wage = island.economy.average_wage
+@@ -818,6 +822,7 @@ class EntryExit(IslandStage):
+                 self._enter(island, ctx, shops=True)  # 店は工場と別に1島1ターン1店まで（FM-69）
+             self._invest(island, ctx)
+             self._raise_grades(island, ctx)
++            renewal.start_private(island, ctx)  # 設備の作り直し（FM-90。切なら何もしない）
+         self._bank_entry(island, ctx)
+         stock_market.exchange_entry(island, ctx)  # 民間の証券取引所（設計書 16。切なら何もしない）
+         trade_setup.entry(island, ctx.defs, ctx.config, is_planned(ctx.defs, island), ctx.turn)
+@@ -1130,7 +1135,9 @@ class EntryExit(IslandStage):
+             reach = recycling.outlook(island, defs, config, f, name) if yard else fac.FULL
+             if name != f.recipe and reach <= room:
+                 continue  # 続けて集められるくずが足りない作り方へは替えない（回収業者。FM-88）
+-            probe = productivity.probe(island, defs, config, f.kind, name, (f.x, f.y), size)
++            old = generations.vintage_of(f)  # 作り方を替えても設備は同じ（FM-90）
++            place = (f.x, f.y)
++            probe = productivity.probe(island, defs, config, f.kind, name, place, size, vintage=old)
+             engineer_pay.copy_pay(island, defs, config, f, probe)
+             grow = fac.grow_turns(defs, f.kind, name)
+             priced = prices
+@@ -1228,7 +1235,8 @@ class EntryExit(IslandStage):
+             ):
+                 continue
+             if not f.built:  # 商社の建て増しの工事（W-308）も、工場の工事と同じ決まりでやめる
+-                if f.ext.get("stalled_turns", 0) >= settings["abandon_turns"]:
++                late = f.ext.get("stalled_turns", 0) >= settings["abandon_turns"]
++                if late and fac.RENEWS not in f.ext:  # 作り直しは modules/renewal の sweep がやめる
+                     self._abandon(island, ctx, f)
+                 continue
+             if trade.is_trade_facility(ctx.config, f):
+@@ -1318,8 +1326,10 @@ class EntryExit(IslandStage):
+         f.economy["loss_streak"] = losing
+         # 直す採算が合わないまま設備が傷みきった（回6。economy/equipment.py）
+         scrap = round(ctx.config.get("equipment.scrap") * fac.FULL)
+-        worn_out = equipment.condition(f) < scrap and not EntryExit._repair_pays(
+-            island, ctx, f, rate, outlook, prices
++        worn_out = (
++            equipment.condition(f) < scrap
++            and f.id not in fac.renewing(island)  # 新しい設備の工事が進んでいる（FM-90）
++            and not EntryExit._repair_pays(island, ctx, f, rate, outlook, prices)
+         )
+         if idle >= settings["exit_idle_turns"] or worn_out:
+             return True
+@@ -1916,9 +1926,10 @@ class EntryExit(IslandStage):
+         building = {
+             g
+             for x in island.facilities
+-            if is_private_site(x)
++            if is_private_site(x) and fac.RENEWS not in x.ext
+             for g in defs.facilities[x.kind]["recipes"][x.recipe]["outputs"]
+         }
++        renewing = fac.renewing(island)
+         supplied = self._supplied(island, ctx)
+         on_sale = {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
+         shop = services.staff_by_tile(island, config)
+@@ -1935,6 +1946,8 @@ class EntryExit(IslandStage):
+                 continue
+             if f.economy.get("entered", -(10**9)) > recent or fac.pending_expansions(island, f):
+                 continue
++            if f.id in renewing:  # 設備の作り直し（FM-90）が済んでから
++                continue
+             # 小さく建てた施設（FM-85）は、全力の 1 つ分に届くまで、売り逃した分だけ大きくなる
+             small = fac.PART in f.ext and fac.size_of(f) == 1 and fac.part_of(f) < fac.FULL
+             if not small and fac.size_of(f) >= fac.max_size(defs, f.kind):
+@@ -2035,6 +2048,7 @@ class EntryExit(IslandStage):
+         rates: dict[int, int] = {}
+         room: dict[str, int] = {}
+         shortages = island.economy.finance.get("shortages", {})
++        renewing = fac.renewing(island)
+         for f in sorted(island.facilities, key=lambda x: x.id):
+             steps = fac.grade_steps(defs, f.kind)
+             if (
+@@ -2047,6 +2061,7 @@ class EntryExit(IslandStage):
+                 or "foreclosed" in f.economy
+                 or not fac.on_map(f)
+                 or f.economy.get("entered", -(10**9)) > recent
++                or f.id in renewing  # 設備の作り直し（FM-90）が済んでから
+                 or fac.PART in f.ext  # 小さく建てた農場は全力の 1 つ分に届いてから（FM-85）
+                 or fac.grade_problem(defs, island, f, private=True) is not None
+             ):
+@@ -2395,7 +2410,7 @@ class EntryExit(IslandStage):
+         recent = ctx.turn - ctx.config.get("firms.price_turns")
+         out: list[tuple[int, int | None]] = []
+         for f in island.facilities:
+-            if is_shut(f) or not kinds(f):
++            if is_shut(f) or not kinds(f) or fac.RENEWS in f.ext:
+                 continue
+             qty = fac.recipe_of(ctx.defs, f)["outputs"].get(good, 0)
+             if not qty:
+@@ -2586,6 +2601,8 @@ class EntryExit(IslandStage):
+         for f in island.facilities:
+             if not is_private_site(f) and f.economy.get("entered", -(10**9)) <= recent:
+                 continue
++            if fac.RENEWS in f.ext:  # 作り直しは作る力をほとんど増やさない（FM-90）
++                continue
+             if retail.sells_retail(ctx.defs, ctx.config, f):
+                 continue
+             if not yards and recycling.is_yard(ctx.defs, f):
+@@ -2702,7 +2719,8 @@ class EntryExit(IslandStage):
+         occupied = island.facilities_by_tile()
+         for kind, fdef in sorted(defs.facilities.items()):
+             limit = fac.island_limit(defs, island, kind)
+-            if limit is not None and sum(1 for f in island.facilities if f.kind == kind) >= limit:
++            have = sum(1 for f in island.facilities if f.kind == kind and fac.RENEWS not in f.ext)
++            if limit is not None and have >= limit:
+                 continue
+             for rname, recipe in sorted(fdef["recipes"].items()):
+                 if good not in recipe.get("outputs", {}):
+@@ -2723,7 +2741,7 @@ class EntryExit(IslandStage):
+         工場も参入してよい（組の参入。回7 後半）。"""
+         goods: set[str] = set()
+         for f in island.facilities:
+-            if not f.built and not fac.is_housing(ctx.config, f):
++            if not f.built and not fac.is_housing(ctx.config, f) and fac.RENEWS not in f.ext:
+                 goods |= set(fac.recipe_of(ctx.defs, f)["outputs"])
+         return goods
+ 
+@@ -3906,8 +3924,10 @@ class EntryExit(IslandStage):
+                     )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
++                # 買った後もその施設の年式の設備で動く（FM-90）
++                seen = {"vintage": generations.vintage_of(f)} if generations.enabled(config) else {}
+                 estimate = ctx.formula("entry_return")(
+-                    island, ctx, f.kind, f.recipe, prices, rate, capital, (f.x, f.y)
++                    island, ctx, f.kind, f.recipe, prices, rate, capital, (f.x, f.y), **seen
+                 )
+                 r = estimate * fill
+             if r > threshold:
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a6..f1dbaa4b2e 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -77,6 +77,7 @@ from hakoniwa_core.economy import (
+     equipment,
+     facility_entity,
+     funds,
++    generations,
+     household,
+     in_receivership,
+     is_public_service,
+@@ -3180,8 +3181,9 @@ class Market(IslandStage):
+         prices: dict[str, int] = {}
+         rates = {} if state_only else freight_rates.facility_rates(island, defs, config)
+         found: list[tuple[Facility, int | None, dict[str, int]]] = []
++        renewing = fac.renewing(island)  # 間もなく捨てる設備は直さない（FM-90）
+         for f in sorted(island.facilities, key=lambda f: f.id):
+-            if state_only and f.owner == OWNER_PRIVATE:
++            if (state_only and f.owner == OWNER_PRIVATE) or f.id in renewing:
+                 continue
+             # 管財人のもとの施設は設備を直さない（FM-59。直すのは買い手）
+             if not equipment.has_equipment(defs, config, f) or is_stopped(f) or is_seized(f):
+@@ -3315,9 +3317,11 @@ class Market(IslandStage):
+         planned = planning.is_planned(island, defs)
+         table = island.scratch.setdefault(producer_services.BOUGHT, {})
+         found = []
++        renewing = fac.renewing(island)  # 間もなく捨てる設備の保守は頼まない（FM-90）
+         for f in sorted(island.facilities, key=lambda f: f.id):
+             if (
+-                not producer_services.has_upkeep(defs, config, f)
++                f.id in renewing
++                or not producer_services.has_upkeep(defs, config, f)
+                 or is_stopped(f)
+                 or is_seized(f)
+                 or fac.is_struck(f, ctx.turn)
+@@ -4794,7 +4798,8 @@ class Market(IslandStage):
+                 want = self._room(island, offered, claimed, payer, good, want, group)
+                 if want > 0:
+                     plan[good] = (want, material_limit(island, config, good, width))
+-            if f.owner == OWNER_PRIVATE and fac.GRADE_TO not in f.ext:
++            own = fac.GRADE_TO not in f.ext and fac.RENEWS not in f.ext  # 新しい施設と建て増し
++            if f.owner == OWNER_PRIVATE and own:
+                 if outbid & set(plan):
+                     plan = self._site_raise(island, ctx, f, plan, last, outbid, rate, width)
+                 f.ext[SITE_BIDS] = {
+@@ -8371,7 +8376,15 @@ class Market(IslandStage):
+                 if not recipe["outputs"].get(good) or fac.switch_problem(defs, island, f, name):
+                     continue
+                 probe = productivity.probe(
+-                    island, defs, config, f.kind, name, (f.x, f.y), fac.size_of(f), fac.part_of(f)
++                    island,
++                    defs,
++                    config,
++                    f.kind,
++                    name,
++                    (f.x, f.y),
++                    fac.size_of(f),
++                    fac.part_of(f),
++                    generations.vintage_of(f),  # 作り方を替えても設備は同じ（FM-90）
+                 )
+                 engineer_pay.copy_pay(island, defs, config, f, probe)
+                 floor = unit_floor(defs, config, probe, good, prices, wage, rate)
+diff --git a/hakoniwa_core/modules/planning/__init__.py b/hakoniwa_core/modules/planning/__init__.py
+index 1cf031627c..612f76ee5b 100644
+--- a/hakoniwa_core/modules/planning/__init__.py
++++ b/hakoniwa_core/modules/planning/__init__.py
+@@ -14,6 +14,7 @@ from typing import Any
+ 
+ from hakoniwa_core import facilities as fac
+ from hakoniwa_core import politics
++from hakoniwa_core.economy import generations
+ from hakoniwa_core.orders import CURRENT, check_order
+ from hakoniwa_core.registry import IslandStage, OrderFailed, Registry
+ from hakoniwa_core.state import (
+@@ -75,6 +76,11 @@ class ExecuteOrders(IslandStage):
+             ctx.handling = (island.id, order.id)
+             self._execute(island, order, ctx)
+             ctx.handling = None
++        if generations.enabled(ctx.config):  # 設備の作り直し（FM-90）
++            from hakoniwa_core.modules import renewal
++
++            renewal.sweep(island, ctx)  # 続けられない工事を、人を雇う前にやめる
++            renewal.start_state(island, ctx, remaining)  # 国営は、使わなかった行政力の分まで始める
+ 
+     def _execute(self, island: IslandState, order: OrderState, ctx: StageContext) -> None:
+         """命令 1 つを確かめて実行し、結果（実行済みか失敗）を書く。"""
+diff --git a/hakoniwa_core/modules/politics/__init__.py b/hakoniwa_core/modules/politics/__init__.py
+index 17e0f09651..924cdc6750 100644
+--- a/hakoniwa_core/modules/politics/__init__.py
++++ b/hakoniwa_core/modules/politics/__init__.py
+@@ -811,6 +811,7 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
+     """民営の施設と民間銀行を帳簿の純資産で国有化する。代金の合計は、中央銀行が引き受ける国債で
+     国庫に用意してから払う。民営工場の工事は取りやめる（参入の工事の取りやめと同じ）。"""
+     from hakoniwa_core.economy import in_receivership
++    from hakoniwa_core.modules import renewal
+     from hakoniwa_core.modules.construction import close_accounts
+     from hakoniwa_core.modules.failures import close_foreclosure
+     from hakoniwa_core.modules.firms import EntryExit, _move_equity, restart
+@@ -819,7 +820,10 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
+     owners = household(OWNERS)
+     for f in sorted(island.facilities, key=lambda f: f.id):
+         if f.owner == OWNER_PRIVATE and not f.built:
+-            EntryExit._abandon(island, ctx, f)
++            if fac.RENEWS in f.ext:  # 設備の作り直し（FM-90）は、残ったお金を元の施設へ戻す
++                renewal.drop(island, f, ctx)
++            else:
++                EntryExit._abandon(island, ctx, f)
+     prices: list[tuple[Facility, str, int]] = []
+     for f in sorted(island.facilities, key=lambda f: f.id):
+         if f.owner != OWNER_PRIVATE and "foreclosed" not in f.economy:
+diff --git a/hakoniwa_core/modules/production/__init__.py b/hakoniwa_core/modules/production/__init__.py
+index b43721a049..152f2f5847 100644
+--- a/hakoniwa_core/modules/production/__init__.py
++++ b/hakoniwa_core/modules/production/__init__.py
+@@ -51,6 +51,7 @@ from hakoniwa_core.economy import (
+     experience,
+     freight,
+     funds,
++    generations,
+     household,
+     is_bank,
+     is_contractor,
+@@ -419,7 +420,8 @@ class Production(IslandStage):
+             if industry:
+                 # 部品と組み立てに分かれた産業は、施設ごとの割合を足して 1 台分（回7 後半）
+                 factor = run.recipe.get("experience_share", 1)
+-                experience.add(island, industry, round(out_rate * factor))
++                worth = generations.plain_rate(f, rate, out_rate)  # 年式の分は数えない（FM-90）
++                experience.add(island, industry, round(worth * factor))
+             for good, qty in sorted(run.recipe["outputs"].items()):
+                 amount = max(0, fac.scale(qty, out_rate) - burned.get(good, 0))
+                 # 生産の統計は働いた分（作りかけを含む。計画の達成率と実質の生産がならされる）
+diff --git a/hakoniwa_core/modules/renewal/__init__.py b/hakoniwa_core/modules/renewal/__init__.py
+new file mode 100644
+index 0000000000..ecd101675c
+--- /dev/null
++++ b/hakoniwa_core/modules/renewal/__init__.py
+@@ -0,0 +1,450 @@
++"""設備の世代の段（generations。全島の段）と、設備の作り直しの工事（FM-90、台帳 W-534。設計書 05）。
++
++切り替えは ``equipment.generations.enabled``（既定は切。切なら何もしない）。水準・年式・採算の計算は
++economy/generations.py が持つ。
++
++- 段 generations: 毎ターンの初めに、世界の技術の水準を島の ext に写す。段が上がった月は島のログに
++  出す。途中から建国した国の施設は、建国の月の水準の年式で始める。
++- 作り直しの工事: 建て増し（段6 A3）と同じ形で、施設に工事の場所を付ける（ext の RENEWS が印）。
++  資材は施設の定義の新品の設備、人手とターンは定義の工事のもので、大きさの分だけ掛ける（建て増しの
++  割り増しは掛けない）。工事の間は古い設備で動き続け、直し（FM-11）はしない。済んだ月に古い設備を
++  捨てて新品にし、年式をその月の水準にする。
++- 民営（start_private）: 参入と撤退の段で、採算（generations.pays_back）の合う施設から始める。お金は
++  自分の預金（足りなければ企業の預金）から、着工の月に工事の口座へ移す。
++- 国営（start_state）: 国の方針（policy.state_renewal。命令 set_state_renewal）が入の国が、命令の
++  段の終わりに、使わなかった行政力の分まで、年式の差の大きい順に始める。公共事業費から払う。
++- 見回り（sweep）: 命令の段の終わりに、続けられない工事（施設がなくなった・持ち主が替わった・閉鎖や
++  差し押さえに入った・進まないまま firms.abandon_turns ターンたった）をやめる。
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++from hakoniwa_core import facilities as fac
++from hakoniwa_core import ledger, stock
++from hakoniwa_core.economy import (
++    Payer,
++    arrears,
++    banks,
++    books,
++    companies,
++    equipment,
++    facility_entity,
++    funds,
++    generations,
++    is_seized,
++    is_self_supporting,
++    is_stopped,
++    productivity,
++    recycling,
++    retail,
++)
++from hakoniwa_core.economy import freight as freight_rates
++from hakoniwa_core.economy import plan as planning
++from hakoniwa_core.economy.prices import initial_prices, running_cost, site_material_cost
++from hakoniwa_core.economy.start import next_payments
++from hakoniwa_core.exploration import base_resources
++from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
++from hakoniwa_core.state import (
++    OWNER_PRIVATE,
++    OWNER_STATE,
++    Facility,
++    IslandState,
++    LogEntry,
++    WorldState,
++)
++from hakoniwa_core.turn.context import StageContext
++
++FULL = fac.FULL
++MARGIN = 10  # 民営の工事の口座に、資材と賃金の値上がりに備えて足す分（10 分の 1。参入の工事と同じ）
++
++
++class Generations(WorldStage):
++    """世界の技術の水準を島へ写す段。"""
++
++    name = "generations"
++
++    def collect(self, island: IslandState, ctx: StageContext) -> Any:
++        return None
++
++    def resolve(self, requests: dict[int, Any], ctx: StageContext) -> dict[int, Any]:
++        assert ctx.before is not None
++        if generations.enabled(ctx.config):
++            advance(ctx.before, ctx)
++        return {}
++
++    def apply(self, island: IslandState, result: Any, ctx: StageContext) -> None:
++        return None
++
++
++def advance(world: WorldState, ctx: StageContext) -> None:
++    """世界の水準を数え、島の ext に写す。数え始めは、切り替えを入にして最初のターン。"""
++    state = world.ext.setdefault(generations.WORLD, {"since": ctx.turn})
++    level = generations.steps_since(ctx.config, state["since"], ctx.turn)
++    for island_id in world.island_ids():
++        island = world.islands[island_id]
++        if not island.has_economy:
++            continue
++        known = island.ext.get(generations.LEVEL)
++        if known == level:
++            continue
++        island.ext[generations.LEVEL] = level
++        if known is None:  # 入にした月からある国は 0。途中から建国した国は建国の月の水準で始める
++            for f in island.facilities:
++                if equipment.has_equipment(ctx.defs, ctx.config, f):
++                    generations.set_vintage(f, level * FULL)
++        else:
++            island.log.append(LogEntry("tech_level_up", {"step": level}))
++
++
++# --- 工事 -------------------------------------------------------------------------
++
++
++def milli(f: Facility) -> int:
++    """施設の大きさ（全力の 1 つ分に対する 1000 分の 1）。"""
++    return fac.size_of(f) * fac.part_of(f)
++
++
++def site_of(island: IslandState, target: Facility) -> Facility | None:
++    """施設 target を作り直している工事（なければ None）。"""
++    for f in island.facilities:
++        if fac.RENEWS in f.ext and f.ext.get(fac.EXPANDS) == target.id:
++            return f
++    return None
++
++
++def _busy(island: IslandState) -> set[int]:
++    """建て増し・段階の工事・作り直しをしている施設の番号（重ねて始めない）。"""
++    return {
++        int(f.ext[fac.EXPANDS])
++        for f in island.facilities
++        if not f.built and fac.EXPANDS in f.ext and not f.ext.get("repair")
++    }
++
++
++def _resting(f: Facility, ctx: StageContext) -> bool:
++    """作り直しをやめたばかりで、まず直しに戻る間か（すぐ始め直すと、直さないまま傷みきる）。"""
++    dropped = f.ext.get(generations.DROPPED)
++    return dropped is not None and ctx.turn - dropped < ctx.config.get("firms.abandon_turns")
++
++
++def _can_renew(ctx: StageContext, f: Facility) -> bool:
++    """作り直せる施設か（設備を持ち、動いていて、閉鎖中・差し押さえ中・休止中でない）。"""
++    return (
++        equipment.equips(ctx.defs, ctx.config, f.kind)
++        and equipment.has_equipment(ctx.defs, ctx.config, f)
++        and not is_stopped(f)
++        and not is_seized(f)
++        and not fac.is_paused(f)
++        and not _resting(f, ctx)
++    )
++
++
++def _at_hand(island: IslandState, ctx: StageContext, state: bool) -> set[str]:
++    """工事の資材に使える財: 島で作られているか輸入している物と、直近に売りに出ていた物（建て増しと
++    同じ見方）。国の工事は国の倉庫にある物も。"""
++    from hakoniwa_core.modules.firms import EntryExit  # firms はこのモジュールを読むので、ここで
++
++    goods = EntryExit._supplied(island, ctx)
++    goods |= {g for g, h in island.economy.finance.get("supply", {}).items() if any(h)}
++    if state:
++        goods |= {g for g, q in stock.totals(island.warehouse).items() if q > 0}
++    return goods
++
++
++def _open_site(island: IslandState, ctx: StageContext, target: Facility, private: bool) -> Facility:
++    """施設 target の作り直しの工事を置く。"""
++    defs, config = ctx.defs, ctx.config
++    at = retail.tileless_position(island)
++    site = Facility(
++        id=island.next_facility_id(),
++        kind=target.kind,
++        x=at[0],
++        y=at[1],
++        recipe=target.recipe,
++        owner=target.owner,
++        accounting=target.accounting,
++        economy={"capital": 0},
++        ext={
++            fac.SITE: [target.x, target.y],
++            fac.EXPANDS: target.id,
++            # 着工の時の年式と大きさ（工事の間に大きくなった施設の年式を出すのに使う）
++            fac.RENEWS: {"vintage": generations.vintage_of(target), "size": milli(target)},
++        },
++    )
++    # 雇う順と取り置く順は、同じ種類の新しい工事より後
++    usual = defs.facilities[target.kind].get("priority", config.get("labor.default_priority"))
++    site.priority = max(0, usual - 1)
++    for key in (fac.SIZE, fac.PART):  # 資材と人手は大きさの分
++        if key in target.ext:
++            site.ext[key] = target.ext[key]
++    if private:
++        site.ext["private_entry"] = True
++        if companies.FIRM in target.economy:
++            site.economy[companies.FIRM] = target.economy[companies.FIRM]
++    else:
++        factor = planning.build_factor(island, defs)  # 体制で変わる国の工事の工期
++        if factor != 1.0:
++            turns = defs.facilities[target.kind]["construction"]["turns"]
++            site.ext["build_total"] = max(FULL, round(turns * factor * FULL))
++    site.ext["material_estimate"] = site_material_cost(island, defs, config, site)
++    island.facilities.append(site)
++    freight_rates.forget(island)
++    args = {
++        **fac.where(target),
++        "vintage": generations.shown(generations.vintage_of(target)),
++        "step": generations.level_of(island) // FULL,
++    }
++    island.log.append(LogEntry("renewal_started", args))
++    island.stats["renewal.started"] = island.stats.get("renewal.started", 0) + 1
++    return site
++
++
++def complete(island: IslandState, site: Facility, ctx: StageContext) -> None:
++    """作り直しの工事が済んだ: 古い設備（施設の定義の資材の分）を捨てて新品にし、年式を今の水準に
++    する。工事の間に大きくなった施設は、着工の時の大きさの分だけが新しくなる。"""
++    defs, config = ctx.defs, ctx.config
++    target = _target(island, site)
++    if target is None or not _goes_on(site, target):
++        drop(island, site, ctx)
++        return
++    begun = site.ext[fac.RENEWS]
++    size, level = milli(target), generations.level_of(island)
++    share = min(size, int(begun["size"]))
++    before = generations.vintage_of(target)
++    gained = (level - int(begun["vintage"])) * share // size
++    prices = island.economy.prices
++    worth = equipment.value(equipment.holdings(defs, target), prices)
++    gone = generations.renew(defs, target, fac.materials_of(defs, site))
++    generations.set_vintage(target, min(level, before + gained))
++    target.ext.pop(generations.DROPPED, None)
++    # 帳簿: 捨てた設備の残りの値打ちを落とし（この月の費用。除却損）、工事にかかった額を足す
++    economy = target.economy
++    left = max(0, economy.get("capital", 0) - economy.get("depreciated", 0))
++    lost = min(left, left * equipment.value(gone, prices) // worth) if worth > 0 else 0
++    if lost > 0:
++        economy["depreciated"] = economy.get("depreciated", 0) + lost
++        books.add(island, target.id, books.DEPRECIATION, lost)
++    economy["capital"] = economy.get("capital", 0) + site.economy.get("capital", 0)
++    if recycling.enabled(config):
++        recycling.discard(island, config, gone)
++    _give_back(island, site, target)
++    _remove(island, site, ctx)
++    productivity.update(island, defs, config, target)
++    args = {**fac.where(target), "vintage": generations.shown(generations.vintage_of(target))}
++    island.log.append(LogEntry("renewal_done", args))
++    island.stats["renewal.done"] = island.stats.get("renewal.done", 0) + 1
++
++
++def drop(island: IslandState, site: Facility, ctx: StageContext) -> None:
++    """作り直しの工事をやめる: 残った在庫を売り、残ったお金を戻し、資材を国の倉庫へ移す。"""
++    from hakoniwa_core.modules.construction import sell_leftover_stock
++
++    target = _target(island, site)
++    sell_leftover_stock(island, site)
++    if target is not None and target.owner == site.owner:
++        # お金は施設の預金から出ているので施設へ戻す（差し押さえなら、その施設の貸し手に払う元手に
++        # なる）。持ち主が替わった施設へは戻さず、前の持ち主へ返す
++        _give_back(island, site, target)
++        target.ext[generations.DROPPED] = ctx.turn
++    _remove(island, site, ctx)
++    x, y = fac.position(site)
++    island.log.append(LogEntry("renewal_dropped", {"facility": site.kind, "x": x, "y": y}))
++    island.stats["renewal.dropped"] = island.stats.get("renewal.dropped", 0) + 1
++
++
++def _give_back(island: IslandState, site: Facility, target: Facility) -> None:
++    """民営の工事の口座に残ったお金を、出した施設へ戻す。工事に未払いの賃金と税があれば先に払い、
++    足りない分は施設が出す。"""
++    if site.owner != OWNER_PRIVATE:
++        return
++    source, home = facility_entity(site.id), facility_entity(target.id)
++    owed = arrears.total(island, source) + arrears.total(island, source, arrears.TAX_ARREARS)
++    short = min(owed - ledger.money(island, source), funds.available(island, Payer(home)))
++    if short > 0:
++        funds.pay(island, Payer(home), source, short, "firm_support")
++    arrears.settle(island, Payer(source))
++    left = ledger.money(island, source)
++    if left > 0:
++        ledger.pay(island, source, home, left, "firm_support")
++
++
++def _remove(island: IslandState, site: Facility, ctx: StageContext) -> None:
++    """工事の口座を閉じ、残った資材を国の倉庫へ移して、工事を取り除く。"""
++    from hakoniwa_core.modules.construction import close_accounts
++
++    close_accounts(island, site)
++    stock.move_to_warehouse(site.stock, island.warehouse, ctx.turn, ctx.defs.goods)
++    island.facilities.remove(site)
++    freight_rates.forget(island)
++
++
++def _target(island: IslandState, site: Facility) -> Facility | None:
++    return island.facility(fac.expansion_of(site) or -1)
++
++
++def _goes_on(site: Facility, target: Facility) -> bool:
++    """作り直しを続けられる施設か（壊れて直している間は続ける）。"""
++    return (
++        (target.built or bool(target.ext.get("repair")))
++        and target.owner == site.owner
++        and not is_seized(target)
++        and "closing" not in target.economy
++    )
++
++
++def sweep(island: IslandState, ctx: StageContext) -> None:
++    """続けられない作り直しの工事をやめる（毎ターン、人を雇って資材を買う前に見る）。"""
++    limit = ctx.config.get("firms.abandon_turns")
++    for site in [f for f in island.facilities if fac.RENEWS in f.ext]:
++        target = _target(island, site)
++        stalled = site.ext.get("stalled_turns", 0) >= limit
++        if target is None or stalled or not _goes_on(site, target):
++            drop(island, site, ctx)
++
++
++# --- 民営 -------------------------------------------------------------------------
++
++
++def start_private(island: IslandState, ctx: StageContext) -> None:
++    """民営の施設の作り直し: 作った量にかかった変動費を記録し、採算の合う施設の工事を始める。お金は
++    直しと同じ所（次の支払いを除いた施設の預金。足りなければ企業の預金）から出す。"""
++    defs, config = ctx.defs, ctx.config
++    if not generations.enabled(config):
++        return
++    prices, wage = island.economy.prices, island.economy.average_wage
++    rates = freight_rates.facility_rates(island, defs, config)
++    busy = _busy(island)
++    goods: set[str] | None = None
++    for f in sorted(island.facilities, key=lambda x: x.id):
++        if f.owner != OWNER_PRIVATE or not equipment.has_equipment(defs, config, f):
++            continue
++        rate = rates.get(f.id, 0)
++        full = running_cost(defs, config, f, prices, f.economy.get("wage", wage), rate)
++        generations.note_spent(config, f, fac.scale(full, f.operating_rate))
++        if f.id in busy or not is_self_supporting(f) or not _can_renew(ctx, f):
++            continue
++        if not generations.pays_back(defs, config, island, f, prices, wage):
++            continue
++        if goods is None:
++            goods = _at_hand(island, ctx, state=False)
++        kit = generations.renewal_kit(defs, f)
++        if {g for g, q in kit.items() if q > 0} - goods:
++            continue
++        cost = generations.material_value(defs, f, prices) + generations.install_cost(defs, f, wage)
++        if _pay_in(island, ctx, f, cost + cost // MARGIN):
++            freight_rates.forget(island)
++
++
++def _pay_in(island: IslandState, ctx: StageContext, f: Facility, amount: int) -> bool:
++    """工事を置き、費用 amount を施設の預金（足りない分は企業の預金）から工事の口座へ移す。
++    足りなければ始めない。賃金・税・返済が遅れている施設は始めない。"""
++    name = facility_entity(f.id)
++    if arrears.total(island, name) or arrears.total(island, name, arrears.TAX_ARREARS):
++        return False
++    if any(x.arrears > 0 for x in banks.loans_by_borrower(island, name)):
++        return False
++    keep = next_payments(island, ctx.defs, ctx.config, f)
++    keep += banks.debt_service(island, name, ctx.turn)
++    payer = Payer(name)
++    own = max(0, funds.available(island, payer) - keep)
++    number = companies.private_firm_of(island, f)
++    room = companies.spare(island, number) if number is not None else 0
++    if own + room < amount:
++        return False
++    if amount > own:
++        companies.draw(island, f, amount - own)
++    site = _open_site(island, ctx, f, private=True)
++    funds.pay(island, payer, facility_entity(site.id), amount, "firm_support")
++    return True
++
++
++# --- 国営 -------------------------------------------------------------------------
++
++
++def _waiting_for_money(island: IslandState) -> bool:
++    """公共事業費が足りずに、資材か作業員を待っている国の新しい工事があるか（標準の計画の
++    autoplan._starved と同じ見方。作り直しの工事は数えない。数えると、代金の大きい 1 つがお金を待つ
++    間、安い物も始められない）。"""
++    from hakoniwa_core import autoplan
++
++    return autoplan._starved(without_sites(island))
++
++
++def _short_goods(island: IslandState) -> set[str]:
++    """国の工事（前に始めた作り直しも）が、先の市場で買えずに待っている資材。作り直しは新しい工事より
++    後に買うので、同じ資材の要る作り直しを始めても、直しもしないまま待つだけになる。"""
++    return {
++        good
++        for f in island.facilities
++        if not f.built and f.owner == OWNER_STATE
++        for good in f.ext.get("waiting", ())
++    }
++
++
++def start_state(island: IslandState, ctx: StageContext, room: float) -> None:
++    """国営の施設の作り直し: 方針が入の国が、命令に使わなかった行政力 room の分まで始める。国の
++    新しい工事がお金を待つ月は始めず、国の工事が待っている資材の要る施設は飛ばす。"""
++    defs, config = ctx.defs, ctx.config
++    if not generations.enabled(config) or not island.has_economy or room < 1:
++        return
++    if not island.policy.state_renewal or _waiting_for_money(island):
++        return
++    level = generations.level_of(island)
++    busy = _busy(island)
++    base = initial_prices(defs, config, base_resources(island))
++    rows = []
++    for f in island.facilities:
++        gap = level - generations.vintage_of(f)
++        if f.owner != OWNER_STATE or gap <= 0 or f.id in busy or not _can_renew(ctx, f):
++            continue
++        rows.append((-gap, -equipment.value(fac.outputs_of(defs, f), base), f.id, f))
++    if not rows:
++        return
++    goods = _at_hand(island, ctx, state=True) - _short_goods(island)
++    left = int(room)
++    for _, _, _, f in sorted(rows, key=lambda row: row[:3]):
++        if left <= 0:
++            break
++        if {g for g, q in generations.renewal_kit(defs, f).items() if q > 0} - goods:
++            continue
++        _open_site(island, ctx, f, private=False)
++        left -= 1
++
++
++def without_sites(island: IslandState) -> IslandState:
++    """作り直しの工事を除いて見た島（標準の計画の、工事の数と作る力の数え。作り直しは別の枠なので、
++    新しい工事を止めない）。作り直しがなければ同じ島。"""
++    from dataclasses import replace
++
++    if not any(fac.RENEWS in f.ext for f in island.facilities):
++        return island
++    return replace(island, facilities=[f for f in island.facilities if fac.RENEWS not in f.ext])
++
++
++# --- 命令 -------------------------------------------------------------------------
++
++
++def check_state_renewal(
++    island: IslandState, payload: dict[str, Any], defs: Any, config: Any
++) -> None:
++    if not generations.enabled(config):
++        raise OrderFailed("reason_renewal_off")
++
++
++def set_state_renewal(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
++    """国の方針「国営の設備を作り直す」を始める・止める（始めた工事は続ける）。"""
++    check_state_renewal(island, payload, ctx.defs, ctx.config)
++    island.policy.state_renewal = bool(payload["auto"])
++    kind = "state_renewal_on" if payload["auto"] else "state_renewal_off"
++    island.log.append(LogEntry(kind, {}))
++
++
++def register(registry: Registry) -> None:
++    registry.add_stage(Generations())
++    registry.add_order(
++        OrderHandler(
++            "set_state_renewal", execute=set_state_renewal, check_settings=check_state_renewal
++        )
++    )
+diff --git a/hakoniwa_core/naming.py b/hakoniwa_core/naming.py
+index cea06d9ab2..4201f9110b 100644
+--- a/hakoniwa_core/naming.py
++++ b/hakoniwa_core/naming.py
+@@ -12,6 +12,7 @@ import random
+ from collections.abc import Mapping
+ from typing import Any
+ 
++from hakoniwa_core import facilities as fac
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.i18n import get_language, gettext
+@@ -90,7 +91,10 @@ def facility_name(defs: Defs, config: GameConfig, island: IslandState, f: Facili
+     """施設の名前。町（住宅地）には名前を付けず、段階の表示名（村・町など）を返す。
+ 
+     固有の名前（地名や国名の入る名前）はどの言語でもそのまま。段階の表示名と、自動の名前が施設の
+-    種類の表示名そのもの（中央省庁など）のときは、見る人の言語で返す。"""
++    種類の表示名そのもの（中央省庁など）のときは、見る人の言語で返す。設備の作り直しの工事（FM-90）は、
++    作り直している施設の名前で呼ぶ（新しい施設が建つように見えないように）。"""
++    if fac.RENEWS in f.ext:
++        f = next((t for t in island.facilities if t.id == f.ext.get(fac.EXPANDS)), f)
+     locale = config.raw.get("locale", "ja")
+     lang = (get_language() or locale).split("-")[0]
+     if lang not in defs.locales:
+@@ -323,7 +327,8 @@ def _private_name(
+ 
+ def ensure_names(defs: Defs, config: GameConfig, island: IslandState, turn: int) -> None:
+     """企業の名前と、名前のない施設の名前を決め、事情の変わった施設の名前を付け直す。企業に入る
+-    のを待つ施設・差し押さえ中の施設・町と記念碑は飛ばす（飛ばした施設は従来の名前で呼ぶ）。
++    のを待つ施設・差し押さえ中の施設・町と記念碑は飛ばす（飛ばした施設は従来の名前で呼ぶ）。設備の
++    作り直しの工事も飛ばす（作り直している施設の名前で呼び、番号を使わない）。
+     付け直した施設があれば、ターンログに1行出す（初めて名前を付けたときは出さない）。"""
+     from hakoniwa_core.economy import companies as co
+ 
+@@ -344,7 +349,7 @@ def ensure_names(defs: Defs, config: GameConfig, island: IslandState, turn: int)
+             taken.setdefault(f.kind, set()).add(f.ext[AUTO_NAME])
+     renamed: list[tuple[str, str]] = []
+     for f in sorted(island.facilities, key=lambda f: f.id):
+-        if f.kind not in eligible or "foreclosed" in f.economy:
++        if f.kind not in eligible or "foreclosed" in f.economy or fac.RENEWS in f.ext:
+             continue
+         if f.owner == "private" and co.eligible(defs, config, f) and co.firm_of(f) is None:
+             continue  # 企業に入るまで待つ
+diff --git a/hakoniwa_core/npc/power.py b/hakoniwa_core/npc/power.py
+index 629ad53537..ac9917e4e8 100644
+--- a/hakoniwa_core/npc/power.py
++++ b/hakoniwa_core/npc/power.py
+@@ -55,6 +55,7 @@ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import is_variant
+ from hakoniwa_core.economy.prices import unit_cost
+ from hakoniwa_core.i18n import gettext
++from hakoniwa_core.modules.renewal import without_sites
+ from hakoniwa_core.npc.mind import Context, Proposal
+ from hakoniwa_core.state import ORDER_PENDING, IslandState, WorldState
+ from hakoniwa_core.trade import contracts as trade_contracts
+@@ -316,6 +317,7 @@ def _plan_island(ctx: Context, island: IslandState, memory: dict[str, Any]) -> l
+         return []
+     if any(o.status == ORDER_PENDING for o in island.orders):
+         return []  # 前の月の命令が行政力を待っている（標準の計画と同じく、片付くまで足さない）
++    island = without_sites(island)  # 設備の作り直しの工事（FM-90）は発電所を増やさないので数えない
+     now = demand_now(island, defs, config)
+     counted = plants(world, island, defs, config)
+     built_supply = sum(p.output for p in counted if p.built)
+diff --git a/hakoniwa_core/state/model.py b/hakoniwa_core/state/model.py
+index 16a1289dd0..e634d72097 100644
+--- a/hakoniwa_core/state/model.py
++++ b/hakoniwa_core/state/model.py
+@@ -260,6 +260,9 @@ class Policy:
+     large_store: str = "none"
+     # 備蓄の放出の決まり（島で作っていない物が買えなかったら国の倉庫の余りを売りに出す。2026-10-31）
+     warehouse_release: bool = True
++    # 国営の設備を作り直す方針（FM-90。命令 set_state_renewal）: 入なら、使わなかった行政力の分まで
++    # 年式の差の大きい施設から作り直す。切なら直すだけ
++    state_renewal: bool = False
+     # 解雇の決まり（LB-43。2026-11-10）: weak・normal・strong（"" は経済体制の既定）
+     dismissal: str = ""
+ 
+diff --git a/hakoniwa_core/turn/aftercare.py b/hakoniwa_core/turn/aftercare.py
+index 4a29e8597a..1a8b42c7e8 100644
+--- a/hakoniwa_core/turn/aftercare.py
++++ b/hakoniwa_core/turn/aftercare.py
+@@ -75,6 +75,7 @@ NOT_CARRIED = (
+     "population.went_home",
+     "receivership.relapsed",
+     "receivership.unfunded",
++    "renewal.",
+     "trade.ships_exited",
+ )
+ STARVED = ".starved"  # 餓死した人の数の統計（国・階層・軍）の、名前の終わり
+diff --git a/packs/base/data/orders.yaml b/packs/base/data/orders.yaml
+index d608c6b208..60d8c03795 100644
+--- a/packs/base/data/orders.yaml
++++ b/packs/base/data/orders.yaml
+@@ -264,6 +264,15 @@ set_warehouse_release:
+     properties:
+       auto: {type: boolean}                 # 備蓄の放出の決まり（島で作っていない物を施設が買えなければ国の倉庫の余りを売りに出す）。false で止める
+ 
++set_state_renewal:
++  admin_cost: 1
++  payload:
++    type: object
++    required: [auto]
++    additionalProperties: false
++    properties:
++      auto: {type: boolean}                 # 国営の設備を作り直す方針（FM-90）。true なら、命令に使わなかった行政力の分まで、年式の差の大きい国営の施設から設備を丸ごと新品にする。false で止める（傷んだ分の直しは続く）
++
+ set_labor_policy:
+   admin_cost: 1
+   payload:
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 6fe5c5b9fc..5624b08fa1 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -54,6 +54,12 @@ warehouse_buy_ordered: "Placed an order to buy {amount:g} {unit} of {good} for t
+ warehouse_released: "Facilities could not buy {good}, which the island does not make, so the state warehouse put its reserves up for sale (reserve release rules)"
+ warehouse_release_on: "Started the reserve release rules (when facilities cannot buy something the island does not make, the state warehouse puts its surplus up for sale)"
+ warehouse_release_off: "Stopped the reserve release rules (state warehouse goods go on the market only when sold by order)"
++tech_level_up: "The world's technology level rose to {step} (equipment built from now on needs less labor and fewer inputs than the equipment before it)"
++renewal_started: "Started renewing the equipment of the {facility} at ({x}, {y}) (vintage {vintage:g}, current level {step})"
++renewal_done: "Renewed the equipment of the {facility} at ({x}, {y}) (vintage {vintage:g})"
++renewal_dropped: "Stopped renewing the equipment of the {facility} at ({x}, {y}) (the leftover materials went to the state warehouse)"
++state_renewal_on: "Started the policy of renewing state equipment (each turn, up to the administrative power left after your orders, the state facilities with the oldest equipment get new equipment)"
++state_renewal_off: "Stopped the policy of renewing state equipment (works already started go on, and worn parts are still repaired)"
+ warehouse_sell_ordered: "Placed an order to sell {amount:g} {unit} of {good} from the state warehouse"
+ warehouse_buy_result: "The state warehouse's order to buy {amount:g} {unit} of {good} was filled in full"
+ warehouse_sell_result: "The state warehouse's order to sell {amount:g} {unit} of {good} was filled in full"
+@@ -200,6 +206,7 @@ relief_rested: "The game's calculation ran into an error, so the whole country w
+ relief_trade_rested: "The game's calculation ran into an error, so only trade was paused for this month (loading and unloading, the bloc market, contracts, tenders and foreign exchange trading). Everything inside the country went on as usual"
+ relief_partner_rested: "The game's calculation ran into an error, so {country}'s trade was paused for a month. Under contracts with {country}, nothing is delivered or paid this month (this does not count as a shortfall)"
+ relief_stage_closed: "The game's calculation ran into an error, so these were paused in every country this month: {stages}"
++stage_generations: "the technology level"
+ stage_diplomacy: "diplomacy"
+ stage_operations: "military movements and fighting"
+ stage_trade: "trade"
+@@ -1152,6 +1159,7 @@ reason_relocation_village_full: "({x}, {y}) is a subsistence farming village tha
+ reason_relocation_unreachable: "({x}, {y}) is not connected by land"
+ evicted: "Paid compensation to {count:,} people of the town at ({x},{y}) to move out, and demolished the town (compensation {total:,}: homes {homes:,}, shops {shops:,}, moving freight {freight:,}. The residents move to towns with room)"
+ reason_eviction_off: "Compensated eviction cannot be used in this world (the setting housing.eviction.enabled is off)"
++reason_renewal_off: "Renewing state equipment cannot be used in this world (the setting equipment.generations.enabled is off)"
+ reason_eviction_not_town: "({x}, {y}) is not a town (choose a town where people live)"
+ reason_eviction_empty: "The town at ({x}, {y}) has no residents (an empty town can be demolished with the \"Demolish\" order)"
+ reason_eviction_no_other_town: "There is no other town on the island, so evicted people would have nowhere to go"
+@@ -1170,6 +1178,7 @@ reason_grade_pending: "{facility} is already being upgraded"
+ expand_grade: "Upgrade to {grade}"
+ work_crane: "Cargo crane installation"
+ work_expand: "Expansion"
++work_renew: "Equipment renewal"
+ works_label: "Works"
+ work_progress: "{work}: {turns} turns left ({status})"
+ order_crane: "Cargo Crane for {facility}"
+diff --git a/packs/base/locale/en/orders.yaml b/packs/base/locale/en/orders.yaml
+index 129d5cbe06..94d495640d 100644
+--- a/packs/base/locale/en/orders.yaml
++++ b/packs/base/locale/en/orders.yaml
+@@ -27,6 +27,7 @@ set_price_cap: Change Price Caps (Utilities etc.)
+ warehouse_trade: State Warehouse Trading (This Turn)
+ set_warehouse_standing: State Warehouse Standing Orders
+ set_warehouse_release: Reserve Release Rules
++set_state_renewal: State Equipment Renewal Policy
+ set_accounting: Change Accounting Method of State Facilities
+ set_zone: Designate Industrial Park / Office District
+ set_subsidy: Change Subsidies
+diff --git a/packs/base/locale/glossary.yaml b/packs/base/locale/glossary.yaml
+index b1c4185a22..83f5e75a6d 100644
+--- a/packs/base/locale/glossary.yaml
++++ b/packs/base/locale/glossary.yaml
+@@ -2611,6 +2611,13 @@ orders:
+     ko: 비축 방출 규칙
+     ru: Правила высвобождения резервов
+     de: Regeln zur Reservefreigabe
++  set_state_renewal:
++    ja: 国営の設備を作り直す方針
++    en: State Equipment Renewal Policy
++    zh: 国营设备更新方针
++    ko: 국영 설비 갱신 방침
++    ru: Политика обновления государственного оборудования
++    de: Richtlinie zur Erneuerung staatlicher Anlagen
+   set_accounting:
+     ja: 国営施設の会計方式の変更
+     en: Change Accounting Method of State Facilities
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index f0bba6a9a7..b0dc29ded9 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -55,6 +55,12 @@ warehouse_buy_ordered: "国の倉庫で{good} {amount:g} {unit}の買い注文
+ warehouse_released: "島で作っていない{good}を施設が買えないため、国の倉庫の備蓄を売りに出しました（備蓄の放出の決まり）"
+ warehouse_release_on: "備蓄の放出の決まりを始めました（島で作っていない物を施設が買えなければ、国の倉庫の余りを売りに出します）"
+ warehouse_release_off: "備蓄の放出の決まりを止めました（国の倉庫の物は、命令で売るときだけ市場に出ます）"
++tech_level_up: "世界の技術の水準が {step} 段になりました（これから新しく作る設備は、前の設備より少ない人手と原料で作れます）"
++renewal_started: "({x}, {y}) の{facility}の設備の作り直しを始めました（年式 {vintage:g}、今の水準 {step}）"
++renewal_done: "({x}, {y}) の{facility}の設備を新しく作り直しました（年式 {vintage:g}）"
++renewal_dropped: "({x}, {y}) の{facility}の設備の作り直しをやめました（残った資材は国の倉庫へ移しました）"
++state_renewal_on: "国営の設備を作り直す方針を始めました（命令に使わなかった行政力の分まで、年式の古い施設から設備を新品にします）"
++state_renewal_off: "国営の設備を作り直す方針をやめました（始めた工事は続けます。傷んだ分の直しは今までどおりです）"
+ warehouse_sell_ordered: "国の倉庫から{good} {amount:g} {unit}の売り注文を出しました"
+ warehouse_buy_result: "国の倉庫の{good}の買い注文 {amount:g} {unit}を、すべて買いました"
+ warehouse_sell_result: "国の倉庫の{good}の売り注文 {amount:g} {unit}が、すべて売れました"
+@@ -201,6 +207,7 @@ relief_rested: "ゲームの計算がつまずいたため、この月は国の
+ relief_trade_rested: "ゲームの計算がつまずいたため、この月は貿易だけがひと月休みになりました（荷の積み下ろし・貿易圏の市場・契約・入札・為替の売り買い）。国の中は、いつもどおり動いています"
+ relief_partner_rested: "ゲームの計算がつまずいて、{country}の貿易がひと月休みになりました。{country}との契約の受け渡しと払いは、この月はありません（不足には数えません）"
+ relief_stage_closed: "ゲームの計算がつまずいたため、この月は全部の国で、{stages}が休みになりました"
++stage_generations: "技術の水準の計算"
+ stage_diplomacy: "外交"
+ stage_operations: "部隊の動きと戦い"
+ stage_trade: "貿易"
+@@ -1166,6 +1173,7 @@ reason_relocation_village_full: "({x}, {y}) は自給の農業をする村で、
+ reason_relocation_unreachable: "({x}, {y}) へは陸でつながっていません"
+ evicted: "({x},{y}) の町の {count:,} 人に補償を払って立ち退いてもらい、町を取り壊しました（補償 {total:,}: 家 {homes:,}・店 {shops:,}・引っ越しの運賃 {freight:,}。住んでいた人は空きのある町へ移ります）"
+ reason_eviction_off: "補償つきの立ち退きは、この世界では使えません（設定 housing.eviction.enabled が切です）"
++reason_renewal_off: "国営の設備の作り直しは、この世界では使えません（設定 equipment.generations.enabled が切です）"
+ reason_eviction_not_town: "({x}, {y}) は町ではありません（立ち退きは人の住む町を指してください）"
+ reason_eviction_empty: "({x}, {y}) の町には住む人がいません（空いた町は撤去で取り壊せます）"
+ reason_eviction_no_other_town: "島にほかの町がないので、立ち退く人の行き先がありません"
+@@ -1184,6 +1192,7 @@ reason_grade_pending: "{facility}は段階を上げる工事の最中です"
+ expand_grade: "{grade}への工事"
+ work_crane: "荷役のクレーンの設置"
+ work_expand: "建て増し"
++work_renew: "設備の作り直し"
+ works_label: "工事"
+ work_progress: "{work}: あと {turns} ターン（{status}）"
+ order_crane: "{facility}の荷役のクレーン"
+diff --git a/packs/base/locale/ja/orders.yaml b/packs/base/locale/ja/orders.yaml
+index 1b8f3a6dd2..122abc5e02 100644
+--- a/packs/base/locale/ja/orders.yaml
++++ b/packs/base/locale/ja/orders.yaml
+@@ -24,6 +24,7 @@ set_price_cap: 値段の上限（公共料金など）の変更
+ warehouse_trade: 国の倉庫のこのターンの売り買い
+ set_warehouse_standing: 国の倉庫の決まった売り買い
+ set_warehouse_release: 備蓄の放出の決まり
++set_state_renewal: 国営の設備を作り直す方針
+ set_accounting: 国営施設の会計方式の変更
+ set_zone: 工業団地・オフィス街の指定
+ set_subsidy: 補助金の変更
