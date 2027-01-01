@@ -1,0 +1,134 @@
+{
+ "name": "w55-recount-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "w55_recount.py"
+ ],
+ "patches": [
+  "w55.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w55-recount-open-s721",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s721"
+   ],
+   "summary": [
+    "w55-recount-open-s721.w55.json",
+    "w55-recount-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-recount-open-s722",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s722"
+   ],
+   "summary": [
+    "w55-recount-open-s722.w55.json",
+    "w55-recount-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-recount-open-s723",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s723"
+   ],
+   "summary": [
+    "w55-recount-open-s723.w55.json",
+    "w55-recount-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-recount-open-s724",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s724"
+   ],
+   "summary": [
+    "w55-recount-open-s724.w55.json",
+    "w55-recount-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-recount-open-s725",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s725"
+   ],
+   "summary": [
+    "w55-recount-open-s725.w55.json",
+    "w55-recount-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w55-recount-open-s726",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "w55-recount-open-s726"
+   ],
+   "summary": [
+    "w55-recount-open-s726.w55.json",
+    "w55-recount-open-s726.json"
+   ],
+   "large": []
+  }
+ ]
+}
