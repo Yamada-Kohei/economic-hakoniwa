@@ -1,0 +1,988 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974f..abea2c27db 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -316,12 +316,13 @@ market:
+   # 値札とみて、出した量に比例して分け合う。切なら、値札の安い順に全部売り切るので、1% 高いだけの工場は
+   # 1 か月まるごと売れない
+   share_near_asks: {enabled: true, width: 0.05}
+-  # MK-71（台帳 W-477、既定は切）: 原料（tier 1）と食べ物は、売れ残りがふだん持つ在庫の内でも、先月より減った分
+-  # だけ作り手が値札を上げ、増えた分だけ下げる（1 か月分で price_speed。値幅 band も同じ物）。値札が高くて
+-  # 売れ残った時は、ほかの売り手が売れたターンなら、下げるのも約定した値段まで。切なら、在庫が何か月も
+-  # 減り続けても、売り切れるまで値札が動かない。ほかの工場の物は今までどおり（現実の作り手の値段は、原料と
+-  # 食べ物はよく動き、工場の物はあまり動かない）
+-  ask_follows_stock: false
++  # MK-71（台帳 W-477、既定は入、測り w477-market-tag-0101）: 原料（tier 1）と食べ物は、売れ残りがふだん持つ在庫の
++  # 内でも、減った分だけ作り手が値札を上げ、増えた分だけ下げる（1 か月分で price_speed。値幅 band も同じ物）。
++  # 減りは sales_smoothing でならし、約定した値段を越えて動かすのは、島の作り手みなの在庫が減った（増えた）
++  # 割合の分だけ。値札が高くて売れ残った時は、ほかの売り手が売れたターンなら、下げるのも約定した値段まで。
++  # 切なら、在庫が何か月も減り続けても、売り切れるまで値札が動かない。ほかの工場の物は今までどおり（現実の
++  # 作り手の値段は、原料と食べ物はよく動き、工場の物はあまり動かない）
++  ask_follows_stock: true
+   # MK-52: goods.yaml に lot を書いた 1 つずつ数える財（輸送船・自動車・自動車部品）を 1 単位ずつ売り買いする。
+   # 施設は作りかけを持ち越して仕上がった 1 単位ずつ在庫に入れ、市場・圏の市場・契約の量を 1 単位の倍に
+   # そろえる。1 単位に満たない買いは買い手ごとに持ち越す（12-08 本人「小数点以下で売られるって意味わかんなくない」）
+@@ -438,7 +439,7 @@ market:
+   # inventory_adjust と分けて持つ。同じ量を作り続ける工場の手元は、買った後で「使う分 ×（1 ＋ 2 × この割合）」に落ち着く
+   # （目安が 2 ターン分で、割合が 0.5 までのとき）。0.25 なら 1.5 ターン分で、1 ターン買えないと次のターンは半分しか動けない。
+   # 0.5（2 ターン分）に上げる測りの前
+-  input_adjust: 0.25
++  input_adjust: 0.5
+   # 輸入に頼る原料を多めに持つ（W-331、既定は切）: 島が輸入している原料は、目安を turns ターン分にし、差を adjust の割合で
+   # 埋める。船の遅れで輸入が数ターン途切れても工場が止まらないように（現実の製鉄所は石炭を数週〜数か月分積む）
+   import_input_stock: {enabled: false, turns: 4, adjust: 0.5}
+@@ -729,7 +730,7 @@ trade:
+   # マスを選ぶ。ほかの国営の施設の建て増しと同じ）。計画経済の島の標準の計画も、直近 entry_turns ターンに扱った重さの
+   # 平均が扱える重さの entry_threshold を超えたら、この命令を出す。切なら、計画経済の島の国営の商社は、
+   # いつまでも初めの大きさのまま。定義を読み込むときに効く
+-  plan_trader_expand: false
++  plan_trader_expand: true
+   # 海運業の再参入（W-308）: 倒れた海運の会社を、管財人の売りで船団ごと引き継ぎ（国営の島では政府が
+   # 引き取り）、買い手が付かずに取り壊されたら船を国の倉庫に残し、運ぶ荷が残る港には後継の会社を置く。
+   # 既定は入（2026-12-02 の測り default-on-ship-reqb-1202: 港があって海運の会社が無い島×ターン
+@@ -1055,7 +1056,7 @@ equipment:
+   # 直す採算（直すか、傷みきって閉じるか、傷みきった施設を買うか、保守をいくらまで頼むか）を、直した後の姿（機械が
+   # 新品で、燃料と肥料もそろった全力）の利益で見る（FM-108、台帳 W-476）。切なら、機械の傷んだ今の姿の利益を、機械も
+   # 含めて直す代金の入った費用と比べる
+-  judge_as_repaired: false
++  judge_as_repaired: true
+   notice: 0.7           # 国営の施設の設備の割合がこれを切ったら知らせる
+   state_priority: 6     # 国が直す資材の買い注文の優先順位（インフラの維持の後、新しい工事の前）
+ 
+@@ -1129,7 +1130,7 @@ automation:
+   # ターンに戻す）。民営の作り方の見直しも、電子機器を使う作り方の利益に、直近 firms.price_turns ターンの平均を
+   # 掛けて比べる。切なら、手元がちょうど 0 の施設だけを戻すので、使い切れない端数の残った工場は止まったまま
+   # 戻らない。既定は切（測りの前）
+-  return_when_short: {enabled: false, share: 0.1}
++  return_when_short: {enabled: true, share: 0.1}
+   # 自動化した工場の電子機器の買い足し（MI-74。台帳 W-474）: 入なら、板寄せの後に、手元の電子機器が次のターンに使う分に
+   # 足りない、電子機器で人手を減らす作り方の工場が、足りない分だけを、売れ残りの電子機器から、安い売りの順に、売り手の
+   # 言い値で買う（採算の上限まで。発電所の燃料の FM-103 と同じ形）。ふだんの注文の指値は、買い負けても 1 ターンに
+@@ -1138,7 +1139,7 @@ automation:
+   # 需要の数え・買い負けた印は動かさない。学校と大学は使わない。民営の作り方の見直しも、これから替える自動化の作り方の
+   # 採算を、新しく使う電子機器を売れ残りから買うときの言い値で見て（島の値段の方が高ければ島の値段）、その値段で赤字なら
+   # 選ばない。既定は切（測りの前）
+-  pays_ask: false
++  pays_ask: true
+   # 造船所と自動車部品工場の、アルミ版を電子機器で自動化した作り方 aluminium_automated（MI-70。公開世界の
+   # 掲示板 t/25 #154）を定義に入れるか。入れると民営は作り方の見直しで（変動費の利益が大きければ）替え、
+   # 国営は命令で替えられる。定義を読み込むときに効く（変えたらサーバーを再起動する。入で動かした世界を
+@@ -1171,10 +1172,10 @@ firms:
+   # 品切れ続きの島では上げない。2026-12-23 に既定で入（測り clgr-flow-1223）
+   grade_checks: true
+   # 民営の段階工事の採算と融資の審査で、売れ行きと市場の余地に応じた利益を見る（FM-99、W-390）
+-  grade_expected_sales: false
++  grade_expected_sales: true
+   # 機械を足す民営の段階工事は、売れる分と操業目標の 1 刻み分だけそろえる（FM-104、W-390）。
+   # FM-99・FM-104・BK-60 の 3 つは一緒に入にする。
+-  grade_by_use: false
++  grade_by_use: true
+   operating_turns: 2    # 独立採算の施設に、出資で初めに持たせる手元の資金（支払いのターン数分）
+   # 民営の工事が、動き出すときの手元の資金として、建設費と一緒に集める支払いのターン数分（FM-98）。
+   # labor.pay_finishing_crew（LB-51）が入のときだけ使い、切なら上の operating_turns を使う
+@@ -1191,6 +1192,11 @@ firms:
+   # 企業の中のお金の融通（回7 後半）: 施設が足りないとき、企業の預金のあとは、同じ企業のほかの施設の手元の
+   # うち次の支払いのこのターン数分（と返済の見込み）を超えた分から回す
+   pool_floor_turns: 1
++  # 国営の施設に国が用意する運転資金（足りない分の借りと出資）を、売り買いのあった値段で見る（BK-62。台帳 W-529。
++  # 既定は切）: 入なら、このターンに約定しなかった財は、今の値段と、最後に約定した値段の安いほうで数える（物価指数と
++  # 同じ見方。W-227）。切なら、売り手がいないまま上がり続けた値段で数えるので、施設が買いもしない（買えない）原料の
++  # お金を、政府が毎月出資し続ける
++  state_funds_at_traded: true
+   loss_carry_turns: 60  # 赤字を繰り越せるターン数
+   # 国営の施設の休止（FM-102。命令 pause_facility）の間、建物と設備を守るために残す見回りの人の、定員に対する
+   # 割合（切り上げ）。物は作らず、賃金はふだんと同じ所が払う。命令を出さない国は何も変わらない
+@@ -1261,6 +1267,15 @@ firms:
+   # 品切れの合図（entry_gap × 全力）に届かず、売り手のいない品（公開世界 T319 の衣料 0 の 21 島）が作られな
+   # かった。店・数の決まった施設（鉱山・油井など）は小さく建てない。12-22 入
+   small_entry: {enabled: true, unit: 0.125}
++  # 組の参入（自動車工場と部品工場など。FM-72）を、使う工場と原料の工場を合わせた 1 つの事業として扱う（FM-112。
++  # 台帳 W-505。2027-01-01）: 入なら、①組の全部の建設費と動き出しの支払いを出せる大きさ（買いたい量に合う大きさ
++  # まで。刻みは small_entry.unit）に、2 つの工場をそろえて始め、売れたら建て増す。一番小さい大きさの分のお金も
++  # なければ待つ ②使う工場の場所と、2 つの工場の組の外の原料（化学品・燃料など）も始める前に見る。商社が狙って
++  # いるだけで荷が 1 度も着いていない財は、手に入る原料に数えない ③工事の資材に払える額を組の見込みで出す ④期限は
++  # 工事が遅れた分だけ延ばす ⑤組の間の財（部品）がだれからも売りに出ていない間、値段を、作る費用に初めの値段の
++  # 上乗せ（market.initial_prices.markup）を足した値まで一度に上げる。切なら、原料の工場 1 つの建設費だけを見て
++  # 始め、使う工場のお金が足りずに、部品工場だけが何年も動かないまま残ることがある
++  group_project: true
+   # 今ある施設の使い残しの力を見る参入（FM-91。W-355 の残り。2026-12-21）: 入なら、今ある施設（国営も）が
+   # 新しい工場にも同じく当たるわけ（売れ行き・動き出す前・新しい工場の原料と電力が足りないか高い）で使い残した
+   # 力が、新しい工場の全力の entry_gap 倍以上のターンが直近 price_turns のうち shortage_turns 以上あれば、
+@@ -1453,7 +1468,7 @@ loans:
+   grace_turns: 6        # 建設資金の元金の据え置き（工事が済んでからこのターン数は利子だけ払う）。
+                         # この間の運転資金の審査は、全力で動いたときの見込みの利益で見る
+   coverage: 1.2         # 審査: 利払い前の利益 ＋ 減価償却 ≧ 毎ターンの返済（利子 + 元金）× これ
+-  grade_price_drop: 0   # FM-99 の段階工事で産出の値下がり後も返せるかを見る（BK-60、W-390。入は 0.3）
++  grade_price_drop: 0.3   # FM-99 の段階工事で産出の値下がり後も返せるかを見る（BK-60、W-390。入は 0.3）
+   max_leverage: 0.8     # 審査: 借入の合計 ≦ 資産（設備の値打ち + 預金 + 在庫）× これ
+   inventory_ratio: 0.5  # 審査: 利益で返せなくても、運転資金の残高が在庫の値打ち × これ以内なら貸す
+   # 商社の輸入の運転資金（貿易金融。BK-51）: 利益で返せなくても、運転資金の残高が担保（輸入の荷・
+@@ -2073,7 +2088,7 @@ military:
+   # 軍の買いのお金を、いま売りに出ている量の分だけ取り置く（MI-75。台帳 W-489。buy_by_estimate が入の時だけ）。
+   # 切なら、作り手のいない装備を待つ国で、その注文が装備の予算を全部押さえたまま 1 つも買えずに月が終わり、
+   # 売れ残っている弾薬や燃料の備蓄も買えない
+-  hold_on_sale: false
++  hold_on_sale: true
+   starve: 0.05          # 食べ物がまったくないターンに、病気と飢えで亡くなる兵の割合
+   training: {rate: 0.2, basic: 0.6, hungry: 0.2}  # 練度: 1 ターンに増える量、基礎訓練の上限（3 ターン）、食べ物がないときに落ちる量
+   morale: {start: 0.7, late: 0.1, hungry: 0.15, recover: 0.02, desert_below: 0.5, desert_rate: 0.2}
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index 8ebf70f5bc..79e32d21ce 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -39,11 +39,12 @@ from hakoniwa_core.economy import (
+     services,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
++from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy.banks import FINANCE_VERSION
+ from hakoniwa_core.economy.debt import traded, underwrite
+ from hakoniwa_core.economy.households import init_layers, propensity, wealth_propensity
+ from hakoniwa_core.economy.prices import construction_cost, initial_prices
+-from hakoniwa_core.economy.stats import BASE_CPI
++from hakoniwa_core.economy.stats import BASE_CPI, TRADED
+ from hakoniwa_core.geo import within
+ from hakoniwa_core.naming import assign_serial
+ from hakoniwa_core.state import (
+@@ -170,7 +171,27 @@ def operating_cost(
+     return total
+ 
+ 
+-def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facility) -> int:
++def funded_prices(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
++    """国営の施設に国が用意する運転資金を数える値段の表（BK-62）。
++
++    このターンに約定しなかった財は、今の値段と、最後に約定した値段の安いほうで見る。売り手のいない財の
++    値段は、買いだけの気配で毎月上がり続けることがある。誰も払っていない値段（物価に入れないのと同じ
++    物。W-227）で運転資金を数えて政府が出資すると、使われないお金が増え続ける。
++    firms.state_funds_at_traded が切なら今の値段のまま。計画経済の公定価格の財も今の値段（買い手と
++    売り手の気配では動かない）。"""
++    prices = island.economy.prices
++    if not config.get("firms").get("state_funds_at_traded", False):
++        return prices
++    kept = island.economy.ext.get(TRADED, {})
++    sold = {r.good for r in island.markets if r.volume > 0}
++    if planning.is_planned(island, defs):
++        sold |= set(planning.official(island))
++    return {g: p if g in sold else min(p, kept.get(g, p)) for g, p in prices.items()}
++
++
++def next_payments(
++    island: IslandState, defs: Defs, config: GameConfig, f: Facility, funded: bool = False
++) -> int:
+     """独立採算の施設が次のターンに払う見込み（操業目標の分の支払い。運送業は運賃の収入から
+     充てる賃金。雇えた人数の賃金で見ると、初めに手元の資金がない運送業はずっと人を雇えない）。
+     商社は、賃金に、島の市場で輸出する物を買う額の直近の平均と、次のターンの1ターン分の輸入の見込み
+@@ -178,7 +199,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+     島の商社（公定価格のある島）は外貨を買わないので、前のとおり圏の市場で輸入に払った外貨の直近の
+     平均を足す（フェーズ3-1）。海運業は、買いたい輸送船の代金も足す（回6）。船の燃料の代金も足す
+     （SH-08。trade.contract_carriage が入のとき）。設備を持つ民営の施設は、設備の保守の料金も足す
+-    （設計書 17 PS-09）。国が休止にした施設は、見回りの人の賃金だけ（FM-102）。"""
++    （設計書 17 PS-09）。国が休止にした施設は、見回りの人の賃金だけ（FM-102）。
++    funded なら、投入財は売り買いのあった値段で見る（国営の施設に国が用意するお金。BK-62）。"""
+     wage = f.economy.get("wage", 0)
+     if fac.is_paused(f):
+         return fac.pause_crew(defs, f) * wage
+@@ -210,7 +232,8 @@ def next_payments(island: IslandState, defs: Defs, config: GameConfig, f: Facili
+             abroad = traders.import_need_own(island, f)
+         return f.economy.get("wanted", 0) * wage + home + abroad
+     rate = freight_rates.facility_rates(island, defs, config).get(f.id, 0)
+-    cost = operating_cost(defs, config, f, island.economy.prices, wage, rate)
++    prices = funded_prices(island, defs, config) if funded else island.economy.prices
++    cost = operating_cost(defs, config, f, prices, wage, rate)
+     # 解雇の決まりで抱えている人（LB-43。economy/dismissal.py の HELD）の賃金も払う
+     held = f.economy.get("held", 0) * wage
+     return (
+@@ -427,8 +450,8 @@ def operating_capital(
+ ) -> int:
+     """fund_facility で出資する額（firms.operating_turns ターン分の支払い。payer の手元まで）。"""
+     rate = freight_rates.rate_of(island, defs, config, f)
+-    prices = dict(island.economy.prices)
+     wage = f.economy.get("wage") or island.economy.average_wage
++    prices = funded_prices(island, defs, config)
+     want = config.get("firms.operating_turns") * operating_cost(defs, config, f, prices, wage, rate)
+     return min(want, funds.available(island, payer))
+ 
+@@ -452,7 +475,7 @@ def fund_resume(
+     if not island.has_economy or not is_self_supporting(f):
+         return 0
+     entity = facility_entity(f.id)
+-    need = next_payments(island, defs, config, f) + arrears.total(island, entity)
++    need = next_payments(island, defs, config, f, funded=True) + arrears.total(island, entity)
+     need += arrears.total(island, entity, arrears.TAX_ARREARS)
+     short = need - ledger.money(island, entity)
+     amount = _endow(island, f, payer, min(short, funds.available(island, payer)))
+diff --git a/hakoniwa_core/economy/stats.py b/hakoniwa_core/economy/stats.py
+index dcc58e5307..df1e8d6ea8 100644
+--- a/hakoniwa_core/economy/stats.py
++++ b/hakoniwa_core/economy/stats.py
+@@ -12,12 +12,12 @@ records.paid_level_turns が 1 以上なら（FX-118）、家計が直近のそ
+ 
+ from __future__ import annotations
+ 
+-from collections.abc import Mapping
++from collections.abc import Iterable, Mapping
+ 
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.state import EconomyState
++from hakoniwa_core.state import EconomyState, MarketRecord
+ from hakoniwa_core.units import MAX_PRICE
+ 
+ BASE_CPI = 100.0
+@@ -29,6 +29,8 @@ def basket(defs: Defs) -> list[str]:
+ 
+ 
+ PAID = "paid_prices"  # economy.ext: 物価指数に入れた財ごとの、最後に約定した値段
++# economy.ext: 財ごとの、最後に約定した値段（国営の施設に国が用意する運転資金を数える。BK-62）
++TRADED = "traded_prices"
+ # economy.ext: 直近のターンごとの [家計が払った代金, 同じ物を初めの値段で買う代金]（FX-118）
+ SPENDING = "household_spending"
+ 
+@@ -85,6 +87,16 @@ def paid_level_turns(config: GameConfig) -> int:
+     return config.get("records").get("paid_level_turns", 0)
+ 
+ 
++def keep_traded(economy: EconomyState, markets: Iterable[MarketRecord]) -> None:
++    """財ごとの、最後に約定した値段を残す（BK-62）。このターンに約定しなかった財は前のまま、まだ記録の
++    ない財は今の値段。"""
++    sold = {r.good for r in markets if r.volume > 0}
++    kept = economy.ext.get(TRADED, {})
++    economy.ext[TRADED] = {
++        g: p if g in sold else kept.get(g, p) for g, p in sorted(economy.prices.items())
++    }
++
++
+ def keep_spending(
+     economy: EconomyState,
+     defs: Defs,
+diff --git a/hakoniwa_core/facilities.py b/hakoniwa_core/facilities.py
+index 5090c97ff5..4692e1a5c4 100644
+--- a/hakoniwa_core/facilities.py
++++ b/hakoniwa_core/facilities.py
+@@ -834,9 +834,10 @@ def food_maker(defs: Defs, kind: str) -> bool:
+ 
+ 
+ def _forget_other_outputs(defs: Defs, f: Facility) -> None:
+-    """今の作り方で作らない物の売り値と売れ行きの見込みを捨てる（手元に残った物は市場の段で売る）。"""
++    """今の作り方で作らない物の売り値・売れ行きの見込み・ならした在庫の減り（MK-71）を捨てる
++    （手元に残った物は市場の段で売る）。"""
+     outputs = defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]
+-    for key in ("ask", "expected"):
++    for key in ("ask", "expected", "drawdown"):
+         table = f.economy.get(key)
+         if table:
+             for good in [g for g in table if g not in outputs]:
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index 7de7930d3b..b983d7c8bd 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -482,7 +482,10 @@ class Banking(IslandStage):
+             if not is_self_supporting(f) or is_bank(ctx.config, f) or not in_business(f):
+                 continue
+             entity = facility_entity(f.id)
+-            payments = next_payments(island, ctx.defs, ctx.config, f)
++            owner = owner_entity(f)
++            # 国営の足りない分は、借りきれなければ国が出すので、売り買いのあった値段で見る（BK-62）
++            state = owner == ledger.GOV
++            payments = next_payments(island, ctx.defs, ctx.config, f, funded=state)
+             if fac.is_paused(f):
+                 # 国の休止（FM-102）: 稼がないので、払い残した手当・賃金・税も国が出資して払わせる
+                 payments += arrears.total(island, entity)
+@@ -522,8 +525,7 @@ class Banking(IslandStage):
+             short = min(short, max(0, payments - imports - ledger.money(island, entity)))
+             if short <= 0:
+                 continue
+-            owner = owner_entity(f)
+-            if owner == ledger.GOV:
++            if state:
+                 payer = Payer(owner, STATE_FACILITIES)
+             else:
+                 # 船を買いたい（造船所に注文した）海運業は、船がなければ稼げないので、変動費の
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c9d2..0480739aad 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -71,7 +71,7 @@ banking.entry_roe_margin」を超え、政策金利が今の銀行の預金金
+ from __future__ import annotations
+ 
+ import math
+-from collections.abc import Callable, Iterator, Mapping
++from collections.abc import Callable, Collection, Iterator, Mapping
+ from dataclasses import replace
+ from typing import Any, NamedTuple
+ 
+@@ -346,14 +346,53 @@ def site_value(island: IslandState, ctx: StageContext, f: Facility, freight: int
+         return None
+     prices = average_prices(island, ctx.config.get("firms.price_turns"))
+     numerator = entry_return(island, ctx, f.kind, f.recipe, prices, freight, 1, fac.position(f))
+-    return fac.scaled(f, numerator) / threshold
++    value = fac.scaled(f, numerator) / threshold
++    annual = group_site_return(island, ctx, f, prices, freight)
++    return value if annual is None else max(value, annual / threshold)
++
++
++def group_site_return(
++    island: IslandState, ctx: StageContext, f: Facility, prices: dict[str, int], freight: int
++) -> float | None:
++    """組（FM-72）で建てた原料の工場の工事 f の、組の年の利益のうち f の建設費の割合の分（参入の
++    ときと同じ見方。FM-112）。切り替えが切か、組の大きさの記録がない印（切のときに始めた組）なら
++    None。"""
++    link = f.ext.get(GROUP_FOR) or {}
++    if not group_project(ctx.config) or "part" not in link:
++        return None
++    defs = ctx.defs
++    kind, rname = link["kind"], link["recipe"]
++    recipe = defs.facilities[kind]["recipes"].get(rname)
++    if recipe is None:
++        return None
++    makers: dict[str, tuple[str, str]] = {}
++    for x in [f, *sorted(island.facilities, key=lambda x: x.id)]:
++        mark = x.ext.get(GROUP_FOR)
++        if mark and (mark["kind"], mark["recipe"]) == (kind, rname):
++            for good in defs.facilities[x.kind]["recipes"][x.recipe]["outputs"]:
++                if good in recipe.get("inputs", {}):
++                    makers.setdefault(good, (x.kind, x.recipe))
++    if not makers:
++        return None
++    wage = island.economy.average_wage
++    main = round_money(construction_cost(defs, kind, prices, wage))
++    own = round_money(construction_cost(defs, f.kind, prices, wage))
++    r = group_return(island, ctx, kind, rname, makers, prices, freight, main, None, link["part"])
++    return r * fac.scaled(f, own)
+ 
+ 
+ # 組で建てた原料の工場の印（FM-72）: {"kind": 使う工場, "recipe": 作り方, "until": 期限のターン,
+-# "partner": 続いて建った使う工場の番号}。使う工場が動き出すまで、原料の工場の撤退を数えない
++# "partner": 続いて建った使う工場の番号}。使う工場が動き出すまで、原料の工場の撤退を数えない。
++# firms.group_project が入のとき（FM-112）は、"part": 使う工場の大きさ（1000 分の 1）と、"ready":
++# 原料の工場が建って、使う工場の工事を待ち始めたターンも持つ
+ GROUP_FOR = "group_for"
+ 
+ 
++def group_project(config: GameConfig) -> bool:
++    """組の参入（FM-72）を、使う工場と原料の工場を合わせた 1 つの事業として扱うか（FM-112）。"""
++    return bool(config.get("firms.group_project"))
++
++
+ def pick_block(
+     blocks: list[tuple[float, str, str, dict[str, Any]]],
+ ) -> tuple[float, str, str, dict[str, Any]]:
+@@ -1625,6 +1664,10 @@ class EntryExit(IslandStage):
+                         )
+                 if fill <= 0:
+                     continue  # 参入の合図（品切れか高い値段）がない
++                waiting = self._group_maker(island, ctx, kind) if group_project(config) else None
++                size = waiting.ext[GROUP_FOR].get("part", portion) if waiting else portion
++                if size < portion:  # お金に合う大きさで始めた組の使う工場（FM-112）
++                    fill, portion = min(1.0, fill * portion / size), size
+                 # 建てる大きさの作り方（原料の品切れと空きは、その大きさの使う量で見る）
+                 used = recipe if portion == fac.FULL else fac.parted(recipe, portion)
+                 missing = sorted(
+@@ -1649,6 +1692,23 @@ class EntryExit(IslandStage):
+                         )
+                         if r * fill > self._threshold(island, ctx):
+                             group = (r * fill, kind, rname, makers, fill, portion)
++                    if group_project(config):
++                        if group is not None and small_on:  # 出せるお金に合う大きさで（FM-112）
++                            group = self._payable_pair(island, ctx, group, prices, typical)
++                            fill, portion = group[4:]
++                        lack = None  # 組の外の原料は、2 つの工場とも、1 つで建てる時と同じに見る
++                        for part_ in self._pair_recipes(defs, recipe, makers, portion, unit):
++                            if short := self._inputs_short(part_, shortages, settings):
++                                lack = ("inputs_short", {"good": short})
++                            elif capped := self._inputs_capped(
++                                island, ctx, part_, capacity, uses, demand, expandable
++                            ):
++                                lack = ("inputs_capped", {"good": capped})
++                            if lack is not None:
++                                break
++                        if lack is not None:
++                            blocks.append((0.0, kind, *lack))
++                            continue
+                     for good, (mkind, mname) in sorted(makers.items()):
+                         mrecipe = defs.facilities[mkind]["recipes"][mname]
+                         need = group_size(defs, recipe, good, mrecipe)
+@@ -1804,6 +1864,12 @@ class EntryExit(IslandStage):
+                 share = group_earnings(
+                     island, ctx, group[1], group[2], group[3], prices, freight, main, group[5]
+                 )
++            if group is not None and group_project(config):
++                first = (kind, rname, pos, capital, portion)
++                lack = self._group_unready(island, ctx, group, first, prices, goods)
++                if lack is not None:
++                    blocks.append((estimate, group[1], *lack))
++                    continue
+             failure = self._build(
+                 island,
+                 ctx,
+@@ -1823,11 +1889,9 @@ class EntryExit(IslandStage):
+                 built = island.facilities[-1]
+                 until = ctx.turn + self._build_turns(built, ctx) + settings["price_turns"]
+                 if group is not None:  # 組の原料の工場: 使う工場が続くまで撤退を数えない
+-                    built.ext[GROUP_FOR] = {
+-                        "kind": group[1],
+-                        "recipe": group[2],
+-                        "until": until,
+-                    }
++                    built.ext[GROUP_FOR] = {"kind": group[1], "recipe": group[2], "until": until}
++                    if group_project(config):
++                        built.ext[GROUP_FOR]["part"] = group[5]
+                 elif maker is not None:  # 組の使う工場が建ち始めた
+                     link = maker.ext[GROUP_FOR]
+                     link["partner"] = built.id
+@@ -1836,6 +1900,152 @@ class EntryExit(IslandStage):
+             blocks.append((estimate, kind, failure[0], failure[1]))
+         return False
+ 
++    @staticmethod
++    def _pair_recipes(
++        defs: Defs,
++        recipe: Mapping[str, Any],
++        makers: dict[str, tuple[str, str]],
++        portion: int,
++        unit: int,
++    ) -> list[dict[str, Any]]:
++        """組（FM-72）の工場ごとの、建てる大きさ（使う工場は portion）の作り方。使う工場 recipe の
++        原料は、組の外の物だけ（FM-112）。"""
++
++        def sized(some: Mapping[str, Any], size: int) -> dict[str, Any]:
++            return dict(some) if size == fac.FULL else fac.parted(some, size)
++
++        used = sized(recipe, portion)
++        outer = {g: q for g, q in used.get("inputs", {}).items() if g not in makers}
++        found = [{**used, "inputs": outer}]
++        for good, (mkind, mname) in sorted(makers.items()):
++            mrecipe = defs.facilities[mkind]["recipes"][mname]
++            size = fac.FULL
++            if portion != fac.FULL:
++                size = maker_part(
++                    defs, mkind, group_size(defs, recipe, good, mrecipe), portion, unit
++                )
++            found.append(sized(mrecipe, size))
++        return found
++
++    def _pair_finance(
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        group: EntryGroup,
++        prices: dict[str, int],
++        freight: int,
++        sites: int = 0,
++        quiet: bool = False,
++    ) -> tuple[str, dict[str, Any]] | None:
++        """組（FM-72）の全部のお金を、1 つの事業としていつもの出資と融資（_finance）で出せるか
++        （FM-112）。出せれば None、出せなければわけと引数の組。
++
++        額は、使う工場と原料の工場の建設費（sites は造成と引き込みの送電線の分）に 1 割の余裕と、
++        動き出しの支払いを足した物。借りるのは工場ごとの企業なので、大口融資の上限は工場の数の分。
++        出せない月は、いつもの参入と同じに、公募増資の予告と資本家階級の株の売りが組の全部の額で
++        進む（quiet は、いま出せるかを見るだけ）。"""
++        defs, config = ctx.defs, ctx.config
++        _, kind, rname, makers, _, portion = group
++        wage = island.economy.average_wage
++
++        def opening(what: str, how: str, size: int, seen: dict[str, int]) -> tuple[int, int]:
++            """（動き出しの支払い, 1 ターンの変動費の利益）"""
++            probe = productivity.probe(island, defs, config, what, how, None, part=size)
++            probe = producer_services.at_going_pay(island, config, probe, defs)
++            seen = producer_services.entry_prices(island, defs, config, probe, seen, ctx.turn)
++            cost = operating_cost(defs, config, probe, seen, wage, freight)
++            profit = variable_profit(defs, config, probe, seen, wage, freight)
++            return cost * opening_turns(config), profit
++
++        inner, extra, _ = group_inner(island, ctx, kind, rname, makers, prices, portion)
++        main = round_money(construction_cost(defs, kind, prices, wage))
++        built = round_money((main + extra) * portion / fac.FULL) + sites
++        start, earnings = opening(kind, rname, portion, inner)
++        plants, recipe = 1, defs.facilities[kind]["recipes"][rname]
++        unit = small_unit(config) if portion != fac.FULL else fac.FULL
++        for good, (mkind, mname) in sorted(makers.items()):
++            total = group_size(defs, recipe, good, defs.facilities[mkind]["recipes"][mname])
++            size = maker_part(defs, mkind, total, portion, unit)
++            count = 1 if size < fac.FULL else math.ceil(total * portion / fac.FULL - 1e-9)
++            start += opening(mkind, mname, size, prices)[0] * count
++            plants += count
++        amount = built + built // 10 + start
++        plan = self._finance(island, ctx, amount, earnings, kind, borrowers=plants, quiet=quiet)
++        for key in ("entry_investor", ENTRY_PLEDGE, ENTRY_POOL):  # 確かめるだけなので控えを残さない
++            island.scratch.pop(key, None)
++        return plan if isinstance(plan, tuple) else None
++
++    def _payable_pair(
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        group: EntryGroup,
++        prices: dict[str, int],
++        freight: int,
++    ) -> EntryGroup:
++        """組（FM-72）の全部のお金をいま出せなければ、出せる一番大きい大きさ（刻みは small_unit）に
++        小さくした組（FM-112）。どの大きさでも出せなければ、一番小さい大きさの組（その分のお金を
++        集める）。小さくすると採算に合わなければ、元のまま。小さく建てた 2 つの工場は、売り逃した分
++        だけ後から大きくなる（FM-85）。"""
++        defs, config = ctx.defs, ctx.config
++        _, kind, rname, makers, fill, portion = group
++        if not small_allowed(defs, kind):
++            return group
++        main = round_money(construction_cost(defs, kind, prices, island.economy.average_wage))
++
++        def sized(size: int) -> EntryGroup:
++            r = group_return(island, ctx, kind, rname, makers, prices, freight, main, None, size)
++            sold = min(1.0, fill * portion / size)
++            return (r * sold, kind, rname, makers, sold, size)
++
++        def payable(some: EntryGroup) -> bool:
++            return self._pair_finance(island, ctx, some, prices, freight, quiet=True) is None
++
++        if payable(group):
++            return group
++        unit = small_unit(config)
++        low, high = 1, -(-portion // unit)  # high × unit では出せない
++        while high - low > 1:
++            middle = (low + high) // 2
++            low, high = (middle, high) if payable(sized(middle * unit)) else (low, middle)
++        best = sized(low * unit) if low * unit < portion else group
++        return best if best[0] > self._threshold(island, ctx) else group
++
++    def _group_unready(
++        self,
++        island: IslandState,
++        ctx: StageContext,
++        group: EntryGroup,
++        first: tuple[str, str, tuple[int, int], int, int],
++        prices: dict[str, int],
++        goods: set[str],
++    ) -> tuple[str, dict[str, Any]] | None:
++        """組（FM-72）を始める前に、使う工場を建てる場所と、組の全部のお金を見る（FM-112）。始め
++        られなければ使う工場のわけ（わけと引数の組）、始められれば None。
++
++        first は先に建てる原料の工場（施設, 作り方, マス, 建設費, 大きさ）で、使う工場はそのマスの
++        ほかから選ぶ。goods は島で手に入る財。"""
++        defs = ctx.defs
++        _, gkind, gname, _, _, gportion = group
++        kind, _, pos, capital, portion = first
++        wage = island.economy.average_wage
++        main = round_money(construction_cost(defs, gkind, prices, wage) * gportion / fac.FULL)
++        there = self._place(
++            island, ctx, gkind, gname, main, gportion, prices, wage, goods, taken=(pos,)
++        )
++        if not isinstance(there, Placed):
++            return there
++
++        own = round_money(construction_cost(defs, kind, prices, wage) * portion / fac.FULL)
++        sites = there.capital - main + capital - own  # 造成と引き込みの送電線（補助の分は引く）
++        plan = self._pair_finance(island, ctx, group, prices, there.freight, sites)
++        if plan is None:
++            return None
++        why, args = plan
++        if why == "owners_short":  # 額が 2 つの工場の分だと、画面とログで分かるように
++            return "pair_short", {**args, "facility": kind}
++        return plan
++
+     @staticmethod
+     def _build_turns(f: Facility, ctx: StageContext) -> int:
+         """施設 f の工事のターン数（空き地の造成があれば延ばした分も）。"""
+@@ -1859,10 +2069,14 @@ class EntryExit(IslandStage):
+         """f が組で建てた原料の工場で、使う工場が動き出すのを待っている間か（FM-72）。使う工場が
+         動き出すか、なくなれば印を消す。期限（原料の工場の工事 + firms.price_turns までに使う工場の
+         工事が始まらないか、始まってから使う工場の工事 + firms.price_turns）を過ぎれば組を解き、
+-        いつもの撤退に戻す（島に解いたターンを残す）。"""
++        いつもの撤退に戻す（島に解いたターンを残す）。
++
++        firms.group_project が入なら（FM-112）、期限は工事の遅れの分だけ延びる: 使う工場の工事が
++        始まるのは原料の工場が建った月から、動き出すのは使う工場が建った月から数える。"""
+         link = f.ext.get(GROUP_FOR)
+         if not link:
+             return False
++        project = group_project(ctx.config)
+         partner = link.get("partner")
+         if partner is not None:
+             other = next((x for x in island.facilities if x.id == partner), None)
+@@ -1873,6 +2087,11 @@ class EntryExit(IslandStage):
+             if other.built and other.operating_rate > 0:
+                 f.ext.pop(GROUP_FOR, None)  # 組が揃って動き出した
+                 return False
++            if not other.built and project:  # 工事が続く間は待つ（進まなければ工事をやめる）
++                link["until"] = max(link["until"], ctx.turn + ctx.config.get("firms.price_turns"))
++        elif project and "ready" not in link:  # 工事が遅れても、建った月から待ち始める
++            link["ready"] = ctx.turn
++            link["until"] = max(link["until"], ctx.turn + ctx.config.get("firms.price_turns"))
+         if ctx.turn > link["until"]:
+             f.ext.pop(GROUP_FOR, None)
+             island.economy.finance.setdefault(GROUP_FAILED, {})[link["kind"]] = ctx.turn
+@@ -2831,7 +3050,14 @@ class EntryExit(IslandStage):
+         ただ1つの売り手の原料で製油所を建て、商人が去ると動けずに残った。2026-11-02、#247 の
+         門の試験）。現実でも、ただ1つの輸入元が引き上げると分かっている原料に新しい工場は建てない。"""
+         goods = EntryExit._made(island, ctx)
+-        goods |= trade_traders.imported(island, ctx.config)
++        imported = trade_traders.imported(island, ctx.config)
++        if group_project(
++            ctx.config
++        ):  # 狙っているだけで、荷も売りも 1 度も無い財は数えない（FM-112）
++            sold = island.economy.finance.get("supply", {})
++            landed = {g for g, history in sold.items() if any(history)}
++            imported &= landed | trade_traders.imported(island, ctx.config, landed=True)
++        goods |= imported
+         if merchant.taper(island, ctx.config, ctx.turn) >= 1:
+             goods |= {g for g, _, _ in merchant.offers(island, ctx.defs, ctx.config, ctx.turn)}
+         return goods
+@@ -2853,12 +3079,13 @@ class EntryExit(IslandStage):
+         prices: dict[str, int],
+         wage: int,
+         goods: set[str],
++        taken: Collection[tuple[int, int]] = (),
+     ) -> Placed | tuple[str, dict[str, Any]]:
+         """新しい施設を建てる場所（_site）と、その場所で要る建設費。建てられなければ、そのわけと
+         引数。capital は場所によらない建設費（小さく建てるならその大きさの分）、goods は島で手に入る
+-        財。"""
++        財、taken はもう使うと決まっていて選べないマス。"""
+         defs, config = ctx.defs, ctx.config
+-        site = self._site(island, ctx, kind, rname, portion, goods)
++        site = self._site(island, ctx, kind, rname, portion, goods, taken)
+         if isinstance(site, str):
+             return site, {}
+         pos, freight = site
+@@ -2889,6 +3116,7 @@ class EntryExit(IslandStage):
+         rname: str,
+         portion: int = fac.FULL,
+         goods: set[str] | None = None,
++        taken: Collection[tuple[int, int]] = (),
+     ) -> tuple[tuple[int, int], int] | str:
+         """建てる場所: 空いた工業団地のマスのうち、通勤圏の失業者と商業・サービス業の店で働く人
+         （ほかの施設は店から引き抜ける。回4）が要る人数の半分以上いて、見込みの利益率が最も高いマス
+@@ -2911,12 +3139,13 @@ class EntryExit(IslandStage):
+ 
+         firms.site_by_return が入なら、運賃の率でなく見込みの利益率が一番高いマス（_best_spot。
+         FM-100）。goods（島で作られているか売りに出ている財）は、そのときに引き込みの送電線の資材が
+-        そろうマスかを見るのに使う。"""
++        そろうマスかを見るのに使う。taken は、もう使うと決まっていて選べないマス（組の原料の工場の
++        マス。FM-112）。"""
+         defs, config = ctx.defs, ctx.config
+         need = fac.by_part(fac.workers_needed(defs, kind), portion)
+         radius = fac.commute_radius(defs, config, kind)
+         shop = services.staff_by_tile(island, config)
+-        occupied = island.facilities_by_tile()
++        occupied = {*island.facilities_by_tile(), *taken}
+         open_land = kind in config.get("firms.open_land")
+         dark = False  # 枠の空いた町がどれも発電所のある送電網につながっていない（FM-84）
+         is_shop = retail.is_shop(defs, kind)
+@@ -3145,6 +3374,8 @@ class EntryExit(IslandStage):
+         prefer: int | None = None,
+         buyout: bool = False,
+         price_earnings: int | None = None,
++        borrowers: int = 1,
++        quiet: bool = False,
+     ) -> list[tuple[str, int, int]] | tuple[str, dict[str, Any]]:
+         """出資と建設資金の融資の組み立て: [(銀行, 借りる額, 金利)]（出資は amount − 借りる額の合
+         計）。資産を持つ層が出資しきれないか、審査に通らなければ、そのわけ（わけと引数の組）。
+@@ -3157,9 +3388,10 @@ class EntryExit(IslandStage):
+         exclude は出資させない企業の番号（居抜きの売りで、売りに出した施設の元の企業。FM-60）。
+         prefer は先に出資させる企業の番号（組で建てた原料の工場の企業。FM-72）。buyout は居抜きの
+         買い取り（公募増資と、資本家階級が株を売って出資に充てる道は、新しい施設だけ。設計書 16
+-        SM-15・16）。"""
++        SM-15・16）。borrowers は借りる工場の数（組の全部のお金を 1 つの事業で見る時。FM-112）。"""
+         config = ctx.config
+-        fresh = bool(kind) and target is None and not buyout  # 新しい施設を建てる出資
++        # 新しい施設を建てる出資（quiet はいま出せるかを見るだけなので、お金を集め始めない）
++        fresh = bool(kind) and target is None and not buyout and not quiet
+         island.scratch.pop(ENTRY_PLEDGE, None)
+         island.scratch.pop(ENTRY_POOL, None)
+         want = amount - round_money(amount * config.get("firms.equity_share"))
+@@ -3178,7 +3410,7 @@ class EntryExit(IslandStage):
+         left = want
+         for _, bank in sorted(offers):
+             if target is None:
+-                limit = banks.exposure_limit(island, config, bank, ctx.turn)
++                limit = banks.exposure_limit(island, config, bank, ctx.turn) * borrowers
+             else:
+                 borrower = facility_entity(target.id)
+                 limit = banks.exposure_room(island, config, bank, borrower, ctx.turn)
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a6..6d949a399c 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -1275,16 +1275,33 @@ def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
+     return not any(Market._controls(island, ctx, good))
+ 
+ 
+-def stock_change_ask(price: int, held: float, left: float, keep: int, usual: float, ctx) -> int:
+-    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 / usual)、値幅まで。
++# 施設の economy: 1 か月に減った売れ残り（ふだん持っておく在庫まで）を、売れ行きの見込みと同じ割合で
++# ならした量（財 → 1000 分の 1。増えていれば負。MK-71）
++DRAWDOWN = "drawdown"
+ 
+-    usual は 1 か月に売れる見込みの量。減った量は、先月の売れ残り held と今月の売れ残り left の
+-    差（増えていれば負）で、どちらも、ふだん持っておく在庫 keep までだけを数える（超えた分の
+-    値下げは price_update）。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がるので、
+-    在庫が元の量に戻れば値札も元に戻る。
+-    """
++
++def stock_drawdown(f: Facility, good: str, held: float, left: float, keep: int, ctx) -> int:
++    """施設 f の財 good の売れ残りが 1 か月に減った量（増えていれば負。MK-71）を、前の月までの分と
++    ならして返し、施設に覚える。
++
++    先月の売れ残り held と今月の売れ残り left は、どちらも、ふだん持っておく在庫 keep までだけを
++    数える（超えた分の値下げは price_update）。ならす割合は売れ行きの見込みと同じ
++    market.sales_smoothing: 1 か月だけの売れ方のむらでは値札をあまり動かさず、続く増え減りには
++    2〜3 か月で追いつく。"""
++    fell = min(held, keep) - min(left, keep)
++    was = f.economy.get(DRAWDOWN, {}).get(good, 0)
++    mean = was + round_money((fell - was) * ctx.config.get("market.sales_smoothing"))
++    f.economy.setdefault(DRAWDOWN, {})[good] = mean
++    return mean
++
++
++def stock_change_ask(price: int, fell: float, usual: float, ctx) -> int:
++    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 fell / usual)、値幅まで。
++
++    usual は 1 か月に売れる見込みの量。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がる
++    ので、在庫が元の量に戻れば値札も元に戻る。"""
+     width = ctx.config.get("market.band")
+-    change = ctx.config.get("market.price_speed") * (min(held, keep) - min(left, keep)) / usual
++    change = ctx.config.get("market.price_speed") * fell / usual
+     return scale_price(price, 1 + max(-width, min(width, change)))
+ 
+ 
+@@ -8157,6 +8174,40 @@ class Market(IslandStage):
+                 no_sellers[good] = min(floors)
+         Market._notice_no_sellers(island, no_sellers)
+         Market._ship_quote(island, ctx, books_by_good)
++        if firms.group_project(ctx.config):
++            Market._group_quote(island, ctx, supply, rates)
++
++    @staticmethod
++    def _group_quote(
++        island: IslandState, ctx: StageContext, supply: dict[str, int], rates: dict[int, int]
++    ) -> None:
++        """組で建てた原料の工場（FM-72）の財がだれからも売りに出ていない間、値段を、その工場の作る
++        費用に初めの値段の上乗せ（MK-69 と同じ割合）を足した値まで、一度に上げる（FM-112）。
++
++        組の採算は、組の中の原料を原料の工場の費用で渡すと見て建てている。だれも売っていない財の値段は
++        買いたい人がいる月だけ値幅ずつ上がるので、使う工場が建つまで動かず、建ってから費用に届くまでの
++        何か月か、原料の工場は採算が合わず、使う工場は原料がなくて、どちらも止まっていた。売り買いの
++        ない値段は前に付いた値札が残っているだけなので、値幅ずつ待つ理由はない（_ship_quote と同じ
++        見方）。電気・定価の財・公定価格の財は、値段の決め方が別なので触らない。"""
++        from hakoniwa_core.modules import firms
++
++        prices = island.economy.prices
++        apart = {ctx.config.get("power.good"), producer_services.good_of(ctx.config)}
++        if planning.is_planned(island, ctx.defs):
++            apart |= set(planning.official(island))
++        for f in sorted(island.facilities, key=lambda f: f.id):
++            link = f.ext.get(firms.GROUP_FOR)
++            if not link or not f.built or is_shut(f):
++                continue
++            uses = ctx.defs.facilities[link["kind"]]["recipes"][link["recipe"]].get("inputs", {})
++            for good in sorted(fac.recipe_of(ctx.defs, f)["outputs"]):
++                if good not in uses or good in apart or supply.get(good, 0) > 0:
++                    continue
++                wage = f.economy.get("wage", 0)
++                floor = unit_floor(ctx.defs, ctx.config, f, good, prices, wage, rates.get(f.id, 0))
++                target = round_money(floor * (1 + ctx.config.get("market.initial_prices.markup")))
++                if target > prices.get(good, 1):
++                    prices[good] = Market._within_controls(island, ctx, good, target)
+ 
+     @staticmethod
+     def _ship_quote(
+@@ -8404,6 +8455,61 @@ class Market(IslandStage):
+             return price
+         return price + -(-(goal - low) * price // (high - low))
+ 
++    @staticmethod
++    def _stock_drawdowns(
++        island: IslandState,
++        ctx: StageContext,
++        good: str,
++        sold: Mapping[int, list[int]],
++        late: Mapping[int, list[int]],
++        absorb: bool,
++        price: int,
++        rates: Mapping[int, int],
++    ) -> tuple[dict[int, int], float]:
++        """財 good の売り手（作る施設）ごとの、ならした在庫の減り（施設の番号 → 量。増えていれば
++        負）と、その合計 ÷ 売り手みなの 1 か月に売れる見込み（MK-71）。
++
++        先月の売れ残りは、今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに
++        出して売れた分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）。
++        契約の荷に市場の前に渡した分も売れた量（W-303・W-307）。今月売りに出さなかった施設は、
++        減りも増えもない月として、覚えた減りだけを同じ割合で小さくする。"""
++        made_now = island.scratch.get(stock.MADE_NOW, {})
++        band = ctx.config.get("market.band")
++        fallen: dict[int, int] = {}
++        usual = 0
++        for f in sorted(island.facilities, key=lambda f: f.id):
++            entry = sold.get(f.id)
++            expected = f.economy.get("expected", {}).get(good, 0)
++            keep = round(expected * inventory_turns(ctx, good))
++            if entry is None or keep <= 0:
++                if good in f.economy.get(DRAWDOWN, {}):
++                    stock_drawdown(f, good, 0, 0, 0, ctx)
++                continue
++            offered, done, priced_out = entry
++            if absorb:  # 取り分で止まった家計が買えた分だけの売れ残り（MK-54）
++                done = max(done, offered - priced_out)
++            gone = float(done)
++            if f.id in late:
++                floor = subsidized_floor(
++                    island,
++                    ctx.defs,
++                    ctx.config,
++                    f,
++                    good,
++                    island.economy.prices,
++                    f.economy.get("wage", 0),
++                    rates.get(f.id, 0),
++                    ctx.turn,
++                )
++                gone += late[f.id][1] * late_weight(price, floor, band)
++            gone += traders.contract_taken(f, good)
++            gone += offtake.delivered_now(island, ctx.config, f, good)
++            left = offered - done
++            held = max(0.0, left + gone - made_now.get((f.id, good), 0))
++            fallen[f.id] = stock_drawdown(f, good, held, left, keep, ctx)
++            usual += expected
++        return fallen, (sum(fallen.values()) / usual if usual else 0.0)
++
+     def _update_prices(
+         self,
+         island: IslandState,
+@@ -8424,7 +8530,6 @@ class Market(IslandStage):
+         onsite = producer_services.good_of(ctx.config)
+         share_sold_out = food_share_sold_out_on(ctx.config)
+         step_down = unsold_ask_falls_on(ctx.config)
+-        made_now = island.scratch.get(stock.MADE_NOW, {})
+         for good in sorted(results):
+             book = books_by_good[good]
+             result = self._consumption_result(book, results[good])
+@@ -8506,6 +8611,12 @@ class Market(IslandStage):
+             leftover = sum(max(0, o - d - p) for o, d, p in sold.values())
+             spare = island.scratch.get(FOOD_UNPLACED_SPARE, {}).get(good, 0)
+             absorb = held_back_buys_leftover(would, result.price, leftover, spare)
++            fallen: dict[int, int] = {}  # 売り手ごとの、ならした在庫の減り（MK-71）
++            market_fell = 0.0  # その合計 ÷ 売り手みなの 1 か月に売れる見込み
++            if by_stock:
++                fallen, market_fell = self._stock_drawdowns(
++                    island, ctx, good, sold, late, absorb, result.price, rates
++                )
+             for fid, entry in sorted(sold.items()):
+                 offered, done, priced_out = entry
+                 f = island.facility(fid)
+@@ -8538,20 +8649,20 @@ class Market(IslandStage):
+                     ctx.turn,
+                 )
+                 drawn = False  # 売れ残りのある売り手が、在庫の減りで上げた（MK-71）
+-                if by_stock and keep > 0:
+-                    # 売れ残り（目安まで）が先月より減ったら上げ、増えたら下げる。先月の売れ残りは、
+-                    # 今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに出して売れた
+-                    # 分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）
+-                    gone = float(done)
+-                    if fid in late:
+-                        band = ctx.config.get("market.band")
+-                        gone += late[fid][1] * late_weight(result.price, floor, band)
+-                    # 契約の荷に、市場の前に渡した分も売れた量（W-303・W-307）
+-                    aside = traders.contract_taken(f, good)
+-                    aside += offtake.delivered_now(island, ctx.config, f, good)
+-                    left = offered - done
+-                    held = max(0.0, left + gone + aside - made_now.get((fid, good), 0))
+-                    ask = stock_change_ask(ask, held, left, keep, expected, ctx)
++                if fid in fallen:
++                    # 売れ残り（目安まで）が減っていれば上げ、増えていれば下げる。ただし、ふだんの
++                    # 売りの約定した値段（運賃を引く）を越えて動かすのは、島の売り手みなの在庫が
++                    # 減った（増えた）割合の分だけ。売り手どうしで客を取り合っても、市場全体の在庫
++                    # が同じなら、値札は約定した値段まで寄るだけで、互い違いに上げ下げし続けない
++                    speed = ctx.config.get("market.price_speed")
++                    deal = bottom * (BASIS - freight_on(rate, good)) // BASIS if traded else before
++                    moved = stock_change_ask(ask, fallen[fid], expected, ctx)
++                    if moved > ask:
++                        top = scale_price(max(before, deal), 1 + speed * max(0.0, market_fell))
++                        ask = max(ask, min(moved, top))
++                    elif moved < ask:
++                        low_end = scale_price(min(before, deal), 1 + speed * min(0.0, market_fell))
++                        ask = min(ask, max(moved, low_end))
+                     low_step, high_step = auction.band(before, width)  # 合わせて 1 ターンに値幅まで
+                     ask = max(low_step, min(high_step, ask))
+                     if priced_out:
+diff --git a/hakoniwa_core/modules/records/__init__.py b/hakoniwa_core/modules/records/__init__.py
+index 09b4adf968..7090fa2a49 100644
+--- a/hakoniwa_core/modules/records/__init__.py
++++ b/hakoniwa_core/modules/records/__init__.py
+@@ -38,8 +38,10 @@ from hakoniwa_core.economy.households import close_income, set_jobless
+ from hakoniwa_core.economy.prices import initial_prices
+ from hakoniwa_core.economy.stats import (
+     SPENDING,
++    TRADED,
+     inflation,
+     keep_spending,
++    keep_traded,
+     paid_level_turns,
+     update_cpi,
+ )
+@@ -207,6 +209,10 @@ class Records(IslandStage):
+             keep_spending(economy, defs, config, first, bought)
+         else:
+             economy.ext.pop(SPENDING, None)
++        if config.get("firms").get("state_funds_at_traded", False):
++            keep_traded(economy, island.markets)
++        else:
++            economy.ext.pop(TRADED, None)
+         stats["cpi"] = cpi
+         stats["inflation"] = inflation(economy)
+         for good, price in sorted(prices.items()):
+diff --git a/hakoniwa_core/trade/traders.py b/hakoniwa_core/trade/traders.py
+index b7b46ea6a3..2df59b07d9 100644
+--- a/hakoniwa_core/trade/traders.py
++++ b/hakoniwa_core/trade/traders.py
+@@ -2820,16 +2820,23 @@ def short_of_fx(island: IslandState, config: GameConfig) -> bool:
+     )
+ 
+ 
+-def imported(island: IslandState, config: GameConfig, *, buying: bool = False) -> set[str]:
++def imported(
++    island: IslandState, config: GameConfig, *, buying: bool = False, landed: bool = False
++) -> set[str]:
+     """商社が輸入している財（狙う量があるか、手元か運ぶ途中に荷がある）。buying なら、これからも
+-    仕入れる財だけ（狙う量が 0 で、残った荷を売り切るだけの財を除く）。"""
++    仕入れる財だけ（狙う量が 0 で、残った荷を売り切るだけの財を除く）。landed なら、手元か運ぶ
++    途中に荷のある財だけ（狙っているだけの財を除く。FM-112）。"""
+     capped = is_planned(island) and config.get("trade.planned_import_cap")
+     width = to_basis(config.get("trade.bloc_band")) if capped else 0
+     margin = to_basis(config.get("trade.planned_import_margin")) if capped else 0
+     out = set()
+     for f in traders_of(island, config):
+         for good, item in goods_of(f).items():
+-            has = item["m"] > 0 or (item["held"][0] > 0 and not buying)
++            has = (
++                item["held"][0] > 0
++                if landed
++                else item["m"] > 0 or (item["held"][0] > 0 and not buying)
++            )
+             if item.get("dir") == IMPORT and has:
+                 if capped:
+                     view = view_for(island, item.get("bm"))
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 6fe5c5b9fc..bb08b70378 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -399,6 +399,7 @@ entry_block_no_office: "There is no vacant Office District tile, nor any vacant
+ entry_block_no_office_workers: "In the commuting area of the vacant Office District tiles and vacant land, the unemployed and the people working in commerce & services shops together are less than half the people needed"
+ entry_block_no_owners: "There is no capitalist class"
+ entry_block_owners_short: "The capitalist class's deposits ({have:,}) do not cover the capital needed ({need:,}) (banks would lend {loan:,}. A company with no track record can borrow less, and pledging shares is not enough either)"
++entry_block_pair_short: "Counting the {facility} that has to be built with it, the capitalist class's deposits ({have:,}) do not cover the capital needed ({need:,}) (banks would lend {loan:,})"
+ entry_block_loan_refused: "With an expected profit of {earnings:,} per turn, it does not pass the review for construction loan repayments of {service:,} per turn"
+ entry_block_loan_short_of_coverage: "The expected profit ({earnings:,} per turn) is less than {coverage:g} times the construction loan repayments ({service:,} per turn), so it does not pass the bank's review"
+ entry_block_credit_crunch: "Banks that lost money in the government bond default will make no new loans until {turn:date}"
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index f0bba6a9a7..0aa7cda914 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -400,6 +400,7 @@ entry_block_no_office: "空いたオフィス街のマスも、用途の決ま
+ entry_block_no_office_workers: "空いたオフィス街と空き地の通勤圏に、失業者と商業・サービス業の店で働く人を合わせても、要る人数の半分もいません"
+ entry_block_no_owners: "資本家階級がいません"
+ entry_block_owners_short: "資本家階級の預金 {have:,} が、出資に要る {need:,} に足りません（銀行から借りられるのは {loan:,}。実績のない会社は少なめ。株を担保にしても足りません）"
++entry_block_pair_short: "いっしょに建てる{facility}の分も合わせて、資本家階級の預金 {have:,} が、出資に要る {need:,} に足りません（銀行から借りられるのは {loan:,}）"
+ entry_block_loan_refused: "見込みの利益（1ターン {earnings:,}）では、建設資金の返済（1ターン {service:,}）の審査に通りません"
+ entry_block_loan_short_of_coverage: "見込みの利益（1ターン {earnings:,}）が、建設資金の返済（1ターン {service:,}）の {coverage:g} 倍に届かず、銀行の審査に通りません"
+ entry_block_credit_crunch: "国債の債務不履行で損をした銀行が、{turn:date}まで新しく貸しません"

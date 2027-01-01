@@ -1,0 +1,624 @@
+{
+ "name": "next2-look-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "release_run.py",
+  "w364_dig.py",
+  "grade_watch.py"
+ ],
+ "patches": [
+  "next2.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "nx2-plan-s1",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s1"
+   ],
+   "summary": [
+    "nx2-plan-s1.json",
+    "nx2-plan-s1.dig.json",
+    "nx2-plan-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s2",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s2"
+   ],
+   "summary": [
+    "nx2-plan-s2.json",
+    "nx2-plan-s2.dig.json",
+    "nx2-plan-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s3",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s3"
+   ],
+   "summary": [
+    "nx2-plan-s3.json",
+    "nx2-plan-s3.dig.json",
+    "nx2-plan-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s4",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s4"
+   ],
+   "summary": [
+    "nx2-plan-s4.json",
+    "nx2-plan-s4.dig.json",
+    "nx2-plan-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-open-s1",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-open-s1"
+   ],
+   "summary": [
+    "nx2-open-s1.json",
+    "nx2-open-s1.dig.json",
+    "nx2-open-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-open-s2",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-open-s2"
+   ],
+   "summary": [
+    "nx2-open-s2.json",
+    "nx2-open-s2.dig.json",
+    "nx2-open-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s1",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "1",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s1"
+   ],
+   "summary": [
+    "nx2-small-s1.json",
+    "nx2-small-s1.dig.json",
+    "nx2-small-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s2",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "2",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s2"
+   ],
+   "summary": [
+    "nx2-small-s2.json",
+    "nx2-small-s2.dig.json",
+    "nx2-small-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s3",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "3",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s3"
+   ],
+   "summary": [
+    "nx2-small-s3.json",
+    "nx2-small-s3.dig.json",
+    "nx2-small-s3.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s4",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "4",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s4"
+   ],
+   "summary": [
+    "nx2-small-s4.json",
+    "nx2-small-s4.dig.json",
+    "nx2-small-s4.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-independent-s1",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-independent-s1"
+   ],
+   "summary": [
+    "nx2-independent-s1.json",
+    "nx2-independent-s1.dig.json",
+    "nx2-independent-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-independent-s2",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-independent-s2"
+   ],
+   "summary": [
+    "nx2-independent-s2.json",
+    "nx2-independent-s2.dig.json",
+    "nx2-independent-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-none-s1",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-none-s1"
+   ],
+   "summary": [
+    "nx2-none-s1.json",
+    "nx2-none-s1.dig.json",
+    "nx2-none-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-none-s2",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-none-s2"
+   ],
+   "summary": [
+    "nx2-none-s2.json",
+    "nx2-none-s2.dig.json",
+    "nx2-none-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-war-s1",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "1",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-war-s1"
+   ],
+   "summary": [
+    "nx2-war-s1.json",
+    "nx2-war-s1.dig.json",
+    "nx2-war-s1.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-war-s2",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "2",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-war-s2"
+   ],
+   "summary": [
+    "nx2-war-s2.json",
+    "nx2-war-s2.dig.json",
+    "nx2-war-s2.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s151",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s151"
+   ],
+   "summary": [
+    "nx2-plan-s151.json",
+    "nx2-plan-s151.dig.json",
+    "nx2-plan-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s152",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s152"
+   ],
+   "summary": [
+    "nx2-plan-s152.json",
+    "nx2-plan-s152.dig.json",
+    "nx2-plan-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s153",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s153"
+   ],
+   "summary": [
+    "nx2-plan-s153.json",
+    "nx2-plan-s153.dig.json",
+    "nx2-plan-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-plan-s154",
+   "args": [
+    "--scenario",
+    "plan",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-plan-s154"
+   ],
+   "summary": [
+    "nx2-plan-s154.json",
+    "nx2-plan-s154.dig.json",
+    "nx2-plan-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-open-s151",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-open-s151"
+   ],
+   "summary": [
+    "nx2-open-s151.json",
+    "nx2-open-s151.dig.json",
+    "nx2-open-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-open-s152",
+   "args": [
+    "--scenario",
+    "open",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-open-s152"
+   ],
+   "summary": [
+    "nx2-open-s152.json",
+    "nx2-open-s152.dig.json",
+    "nx2-open-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s151",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "151",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s151"
+   ],
+   "summary": [
+    "nx2-small-s151.json",
+    "nx2-small-s151.dig.json",
+    "nx2-small-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s152",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "152",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s152"
+   ],
+   "summary": [
+    "nx2-small-s152.json",
+    "nx2-small-s152.dig.json",
+    "nx2-small-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s153",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "153",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s153"
+   ],
+   "summary": [
+    "nx2-small-s153.json",
+    "nx2-small-s153.dig.json",
+    "nx2-small-s153.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-small-s154",
+   "args": [
+    "--scenario",
+    "small",
+    "--seed",
+    "154",
+    "--turns",
+    "500",
+    "--name",
+    "nx2-small-s154"
+   ],
+   "summary": [
+    "nx2-small-s154.json",
+    "nx2-small-s154.dig.json",
+    "nx2-small-s154.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-independent-s151",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-independent-s151"
+   ],
+   "summary": [
+    "nx2-independent-s151.json",
+    "nx2-independent-s151.dig.json",
+    "nx2-independent-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-independent-s152",
+   "args": [
+    "--scenario",
+    "independent",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-independent-s152"
+   ],
+   "summary": [
+    "nx2-independent-s152.json",
+    "nx2-independent-s152.dig.json",
+    "nx2-independent-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-none-s151",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-none-s151"
+   ],
+   "summary": [
+    "nx2-none-s151.json",
+    "nx2-none-s151.dig.json",
+    "nx2-none-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-none-s152",
+   "args": [
+    "--scenario",
+    "none",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-none-s152"
+   ],
+   "summary": [
+    "nx2-none-s152.json",
+    "nx2-none-s152.dig.json",
+    "nx2-none-s152.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-war-s151",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "151",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-war-s151"
+   ],
+   "summary": [
+    "nx2-war-s151.json",
+    "nx2-war-s151.dig.json",
+    "nx2-war-s151.grade.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "nx2-war-s152",
+   "args": [
+    "--scenario",
+    "war",
+    "--seed",
+    "152",
+    "--turns",
+    "300",
+    "--name",
+    "nx2-war-s152"
+   ],
+   "summary": [
+    "nx2-war-s152.json",
+    "nx2-war-s152.dig.json",
+    "nx2-war-s152.grade.json"
+   ],
+   "large": []
+  }
+ ]
+}
