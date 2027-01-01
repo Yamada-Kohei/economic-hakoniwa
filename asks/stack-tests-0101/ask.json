@@ -1,0 +1,376 @@
+{
+ "name": "stack-tests-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "part_tests.py"
+ ],
+ "patches": [
+  "stack-all.diff"
+ ],
+ "needs": [
+  "pytest"
+ ],
+ "runs": [
+  {
+   "name": "st-next-p01",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "1/12",
+    "--out",
+    "st-next-p01.json"
+   ],
+   "summary": [
+    "st-next-p01.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p02",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "2/12",
+    "--out",
+    "st-next-p02.json"
+   ],
+   "summary": [
+    "st-next-p02.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p03",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "3/12",
+    "--out",
+    "st-next-p03.json"
+   ],
+   "summary": [
+    "st-next-p03.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p04",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "4/12",
+    "--out",
+    "st-next-p04.json"
+   ],
+   "summary": [
+    "st-next-p04.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p05",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "5/12",
+    "--out",
+    "st-next-p05.json"
+   ],
+   "summary": [
+    "st-next-p05.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p06",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "6/12",
+    "--out",
+    "st-next-p06.json"
+   ],
+   "summary": [
+    "st-next-p06.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p07",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "7/12",
+    "--out",
+    "st-next-p07.json"
+   ],
+   "summary": [
+    "st-next-p07.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p08",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "8/12",
+    "--out",
+    "st-next-p08.json"
+   ],
+   "summary": [
+    "st-next-p08.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p09",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "9/12",
+    "--out",
+    "st-next-p09.json"
+   ],
+   "summary": [
+    "st-next-p09.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p10",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "10/12",
+    "--out",
+    "st-next-p10.json"
+   ],
+   "summary": [
+    "st-next-p10.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p11",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "11/12",
+    "--out",
+    "st-next-p11.json"
+   ],
+   "summary": [
+    "st-next-p11.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-next-p12",
+   "args": [
+    "--arm",
+    "next",
+    "--part",
+    "12/12",
+    "--out",
+    "st-next-p12.json"
+   ],
+   "summary": [
+    "st-next-p12.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p01",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "1/12",
+    "--out",
+    "st-on-p01.json"
+   ],
+   "summary": [
+    "st-on-p01.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p02",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "2/12",
+    "--out",
+    "st-on-p02.json"
+   ],
+   "summary": [
+    "st-on-p02.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p03",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "3/12",
+    "--out",
+    "st-on-p03.json"
+   ],
+   "summary": [
+    "st-on-p03.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p04",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "4/12",
+    "--out",
+    "st-on-p04.json"
+   ],
+   "summary": [
+    "st-on-p04.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p05",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "5/12",
+    "--out",
+    "st-on-p05.json"
+   ],
+   "summary": [
+    "st-on-p05.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p06",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "6/12",
+    "--out",
+    "st-on-p06.json"
+   ],
+   "summary": [
+    "st-on-p06.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p07",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "7/12",
+    "--out",
+    "st-on-p07.json"
+   ],
+   "summary": [
+    "st-on-p07.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p08",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "8/12",
+    "--out",
+    "st-on-p08.json"
+   ],
+   "summary": [
+    "st-on-p08.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p09",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "9/12",
+    "--out",
+    "st-on-p09.json"
+   ],
+   "summary": [
+    "st-on-p09.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p10",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "10/12",
+    "--out",
+    "st-on-p10.json"
+   ],
+   "summary": [
+    "st-on-p10.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p11",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "11/12",
+    "--out",
+    "st-on-p11.json"
+   ],
+   "summary": [
+    "st-on-p11.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-p12",
+   "args": [
+    "--arm",
+    "on",
+    "--part",
+    "12/12",
+    "--out",
+    "st-on-p12.json"
+   ],
+   "summary": [
+    "st-on-p12.json"
+   ],
+   "large": []
+  }
+ ]
+}

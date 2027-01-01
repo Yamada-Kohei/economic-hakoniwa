@@ -1,0 +1,686 @@
+{
+ "name": "stack-random-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "rand_stack.py"
+ ],
+ "patches": [
+  "stack-core.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "sr-next-even-plan-20270301",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270301",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-even-plan-20270301"
+   ],
+   "summary": [
+    "sr-next-even-plan-20270301.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-even-plan-20270301",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270301",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-even-plan-20270301"
+   ],
+   "summary": [
+    "sr-on-even-plan-20270301.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-even-plan-20270302",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270302",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-even-plan-20270302"
+   ],
+   "summary": [
+    "sr-next-even-plan-20270302.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-even-plan-20270302",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270302",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-even-plan-20270302"
+   ],
+   "summary": [
+    "sr-on-even-plan-20270302.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-even-plan-20270303",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270303",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-even-plan-20270303"
+   ],
+   "summary": [
+    "sr-next-even-plan-20270303.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-even-plan-20270303",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "even",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270303",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-even-plan-20270303"
+   ],
+   "summary": [
+    "sr-on-even-plan-20270303.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-plan-20270311",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270311",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-plan-20270311"
+   ],
+   "summary": [
+    "sr-next-new-plan-20270311.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-plan-20270311",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270311",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-plan-20270311"
+   ],
+   "summary": [
+    "sr-on-new-plan-20270311.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-plan-20270312",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270312",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-plan-20270312"
+   ],
+   "summary": [
+    "sr-next-new-plan-20270312.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-plan-20270312",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270312",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-plan-20270312"
+   ],
+   "summary": [
+    "sr-on-new-plan-20270312.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-plan-20270313",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270313",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-plan-20270313"
+   ],
+   "summary": [
+    "sr-next-new-plan-20270313.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-plan-20270313",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270313",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-plan-20270313"
+   ],
+   "summary": [
+    "sr-on-new-plan-20270313.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-plan-20270314",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270314",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-plan-20270314"
+   ],
+   "summary": [
+    "sr-next-new-plan-20270314.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-plan-20270314",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270314",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-plan-20270314"
+   ],
+   "summary": [
+    "sr-on-new-plan-20270314.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-plan-20270315",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270315",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-plan-20270315"
+   ],
+   "summary": [
+    "sr-next-new-plan-20270315.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-plan-20270315",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "plan",
+    "--seed",
+    "20270315",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-plan-20270315"
+   ],
+   "summary": [
+    "sr-on-new-plan-20270315.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-open-20270321",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "open",
+    "--seed",
+    "20270321",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-open-20270321"
+   ],
+   "summary": [
+    "sr-next-new-open-20270321.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-open-20270321",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "open",
+    "--seed",
+    "20270321",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-open-20270321"
+   ],
+   "summary": [
+    "sr-on-new-open-20270321.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-open-20270322",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "open",
+    "--seed",
+    "20270322",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-open-20270322"
+   ],
+   "summary": [
+    "sr-next-new-open-20270322.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-open-20270322",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "open",
+    "--seed",
+    "20270322",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-open-20270322"
+   ],
+   "summary": [
+    "sr-on-new-open-20270322.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-independent-20270331",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "independent",
+    "--seed",
+    "20270331",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-independent-20270331"
+   ],
+   "summary": [
+    "sr-next-new-independent-20270331.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-independent-20270331",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "independent",
+    "--seed",
+    "20270331",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-independent-20270331"
+   ],
+   "summary": [
+    "sr-on-new-independent-20270331.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-war-20270341",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270341",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-war-20270341"
+   ],
+   "summary": [
+    "sr-next-new-war-20270341.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-war-20270341",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270341",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-war-20270341"
+   ],
+   "summary": [
+    "sr-on-new-war-20270341.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-war-20270342",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270342",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-war-20270342"
+   ],
+   "summary": [
+    "sr-next-new-war-20270342.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-war-20270342",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270342",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-war-20270342"
+   ],
+   "summary": [
+    "sr-on-new-war-20270342.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-war-20270343",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270343",
+    "--turns",
+    "300",
+    "--name",
+    "sr-next-new-war-20270343"
+   ],
+   "summary": [
+    "sr-next-new-war-20270343.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-war-20270343",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "war",
+    "--seed",
+    "20270343",
+    "--turns",
+    "300",
+    "--name",
+    "sr-on-new-war-20270343"
+   ],
+   "summary": [
+    "sr-on-new-war-20270343.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-small-20270351",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "small",
+    "--seed",
+    "20270351",
+    "--turns",
+    "600",
+    "--name",
+    "sr-next-new-small-20270351"
+   ],
+   "summary": [
+    "sr-next-new-small-20270351.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-small-20270351",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "small",
+    "--seed",
+    "20270351",
+    "--turns",
+    "600",
+    "--name",
+    "sr-on-new-small-20270351"
+   ],
+   "summary": [
+    "sr-on-new-small-20270351.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-next-new-small-20270352",
+   "args": [
+    "--arm",
+    "next",
+    "--pick",
+    "new",
+    "--scenario",
+    "small",
+    "--seed",
+    "20270352",
+    "--turns",
+    "600",
+    "--name",
+    "sr-next-new-small-20270352"
+   ],
+   "summary": [
+    "sr-next-new-small-20270352.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "sr-on-new-small-20270352",
+   "args": [
+    "--arm",
+    "on",
+    "--pick",
+    "new",
+    "--scenario",
+    "small",
+    "--seed",
+    "20270352",
+    "--turns",
+    "600",
+    "--name",
+    "sr-on-new-small-20270352"
+   ],
+   "summary": [
+    "sr-on-new-small-20270352.json"
+   ],
+   "large": []
+  }
+ ]
+}
