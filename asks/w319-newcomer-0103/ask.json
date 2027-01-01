@@ -1,0 +1,212 @@
+{
+ "name": "w319-newcomer-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "newcomers.py"
+ ],
+ "patches": [],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w319-plan-s376",
+   "args": [
+    "plan",
+    "376",
+    "w319-plan-s376.json.gz"
+   ],
+   "summary": [
+    "w319-plan-s376.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-plan-s377",
+   "args": [
+    "plan",
+    "377",
+    "w319-plan-s377.json.gz"
+   ],
+   "summary": [
+    "w319-plan-s377.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-plan-s378",
+   "args": [
+    "plan",
+    "378",
+    "w319-plan-s378.json.gz"
+   ],
+   "summary": [
+    "w319-plan-s378.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-plan-s379",
+   "args": [
+    "plan",
+    "379",
+    "w319-plan-s379.json.gz"
+   ],
+   "summary": [
+    "w319-plan-s379.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-open-s376",
+   "args": [
+    "open",
+    "376",
+    "w319-open-s376.json.gz"
+   ],
+   "summary": [
+    "w319-open-s376.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-open-s377",
+   "args": [
+    "open",
+    "377",
+    "w319-open-s377.json.gz"
+   ],
+   "summary": [
+    "w319-open-s377.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-open-s378",
+   "args": [
+    "open",
+    "378",
+    "w319-open-s378.json.gz"
+   ],
+   "summary": [
+    "w319-open-s378.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-open-s379",
+   "args": [
+    "open",
+    "379",
+    "w319-open-s379.json.gz"
+   ],
+   "summary": [
+    "w319-open-s379.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-independent-s376",
+   "args": [
+    "independent",
+    "376",
+    "w319-independent-s376.json.gz"
+   ],
+   "summary": [
+    "w319-independent-s376.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-independent-s377",
+   "args": [
+    "independent",
+    "377",
+    "w319-independent-s377.json.gz"
+   ],
+   "summary": [
+    "w319-independent-s377.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-independent-s378",
+   "args": [
+    "independent",
+    "378",
+    "w319-independent-s378.json.gz"
+   ],
+   "summary": [
+    "w319-independent-s378.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-independent-s379",
+   "args": [
+    "independent",
+    "379",
+    "w319-independent-s379.json.gz"
+   ],
+   "summary": [
+    "w319-independent-s379.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-small-s405",
+   "args": [
+    "small",
+    "405",
+    "w319-small-s405.json.gz",
+    "--new",
+    "3"
+   ],
+   "summary": [
+    "w319-small-s405.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-small-s406",
+   "args": [
+    "small",
+    "406",
+    "w319-small-s406.json.gz",
+    "--new",
+    "3"
+   ],
+   "summary": [
+    "w319-small-s406.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-small-s407",
+   "args": [
+    "small",
+    "407",
+    "w319-small-s407.json.gz",
+    "--new",
+    "3"
+   ],
+   "summary": [
+    "w319-small-s407.json.gz"
+   ],
+   "large": []
+  },
+  {
+   "name": "w319-small-s408",
+   "args": [
+    "small",
+    "408",
+    "w319-small-s408.json.gz",
+    "--new",
+    "3"
+   ],
+   "summary": [
+    "w319-small-s408.json.gz"
+   ],
+   "large": []
+  }
+ ]
+}
