@@ -409,8 +409,15 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
         prices[good] = lowest * 9 // 10
     prices[good] = lowest
     for m in bloc["members"]:
+        member = world.islands[m]
         if m != island.id:
-            world.islands[m].economy.prices[good] = blocs.reference(world, bloc, good) // 2
+            member.economy.prices[good] = blocs.reference(world, bloc, good) // 2
+        # 平均に入るのは、島の市場に商社のほかの買い手がいた国だけ（FX-101）。買い手のいない国には
+        # 1 単位だけ買う人を置く（どの国にもいないと、平均がなく、値段が動かないか消えてしまう）
+        if good not in trade_stage.market_buyers(member):
+            member.markets = [r for r in member.markets if r.good != good]
+            price = member.economy.prices[good]
+            member.markets.append(MarketRecord(good, price, 0, 1, 0, PRICE_QUOTE))
     # 買い手には圏の決済通貨を十分に持たせる（外貨が足りない世界でも、買いの注文が出るように）
     entity = traders.fx_entity(game.config, f)
     fxmoney.holdings(island).setdefault(entity, {})[str(bloc["currency"])] = [10**9, 10**9]

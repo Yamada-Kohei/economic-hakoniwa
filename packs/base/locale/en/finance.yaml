@@ -19,6 +19,7 @@ contract: Bilateral Contract Payment
 works_contract: Public Works Contract Payment
 wage: Wages
 unemployment_benefit: Unemployment Benefit
+child_allowance: Child Allowance
 severance: Severance Pay
 family_support: Household Mutual Support
 tax_income: Income Tax

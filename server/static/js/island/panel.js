@@ -134,7 +134,7 @@ export class TilePanel {
     } else {
       // 建物があれば建物（名前・種類・所有・収支…）を先に、地名・地形などマスの中身はその後に
       // （2026-12-06 本人「最初に地形の名前、後地名。そうじゃなくて最初に建物の名前が出るように」）
-      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water));
+      if (this.info.facility) parts.push(this.facilityHtml(this.info.facility, this.info.facility_water, this.info.facility_health));
       parts.push(this.tileHtml(this.info));
       const index = this.tile.y * this.map.size + this.tile.x;
       const w = words();
@@ -145,7 +145,7 @@ export class TilePanel {
       if (this.orders) parts.push(this.actionsHtml(this.info));
     }
     this.el.innerHTML = parts.join("");
-    if (this.orders && this.info && !this.info.facility) this.checkBuild();
+    if (this.orders && this.info) this.checkBuild();
   }
 
   tileHtml(t) {
@@ -204,7 +204,7 @@ export class TilePanel {
     return `<h3>${escapeHtml(title)}</h3>${table(rows)}`;
   }
 
-  facilityHtml(f, water) {
+  facilityHtml(f, water, care) {
     if (f.level_name) {
       // 町（住宅地）には名前を付けない。段階と、次の段階に育つのに要る資源を出す
       const rows = [[gettext("段階"), f.level_name], [gettext("居住上限"), people(f.capacity)]];
@@ -285,6 +285,9 @@ export class TilePanel {
       // 水力発電所（W-148・W-154・UI-127）: 今月の水・ダムの湖・この先 1 年の見込み。行の文は施設の
       // ページと同じ（server/web/hydro.py）。出る分は今月の水、場所は年の平均で、掛けた数にはならない
       for (const r of water?.rows || []) rows.push([r.label, r.text]);
+      // 病院（UI-145）: 受け持てる人数・届く範囲に住む人・医療の届いた人（文は施設のページと同じ。
+      // server/web/hospitals.py）
+      for (const r of care?.rows || []) rows.push([r.label, r.text]);
       // 設備の傷み（回6）: 傷んだ分は作れない。割合は 100 未満を切り捨て（99.7% が四捨五入で
       // 「100%（傷んだ分は作れません）」と出るのを防ぐ。施設のページの _pct と同じ決まり）
       if (f.equipment != null) {
@@ -534,14 +537,16 @@ export class TilePanel {
     }
     if (f.expand) {
       // 同じマスに同じ施設を建てる命令（build）: 農場は次の段階への工事、ほかは規模を上げる建て増し
+      // できない時はわけだけ、できる時は新しく建てる時と同じ確かめ（checkBuild）を出す
       const e = f.expand;
       const cost = interpolate(gettext("資材 %(materials)s・%(time)s"), { materials: goodsText(e.materials), time: buildTime(e.turns) }, true);
+      const checked = '<p class="hint" data-slot="commute"></p><p class="warning" data-slot="check" aria-live="polite"></p>';
       parts.push(`
-        <form class="actions" data-form="expand">
+        <form class="actions" data-form="expand"${e.problem ? "" : " data-check"}>
           <h4>${escapeHtml(e.label)}</h4>
           <input type="hidden" name="facility" value="${escapeHtml(e.facility)}">
           <p class="hint">${escapeHtml(cost)}</p>
-          ${e.problem ? `<p class="warning">${escapeHtml(interpolate(gettext("現状では建設できません: %(reason)s"), { reason: e.problem }, true))}</p>` : ""}
+          ${e.problem ? `<p class="warning">${escapeHtml(interpolate(gettext("現状では建設できません: %(reason)s"), { reason: e.problem }, true))}</p>` : checked}
           <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`);
     }
@@ -696,6 +701,8 @@ export class TilePanel {
       const goods = materials.map(([g, q]) => `${this.goodName(g)} ${formatQuantity(q)} ${this.unitName(g)}`).join(gettext("・"));
       bits.push(interpolate(gettext("建設資材 %(goods)s"), { goods }, true));
     }
+    // 病院（PO-76）: 受け持てる人数と届く範囲
+    if (d.health) bits.push(interpolate(gettext("%(radius)s マスまでの %(people)s 人に医療を届けられます"), { radius: d.health.radius, people: d.health.capacity.toLocaleString() }, true));
     if (d.coastal) bits.push(gettext("海に面したマスのみ"));
     if (d.near_capital != null) bits.push(interpolate(ngettext("首都から %(count)s マス以内", "首都から %(count)s マス以内", d.near_capital), { count: d.near_capital }, true));
     if (d.max_per_island != null) {
@@ -951,8 +958,9 @@ export class TilePanel {
     if (this.notice) this.notice.textContent = this.orders.message;
   }
 
+  /** 確かめる命令の中身: 空いたマスの建設の欄か、建て増しの欄（今できる時だけ）。 */
   buildPayload() {
-    const form = this.el.querySelector("[data-form=build]");
+    const form = this.el.querySelector("[data-form=build], [data-form=expand][data-check]");
     if (!form) return null;
     const data = new FormData(form);
     const payload = { facility: data.get("facility"), x: this.tile.x, y: this.tile.y };
@@ -964,8 +972,8 @@ export class TilePanel {
   }
 
   /**
-   * 今の島で建てられるかをサーバーに聞き、建てられないなら理由を出す（それでも命令は足せる）。
-   * 通勤圏の労働者の数も出し、住民がいなければ工事が進まないことを知らせる。
+   * 今の島で建てられる（建て増せる）かをサーバーに聞き、建てられないなら理由を出す（それでも命令は
+   * 足せる）。通勤圏の労働者の数も出し、住民がいなければ工事が進まないことを知らせる。
    */
   async checkBuild() {
     const payload = this.buildPayload();
@@ -987,13 +995,18 @@ export class TilePanel {
           true,
         )
         : "";
+      // 病院（UI-145）: ここに建てると新しく医療の届く人の見込みと、届く人の多いマス
+      const care = commute ? res.data.health : null;
+      if (care) commuteSlot.append(document.createElement("br"), care.text);
     }
     if (res.ok && !res.data.ok) slot.textContent = interpolate(gettext("現状では建設できません: %(reason)s"), { reason: res.data.text }, true);
     else if (commute && commute.labor === 0) slot.textContent = gettext("通勤圏に住民がいないため、労働者を雇えず工事も操業も進みません。");
     else {
-      // 建てられても、送電網や働き手で止まりそうなら知らせる（確かめの notes）
+      // 建てられても、送電網や働き手で止まりそうなら知らせる（確かめの notes）。原料の注意は新しく
+      // 建てる時だけ（建て増しは、もう動いている施設の作り方のまま）
       const notes = (res.ok && res.data.notes) || [];
-      slot.textContent = [...notes, this.inputWarning(payload)].filter(Boolean).join(" ");
+      const inputs = this.info.facility ? "" : this.inputWarning(payload);
+      slot.textContent = [...notes, inputs].filter(Boolean).join("\n");
     }
   }
 }

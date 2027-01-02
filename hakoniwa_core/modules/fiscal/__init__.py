@@ -1,7 +1,8 @@
 """財政: ターンの初めの国庫の取り置き（予算の段 budget）と、税率・予算の命令。
 
 予算の段は、支出の項目ごとに「前のターンの支出 × (1 + fiscal.reserve_margin)」を見積もり
-（国債は今のターンの利払いと償還）、fiscal.payment_order の順に国庫を取り置きます
+（国債は今のターンの利払いと償還。子育ての手当は今の率で要る額。兵の賃金と食べ物・病院の費用は、
+今要る額より下げない）、fiscal.payment_order の順に国庫を取り置きます
 （hakoniwa_core/economy/funds.py）。年の予算を決める項目（fiscal.budget_items）は、予算の
 12分の1までしか使えません。
 """
@@ -11,9 +12,10 @@ from __future__ import annotations
 from typing import Any
 
 from hakoniwa_core import ledger
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import BONDS, arrears, funds
+from hakoniwa_core.economy import BONDS, CHILD_ALLOWANCE, HEALTH, arrears, family, funds, health
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy.debt import due
 from hakoniwa_core.modules import military
@@ -56,10 +58,20 @@ class Budget(IslandStage):
         if owed:
             item = planning.PRICE_SUBSIDY
             estimates[item] = estimates.get(item, 0) + owed
-        caps = {item: island.policy.budget.get(item, 0) // YEAR for item in fiscal["budget_items"]}
-        for item, amount in military.planned(
-            island, ctx.config
-        ).items():  # 兵の賃金と食べ物（MI-13）
+        # 子育ての手当（PO-77）は、前のターンの額でなく、今の率で要る額を見積もる。前のターンの額は
+        # 始めた月に 0 で、国庫の苦しい国では後ろの公共事業が先に全部を取り置き、ずっと払われない
+        need = family.monthly_cost(island, ctx.config, family.rate_of(island, ctx.config))
+        if need or CHILD_ALLOWANCE in estimates:
+            estimates[CHILD_ALLOWANCE] = need + part(need, margin)
+        caps = {
+            item: island.policy.budget.get(item, 0) // YEAR
+            for item in funds.budget_items(ctx.config)
+        }
+        floors = {
+            **military.planned(island, ctx.config),  # 兵の賃金と食べ物（MI-13）
+            **health.planned(island, ctx.defs, ctx.config),  # 病院の賃金と薬（PO-76）
+        }
+        for item, amount in floors.items():
             estimates[item] = max(estimates.get(item, 0), min(amount, caps.get(item, 0)))
         funds.open_treasury(island, estimates, fiscal["payment_order"], caps)
 
@@ -88,12 +100,20 @@ def check_budget(island: IslandState, payload: dict[str, Any], defs: Defs) -> No
         raise OrderFailed("reason_invalid_payload")
 
 
+def check_budget_settings(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """医療費（PO-76）は、病院の切り替えが入の世界だけ。"""
+    if HEALTH in payload and not health.enabled(config):
+        raise OrderFailed("reason_health_off")
+
+
 def set_budget(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """年の予算を決める（毎ターンその12分の1まで使う）。
 
     決められるのは fiscal.budget_items の項目。
     """
-    items = ctx.config.get("fiscal.budget_items")
+    items = funds.budget_items(ctx.config)
     for item in sorted(payload):
         if item in items:
             island.policy.budget[item] = int(payload[item])
@@ -105,4 +125,11 @@ def set_budget(island: IslandState, payload: dict[str, Any], ctx: StageContext) 
 def register(registry: Registry) -> None:
     registry.add_stage(Budget())
     registry.add_order(OrderHandler("set_taxes", execute=set_taxes, check=check_taxes))
-    registry.add_order(OrderHandler("set_budget", execute=set_budget, check=check_budget))
+    registry.add_order(
+        OrderHandler(
+            "set_budget",
+            execute=set_budget,
+            check=check_budget,
+            check_settings=check_budget_settings,
+        )
+    )

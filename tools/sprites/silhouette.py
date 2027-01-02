@@ -8371,6 +8371,264 @@ def university_modern(t):
     return parts
 
 
+# ==== 病院（人口がもう少し増えるようにする W-510。設計書 2 の PO-76）: 2 つの形。どちらも、階段室の
+# 上のほうの緑の印（白い十字）と、車寄せの救急車で見分ける。規模が上がっても病棟の背はそのまま、
+# 棟を足し、屋上にヘリの降りる所を作る ====
+HOSPITAL_GREEN = "#3a9563"  # 印の地。緑に白い十字は救護の標識（国際規格）の形。赤十字の印は使わない
+HOSPITAL_WALL = "#f3efe6"
+HOSPITAL_ROOF = "#d7dbd8"
+HOSPITAL_BEIGE = "#f4e4ce"  # 丸い病棟の壁
+HOSPITAL_BEIGE_CAP = "#d8c4a8"
+HELIPAD = "#7d868d"
+
+
+def medical_sign(wall, fixed, a, z, r):
+    """壁の印: 緑の四角に白い十字。r は四角の半分の幅（ピクセル）。壁の幅に収まるように置くこと。"""
+    s = r * PLANE_PX
+    panel = [(a - s, z - r), (a + s, z - r), (a + s, z + r), (a - s, z + r)]
+    w, n = 0.25, 0.7  # 十字の腕の太さの半分と長さ（四角の半分の幅を 1 とする）
+    cross = [
+        *[(-w, -n), (w, -n), (w, -w), (n, -w), (n, w), (w, w)],
+        *[(w, n), (-w, n), (-w, w), (-n, w), (-n, -w), (-w, -w)],
+    ]
+    return [
+        plane_poly(wall, fixed, panel, HOSPITAL_GREEN, 1, k=1.0),
+        plane_poly(wall, fixed, [(a + x * s, z + y * r) for x, y in cross], "#ffffff", 2, k=1.0),
+    ]
+
+
+def ambulance(u, v, z0=0.8):
+    """救急車: 手前の右を向いた白い車体、横に赤い線、屋根に赤い灯。"""
+    u1, v1 = u + 0.2, v + 0.09
+    return [
+        box(u + 0.01, v + 0.005, u1 - 0.01, v1 - 0.005, z0, 1.1, TIRE),
+        box(u, v, u1, v1, z0 + 1.1, 4.6, WHITE),
+        *pane_row("v", v1, u, u1, [z0 + 2.0], 0.9, 1, 0.2, RED),
+        *pane_row("v", v1, u + 0.12, u1, [z0 + 3.5], 1.5, 1, 0.055, WIN_DARK),
+        *pane_row("u", u1, v, v1, [z0 + 3.1], 1.9, 1, 0.075, WIN_DARK),
+        box(u + 0.13, v + 0.015, u + 0.155, v1 - 0.015, z0 + 5.7, 0.8, RED),
+    ]
+
+
+def ward(u0, v0, u1, v1, z, floors, left=(0, 9), right=(0, 9), left_to=None, wall=HOSPITAL_WALL):
+    """病棟: 階ごとに横長の窓が並ぶ平らな屋根の棟。left・right は、その面で窓を付ける階の範囲
+    （手前の低い棟に隠れる階には置かない）、left_to は手前に別の棟が付くとき窓を置く右の端。
+    1 階の高さは 5.2 で、屋根の縁の下に壁を残す。"""
+    h = 5.2 * floors + 1.6
+    zs = [z + 1.9 + 5.2 * i for i in range(floors)]
+    ue = u1 if left_to is None else left_to
+    nl, nr = max(1, round((ue - u0) / 0.14)), max(2, round((v1 - v0) / 0.14))
+    return [
+        box(u0, v0, u1, v1, z, h, wall),
+        *pane_row(
+            "v", v1, u0 + 0.01, ue - 0.01, zs[slice(*left)], 2.6, nl, (ue - u0) / nl * 0.74, WIN
+        ),
+        *pane_row(
+            "u", u1, v0 + 0.01, v1 - 0.01, zs[slice(*right)], 2.6, nr, (v1 - v0) / nr * 0.74, WIN
+        ),
+        box(u0, v0, u1, v1, z + h, 0.9, ROOF_CAP_SIDE, HOSPITAL_ROOF),
+    ]
+
+
+def helipad(uc, vc, r, z, round_pad=False):
+    """屋上のヘリの降りる所: 四角か丸の台と、白い輪と十字（文字は書かない）。"""
+    e = r * 1.12
+    w, n = r * 0.16, r * 0.62
+    cross = [
+        *[(-w, -n), (w, -n), (w, -w), (n, -w), (n, w), (w, w)],
+        *[(w, n), (-w, n), (-w, w), (-n, w), (-n, -w), (-w, -w)],
+    ]
+    marks = [
+        patch(circle_uv(uc, vc, r * 0.92), WHITE, z + 1.3),
+        patch(circle_uv(uc, vc, r * 0.78), HELIPAD, z + 1.3),
+        patch([(uc + x, vc + y) for x, y in cross], WHITE, z + 1.3),
+    ]
+    if round_pad:
+        pad = cylinder(uc, vc, e, z, 1.3, c=METAL, cap_c=HELIPAD)
+    else:
+        pad = box(uc - e, vc - e, uc + e, vc + e, z, 1.3, METAL, HELIPAD)
+    return [merged([pad, *marks], z)]
+
+
+def circle_uv(uc, vc, r, n=24):
+    """水平な面の円（マスの中の位置の点の並び）。"""
+    return [
+        (uc + r * math.cos(math.tau * i / n), vc + r * math.sin(math.tau * i / n)) for i in range(n)
+    ]
+
+
+def porch(u0, u1, vf, z0, h=6.2, out=0.12):
+    """玄関の車寄せ: 外来の棟の手前の面（v = vf）から張り出す屋根と、2 本の柱。"""
+    v1 = vf + out
+    return [
+        *[cylinder(u, v1 - 0.02, 0.008, z0, h, c=WHITE) for u in (u0 + 0.02, u1 - 0.02)],
+        box(u0, vf + 0.005, u1, v1, z0 + h, 1.0, ROOF_CAP_SIDE, WHITE),
+    ]
+
+
+def clinic(u0, v0, u1, v1, z, floors, left=0, right=0, wall=HOSPITAL_WALL):
+    """低い棟（外来・救急など）: 階ごとに大きなガラス。left・right は各面の 1 階あたりの窓の数。"""
+    h = 7.0 * floors + 1.6
+    zs = [z + 1.8 + 7.0 * i for i in range(floors)]
+    parts = [
+        box(u0, v0, u1, v1, z, h, wall),
+        box(u0, v0, u1, v1, z + h, 0.8, ROOF_CAP_SIDE, HOSPITAL_ROOF),
+    ]
+    if left:
+        w = (u1 - u0 - 0.02) / left * 0.74
+        parts += pane_row("v", v1, u0 + 0.01, u1 - 0.01, zs, 4.4, left, w, WIN)
+    if right:
+        w = (v1 - v0 - 0.02) / right * 0.74
+        parts += pane_row("u", u1, v0 + 0.01, v1 - 0.01, zs, 4.4, right, w, WIN)
+    return parts
+
+
+def hospital(t, look=1):
+    """病院。1 は白い箱形の病棟: 奥に 5 階建ての病棟、左の端に印の付いた階段室、手前に低い外来の棟と
+    車寄せ、救急車、庭の木。規模が上がると、右の病棟、屋上のヘリの降りる所、救急の棟を足す
+    （病棟の背は変えない）。"""
+    if look == 2:
+        return hospital_round(t)
+    z = 0.8
+    lo = {1: 0.12, 2: 0.1, 3: 0.08, 4: 0.07}[t]
+    hi = 1 - lo
+    tw = lo + 0.21  # 階段室の右の端
+    vb = lo + 0.26  # 奥の病棟の手前の面
+    vt = vb + 0.02  # 階段室の手前の面
+    uw = hi - 0.24  # 右の病棟の左の端（規模 2 から）
+    uf = 0.68 if t == 1 else uw  # 外来の棟の右の端
+    vf = 0.66  # 外来の棟の手前の面
+    roof = z + 5.2 * 5 + 1.6 + 0.9  # 病棟の屋上
+    parts = [
+        *tiered(0, box(0.04, 0.04, 0.96, 0.96, 0, z, CONCRETE, PAVEMENT)),
+        *tiered(0, patch([(0.07, 0.72), (0.93, 0.72), (0.93, 0.93), (0.07, 0.93)], ROAD, z)),
+        # 階段室（病棟より 1 段高い）と印
+        box(lo, lo, tw, vt, z, 33.4, HOSPITAL_WALL),
+        box(lo, lo, tw, vt, z + 33.4, 0.9, ROOF_CAP_SIDE, HOSPITAL_ROOF),
+        *medical_sign("v", vt, (lo + tw) / 2, z + 28.4, 2.9),
+        *pane_row("v", vt, lo, tw, [z + 13.5], 9.6, 1, 0.055, WIN),
+        # 奥の病棟（下の 2 階は外来の棟に隠れる）
+        *ward(tw, lo, hi, vb, z, 5, left=(2, 5), left_to=None if t == 1 else uw),
+        # 外来の棟
+        *clinic(lo, vt, uf, vf, z, 1 if t < 4 else 2, right=2 if t == 1 else 0),
+        *pane_row("v", vf, lo + 0.02, lo + 0.2, [z + 1.8], 4.4, 2, 0.07, WIN),
+        *pane_row("v", vf, lo + 0.24, lo + 0.36, [z], 5.4, 1, 0.1, WIN_DARK),
+        *pane_row("v", vf, lo + 0.4, uf - 0.02, [z + 1.8], 4.4, 2, 0.07, WIN),
+        *porch(lo + 0.22, lo + 0.38, vf, z),
+        # 奥の病棟の屋上の空調の箱（病棟の屋上がいちばん高く、手前に高い物はない）
+        *tiered(2, box(tw + 0.12, lo + 0.06, tw + 0.28, vb - 0.06, roof, 2.2, METAL)),
+    ]
+    if t == 1:
+        parts += [
+            *tiered(0, patch([(0.7, 0.42), (0.93, 0.42), (0.93, 0.7), (0.7, 0.7)], LAWN, z)),
+            *broadleaf(0.87, 0.5, 2.6, 8, z),
+            *broadleaf(0.76, 0.6, 2.6, 8, z),
+            *ambulance(0.62, 0.77, z),
+        ]
+        return parts
+    vr = {2: 0.62, 3: 0.62, 4: 0.62}[t]  # 右の病棟の手前の面
+    parts += ward(uw, vb, hi, vr, z, 5)
+    if t == 2:
+        parts += [
+            *ambulance(0.56, 0.77, z),
+            *broadleaf(0.12, 0.93, 2.2, 6.5, z),
+            *broadleaf(0.86, 0.7, 2.4, 7, z),
+        ]
+        return parts
+    parts += helipad((uw + hi) / 2, vr - 0.13, 0.095, roof)
+    if t == 3:
+        parts += [
+            *clinic(0.66, 0.68, hi, 0.92, z, 1, left=0, right=2),
+            *pane_row("v", 0.92, 0.68, hi - 0.02, [z], 5.8, 2, 0.095, "#8f9aa3"),
+            *ambulance(0.34, 0.81, z),
+            *broadleaf(0.12, 0.93, 2.2, 6.5, z),
+        ]
+    else:
+        parts += [
+            *pane_row("v", vf, lo + 0.02, uf - 0.02, [z + 8.8], 4.4, 5, 0.09, WIN),
+            *clinic(0.67, 0.68, hi, 0.93, z, 2, left=2, right=2),
+            *clinic(lo, 0.72, 0.25, 0.93, z, 2, left=2, right=2),
+            *ambulance(0.37, 0.82, z),
+        ]
+    return parts
+
+
+def round_ward(uc, vc, r, z, floors):
+    """丸い病棟: 階ごとに壁の帯と窓の帯が交互に巻く。返すのは形の並びと屋上の高さ。"""
+    parts = []
+    for i in range(floors):
+        zi = z + 4.9 * i
+        parts.append(cylinder(uc, vc, r, zi, 2.4, c=HOSPITAL_BEIGE))
+        parts.append(cylinder(uc, vc, r - 0.004, zi + 2.4, 2.5, c=WIN))
+    top = z + 4.9 * floors
+    parts.append(cylinder(uc, vc, r, top, 2.2, c=HOSPITAL_BEIGE, cap_c=HOSPITAL_ROOF))
+    return parts, top + 2.2
+
+
+def hospital_round(t):
+    """病院（2）: 丸い病棟。低い外来の棟の上に、窓の帯が巻いた丸い病棟と、印の付いた階段室。
+    規模が上がると、右に箱形の病棟、丸い病棟の屋上にヘリの降りる所、手前に救急の棟を足す。"""
+    z = 0.8
+    lo = {1: 0.1, 2: 0.09, 3: 0.08, 4: 0.07}[t]
+    hi = 1 - lo
+    vf = 0.66  # 外来の棟の手前の面
+    base = z + 9.4  # 外来の棟の屋上
+    uc, vc, r = (0.36, 0.36, 0.22) if t == 1 else (lo + 0.21, 0.32, 0.2)
+    us = uc + r + 0.01  # 階段室の左の端
+    round_parts, roof = round_ward(uc, vc, r, base, 4)
+    beige = HOSPITAL_BEIGE
+    parts = [
+        *tiered(0, box(0.04, 0.04, 0.96, 0.96, 0, z, CONCRETE, PAVEMENT)),
+        *tiered(0, patch([(0.07, 0.72), (0.93, 0.72), (0.93, 0.93), (0.07, 0.93)], ROAD, z)),
+        # 外来の棟（1 階）
+        box(lo, lo, hi, vf, z, 8.6, beige),
+        box(lo, lo, hi, vf, z + 8.6, 0.8, HOSPITAL_BEIGE_CAP, HOSPITAL_ROOF),
+        *pane_row("v", vf, lo + 0.02, 0.44, [z + 1.8], 4.4, 3, 0.08, WIN),
+        *pane_row("v", vf, 0.46, 0.6, [z], 5.4, 1, 0.1, WIN_DARK),
+        *pane_row("v", vf, 0.62, hi - 0.02, [z + 1.8], 4.4, 2, 0.09, WIN),
+        *pane_row("u", hi, lo + 0.02, vf - 0.02, [z + 1.8], 4.4, 4, 0.1, WIN),
+        *porch(0.45, 0.61, vf, z),
+        *round_parts,
+        # 階段室（丸い病棟より 1 段高い）と印
+        box(us, vc - 0.12, us + 0.19, vc + 0.12, base, 27.4, beige),
+        box(
+            us, vc - 0.12, us + 0.19, vc + 0.12, base + 27.4, 0.9, HOSPITAL_BEIGE_CAP, HOSPITAL_ROOF
+        ),
+        *medical_sign("v", vc + 0.12, us + 0.095, base + 22.4, 2.7),
+        *pane_row("v", vc + 0.12, us, us + 0.19, [base + 2.4], 14.6, 1, 0.055, WIN),
+    ]
+    if t == 1:
+        return [
+            *parts,
+            *pane_row("u", us + 0.19, vc - 0.12, vc + 0.12, [base + 2.4], 21.6, 1, 0.06, WIN),
+            *ambulance(0.64, 0.79, z),
+            *broadleaf(0.12, 0.93, 2.2, 6.5, z),
+        ]
+    uw = us + 0.19
+    parts += ward(uw, lo + 0.02, hi - 0.02, vc + 0.1, base, 4, wall=beige)
+    if t == 2:
+        return [
+            *parts,
+            *ambulance(0.64, 0.79, z),
+            *broadleaf(0.12, 0.93, 2.2, 6.5, z),
+        ]
+    parts += helipad(uc, vc, 0.14, roof, round_pad=True)
+    if t == 3:
+        return [
+            *parts,
+            *clinic(0.66, 0.68, hi, 0.92, z, 1, left=0, right=2, wall=beige),
+            *pane_row("v", 0.92, 0.68, hi - 0.02, [z], 5.8, 2, 0.095, "#8f9aa3"),
+            *ambulance(0.34, 0.81, z),
+            *broadleaf(0.12, 0.93, 2.2, 6.5, z),
+        ]
+    return [
+        *parts,
+        *clinic(0.67, 0.68, hi, 0.93, z, 2, left=2, right=2, wall=beige),
+        *clinic(lo, 0.72, 0.25, 0.93, z, 2, left=2, right=2, wall=beige),
+        *ambulance(0.37, 0.82, z),
+    ]
+
+
 SIZE_TIERS = {
     "steel_mill": steel_mill,
     "machinery_plant": machinery_plant,
@@ -8398,6 +8656,7 @@ SIZE_TIERS = {
     "missile_base": missile_base_tiers,
     "police": police,
     "university": university,
+    "hospital": hospital,
 }
 for _name, _tiers in SIZE_TIERS.items():
     for _t in (2, 3, 4):
@@ -8460,6 +8719,7 @@ for _name, _tiers, _looks in (
     ("department_store", department_store, 3),
     ("school", school, 2),
     ("university", university, 2),
+    ("hospital", hospital, 2),
 ):
     SHAPES[f"facility/{_name}"] = _tiers(1)
     for _look in range(2, _looks + 1):

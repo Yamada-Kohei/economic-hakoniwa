@@ -26,6 +26,7 @@ from typing import Any
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import ledger, stops
+from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.economy import (
@@ -37,6 +38,7 @@ from hakoniwa_core.economy import (
     books,
     dismissal,
     engineer_pay,
+    family,
     freight,
     funds,
     household,
@@ -396,6 +398,7 @@ class Payroll(IslandStage):
             paid += amount
             workers += hired
         self._benefits(island, ctx)
+        family.pay(island, ctx.config)  # 子育ての手当（PO-77）
         self._support(island, ctx)
         paid_wage = {  # このターンに払った一般と技術者の賃金
             f.id: (f.economy.get("wage", 0), f.economy.get("engineer_wage", 0))
@@ -668,9 +671,23 @@ def check_labor_policy(island: IslandState, payload: dict[str, Any], defs: Defs)
         raise OrderFailed("reason_invalid_payload")
 
 
+def check_child_allowance(
+    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
+) -> None:
+    """子育ての手当（PO-77）は、切り替えが入の世界で、上限（population.child_allowance.max）まで。"""
+    if "child_allowance" not in payload:
+        return
+    if not family.enabled(config):
+        raise OrderFailed("reason_child_allowance_off")
+    top = config.get("population.child_allowance.max")
+    if to_basis(payload["child_allowance"] / 100) > to_basis(top):
+        raise OrderFailed("reason_child_allowance_max", max=round(top * 100, 1))
+
+
 def set_labor_policy(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
     """最低賃金（0 で決めない）・失業手当（平均賃金に対する % ）・解雇の決まり（LB-43。弱い・
-    ふつう・強い。次のターンの雇用の段から効く）を決める。"""
+    ふつう・強い。次のターンの雇用の段から効く）・子育ての手当（PO-77。子ども 1 人に毎月、平均賃金に
+    対する % ）を決める。"""
     policy = island.policy
     if "dismissal" in payload:
         policy.dismissal = payload["dismissal"]
@@ -681,6 +698,11 @@ def set_labor_policy(island: IslandState, payload: dict[str, Any], ctx: StageCon
             "months": terms["months"],
         }
         island.log.append(LogEntry("dismissal_policy_set", args))
+    if "child_allowance" in payload:
+        policy.child_allowance = to_basis(payload["child_allowance"] / 100)
+        island.log.append(
+            LogEntry("child_allowance_set", {"child_allowance": policy.child_allowance / 100})
+        )
     if "minimum_wage" not in payload and "unemployment_benefit" not in payload:
         return
     if "minimum_wage" in payload:
@@ -703,5 +725,10 @@ def register(registry: Registry) -> None:
     registry.add_formula("wage_update", wage_update)
     registry.add_formula("engineer_wage_update", engineer_wage_update)
     registry.add_order(
-        OrderHandler("set_labor_policy", execute=set_labor_policy, check=check_labor_policy)
+        OrderHandler(
+            "set_labor_policy",
+            execute=set_labor_policy,
+            check=check_labor_policy,
+            check_settings=check_child_allowance,
+        )
     )

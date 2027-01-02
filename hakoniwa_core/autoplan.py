@@ -66,7 +66,8 @@
 お金の経済の島では、初めに失業手当を平均賃金の BENEFIT % にし、BUDGET_TURNS ターンごとに
 公共事業費（国の工事とインフラの年の予算）と教育費を見直します。教育費は、学校と大学を全力で
 動かす年の費用（今の賃金と、値幅の上端の教材の値段で）の EDUCATION_MARGIN 倍で、返す力の比が
-FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUCATION_FLOOR まで）。
+FISCAL_LIMIT を超えたら公共事業費と同じ率で減らします（EDUCATION_FLOOR まで）。病院の切り替え
+（population.health）が入の世界では、病院と医療費も同じ決め方で扱います（GT-61。_health）。
 住民1人あたり PUBLIC_WORKS を基本に、失業率がふつう（5%）より高ければ増やし、物価上昇率が高ければ
 減らします（額を物価や GDP に合わせて動かさないので、物価が下がり続けたり上がり続けたりしにくい）。
 国営の施設の設備が1年に傷む値打ち（直す分。回6）は、その上に足します。
@@ -124,7 +125,16 @@ from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
-from hakoniwa_core.economy import arrears, debt, equipment, is_shut, needs, services
+from hakoniwa_core.economy import (
+    arrears,
+    debt,
+    equipment,
+    health,
+    is_shut,
+    needs,
+    public_cost,
+    services,
+)
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.prices import initial_prices, unit_cost
@@ -238,7 +248,13 @@ SCHOOL = "school"
 UNIVERSITY = "university"
 SCHOOL_TARGET = 0.8  # 学校の定員を、子どもの数のこの割合に保つ
 ENGINEER_TARGET = 0.8  # 要る技術者が、島の技術者のこの倍を超えたら大学を建てる
-EDUCATION_MARGIN = 1.3  # 教育費を、学校と大学を全力で動かす年の費用のこの倍にする
+EDUCATION_MARGIN = (
+    1.3  # 教育費（と医療費）を、学校と大学（病院）を全力で動かす年の費用のこの倍にする
+)
+# 病院（GT-61。population.health が入のときだけ）
+HOSPITAL = "hospital"
+HEALTH_TARGET = 0.8  # 医療の届く人（工事中の病院も全力で動いたとみて）を、住民のこの割合に保つ
+HOSPITAL_FILL = 0.2  # 新しく届く人が、病院 1 つの受け持てる人数のこの割合に届かない所には建てない
 # 標準の計画が水力発電所を建てるのは、見込める出力が全力のこの割合以上の場所だけ。それより水の少ない
 # 場所は、建てられても（施設の定義の min）割に合わないので、火力発電所に回す（W-148）
 WATER_MIN = 0.6
@@ -562,9 +578,14 @@ def _labor_policy_order(island: IslandState) -> tuple[str, dict] | None:
 def _budget_order(
     island: IslandState, defs: Defs, config: GameConfig, turn: int
 ) -> tuple[str, dict] | None:
-    """公共事業費と教育費を見直す命令（どちらも変えるほどの差がなければ None）。"""
-    if not island.has_economy or turn % BUDGET_TURNS:
+    """公共事業費・教育費・治安費・医療費を見直す命令（変えるほどの差がなければ None）。"""
+    if not island.has_economy:
         return None
+    if turn % BUDGET_TURNS:
+        # 医療費は建国のとき 0。初めの病院を建て始めたら、見直しのターンを待たずに決める（GT-61）
+        waits = health.enabled(config) and not island.policy.budget.get("health")
+        first = _service_cost(island, defs, config, "health") if waits else 0
+        return ("set_budget", {"health": first}) if first else None
     stats = island.stats
     scale = 1.0
     scale += UNEMPLOYMENT_RESPONSE * (stats.get("unemployment", 0) - NATURAL_UNEMPLOYMENT)
@@ -596,9 +617,14 @@ def _budget_order(
             construction = max(construction, min(top, int(current * (1 + STARVED_RAISE))))
     targets = {
         "construction": construction,
-        "education": int(_education_cost(island, defs, config) * max(EDUCATION_FLOOR, 1 - cut)),
+        "education": int(
+            _service_cost(island, defs, config, "education") * max(EDUCATION_FLOOR, 1 - cut)
+        ),
         "security": _security_cost(island, defs, config),
     }
+    if health.enabled(config):  # 病院（GT-61）
+        cost = _service_cost(island, defs, config, "health")
+        targets["health"] = int(cost * max(EDUCATION_FLOOR, 1 - cut))
     if pub.planned(island):  # 計画経済の国だけ、国が町の手入れと建て増しの資材を買う
         targets["housing"] = _housing_cost(island, defs, config)
     payload = {}
@@ -906,17 +932,14 @@ def _grain_recipe(defs: Defs, island: IslandState, f: Any) -> str | None:
     return (same or grain or [None])[0]
 
 
-def _education_cost(island: IslandState, defs: Defs, config: GameConfig) -> int:
-    """学校と大学（工事中を含む）を全力で動かす年の費用 × EDUCATION_MARGIN。"""
-    wage = island.economy.average_wage or config.get("labor.initial_wage")
-    band = 1 + config.get("market.band")
-    per_turn = 0
-    for f in island.facilities:
-        if not defs.facilities[f.kind].get("education"):
-            continue
-        per_turn += fac.workers_of(defs, f) * wage
-        for good, qty in fac.recipe_of(defs, f)["inputs"].items():
-            per_turn += money_of(int(island.economy.prices.get(good, 0) * band), qty)
+def _service_cost(island: IslandState, defs: Defs, config: GameConfig, block: str) -> int:
+    """定義に block のある施設（education は学校と大学、health は病院。工事中を含む）を全力で動かす
+    年の費用 × EDUCATION_MARGIN。"""
+    per_turn = sum(
+        public_cost.month(island, defs, config, f)
+        for f in island.facilities
+        if defs.facilities[f.kind].get(block)
+    )
     return int(per_turn * TURNS_PER_YEAR * EDUCATION_MARGIN)
 
 
@@ -1728,6 +1751,10 @@ def _candidates(
                 if _inputs_at_hand(defs, config, *c, at_hand)
             )
 
+    # 病院（GT-61）は、食べ物・電力・資材・学校と、家計の買う物の施設の後。先に建てると、食品工場や
+    # 牧場の工事が遅れて食事の質が落ち、亡くなる人がかえって増える
+    yield from _health(island, defs, config)
+
     # 人手の足りない施設が多いか、雇える人（失業者と店で働く人）が少ないうちは増やさない
     # （住宅が育って人が移ってくるのを待つ）
     power = config.get("power.good")
@@ -1796,19 +1823,54 @@ def _education(island: IslandState, defs: Defs, config: GameConfig) -> Iterator[
     """
     if not island.has_economy:
         return
-    if SCHOOL in defs.facilities:
-        seats = sum(
-            defs.facilities[f.kind].get("education", {}).get("capacity", 0) * fac.size_of(f)
-            for f in island.facilities
-        )
-        children = population_of(island) * config.get("education.children")
-        if seats < children * SCHOOL_TARGET:
-            yield from _build_or_supply(island, defs, config, SCHOOL)
+    if SCHOOL in defs.facilities and _short_of_schools(island, defs, config):
+        yield from _build_or_supply(island, defs, config, SCHOOL)
     if UNIVERSITY in defs.facilities and _count(island, UNIVERSITY) == 0:
         needed = sum(fac.engineers_of(defs, f) for f in island.facilities)
         if needed > island.economy.workers.get(fac.ENGINEER, 0) * ENGINEER_TARGET:
             keep = _private_needs(island, defs)
             yield from _build_or_supply(island, defs, config, UNIVERSITY, keep)
+
+
+def _short_of_schools(island: IslandState, defs: Defs, config: GameConfig) -> bool:
+    """学校（工事中を含む）の定員が、子どもの数の SCHOOL_TARGET に届かないか。"""
+    seats = sum(
+        defs.facilities[f.kind].get("education", {}).get("capacity", 0) * fac.size_of(f)
+        for f in island.facilities
+    )
+    return seats < population_of(island) * config.get("education.children") * SCHOOL_TARGET
+
+
+def _health(island: IslandState, defs: Defs, config: GameConfig) -> Iterator[tuple[str, str]]:
+    """病院を1つ（GT-61。population.health が入のときだけ）。
+
+    学校がそろった後、医療の届く人（工事中の病院も全力で動いたとみて）が住民の HEALTH_TARGET に
+    届かなければ建てる。工事中の病院があるターンと、新しい病院の職員の分まで数えると技術者が足りない
+    島では建てない。工事の資材の扱いは学校と同じ。場所は _hospital_site で、よい場所がなければ
+    建てない（森も切り開かない）。
+    """
+    if not island.has_economy or not health.enabled(config) or HOSPITAL not in defs.facilities:
+        return
+    if _short_of_schools(island, defs, config):
+        return
+    if any(f.kind == HOSPITAL and not f.built for f in island.facilities):
+        return
+    needed = sum(fac.engineers_of(defs, f) for f in island.facilities)
+    needed += fac.engineers_needed(defs, HOSPITAL)
+    if needed > island.economy.workers.get(fac.ENGINEER, 0):
+        return
+    reached = health.share(island, health.reach(island, defs, full=True))
+    if reached < HEALTH_TARGET and _hospital_site(island, defs) is not None:
+        yield from _build_or_supply(island, defs, config, HOSPITAL)
+
+
+def _hospital_site(island: IslandState, defs: Defs) -> tuple[int, int] | None:
+    """病院を建てる（建て増す）マス: 新しく医療の届く人がいちばん多い所。その人数が、病院 1 つの
+    受け持てる人数の HOSPITAL_FILL に届かなければ None（人の散った島で、職員と医療費ばかり掛かる
+    病院を建て続けない）。"""
+    best = health.best_sites(island, defs, HOSPITAL, 1)
+    least = defs.facilities[HOSPITAL]["health"]["capacity"] * HOSPITAL_FILL
+    return best[0][0] if best and best[0][1] >= least else None
 
 
 def _security(
@@ -1996,6 +2058,8 @@ def _site_for(
     if kind == config.get("trade.trader_facility"):
         busy = _busy_trader(island, defs, config)
         return (busy.x, busy.y) if busy is not None else None
+    if kind == HOSPITAL:
+        return _hospital_site(island, defs)
     housing = fac.housing_kind(config)
     homes = [(f.x, f.y) for f in island.facilities if f.kind == housing]
     radius = fac.commute_radius(defs, config, kind)

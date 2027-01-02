@@ -66,6 +66,7 @@ from hakoniwa_core.economy import (
     arrears,
     banks,
     dismissal,
+    engineer_pay,
     freight,
     funds,
     idle,
@@ -1227,17 +1228,20 @@ class Employment(IslandStage):
     ) -> tuple[int, int]:
         """施設の全力の技術者の数と、技術者の賃金が一般より高い分を働き手1人あたりにした額。
 
-        技術者を雇うのは、お金の経済のある島の、建っていてマスを持つ公務でない施設だけ（国が
-        休止にした施設の見回りに技術者の席はない。FM-102）。
+        技術者を雇うのは、お金の経済のある島の、建っていてマスを持つ施設だけ（国が休止にした施設の
+        見回りに技術者の席はない。FM-102）。公務の施設で技術者の席があるのは病院だけで、その賃金は
+        毎月、島の相場に合わせる（PO-76）。
         """
         defs = ctx.defs
-        if not island.has_economy or not f.built or is_public_service(defs, f):
+        if not island.has_economy or not f.built:
             return 0, 0
         if fac.is_paused(f):
             return 0, 0
         engineers = fac.engineers_of(defs, f)
         if engineers <= 0:
             return 0, 0
+        if is_public_service(defs, f):
+            f.economy["engineer_wage"] = engineer_pay.public_pay(island, defs, ctx.config, wage)
         extra = max(0, fac.engineer_wage_of(ctx.config, f, wage) - wage)
         return engineers, -(-extra * engineers // fac.workers_of(defs, f))
 

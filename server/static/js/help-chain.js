@@ -235,13 +235,14 @@ function bindChips(root){root.querySelectorAll('.chip[data-g],.g-link').forEach(
 
 // 産業ごとの表
 // chain_data の ind は産業の識別子でなく表示名。品目名と区別して packs の industries.yaml と訳をそろえる。
-const categories={commerce:gettext('商業'),education:gettext('教育')};
+const categories={commerce:gettext('商業'),education:gettext('教育'),health:gettext('医療')};
 const ORDER=[
   pgettext('産業の分類','農業'),pgettext('産業の分類','鉱業'),pgettext('産業の分類','エネルギー'),
   pgettext('産業の分類','鉄鋼業'),pgettext('産業の分類','非鉄'),pgettext('産業の分類','石油'),
   pgettext('産業の分類','食品'),pgettext('産業の分類','繊維'),pgettext('産業の分類','消費財'),
   pgettext('産業の分類','機械'),pgettext('産業の分類','電子機器'),pgettext('産業の分類','自動車'),
-  pgettext('産業の分類','造船'),pgettext('産業の分類','兵器'),categories.commerce,categories.education
+  pgettext('産業の分類','造船'),pgettext('産業の分類','兵器'),categories.commerce,categories.education,
+  categories.health
 ];
 const groupOf=f=>f.ind||categories[f.cat]||gettext('その他');
 function renderTable(){
@@ -254,7 +255,7 @@ function renderTable(){
     const labor=r.labor<1?interpolate(gettext('人手 %(percent)s%'),{percent:Math.round(r.labor*100)},true):'';
     const harvest=r.grow?interpolate(ngettext('収穫まで %(count)s か月','収穫まで %(count)s か月',r.grow),{count:r.grow},true):'';
     return `<div class="rec">${lab||labor||harvest?`<span class="rn">${[lab,labor,harvest].filter(Boolean).join(gettext(' ・ '))}</span>`:''}
-      <div class="flow">${r.in.length?r.in.map(x=>link(x[0],x[1])).join(''):`<span class="small">${gettext('材料なし')}</span>`}<span class="arrow">→</span>${r.out.length?r.out.map(x=>link(x[0],x[1])).join(''):`<span class="small">${gettext('教育の水準')}</span>`}</div></div>`;
+      <div class="flow">${r.in.length?r.in.map(x=>link(x[0],x[1])).join(''):`<span class="small">${gettext('材料なし')}</span>`}<span class="arrow">→</span>${r.out.length?r.out.map(x=>link(x[0],x[1])).join(''):`<span class="small">${f.cat==='health'?categories.health:gettext('教育の水準')}</span>`}</div></div>`;
   };
   document.getElementById('chain-table').innerHTML=keys.map(k=>`<div class="ind"><h3>${k}</h3>${groups.get(k).map(f=>{
     const st=f.staff||{}; const total=Object.values(st).reduce((a,b)=>a+b,0);

@@ -110,7 +110,7 @@ SHORT_STATUS = {"supply": stops.INPUT, "price": stops.INPUT_PRICE, "funds": stop
 
 # 国が休止にできる施設の分け（facilities.yaml の category。FM-102）。住宅・記念碑・銀行・店と
 # サービス・運ぶ仕事・土木業者・商社・軍の施設は入らない
-PAUSABLE = frozenset({"primary", "industry", "power", "admin", "security", "education"})
+PAUSABLE = frozenset({"primary", "industry", "power", "admin", "security", "education", "health"})
 
 
 @dataclass
@@ -433,7 +433,7 @@ class Production(IslandStage):
                     stock.add(f.stock, good, amount, ctx.turn, defs.goods)
                     made_now[f.id, good] = made_now.get((f.id, good), 0) + amount
                     books.stock_moved(island, f.id, good, amount)
-            self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power)
+            self._update_status(island, f, rate, cause, sorted(run.recipe["outputs"]), power, defs)
             worked[f.id] = rate
         if spent_electronics > 0:
             recycling.discard(island, config, {ELECTRONICS: spent_electronics})
@@ -1269,11 +1269,13 @@ class Production(IslandStage):
         cause: str,
         products: list[str] | None = None,
         power: str = "",
+        defs: Defs | None = None,
     ) -> None:
         """稼働率と理由を書き、止まったとき・動き出したときにログを出す。
 
         電力でない原料が高くて止まったときは、作る物 products の売り値と原料の両方を書く
         （facility_stopped_unprofitable。売り値が安いのか原料が高いのかを決めつけない。2026-11-14）。
+        国の施設が高くて買えない物は、学校と大学では教材、病院では薬の元（PO-76）と書く。
 
         止まっている間に理由が変わったとき（災害から売れ行きへ、など）も、止まっている間に1度
         だけその理由を知らせる（知らせた理由は ext["stop_causes"]。動き出したら消す）。
@@ -1292,6 +1294,8 @@ class Production(IslandStage):
             key = f"facility_stopped_{kind}"
             if kind == "input_price" and good and good != power and products:
                 key, args = "facility_stopped_unprofitable", {**args, "goods": products}
+            if kind == stops.PUBLIC_PRICE and defs and defs.facilities[f.kind].get("health"):
+                key = "facility_stopped_medicine_price"
             island.log.append(LogEntry(key, args))
             f.ext["stop_causes"] = [*(told or []), cause]
         elif rate > 0 and before_rate == 0:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hakoniwa_core.economy import funds
 from server.game import get_game
 from server.web import overview
 from tests.server.test_phase1 import _own_island
@@ -56,11 +57,13 @@ def test_check_summary_shows_amounts_in_the_units_sent(client, world):
 
 
 def test_budget_items_are_listed_and_unknown_items_fail(client, world):
-    """予算の項目は game.yaml の fiscal.budget_items と同じ名前だけ。違う名前は確かめで落ちる。"""
+    """予算の項目は game.yaml の fiscal.budget_items と同じ名前だけ（切り替えが切の仕組みの項目は
+    除く。医療費）。違う名前は確かめで落ちる。"""
     island = _own_island(client)
     orders = client.get("/api/defs/orders").json()["orders"]
     names = orders["set_budget"]["payload"]["propertyNames"]["enum"]
-    assert names == list(get_game().config.get("fiscal.budget_items"))
+    assert names == funds.budget_items(get_game().config)
+    assert ("health" in names) is get_game().config.get("population.health.enabled")
     url = f"/api/islands/{island.id}/orders/check"
 
     def check(payload):

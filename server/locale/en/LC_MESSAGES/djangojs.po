@@ -495,13 +495,13 @@ msgstr "%(pegger)s per 1 %(other)s"
 msgid "%(owner)s・%(accounting)s"
 msgstr "%(owner)s, %(accounting)s"
 
-#: server/static/js/island/panel.js:289
-msgid "%(pct)s%（傷んだ分は作れません）"
-msgstr "%(pct)s% (the worn part cannot produce)"
-
 #: server/static/js/island/panel.js:256
 msgid "%(pct)s%（使う分だけそろえています）"
 msgstr "%(pct)s% (only enough machinery for current use)"
+
+#: server/static/js/island/panel.js:289
+msgid "%(pct)s%（傷んだ分は作れません）"
+msgstr "%(pct)s% (the worn part cannot produce)"
 
 #: server/static/js/island/panel.js:255
 msgid "%(pct)s%（傷んだ分は手作業に戻ります）"
@@ -520,6 +520,10 @@ msgstr "%(price)s (price ceiling: %(ceiling)s, per directly employed worker per 
 #: server/static/js/island/panel.js:344
 msgid "%(priority)s（変更済み）"
 msgstr "%(priority)s (changed)"
+
+#: server/static/js/island/panel.js:705
+msgid "%(radius)s マスまでの %(people)s 人に医療を届けられます"
+msgstr "Can bring medical care to %(people)s people within %(radius)s tiles"
 
 #: server/static/js/reports/common.js:49
 msgid "%(ratio)s 倍"
@@ -1200,6 +1204,14 @@ msgstr "Remove zoning"
 msgid "区画 (%(x)s, %(y)s) %(name)s"
 msgstr "Plot (%(x)s, %(y)s) %(name)s"
 
+#: server/static/js/help-chain.js:238
+msgid "医療"
+msgstr "Health Care"
+
+#: server/static/js/map/overlays/health.js:21
+msgid "医療の届いた割合"
+msgstr "Medical Care Coverage"
+
 #: server/static/js/help-chain.js:220
 msgid "単位 %(unit)s"
 msgstr "Unit: %(unit)s"
@@ -1514,6 +1526,10 @@ msgstr "Unemployment benefit (% of the average wage)"
 #: server/static/js/island/orders.js:465
 msgid "始める"
 msgstr "Start"
+
+#: server/static/js/island/orders.js:55
+msgid "子育ての手当（子ども 1 人に平均賃金の %）"
+msgstr "Child allowance (% of the average wage per child)"
 
 #: server/static/js/help-chain.js:22
 msgid "安いときは、作る量の %(share)s までを混ぜて作る"
@@ -1838,6 +1854,10 @@ msgstr "Bar height follows the square root of population. The most populated til
 msgid "棒の高さは住民に届かなかった電力の割合（足りない分）で、まったく届かないマスが最も高くなります。足りているマスには棒を立てません。"
 msgstr "Bars show the share of residents’ power needs that went unmet. Tiles with no power have the tallest bars. Tiles with enough power have no bars."
 
+#: server/static/js/map/overlays/health.js:23
+msgid "棒の高さは医療の届いていない人の数に比例し、この島でいちばん多いマスを最も高くしています。届いているマスには棒を立てません。"
+msgstr "Bar height is proportional to the number of people medical care does not reach. The tallest bar is the tile with the most such people on the island. Tiles that are fully reached have no bar."
+
 #: server/static/js/map/overlays/happiness.js:7
 msgid "棒の高さは幸福度に比例し、100 で最も高くなります。"
 msgstr "Bar height is proportional to happiness and peaks at 100."
@@ -2054,6 +2074,10 @@ msgstr "The screenshot could not be read. Press "
 #: server/static/js/help-chain.js:285
 msgid "画面の幅に合わせる"
 msgstr "Fit to screen width"
+
+#: server/static/js/map/overlays/health.js:22
+msgid "病院の医療が届いた人の割合です。緑は届いていて、赤は届いていません。人の住まないマスには色を付けません。"
+msgstr "The share of people who receive hospital care. Green means care reaches them, and red means it does not. Tiles where nobody lives are not colored."
 
 #: server/static/js/island/orders.js:586
 msgid "百貨店の出店（今: %(name)s）"

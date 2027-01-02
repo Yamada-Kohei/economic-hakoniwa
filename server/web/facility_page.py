@@ -19,7 +19,7 @@ from hakoniwa_core.economy import services
 from server.economy.models import FacilityBook
 from server.game import get_game
 from server.turns.models import TurnLog
-from server.web import display, hydro
+from server.web import display, hospitals, hydro
 from server.world import models as m
 from server.world.repository import facility_from_row
 
@@ -112,6 +112,8 @@ def view_rows(info: dict[str, Any]) -> list[dict[str, str]]:
             rows.append((gettext("従業者"), crew))
         # 水力発電所の今月の水・ダムの湖・この先 1 年の見込み（UI-127）
         rows += [(r["label"], r["text"]) for r in (info.get("water") or {}).get("rows", [])]
+        # 病院の受け持てる人数・届く範囲に住む人・医療の届いた人（UI-145）
+        rows += [(r["label"], r["text"]) for r in (info.get("health") or {}).get("rows", [])]
         if info.get("equipment") is not None:
             worn = gettext("（傷んだ分は作れません）") if info["equipment"] < 1 else ""
             rows.append((gettext("設備"), _pct(info["equipment"]) + worn))
@@ -362,6 +364,9 @@ def facility_data(
     water = hydro.plant(island, row) if row.built else None
     if water is not None:
         info["water"] = water
+    care = hospitals.hospital(island, row)
+    if care is not None:
+        info["health"] = care
     f = facility_from_row(row)
     x, y = fac.position(f)  # 町の中の店は町のマス
     data: dict[str, Any] = {

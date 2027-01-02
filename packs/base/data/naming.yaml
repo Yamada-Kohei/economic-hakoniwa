@@ -141,6 +141,7 @@ ja:
     automobile_plant: {short: 自動車, long: 自動車工場}
     school: {short: 学園, long: 学校}
     university: {short: 大学, long: 大学}
+    hospital: {short: 医療, long: 病院}
     shop: {short: 商店, long: 商店}
     department_store: {short: 百貨, long: 百貨店}
     services: {short: サービス, long: サービス業}

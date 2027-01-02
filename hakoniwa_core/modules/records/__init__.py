@@ -404,7 +404,7 @@ def _engineers(island: IslandState, defs: Defs, config) -> dict[str, float]:
     seated = paid = 0
     for f in island.facilities:
         hired = f.economy.get("engineers", 0)
-        if hired and f.workers > 0 and has_own_wage(defs, f):
+        if hired and f.workers > 0 and (has_own_wage(defs, f) or is_public_service(defs, f)):
             seated += hired
             paid += hired * fac.engineer_wage_of(config, f, f.economy["wage"])
     stats: dict[str, float] = {

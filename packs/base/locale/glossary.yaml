@@ -220,6 +220,13 @@ facilities:
     ko: 대학교
     ru: Университет
     de: Universität
+  hospital:
+    ja: 病院
+    en: Hospital
+    zh: 医院
+    ko: 병원
+    ru: Больница
+    de: Krankenhaus
   transport:
     ja: 運送会社
     en: Transport Company
@@ -1743,6 +1750,13 @@ recipes:
     ko: 전자 기기를 교재로
     ru: Электроника как учебный материал
     de: Elektronik als Lehrmaterial
+  hospital_default:
+    ja: 薬と診療
+    en: Medicine & Care
+    zh: 药品与诊疗
+    ko: 약과 진료
+    ru: Лекарства и лечение
+    de: Arzneien und Behandlung
 
 # 出どころ: locale/ja/finance.yaml
 finance:
@@ -1867,6 +1881,13 @@ finance:
     ko: 실업 수당
     ru: Пособие по безработице
     de: Arbeitslosengeld
+  child_allowance:
+    ja: 子育ての手当
+    en: Child Allowance
+    zh: 育儿补贴
+    ko: 육아 수당
+    ru: Пособие на ребёнка
+    de: Kindergeld
   severance:
     ja: 解雇手当
     en: Severance Pay

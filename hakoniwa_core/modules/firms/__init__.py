@@ -197,6 +197,7 @@ ABSENT = "absent"
 NOT_PRIVATE = (
     "admin",
     "finance",
+    "health",
     "housing",
     "monument",
     "security",

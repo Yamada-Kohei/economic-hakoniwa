@@ -24,6 +24,8 @@ from hakoniwa_core.economy import (
     entity_of,
     equipment,
     facility_entity,
+    family,
+    funds,
     in_receivership,
     is_bank,
     is_contractor,
@@ -1069,6 +1071,8 @@ def _pause_effect(f: Facility) -> str:
         return gettext("この施設の分の治安の働きは無くなります。")
     if fdef.get("education"):
         return gettext("この施設の分の教育は止まります。")
+    if fdef.get("health"):
+        return gettext("この施設の分の医療は止まります。")
     if game.config.get("power.good") in fac.recipe_of(game.defs, f)["outputs"]:
         return gettext("電気を作らず、燃料も買いません。")
     return gettext("物を作らず、原料も電気も買いません。できた物の在庫は売り続けます。")
@@ -1551,6 +1555,8 @@ def status_text(f: Facility) -> str:
         material = defs.name("goods", good, defs_lang(defs))
         detail = message("status_input_price_items", products=products, material=material)
         return message(row.text_key) + detail
+    elif row.key == stops.PUBLIC_PRICE and get_game().defs.facilities[f.kind].get("health"):
+        text = message("status_medicine_price")  # 学校の「教材」ではない
     else:
         text = message(row.text_key)
     if row.on_power:  # 電力の行は文に電力が入っている
@@ -1710,6 +1716,17 @@ def status_hint(f: Facility) -> str:
         return gettext(
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
+    if row.key == stops.PUBLIC_PRICE and get_game().defs.facilities[f.kind].get("health"):
+        return gettext(
+            "「予算の変更」で医療費を増やすか、「二国間契約の申し込み」で薬の元の財を輸入できます。"
+        )
+    if row.key == stops.FUNDS:
+        spec = get_game().defs.facilities[f.kind]
+        if spec.get("public_service") and spec.get("budget"):
+            # 学校・大学・病院は、教材や薬を年の予算の項目から買う（補助金と会計方式は選べない）
+            return gettext("「予算の変更」で{item}を増やし、国庫の残高も確かめてください。").format(
+                item=message(f"budget_{spec['budget']}")
+            )
     if row.hint_key in PLANT_HINTS:
         game = get_game()
         if fac.recipe_of(game.defs, f)["outputs"].get(game.config.get("power.good")):
@@ -2826,7 +2843,13 @@ def insurance_text(limit: int) -> str:
     )
 
 
-_PERCENT = ("income_tax", "corporate_tax", "consumption_tax", "unemployment_benefit")
+_PERCENT = (
+    "income_tax",
+    "corporate_tax",
+    "consumption_tax",
+    "unemployment_benefit",
+    "child_allowance",
+)
 # 政策の命令の中身の項目の表示名（messages.yaml のキー）
 _POLICY_LABELS = {
     "income_tax": "policy_income_tax",
@@ -2835,6 +2858,7 @@ _POLICY_LABELS = {
     "minimum_wage": "policy_minimum_wage",
     "unemployment_benefit": "policy_unemployment_benefit",
     "dismissal": "policy_dismissal",
+    "child_allowance": "policy_child_allowance",
 }
 
 
@@ -2923,7 +2947,7 @@ def standing_short(row: dict[str, Any]) -> str:
 def policy_view(island, mine: bool = True) -> dict[str, Any]:
     """島の今の政策（税率と失業手当は %、予算と最低賃金はお金）。命令の入力の初めの値に使う。"""
     policy = island.policy or {}
-    budget_items = get_game().config.get("fiscal.budget_items")
+    budget_items = funds.budget_items(get_game().config)
     budget = policy.get("budget", {})
     return {
         "income_tax": policy.get("income_tax", 0) / 100,
@@ -2932,6 +2956,7 @@ def policy_view(island, mine: bool = True) -> dict[str, Any]:
         "minimum_wage": policy.get("minimum_wage", 0),
         "unemployment_benefit": policy.get("unemployment_benefit", 0) / 100,
         **dismissal_view(island),
+        **child_allowance_view(island),
         "budget": {
             item: {"name": message(f"budget_{item}"), "amount": budget.get(item, 0)}
             for item in budget_items
@@ -2971,6 +2996,32 @@ def dismissal_view(island) -> dict[str, Any]:
         },
         "dismissal_attrition": round(game.config.get("labor.attrition") * 100, 1),
     }
+
+
+def child_allowance_view(island) -> dict[str, Any]:
+    """子育ての手当（PO-77。切り替えが切なら空）: 今の率 child_allowance と、決められる上限
+    child_allowance_max（どちらも %）、上限まで払った時の 1 年の額 child_allowance_max_cost と、
+    その説明 child_allowance_text（額は率に比例する。いまの人口と平均賃金で数える）。"""
+    config = get_game().config
+    if not family.enabled(config):
+        return {}
+    top = to_basis(config.get("population.child_allowance.max"))
+    out: dict[str, Any] = {
+        "child_allowance": (island.policy or {}).get("child_allowance", 0) / 100,
+        "child_allowance_max": top / 100,
+    }
+    state = island_from_row(island)
+    if not state.has_economy:
+        return out
+    cost = family.monthly_cost(state, config, top) * TURNS_PER_YEAR
+    currency = (island.names or {}).get("currency_symbol", "")
+    out["child_allowance_max_cost"] = cost
+    out["child_allowance_text"] = gettext(
+        "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}"
+        "（いまの人口と賃金で。額は率に比例します）。"
+        "税を上げずに払うと、物価が上がりやすくなります。"
+    ).format(top=f"{top / 100:g}", cost=money_text(cost, currency))
+    return out
 
 
 def finance_policy_view(island) -> dict[str, Any]:
@@ -3203,6 +3254,15 @@ SUMMARY_STATS = [
     ("population.births", gettext_lazy("出生数（1ターン）"), gettext_lazy("人")),
     ("population.deaths", gettext_lazy("死亡数（餓死を除く。1ターン）"), gettext_lazy("人")),
     ("population.starved", gettext_lazy("餓死者数（1ターン）"), gettext_lazy("人")),
+    # 病院と子育ての手当（PO-76・PO-77。切り替えが入の世界にだけ記録がある）
+    ("health.reach", gettext_lazy("医療の届いた人の割合"), "percent"),
+    ("health.saved", gettext_lazy("病院で助かった人数（1ターン）"), gettext_lazy("人")),
+    ("child_allowance.paid", gettext_lazy("子育ての手当に払った額（1ターン）"), "money"),
+    (
+        "child_allowance.births",
+        gettext_lazy("子育ての手当で増えた出生数（1ターン）"),
+        gettext_lazy("人"),
+    ),
     (
         "migration.arrived",
         gettext_lazy("入国者数（移住。帰国者を含む。1ターン）"),

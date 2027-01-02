@@ -89,6 +89,7 @@ SERVICE_CATEGORIES = (
     "trade",
     "admin",
     "education",
+    "health",
     "security",
     "military",
 )

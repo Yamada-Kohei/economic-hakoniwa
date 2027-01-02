@@ -30,6 +30,7 @@ bank: Bank
 stock_exchange: Stock Exchange
 school: School
 university: University
+hospital: Hospital
 transport: Transport Company
 contractor: Civil Engineering Contractor
 port: Port

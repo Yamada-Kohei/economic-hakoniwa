@@ -27,7 +27,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from hakoniwa_core import ledger
-from hakoniwa_core.economy import Payer
+from hakoniwa_core.config import GameConfig
+from hakoniwa_core.economy import HEALTH, Payer
 from hakoniwa_core.state import IslandState
 
 UNLIMITED = sys.maxsize  # 銀行と中央銀行（お金を作れる）
@@ -52,6 +53,13 @@ def fiscal_state(island: IslandState) -> dict[str, Any]:
 def groups(order: Sequence[str | Sequence[str]]) -> list[list[str]]:
     """支払いの順番（fiscal.payment_order）を組の並びにする。項目1つは1つだけの組。"""
     return [[entry] if isinstance(entry, str) else list(entry) for entry in order]
+
+
+def budget_items(config: GameConfig) -> list[str]:
+    """年の予算を命令で決める項目（fiscal.budget_items）。切り替えが切の仕組みの項目は出さない
+    （医療費。PO-76）。"""
+    off = () if config.get("population.health.enabled") else (HEALTH,)
+    return [item for item in config.get("fiscal.budget_items") if item not in off]
 
 
 def items(order: Sequence[str | Sequence[str]]) -> list[str]:

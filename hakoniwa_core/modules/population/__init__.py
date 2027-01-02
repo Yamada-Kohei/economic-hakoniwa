@@ -37,7 +37,16 @@ from hakoniwa_core.allocation import proportional
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import GENERAL, JOBLESS, debt, household, needs, services
+from hakoniwa_core.economy import (
+    GENERAL,
+    JOBLESS,
+    debt,
+    family,
+    health,
+    household,
+    needs,
+    services,
+)
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.economy.households import (
     SUPPORT,
@@ -999,6 +1008,14 @@ class Population(IslandStage):
         birth_of = ctx.formula("birth_rate")
         rates = {n: birth_of(island, layer_income(island, config, n), ctx) for n in households}
         default_rate = birth_of(island, 1.0, ctx)
+        more = family.birth_factor(island, config)  # 子育ての手当（PO-77）。払わない国は 1
+        if more != 1.0:
+            rates = {n: r * more for n, r in rates.items()}
+            default_rate *= more
+        # 病院の届いた割合（PO-76）。切り替えが切なら空
+        care = health.reach(island, defs) if health.enabled(config) else {}
+        saves = config.get("population.health.saves")
+        cared = saved = 0.0  # 医療の届いた人と、病院で助かった人
         died_by_layer: dict[str, float] = {}  # 層ごとの、飢えのほかで亡くなった人（回4）
         natural = born = 0
         overcrowding = config.get("population.overcrowding")
@@ -1066,6 +1083,10 @@ class Population(IslandStage):
             )
             dying = ctx.formula("death_rate")(local["water"], quality, tile.population, ctx)
             dying += overcrowding["deaths"] * crowd  # 詰め込み住まいの病気（回5）
+            if (near := care.get(pos, 0.0)) > 0:  # 病院の届いた分だけ下がる（PO-76。飢えは別）
+                cared += near * tile.population
+                saved += pop * dying * saves * near / YEAR
+                dying *= 1 - saves * near
             dead = min(pop, _rand_round(pop * dying / YEAR, rng))
             if dead > 0:
                 pop -= dead
@@ -1123,6 +1144,11 @@ class Population(IslandStage):
         stats = island.stats
         stats["population.births"] = born
         stats["population.deaths"] = natural
+        if health.enabled(config):
+            stats["health.reach"] = round(100 * cared / people, 1) if people else 0
+            stats["health.saved"] = round(saved, 1)
+        if family.enabled(config):
+            stats["child_allowance.births"] = round(born * (1 - 1 / more), 1)
         crowded = overcrowded(defs, island, homes)
         if crowded > 0:
             stats["population.overcrowded"] = crowded

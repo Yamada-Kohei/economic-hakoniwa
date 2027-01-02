@@ -241,7 +241,7 @@ set_budget:
   payload:
     type: object                          # 項目（game.yaml の fiscal.budget_items）ごとの年の予算
     minProperties: 1
-    propertyNames: {enum: [construction, housing, education, security, subsidies, warehouse, defense_personnel, defense_procurement]}
+    propertyNames: {enum: [construction, housing, education, health, security, subsidies, warehouse, defense_personnel, defense_procurement]}
     additionalProperties: {type: integer, minimum: 0, description: "年の予算の額（毎ターンその12分の1まで使う）"}
 
 set_public_works:
@@ -274,6 +274,7 @@ set_labor_policy:
       minimum_wage: {type: integer, minimum: 0, maximum: 100000000}  # 0 で決めない
       unemployment_benefit: {type: number, minimum: 0, maximum: 100, description: "平均賃金に対する %"}
       dismissal: {enum: [weak, normal, strong]}                     # 解雇の決まり（LB-43）: 弱い・ふつう・強い
+      child_allowance: {type: number, minimum: 0, maximum: 100, description: "子育ての手当（PO-77）。子ども 1 人に毎月、平均賃金に対する %。上限は game.yaml の population.child_allowance.max"}
 
 set_retail_policy:        # 小売りの政策（回7）: 大きな店（百貨店）の出店の規制と、許可制の申請を許す
   admin_cost: 1

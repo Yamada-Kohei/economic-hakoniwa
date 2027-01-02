@@ -84,7 +84,8 @@ class _Loader:
 
     def _drop_gated_entries(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
         """財と施設の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す（鉄くずと
-        都市鉱山の財と施設。FM-88）。作り方の切り替えと同じく、切のままなら読み込んだ定義は変わらない。"""
+        都市鉱山の財と施設。FM-88）。作り方の切り替えと同じく、切のままなら読み込んだ定義は変わらない。
+        外した施設の、名前の材料（naming の industries）も一緒に外す（病院。PO-76）。"""
         for kind in ("goods", "facilities"):
             entries = tables[kind]
             for entry_id in [
@@ -93,6 +94,9 @@ class _Loader:
                 if "requires_setting" in e and not self._setting_on(e["requires_setting"])
             ]:
                 del entries[entry_id]
+                if kind == "facilities":
+                    for names in tables["naming"].values():
+                        names.get("industries", {}).pop(entry_id, None)
 
     def _drop_gated_recipes(self, tables: dict[str, dict[str, dict[str, Any]]]) -> None:
         """作り方の requires_setting（game.yaml の設定の名前）が偽のものを、定義から外す。切り替えで

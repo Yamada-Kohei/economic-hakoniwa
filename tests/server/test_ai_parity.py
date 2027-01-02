@@ -352,7 +352,10 @@ def test_every_map_overlay_has_a_text_map(played):
     assert "infra:${kind}" in (folder / "infra.js").read_text(encoding="utf-8")
     infra = [f"infra:{kind}" for kind in get_game().defs.infrastructure]
     size = own.size
-    for overlay in [*mcp.OVERLAYS, *infra]:
+    # 医療（health）は病院のある世界だけ（切り替えが切の間は選べない。test_population_care_screens）
+    care = get_game().config.get("population.health.enabled")
+    assert mcp._overlay_ids() == [*(o for o in mcp.OVERLAYS if care or o != "health"), *infra]
+    for overlay in mcp._overlay_ids():
         lines = _tool(ai, "map", overlay=overlay).splitlines()
         rows = [line for line in lines if re.match(r"^\s*\d+ ", line)]
         assert len(rows) == size and all(len(r) == 4 + size for r in rows), overlay

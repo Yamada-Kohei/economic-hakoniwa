@@ -581,6 +581,10 @@ msgstr "Each island can issue up to %(max)s statements per 24 hours."
 msgid "1つの民営施設への融資の残高は、銀行の自己資本の25%%以内です（大口融資の規制。国営施設は政府が後ろにいるので対象外）。返す元金の借り換えは、上限を超えても認められます。"
 msgstr "The loan balance to one private facility is within 25%% of the bank's own capital (large-exposure regulation. State facilities are exempt, as the government stands behind them). Refinancing of principal to be repaid is allowed even above the cap."
 
+#: server/templates/web/help.html:758
+msgid "1つの病院は、%(radius)sマスまでに住む人を、全力で%(people)s人まで受け持ちます。範囲に住む人がそれより多いと、みなで分け合うので、届く割合が下がります。近くにもう1つ建てるか、同じマスに建て増すと、届く割合が上がります。"
+msgstr "One hospital running at full capacity can care for up to %(people)s people living within %(radius)s tiles. If more people than that live within reach, they share it, and the share of people who receive care falls. Building another one nearby, or expanding it on the same tile, raises the share."
+
 #: server/web/todo.py:468
 msgid "1ターン {quantity} {unit}"
 msgstr "{quantity} {unit} per turn"
@@ -2184,6 +2188,10 @@ msgstr "{name} (island {island_id}) turn {turn}"
 msgid "{name}（島 {island_id}）ターン {turn} 重ね表示: {overlay_name}"
 msgstr "{name} (island {island_id}) turn {turn} overlay: {overlay_name}"
 
+#: server/web/hospitals.py:93
+msgid "{near}（{radius} マスまで）"
+msgstr "{near} (within {radius} tiles)"
+
 #: server/web/display.py:793
 msgid "{now}（今の操業目標に合わせて直す分）。新品まで直すなら {full}"
 msgstr "{now} (to match the current operating target). To make it like new: {full}"
@@ -2232,9 +2240,21 @@ msgstr "{percent}% (site: {site}%, this year's rain: {year}% of normal)"
 msgid "{place}第{number}"
 msgstr "{place} No. {number}"
 
+#: server/web/hospitals.py:127
+msgid "{radius} マスまでに住む人のうち、新しく {people}に医療が届く見込みです（全力で動いたとき。技術者が 1 人もいなければ、その {floor}% まで。今ある病院と工事中の病院の分は引いています）。"
+msgstr "Of those living within {radius} tiles, an estimated {people} would newly receive medical care (at full capacity; with no engineers at all, up to {floor}% of it. Not counting what existing hospitals and hospitals under construction already provide)."
+
+#: server/web/hospitals.py:99
+msgid "{reached}（{percent}%。近くのほかの病院の分も合わせて）"
+msgstr "{reached} ({percent}%, including care from other nearby hospitals)"
+
 #: server/web/display.py:724
 msgid "{recipe_name}の畑 {share_pct}%"
 msgstr "Fields for {recipe_name} {share_pct}%"
+
+#: server/web/hospitals.py:87
+msgid "{seats}（全力なら {full}）"
+msgstr "{seats} ({full} at full capacity)"
 
 #: server/accounts/loginguard.py:63
 msgid "{seconds} 秒"
@@ -2596,6 +2616,10 @@ msgstr "Public works funds under \"Infrastructure Works\" or \"Change Budget\" c
 msgid "「不具合・要望を送る」には、書いた文に、開いていた画面・ターン・ゲームの版・直前の命令などを自動で添えます。"
 msgstr "\"Report a bug\" automatically attaches the screen open, turn, game version, previous orders and so on to what you write."
 
+#: server/web/display.py:1727
+msgid "「予算の変更」で{item}を増やし、国庫の残高も確かめてください。"
+msgstr "Raise the {item} with \"Change Budget\", and check the treasury balance as well."
+
 #: server/web/display.py:1577
 msgid "「予算の変更」でその項目の年の予算を上げられます。同じ優先度の施設は予算を同じ割合で分けるので、1つに集めたいときは「優先度の変更」で差を付けます。"
 msgstr "With \"Change Budget\" you can raise that item's annual budget. Facilities with the same priority split the budget in the same proportion, so to concentrate on one, use \"Change Priority\" to create a difference."
@@ -2611,6 +2635,10 @@ msgstr "Raise public works funds with \"Change Budget\" (state-owned equipment i
 #: server/web/display.py:1677
 msgid "「予算の変更」で公共事業費を確保し、修理の資材を供給できます。"
 msgstr "Secure public works funds with \"Change Budget\", and supply materials for repairs."
+
+#: server/web/display.py:1720
+msgid "「予算の変更」で医療費を増やすか、「二国間契約の申し込み」で薬の元の財を輸入できます。"
+msgstr "Increase the health budget with \"Change Budget\", or import the good that medicine is made from with \"Propose Bilateral Contract\"."
 
 #: server/web/display.py:1604
 msgid "「予算の変更」で教育費を増やすか、「二国間契約の申し込み」で教材を輸入できます。"
@@ -2643,6 +2671,10 @@ msgstr "With \"Staffing Plan\" you can raise or remove this facility's staffing 
 #: server/templates/web/help.html:2589
 msgid "「件名」「宛先国」「本文」を入れて送ると、ターン更新を待たずに届きます。"
 msgstr "Fill in \"Subject\", \"Destination country\" and \"Body\" and send, and it arrives without waiting for a turn update."
+
+#: server/templates/web/help.html:1395
+msgid "「使い切れない目安」は、これより積んでも使い道がない額の目安です。公共事業費・住宅費・教育費・医療費・治安費だけに出ます。"
+msgstr "\"Unusable guideline\" is a guideline for an amount beyond which there is no use even if budgeted. It appears only for public works, housing, education, health and public order funds."
 
 #: server/templates/web/help.html:1361
 msgid "「使い切れない目安」は、これより積んでも使い道がない額の目安です。公共事業費・住宅費・教育費・治安費だけに出ます。"
@@ -3211,6 +3243,10 @@ msgstr "What happened"
 msgid "ここ"
 msgstr "Here"
 
+#: server/web/hospitals.py:133
+msgid "ここに建てても、新しく医療の届く人はいない見込みです。"
+msgstr "Building here is not expected to bring medical care to anyone new."
+
 #: server/templates/hall/hall.html:54
 msgid "ここに書くのは公開の声明だけです。条約を結ぶには、上の「条約を提案する」から条項を選んで提案してください。"
 msgstr "Write only public statements here. To conclude a treaty, select clauses from \"Propose a treaty\" above and propose it."
@@ -3517,6 +3553,10 @@ msgstr "There are no orders that can be given to this facility."
 msgid "この施設に出ている命令"
 msgstr "Orders given to this facility"
 
+#: server/web/display.py:1075
+msgid "この施設の分の医療は止まります。"
+msgstr "The medical care this facility provides stops."
+
 #: server/web/display.py:1070
 msgid "この施設の分の教育は止まります。"
 msgstr "The education this facility provides stops."
@@ -3730,6 +3770,10 @@ msgstr "It is discovered when a missile is fired from there. The one who discove
 #: server/board/api.py:306
 msgid "その NG はありません"
 msgstr "There is no such block setting"
+
+#: server/web/hospitals.py:98
+msgid "そのうち医療の届いた人"
+msgstr "Of Those, People Who Received Medical Care"
 
 #: server/templates/web/help.html:1709
 msgid "そのときは整地や道路の造成の分だけ、工期が %(turns)s ターン延び、人手と木材が多くかかります。"
@@ -6221,6 +6265,10 @@ msgstr "Population Breakdown (by Class)"
 msgid "人口の段（{ranges}、9: {top} 人以上）"
 msgstr "Population level ({ranges}, 9: {top} people or more)"
 
+#: server/templates/web/help.html:761
+msgid "人口はゆっくりとしか変わりません。病院も子育ての手当も、いまの人手不足にすぐ効く手ではなく、何年もかけて人口を増やす手です。"
+msgstr "Population changes only slowly. Neither hospitals nor the child allowance quickly fixes a labor shortage you have now. Both increase the population over many years."
+
 #: server/templates/web/help.html:419
 msgid "人口は出生と死亡、移民の出入りで変わります（移民は下の「国をまたぐ移民と仕送り」）。"
 msgstr "Population changes through births and deaths and immigration in and out (for immigration, see \"Cross-Border Immigration and Remittances\" below)."
@@ -6863,6 +6911,10 @@ msgstr "If a tile with residents is hit, 5%% of the residents die and 30%% flee.
 #: server/templates/web/help.html:4003
 msgid "住民のいるマスや住宅に当てた国には、戦時の決まりの違反として記録され、信用の傷が残ります。"
 msgstr "A country that hits a tile or housing with residents is recorded as having committed a violation of the wartime rules, and a stain on its credit remains."
+
+#: server/web/mcp.py:928
+msgid "住民のうち病院の医療が届いた割合（0〜9 は 10% 刻み、* は全員に届いている）。人の住まないマスには数字がない"
+msgstr "The share of residents who receive hospital care (0 to 9 in steps of 10%, * means everyone does). Tiles where nobody lives have no number"
 
 #: server/templates/web/facilities.html:84
 msgid "住民は、通勤圏の中でいちばん人の多い集落でサービスを買います。雇う人数は、店の場所ごとに買いに来る住民の数で割り振り、その通勤圏から雇います。雇いきれなかった分は、人を呼んで町を育てます。"
@@ -7610,12 +7662,12 @@ msgstr "Ceasefire Agreement"
 msgid "停止期間"
 msgstr "Suspension Period"
 
-msgid "停止期間が終わるのを待ってください。"
-msgstr "Wait for the suspension period to end."
-
 #: server/web/display.py:1615
 msgid "停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"
 msgstr "Wait for the suspension period to end, and check the supply of raw materials and electricity."
+
+msgid "停止期間が終わるのを待ってください。"
+msgstr "Wait for the suspension period to end."
 
 #: hakoniwa_core/npc/power.py:333
 msgid "停電"
@@ -8007,38 +8059,6 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 #: server/templates/web/help.html:690
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
-
-#: server/web/power_why.py:194
-msgid "動かせる発電所がありません"
-msgstr "There is no power plant that can run"
-
-#: server/web/power_why.py:285
-msgid "国の倉庫に{good}が {quantity} {unit}あります。「国の倉庫のこのターンの売り買い」で売り出せます"
-msgstr "The state warehouse has {quantity} {unit} of {good}. You can offer it for sale with \"State Warehouse Trading (This Turn)\""
-
-#: server/web/power_why.py:172
-msgid "施設のページで、働き手・技術者・設備を確かめます"
-msgstr "Check its workers, engineers and equipment on the facility page"
-
-#: server/web/power_why.py:241
-msgid "発電所はどれも目いっぱい動いていますが、要る量に足りません"
-msgstr "Every power plant is running at full output, but demand is still higher"
-
-#: server/web/power_why.py:187
-msgid "発電所はまだ工事中です（{name}: {status}）"
-msgstr "The power plant is still being built ({name}: {status})"
-
-#: server/templates/web/help.html:4293
-msgid "足りないときは、島の持ち主のホームの「注意」と「今月すべきこと」に、いちばん大きいわけ（発電所が無い、送電線がつながっていない、発電所の燃料・人手・設備が足りない、発電所そのものが足りない）と打てる手を出します。"
-msgstr "When electricity falls short, \"Attention\" and \"To do this month\" on the home screen of the island's owner show the biggest reason (no power plant, missing power lines, a power plant short of fuel, workers or equipment, or simply too few power plants) and what can be done about it."
-
-#: server/web/overview.py:1183
-msgid "電力が足りていません"
-msgstr "Electricity is insufficient"
-
-#: server/web/power_why.py:222
-msgid "電気の余っている送電網と、足りない送電網が分かれています"
-msgstr "One power grid has electricity to spare, but it is not connected to the grid that is short"
 
 #: server/web/producer_services.py:95
 msgid "公共事業費が足りない（{hours}）"
@@ -8937,6 +8957,10 @@ msgstr "While Running It"
 msgid "動かすと"
 msgstr "When You Move It"
 
+#: server/web/power_why.py:194
+msgid "動かせる発電所がありません"
+msgstr "There is no power plant that can run"
+
 #: server/templates/base.html:113
 msgid "動かない・おかしい"
 msgstr "It doesn't work / something is wrong"
@@ -8980,6 +9004,42 @@ msgstr "Consumables such as packaging are used only for the portion obtained, an
 #: server/templates/web/help.html:759
 msgid "化学品は肥料（農場の「肥料あり」の方式）・消費財・自動車に使われます。"
 msgstr "Chemicals are used for fertilizer (the farm's \"fertilized\" method), consumer goods, and automobiles."
+
+#: server/web/reports.py:1787
+msgid "医療"
+msgstr "Health Care"
+
+#: server/templates/web/help.html:759
+msgid "医療が届いた人は、亡くなる割合が%(saves)s%%下がります。飢えと戦争で亡くなる人は減りません。"
+msgstr "For people who receive medical care, the death rate falls by %(saves)s%%. Deaths from starvation and war do not fall."
+
+#: server/web/display.py:3258
+msgid "医療の届いた人の割合"
+msgstr "Share of People Receiving Medical Care"
+
+#: server/web/hospitals.py:204
+msgid "医療の届いた人は住民の {reach}%（病院 {hospitals} か所）で、このターンに {saved}が助かりました。"
+msgstr "{reach}% of residents received medical care (hospitals: {hospitals}), and it saved {saved} this turn."
+
+#: server/web/mcp.py:844
+msgid "医療の届いた割合"
+msgstr "Medical Care Coverage"
+
+#: server/web/mcp.py:1232
+msgid "医療の届き方（health。住民のうち医療の届いた割合 reach・直近のターンに助かった人 saved・病院の数 hospitals）も。"
+msgstr " Also how far medical care reaches (health: reach, the share of residents who received care; saved, the people saved in the most recent turn; hospitals, the number of hospitals)."
+
+#: server/templates/web/help.html:3484
+msgid "医療費は、教育費や治安費と同じ組に入ります。"
+msgstr "The health budget is in the same group as the education and public order budgets."
+
+#: server/templates/web/help.html:1410
+msgid "医療費は、病院（工事中の病院も含みます）を全力で動かす1年の費用です。"
+msgstr "The guide for the health budget is the annual cost of running the hospitals (including those under construction) at full capacity."
+
+#: server/templates/web/help.html:1387
+msgid "医療費も、教育費と同じ割合で減らします。"
+msgstr "The health budget is also cut at the same rate as the education budget."
 
 #: server/country/flag_maker.py:33
 msgid "十字"
@@ -9341,6 +9401,10 @@ msgstr "Switching How It Is Received"
 #: server/web/carriage.py:58
 msgid "受け取る国"
 msgstr "Receiving country"
+
+#: server/web/hospitals.py:86
+msgid "受け持てる人数"
+msgstr "People It Can Care For"
 
 #: server/web/reports.py:471
 msgid "受け渡した株数（1ターン）"
@@ -10337,6 +10401,10 @@ msgstr "For goods whose price is set by the state (official prices in a planned 
 msgid "国が命令で休止にしています。見回りの人だけを残し、再開の命令を出すまで動きません。"
 msgstr "The state has suspended it by order. Only a watch crew stays, and it does not run until it is ordered to resume."
 
+#: server/templates/web/help.html:440
+msgid "国が子育ての手当を払うと、生まれる割合が上がります（「子育ての手当」）。"
+msgstr "When the state pays a child allowance, the birth rate rises (\"Child Allowance\")."
+
 #: server/templates/web/help_hakoniwa.html:54
 msgid "国ごとの通貨と、多くの品目があります。穀物・魚・衣料・建材・機械などを市場で売買し、工場の産物が次の工場の原料になります。"
 msgstr "Each country has its own currency and many items. Grain, fish, clothing, building materials, machinery and more are traded on markets, and one plant's product becomes the next plant's raw material."
@@ -10420,6 +10488,10 @@ msgstr "Paused because the state warehouse placed the same good in the opposite 
 #: server/templates/web/help.html:179
 msgid "国の倉庫と市場"
 msgstr "State Warehouse and Market"
+
+#: server/web/power_why.py:285
+msgid "国の倉庫に{good}が {quantity} {unit}あります。「国の倉庫のこのターンの売り買い」で売り出せます"
+msgstr "The state warehouse has {quantity} {unit} of {good}. You can offer it for sale with \"State Warehouse Trading (This Turn)\""
 
 #: server/templates/web/help.html:1381
 msgid "国の倉庫に「使い切れない目安」は出ませんが、決まった買いと備蓄の1年の見込みと、穀物の備蓄の買い足しに去年使った額が出ます。"
@@ -10942,6 +11014,10 @@ msgstr "Treasury keeps shrinking / government bonds keep growing"
 msgid "国庫が苦しくても、教育費は最後に削ります。"
 msgstr "Even when the treasury is strained, education spending is cut last."
 
+#: server/web/overview.py:1341
+msgid "国庫が足りず、{unpaid} は払えませんでした。"
+msgstr "The treasury was short, and {unpaid} could not be paid."
+
 #: server/web/subsidy_budget.py:140
 msgid "国庫が足りず、直近のターンの補助 {wanted} のうち {unpaid} が払われませんでした（出している補助: {what}）"
 msgstr "The treasury fell short: of {wanted} in subsidies last turn, {unpaid} was not paid (currently giving {what})"
@@ -10981,6 +11057,10 @@ msgstr "It cannot be executed if the treasury does not hold a balance covering t
 #: server/templates/web/help.html:1626
 msgid "国庫に出せる額（次のターンの優先度の高い支払いを残した額）で債務超過を埋めきれない分は国債を出して集め、それでも足りなければ預金の切り捨てで埋めます（「損失の負い方と預金保護」と同じ順番です）。"
 msgstr "Any insolvency that cannot be covered with the amount the treasury can put out (the amount left after keeping next turn's high-priority payments) is raised by issuing government bonds, and if that is still not enough, covered by a deposit haircut (the same order as \"How Losses Are Borne and Deposit Insurance\")."
+
+#: server/templates/web/help.html:272
+msgid "国庫のお金が足りない月は、払える分だけになり、生まれる割合の上がり方も小さくなります。払えなかった分は、あとで払う借りにはなりません。"
+msgstr "In a month when the treasury is short of money, only what can be paid is paid, and the birth rate rises by less. The unpaid part does not become a debt to be paid later."
 
 #: server/templates/web/help.html:3435
 msgid "国庫のお金そのものが足りないときは、賃金を先に分け、材料の代金は残った分から取り置きます。"
@@ -12517,6 +12597,14 @@ msgstr "How to start"
 msgid "姿が変わった（段階・地形）"
 msgstr "Appearance changed (stage / terrain)"
 
+#: server/web/reports.py:2109
+msgid "子ども 1 人に平均賃金の {rate}%"
+msgstr "{rate}% of the average wage per child"
+
+#: server/web/display.py:3019
+msgid "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}（いまの人口と賃金で。額は率に比例します）。税を上げずに払うと、物価が上がりやすくなります。"
+msgstr "You can pay up to {top}% of the average wage a month for each child. {top}% would cost about {cost} a year (at the current population and wages; the cost is proportional to the rate). If you pay it without raising taxes, prices tend to rise."
+
 #: server/web/display.py:848
 msgid "子どもの定員 {capacity} 人"
 msgstr "Child capacity {capacity} people"
@@ -12524,6 +12612,39 @@ msgstr "Child capacity {capacity} people"
 #: server/templates/web/help.html:430
 msgid "子は生まれた町に住みます。空きがなければ、ほかの人が移ったあとに、人手の足りない施設に近い空いた町へ家族で移ります。"
 msgstr "Children live in the town where they were born. If there is no vacancy, after others move, they move as a family to an empty town near a facility short of hands."
+
+#: server/web/reports.py:90
+#: server/templates/web/help.html:267
+msgid "子育ての手当"
+msgstr "Child Allowance"
+
+#: server/web/overview.py:1307
+msgid "子育ての手当で増えた出生数"
+msgstr "Births Added by the Child Allowance"
+
+#: server/web/display.py:3263
+msgid "子育ての手当で増えた出生数（1ターン）"
+msgstr "Births Added by the Child Allowance (1 Turn)"
+
+#: server/web/display.py:3260
+msgid "子育ての手当に払った額（1ターン）"
+msgstr "Child Allowance Paid (1 Turn)"
+
+#: server/web/overview.py:1333
+msgid "子育ての手当は、子ども 1 人に平均賃金の {rate}%。直近のターンに {paid} を払い、生まれた子が {births} 人増えました。"
+msgstr "The child allowance is {rate}% of the average wage per child. In the most recent turn it paid {paid}, and {births} more children were born because of it."
+
+#: server/templates/web/help.html:3485
+msgid "子育ての手当は、昔の未払い賃金の次に払います。"
+msgstr "The child allowance is paid right after past unpaid wages."
+
+#: server/web/overview.py:1331
+msgid "子育ての手当は払っていません。"
+msgstr "No child allowance is paid."
+
+#: server/web/mcp.py:1245
+msgid "子育ての手当（child_allowance。率 rate・払った額 paid・国庫が足りずに払えなかった額 unpaid・手当で増えた出生数 births）も。"
+msgstr " Also the child allowance (child_allowance: rate; paid, the amount paid; unpaid, the amount not paid for lack of treasury funds; births, the births it added)."
 
 #: server/templates/web/help.html:347
 msgid "季節の流れとダムの湖"
@@ -13070,6 +13191,10 @@ msgstr "There are no proposals received."
 msgid "届かない状態が続くと、作る量の目標が下がり、解雇の決まりの速さで人が減っていきます。"
 msgstr "If the state of not arriving continues, production targets fall and people decrease at the speed of the dismissal rules."
 
+#: server/web/hospitals.py:92
+msgid "届く範囲に住む人"
+msgstr "People Living Within Reach"
+
 #: server/templates/web/help.html:2010
 msgid "届く見込みを %(late)s ターン過ぎても届かない注文は取り消し、前払いは造船所が返します（海運業は市場で買う形に戻ります）。"
 msgstr "Orders that have not arrived %(late)s turns past their expected arrival are cancelled, and the shipyard refunds the prepayment (the shipping industry returns to buying on the market)."
@@ -13493,6 +13618,9 @@ msgstr "Seizure and Receivers"
 #: server/templates/web/help.html:1746
 msgid "差し押さえ中の施設は管財人の銀行からそのときの売り値で買います。"
 msgstr "A facility under seizure is bought from the receiver's bank at the selling price at that time."
+
+msgid "差し押さえ中の発電所の設備は、買い手が付くまで直りません。急ぐときは「施設の建設」で発電所を増やします"
+msgstr "The equipment of a seized power plant is not repaired until a buyer is found. If you are in a hurry, add power plants with \"Build Facility\""
 
 #: server/templates/web/help.html:1833
 msgid "差し押さえ中・閉鎖中の施設は直しません。"
@@ -14111,6 +14239,10 @@ msgstr "Terrain Where Construction Is Possible"
 #: server/templates/web/help.html:1713
 msgid "建設のお金と資材"
 msgstr "Construction Money and Materials"
+
+#: server/templates/web/help.html:760
+msgid "建設の欄で病院を選ぶと、そのマスに建てると新しく医療の届く人の見込みと、届く人の多いマスが出ます。届いていない町は、地図の「重ねて表示」の「医療の届いた割合」で分かります。"
+msgstr "When you choose a hospital in the construction panel, it shows how many people would newly receive medical care if you build on that tile, and the tiles that would reach the most people. \"Medical Care Coverage\" in the map's \"Overlay\" shows the towns that care does not reach."
 
 #: server/web/reports.py:115
 msgid "建設・設備投資"
@@ -14875,6 +15007,10 @@ msgstr "Wages That Could Not Be Paid"
 #: server/templates/web/help.html:3555
 msgid "払えなかった賃金は未払い賃金に残ります。食べ物を買い足すお金は、賃金より先に確保されます。"
 msgstr "Wages that could not be paid remain as wage arrears. Money to buy additional food is secured before wages."
+
+#: server/templates/web/help.html:271
+msgid "払った分だけ、生まれる割合が上がります。平均賃金の%(max)s%%を払うと、生まれる割合は%(more)s%%増えます。"
+msgstr "The birth rate rises by as much as was paid. Paying %(max)s%% of the average wage raises the birth rate by %(more)s%%."
 
 #: server/templates/web/military.html:59
 msgid "払った賃金"
@@ -15998,6 +16134,10 @@ msgstr "Newly borrowed amount ({name}, 1 turn)"
 msgid "新しく入る会社が空いたマスを見つけられないときも、新しく建てる代わりに、同じ種類の民営の施設を建て増します。"
 msgstr "Even when a newly entering company cannot find an empty tile, instead of building new, it expands a private facility of the same type."
 
+#: server/web/hospitals.py:142
+msgid "新しく届く人の多いマス: {places}。"
+msgstr "Tiles that would reach the most people: {places}."
+
 #: server/templates/web/help.html:2979
 msgid "新しく登録した人には、登録した日より後の、直近 7 日のうちの更新だけが出ます。"
 msgstr "For newly registered people, only updates within the most recent 7 days after the registration date are shown."
@@ -16103,6 +16243,13 @@ msgstr "The facility does not have enough money to buy materials. For self-finan
 #: server/templates/web/help.html:1781
 msgid "施設のなくなった企業が消えると、残りは貸し倒れになります。"
 msgstr "When a firm whose facilities are gone disappears, the remainder becomes a write-off."
+
+#: server/web/power_why.py:172
+msgid "施設のページで、働き手・技術者・設備を確かめます"
+msgstr "Check its workers, engineers and equipment on the facility page"
+
+msgid "施設のページで、燃料の在庫と仕入れを確かめます"
+msgstr "Check the fuel stock and purchases on the facility page"
 
 #: server/web/todo.py:227
 #: server/web/todo.py:578
@@ -17914,6 +18061,9 @@ msgstr "Private power plants change on their own at a review every 12 turns to t
 msgid "民営の発電所は、石炭などの燃料が島で作られていなくても、余っていなくても、商社が続けて輸入していれば、採算が合うときに建ちます。"
 msgstr "A private power plant can open when it would pay even if coal or other fuel is not produced on the island, or the island has none to spare, as long as a trader keeps importing it."
 
+msgid "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の生産補助、採算の側は電力の「値段の上限（公共料金など）の変更」で助けられます"
+msgstr "The owner repairs private equipment when it pays off and there is money for it. You can help with the money through a production subsidy (\"Change Subsidies\"), and with the profit through \"Change Price Caps (Utilities etc.)\" for electricity"
+
 #: server/templates/web/help.html:4380
 msgid "民営の鉱山を銅鉱石の生産方式へ替えることはできません。"
 msgstr "A private Mine cannot be changed to a Copper Ore production method."
@@ -19598,6 +19748,38 @@ msgstr "There is no island number {number}"
 msgid "番号は欠けません。書き込みが非表示になっても番号は残り、本文の代わりに「あぼーん」の枠が出ます。"
 msgstr "Numbers are never missing. Even if a post is hidden, the number remains and an \"aboon\" frame appears instead of the body."
 
+#: server/web/chain_map.py:180
+msgid "病院"
+msgstr "Hospital"
+
+#: server/web/overview.py:1306
+msgid "病院で助かった人数"
+msgstr "People Saved by Hospitals"
+
+#: server/web/display.py:3259
+msgid "病院で助かった人数（1ターン）"
+msgstr "People Saved by Hospitals (1 Turn)"
+
+#: server/templates/web/help.html:753
+msgid "病院と医療"
+msgstr "Hospitals and Medical Care"
+
+#: server/web/mcp.py:1236
+msgid "病院なら、受け持てる人数・届く範囲に住む人・そのうち医療の届いた人（facility_health）も。"
+msgstr " For a hospital, also the number of people it can care for, the people living within reach, and how many of them received care (facility_health)."
+
+#: server/templates/web/help.html:439
+msgid "病院の医療が届いた人は、亡くなる割合が%(saves)s%%下がります。届くのは、動いている病院から%(radius)sマスまでに住む人です（「病院と医療」）。"
+msgstr "For people who receive hospital care, the death rate falls by %(saves)s%%. Care reaches people living within %(radius)s tiles of a working hospital (\"Hospitals and Medical Care\")."
+
+#: server/templates/web/help.html:756
+msgid "病院は国営の施設で、職員の賃金と薬（消費財）は年の予算の「医療費」から出ます。医療費は初めは0なので、建てる時に「予算の変更」で決めます（工事の間は使われず、国庫に残ります）。職員と薬がそろった割合で動きます。"
+msgstr "Hospitals are state facilities. Staff wages and medicine (consumer goods) are paid from the annual \"Health Budget\". It starts at 0, so set it with \"Change Budget\" when you build a hospital (it is not spent while construction is under way, and stays in the treasury). A hospital runs at the share its staff and medicine allow."
+
+#: server/web/mcp.py:1239
+msgid "病院（hospital）を建てる時と建て増す時は、新しく医療の届く人の見込みと、届く人の多いマス（health）、医療費が足りるか（notes）も返す。"
+msgstr " When building or expanding a hospital, it also returns how many people would newly receive medical care and the tiles that would reach the most people (health), and whether the health budget is enough (notes)."
+
 #: server/templates/letters/letter.html:8
 #: server/templates/letters/list.html:29
 msgid "発信国"
@@ -19663,6 +19845,14 @@ msgstr "There is nothing using electricity on the power plant's grid. Connect to
 #: server/templates/web/help.html:313
 msgid "発電所は、買い手がいるのに電気料金が発電の費用に届かず売れなかったときは「電気料金が費用に届かない」、送電網に電気を使う所がないときは「送電網に電気を使う所がない」と表示されます。"
 msgstr "A power plant shows \"Electricity price does not cover cost\" when there are buyers but the electricity price does not reach generation cost and it could not sell, and \"No place using electricity on the power grid\" when there is no place using electricity on the grid."
+
+#: server/web/power_why.py:241
+msgid "発電所はどれも目いっぱい動いていますが、要る量に足りません"
+msgstr "Every power plant is running at full output, but demand is still higher"
+
+#: server/web/power_why.py:187
+msgid "発電所はまだ工事中です（{name}: {status}）"
+msgstr "The power plant is still being built ({name}: {status})"
 
 #: server/templates/web/help.html:1133
 msgid "発電所は今の作り方の燃料を買い、3ターン分を目安に持っておきます。作り方を替えたとき、前の燃料の残りは持ち続けます。"
@@ -20292,6 +20482,10 @@ msgstr "Transfers are money aid and Goods Aid, remittances from immigrants, and 
 #: server/templates/web/top_about.html:19
 msgid "税と予算、国債、政策金利を決めます。物価が上がり、銀行や企業が倒れることもあります。"
 msgstr "Set taxes, the budget, government bonds, and the policy interest rate. Prices can rise, and banks and firms can fail."
+
+#: server/templates/web/help.html:273
+msgid "税を上げずに払うと、家計の買い物が増えるので、物価が上がりやすくなります。国の借金も増えます。"
+msgstr "If you pay it without raising taxes, households buy more, so prices tend to rise. Government debt also grows."
 
 #: server/templates/web/fiscal.html:48
 msgid "税率と国庫"
@@ -21183,6 +21377,10 @@ msgstr "Add signature to orders"
 msgid "職員"
 msgstr "Staff"
 
+#: server/templates/web/help.html:757
+msgid "職員%(staff)s人のうち%(engineers)s人は、医者の代わりの技術者です。足りない分だけ小さく動きます（1人もいないと、全力の%(floor)s%%まで）。技術者は大学で育ちます。"
+msgstr "Of a hospital's %(staff)s staff, %(engineers)s are engineers, who stand in for doctors. It runs lower by the share of engineers it lacks (with none at all, up to %(floor)s%% of full capacity). Engineers are trained at universities."
+
 #: server/templates/web/help.html:1574
 msgid "職員を1人も雇えていない銀行は、新しく貸せません。"
 msgstr "A bank that cannot hire even 1 staff member cannot lend new."
@@ -21971,6 +22169,10 @@ msgstr "Reserve target"
 msgid "蓄えの目標を超えた外貨は、中央銀行に預けます。預けた分は為替の段の間は融通の貸し手の余りに入り、次のターンに中央銀行の持ち高の範囲で商社へ戻ります。"
 msgstr "Foreign currency above the reserve target is deposited with the Central Bank. While in the Foreign Exchange tier, the deposited amount is included in swap lenders' surplus, and the next turn it returns to trading companies within the Central Bank's holdings."
 
+#: server/web/chain_map.py:180
+msgid "薬と診療"
+msgstr "Medicine and Care"
+
 #: server/country/flag_maker.py:68
 msgid "藍"
 msgstr "Indigo"
@@ -22698,18 +22900,6 @@ msgstr "Equipment is worn and output is reduced. If state-run, repair it with th
 msgid "設備の保守"
 msgstr "Equipment Maintenance"
 
-msgid "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の生産補助、採算の側は電力の「値段の上限（公共料金など）の変更」で助けられます"
-msgstr "The owner repairs private equipment when it pays off and there is money for it. You can help with the money through a production subsidy (\"Change Subsidies\"), and with the profit through \"Change Price Caps (Utilities etc.)\" for electricity"
-
-msgid "差し押さえ中の発電所の設備は、買い手が付くまで直りません。急ぐときは「施設の建設」で発電所を増やします"
-msgstr "The equipment of a seized power plant is not repaired until a buyer is found. If you are in a hurry, add power plants with \"Build Facility\""
-
-msgid "施設のページで、燃料の在庫と仕入れを確かめます"
-msgstr "Check the fuel stock and purchases on the facility page"
-
-msgid "足りなかった分は届いているので、この理由の止まりは次の更新で解けます"
-msgstr "What was missing has arrived, so this cause of the stoppage will clear at the next update"
-
 #: server/web/reports.py:169
 msgid "設備の保守で防いだ傷みの割合"
 msgstr "Share of Wear Avoided by Equipment Maintenance"
@@ -23123,6 +23313,10 @@ msgstr "The finance screen's \"Budget and Amount Used\" and the input fields of 
 #: server/templates/web/help.html:726
 msgid "財政の画面の「役所の決まった事業」で止められます。"
 msgstr "It can be stopped under \"Standing Works of Government Offices\" on the finance screen."
+
+#: server/templates/web/help.html:270
+msgid "財政の画面の「賃金と失業手当」で決めます。子ども1人に毎月、島の平均賃金の決めた割合（%(max)s%%まで）を、国庫から家計へ払います。子どもの数は住民の%(children)s%%とみなし、所得の高い低いは問いません。"
+msgstr "You set it under \"Wages and Unemployment Benefits\" on the finance screen. Each month the treasury pays households a set share of the island's average wage (up to %(max)s%%) for each child. The number of children is taken as %(children)s%% of residents, and income does not matter."
 
 #: server/web/todo.py:131
 #: server/web/todo.py:132
@@ -23986,6 +24180,10 @@ msgstr "Share covered: %(v)s%%"
 msgid "足りないときの配る順"
 msgstr "Distribution Order When Short"
 
+#: server/templates/web/help.html:4293
+msgid "足りないときは、島の持ち主のホームの「注意」と「今月すべきこと」に、いちばん大きいわけ（発電所が無い、送電線がつながっていない、発電所の燃料・人手・設備が足りない、発電所そのものが足りない）と打てる手を出します。"
+msgstr "When electricity falls short, \"Attention\" and \"To do this month\" on the home screen of the island's owner show the biggest reason (no power plant, missing power lines, a power plant short of fuel, workers or equipment, or simply too few power plants) and what can be done about it."
+
 #: server/templates/web/help.html:1196
 msgid "足りないと止まる原料をもっと使う方式へは、次の見直しまで続けて買えそうなときだけ替えます。溜まった在庫が今だけ多く売りに出ているときは替えません。"
 msgstr "They move to a method that uses more of an input they would stop without only when they can expect to keep buying it until the next review, not when a built-up stock just happens to be on sale."
@@ -24005,6 +24203,9 @@ msgstr "Facilities that make what you lack can be built from the <a href=\"/isla
 #: server/templates/web/help.html:3308
 msgid "足りない財は、重点産業、ほかの国営施設と国の工事、家計、輸出の順に配ります。"
 msgstr "Goods in short supply are distributed in order to priority industries, other state facilities and state works, households, and exports."
+
+msgid "足りなかった分は届いているので、この理由の止まりは次の更新で解けます"
+msgstr "What was missing has arrived, so this cause of the stoppage will clear at the next update"
 
 #: server/templates/web/military.html:68
 msgid "足りなかった理由"
@@ -25890,6 +26091,10 @@ msgstr "After it settles, no new rebellion occurs for a while."
 msgid "長い一覧は頭の数件だけです（<名前>_more が残りの数）。全部は report・stats か、summary の full: true で読めます。"
 msgstr "Long lists show only the first few items (<name>_more is how many were left out). Read everything with report or stats, or with summary full: true."
 
+#: server/templates/web/help_start.html:112
+msgid "長い目では、病院を建てて亡くなる人を減らし、人口の増え方を上げる手もあります（すぐには効きません）。"
+msgstr "In the long run, you can also build hospitals to reduce deaths and raise population growth (this does not work right away)."
+
 #: server/templates/web/help.html:2551
 msgid "長く動かさない産業の経験は年の終わりに薄れます。"
 msgstr "Experience in an industry not operated for long fades at the end of the year."
@@ -26216,6 +26421,10 @@ msgstr "Electricity is supplied only to facilities and towns connected to a Powe
 msgid "電力が届かないときの表示"
 msgstr "Display When Electricity Does Not Reach"
 
+#: server/web/overview.py:1183
+msgid "電力が足りていません"
+msgstr "Electricity is insufficient"
+
 #: server/web/overview.py:1110
 msgid "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"
 msgstr "Electricity is insufficient. Check the power plants' fuel and the area connected by power lines"
@@ -26326,6 +26535,10 @@ msgstr "Even while power is short, it generates its own from part of the fuel it
 #: server/web/households.py:155
 msgid "電気に払った額"
 msgstr "Paid for electricity"
+
+#: server/web/power_why.py:222
+msgid "電気の余っている送電網と、足りない送電網が分かれています"
+msgstr "One power grid has electricity to spare, but it is not connected to the grid that is short"
 
 #: server/web/overview.py:722
 msgid "電気の公定価格を下げる・失業手当を出す"
@@ -26971,6 +27184,10 @@ msgstr "(not enough people within the staffing quota)"
 #: server/web/slowdown.py:272
 msgid "（今の値段 {price} は1単位の費用 {floor} より安く、試しに作ることもしません）"
 msgstr " (the current price {price} is below the cost per unit {floor}, so it does not even make a trial batch)"
+
+#: server/web/hospitals.py:138
+msgid "（今の病院の建て増し）"
+msgstr " (expanding the hospital there)"
 
 #: server/templates/web/trade_blocs.html:37
 msgid "（今）"

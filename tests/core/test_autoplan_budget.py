@@ -36,7 +36,7 @@ def _education(game, island, burden: float) -> int:
 def test_education_is_cut_when_the_burden_is_over_the_limit(game):
     island = _island(game)
     full = _education(game, island, 0.0)
-    assert full == autoplan._education_cost(island, game.defs, game.config)
+    assert full == autoplan._service_cost(island, game.defs, game.config, "education")
     over = _education(game, island, autoplan.FISCAL_LIMIT + 0.1)
     # 0.1 超えるごとに 20% 減らす（公共事業費と同じ率）
     assert over == pytest.approx(full * 0.8, abs=1)

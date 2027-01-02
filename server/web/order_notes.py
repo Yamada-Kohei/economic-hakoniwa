@@ -6,7 +6,8 @@ ok を返し、国の穀物の備蓄が入れ替え・放出で同じ物を売�
 どちらも命令の確かめ（hakoniwa_core.orders.check_order）では断らない（前の命令で港を建てる・備蓄を
 変えるなどで動くようになることがある）ので、断らずに注意の文だけを返す。
 補助金の年の予算が 0 のときの補助の命令も同じ（予算の命令を後で入れれば払われる。UI-115、
-server/web/subsidy_budget.py）。
+server/web/subsidy_budget.py）。医療費の足りない病院の建設と建て増しも同じ（UI-145、
+server/web/hospitals.py）。
 契約の通貨に貿易圏の決済通貨も選べるとき（FX-112）の、今は選べない通貨も同じ（命令が見るのは
 次のターンの貿易か外交の段の初めの様子なので、それまでに条約で圏に入れば通る）。
 資本取引が自由でない国の、市中銀行の国債の購入停止（FX-120）も同じ（外国の国債をもともと買わない
@@ -22,7 +23,7 @@ from django.utils.translation import gettext
 from hakoniwa_core.trade import lighters, policy, port_of, shipping_of
 from hakoniwa_core.trade import ships as trade_ships
 from server.game import get_game
-from server.web import carriage, display, subsidy_budget, trade
+from server.web import carriage, display, hospitals, subsidy_budget, trade
 
 # 契約の命令と、こちらが買い手か（None は契約を見ないと分からない）
 CONTRACT_KINDS = {"propose_contract": None, "open_tender": True, "bid_tender": False}
@@ -34,7 +35,7 @@ def notes(
 ) -> list[str]:
     """命令 kind（payload は計算の単位）への注意の文（なければ空）。island は DB の島、state は
     読んだ島の状態。queued は命令の列の（種類, 中身）で、列を丸ごと置き換える送りが渡す（None なら
-    待っている命令の列を読む。補助金の予算を同じ列で決めたかを見るため）。"""
+    待っている命令の列を読む。補助金や医療費の予算を同じ列で決めたかを見るため）。"""
     if kind in CONTRACT_KINDS or kind == "accept_contract":
         return _currency_notes(island, kind, payload) + _contract_notes(
             island, state, kind, payload
@@ -46,6 +47,8 @@ def notes(
     if kind in ("set_subsidy", "set_export_subsidy", "set_budget"):
         # 補助金の予算が 0 なら補助は払われない（建国のときは 0。UI-115）
         return subsidy_budget.order_notes(island, kind, payload, queued)
+    if kind == "build":  # 病院の医療費
+        return hospitals.order_notes(island, state, payload, queued)
     if kind == "set_bank_bond_ban" and not payload.get("lift"):
         return _bank_bond_notes(state)
     return []

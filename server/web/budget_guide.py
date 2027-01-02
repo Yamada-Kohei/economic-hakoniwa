@@ -11,13 +11,15 @@
 
 公共事業費（construction）の limit は、始めている国の工事の残りと、インフラの工事の列の残り、
 インフラの維持（傷みを戻す分）と国の施設の設備の修理の 1 年分の合計。命令で新しい工事を足すと
-増える。教育費（education）と治安費（security）の limit は、その予算で賃金を払う国営の施設を全力で
-動かす 1 年の費用（標準の計画の教育費と同じ考え。余裕は足さない）。住宅費（housing）の limit は、
+増える。教育費（education）・医療費（health。PO-76）・治安費（security）の limit は、その予算で
+賃金を払う国営の施設を全力で動かす 1 年の費用（標準の計画の教育費と同じ考え。余裕は足さない）。
+住宅費（housing）の limit は、
 命令の住宅の工事の残りの資材と、国の床の 1 年の手入れの合計。ほかの項目は去年の使った額だけ。
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db.models import Max, Sum
@@ -26,7 +28,7 @@ from django.utils.translation import gettext
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import infra
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import equipment, standing
+from hakoniwa_core.economy import engineer_pay, equipment, funds, standing
 from hakoniwa_core.economy import public_housing as pub
 from hakoniwa_core.state import OWNER_STATE, Tile
 from hakoniwa_core.units import money_of
@@ -34,7 +36,8 @@ from server.game import get_game
 from server.web import display
 from server.world import models as m
 
-STAFFED = ("education", "security")  # 賃金を払う国営の施設を全力で動かす費用が上限の項目
+# 賃金を払う国営の施設を全力で動かす費用が上限の項目
+STAFFED = ("education", "health", "security")
 
 
 def _unit_price(prices: dict[str, int], good: str, band: float) -> int:
@@ -136,6 +139,32 @@ def _infra_costs(island: m.Island, state, defs, prices, wage, band) -> tuple[int
     return queued, round(upkeep)
 
 
+def queued_year(item: str, year: int, queued: Iterable[tuple[Any, Any]]) -> int:
+    """予算の項目 item の年の額: 命令の列（種類, 中身）の予算の命令のうち、最後に item を決める
+    ものの額。なければ今の額 year。"""
+    for kind, payload in queued:
+        if kind == "set_budget" and isinstance(payload, Mapping) and item in payload:
+            value = payload[item]
+            year = int(value) if isinstance(value, int | float) else year
+    return year
+
+
+def staffed_year(state, item: str, new: str, count: int = 1) -> int:
+    """予算の項目 item で賃金を払う国営の施設（工事中を含む）に、これから建てる施設 new を
+    count か所足して、全力で動かす 1 年の費用。"""
+    game = get_game()
+    defs, config = game.defs, game.config
+    prices = dict(state.economy.prices)
+    wage = state.economy.average_wage or config.get("labor.initial_wage")
+    band = 1 + config.get("market.band")
+    pay = engineer_pay.public_pay(state, defs, config, wage)
+    inputs = defs.facilities[new]["recipes"][fac.default_recipe(defs, new)]["inputs"]
+    per_turn = fac.labor_cost(defs, config, new, wage, engineer_wage=pay)
+    per_turn += _materials_cost(inputs, prices, band)
+    added = per_turn * count * TURNS_PER_YEAR
+    return _staffed_cost(state, defs, config, item, wage, prices, band) + added
+
+
 def _staffed_cost(state, defs, config, item: str, wage: int, prices, band) -> int:
     """予算の項目 item で賃金を払う国営の施設（工事中を含む）を全力で動かす 1 年の費用。"""
     per_turn = 0
@@ -143,7 +172,10 @@ def _staffed_cost(state, defs, config, item: str, wage: int, prices, band) -> in
         spec = defs.facilities.get(f.kind, {})
         if f.owner != OWNER_STATE or spec.get("budget") != item:
             continue
-        per_turn += fac.labor_cost(defs, config, f.kind, wage, f)
+        pay = None
+        if fac.engineers_needed(defs, f.kind):  # 病院。工事中なら、開いた月に付く賃金で見る
+            pay = engineer_pay.outlook(state, defs, config, f, wage)
+        per_turn += fac.labor_cost(defs, config, f.kind, wage, f, engineer_wage=pay)
         per_turn += _materials_cost(fac.recipe_of(defs, f)["inputs"], prices, band)
     return per_turn * TURNS_PER_YEAR
 
@@ -168,7 +200,7 @@ def guide(island: m.Island) -> dict[str, dict[str, Any]]:
     """予算の項目ごとの目安（数は島の通貨の最小の単位）。"""
     game = get_game()
     defs, config = game.defs, game.config
-    items = list(config.get("fiscal.budget_items"))
+    items = funds.budget_items(config)
     state = display.island_for_naming(island)
     prices = dict(state.economy.prices)
     wage = state.economy.average_wage or config.get("labor.initial_wage")
