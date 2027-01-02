@@ -388,6 +388,8 @@ class _Round:
             if ships.contract_carriage_on(self.config)
             else None
         )
+        # 圏の荷も、ほかの国の空いた船を運賃の安い順に使うか（SH-27）
+        self.cheapest_ships = ships.bloc_cheapest_ships_on(self.config)
         # (島, 通貨) → 船を待つ契約の荷のために、政府が取り分けた外貨（SH-04。切ならいつも空）
         self.held_fx: dict[tuple[int, int], int] = {}
         # 見張りの艦隊と封鎖と、(買い手, 売り手, 船の国) → 沈む見込みと、沈める艦がいるか（SH-07。艦
@@ -395,6 +397,8 @@ class _Round:
         self._sea: tuple[list[dict[str, Any]], dict[naval.Cell, dict[int, int]]] | None = None
         self._sink_risks: dict[tuple[int, int, int], float] = {}
         self._exposures: dict[tuple[int, int, int], bool] = {}
+        # (船の国, 運賃の元の通貨の国, 払う通貨) → 運賃の高さ（SH-27。_hire_rate）
+        self._hire_rates: dict[tuple[int, int, int], int] = {}
         # FX-114（W-363）: 値段のない財のうち、ほかの加盟国の島の市場に余っている物を圏の様子に書く
         self.shows_spare = self.average_buyers and bool(self.config.get("trade.plan_sees_spare"))
         self._spare_views: dict[int, dict[int, list[str]]] = {}  # FX-122。圏 → 島 → 財
@@ -2253,7 +2257,8 @@ class _Round:
         ほかの加盟国の船（売り手に近い順）の順に、空いている分から割り当てる（ほかの国の船は借りて、
         運賃を決済通貨で払う）。[(運ぶ国の島, 量)] を返す。どの船にも載らない分は入れない。どの船も
         1 口（lots.parcel。MK-53）から載せ、1 口に満たない端が残るときは、後の船に載せられれば
-        1 口を残す。"""
+        1 口を残す。trade.bloc_cheapest_ships が入なら、借りる船（売り手の島の船も）は運賃の安い順に
+        使い、外国の船より高い船は使わない（SH-27。_by_freight）。"""
         parcel = lots.parcel(self.config, self.defs.goods, good)
         if unit_weight(self.defs, good) <= 0:
             return [(buyer, qty)]  # 船は自分で航海して届く
@@ -2280,6 +2285,8 @@ class _Round:
             lent = [*carriers[1:], *others]
             others = [o for o in lent if not self._exposed(o, buyer, seller)]
             carriers = [buyer]
+        if self.cheapest_ships:  # 自分の船に載らない残りは、運賃の安い船から（SH-27）
+            others = self._by_freight(others, buyer, seller, bloc["currency"])
         parts: list[tuple[IslandState, int]] = []
         left = qty
         queue = [*carriers, *others]
@@ -2300,6 +2307,37 @@ class _Round:
         if left > 0 and self._foreign_on():
             parts.append((FOREIGN, left))  # 圏・条約の空きの後の残りは外国の船（FX-88）
         return parts
+
+    def _by_freight(
+        self, lent: list[IslandState], buyer: IslandState, seller: IslandState, currency: int
+    ) -> list[IslandState]:
+        """SH-27: 船を貸せる国 lent（積む港に近い順、島の番号の順）から、外国の船より高い国を除き、
+        荷主の払う運賃の安い順に並べる（契約の荷の船と同じ選び方。ContractCarriage._hired）。運賃が
+        同じなら前の順のまま。貸す船は沈められうる海へ出さないので、同じ荷の運賃が国ごとに違うのは、
+        運賃の高さ（_hire_rate）の分だけになる。荷ごとに全部の国の運賃を数えると重いので、高さで比べる。
+        """
+        if self._foreign_on():
+            foreign = self._hire_rate(FOREIGN, buyer, currency)
+            ceiling = self._war_risk(foreign, buyer, seller, naval.NO_FLAG)
+            lent = [o for o in lent if self._hire_rate(o, buyer, currency) <= ceiling]
+        return sorted(lent, key=lambda o: self._hire_rate(o, buyer, currency))
+
+    def _hire_rate(self, carrier: IslandState, buyer: IslandState, currency: int) -> int:
+        """carrier の船（FOREIGN なら、買い手 buyer が頼む外国の船）が 1 トンを 1 区画運ぶ運賃を、
+        払う通貨 currency に直した数（BASIS 倍。はしけと戦争の危険の分は入れない）。元になる運賃・
+        値段・賃金・為替のレートは、圏の市場の間は変わらないので、1 度だけ数える。"""
+        home = buyer if carrier is FOREIGN else carrier
+        key = (carrier.id, home.id, currency)
+        if key not in self._hire_rates:
+            if carrier is FOREIGN:
+                rate = ships.full_rate(buyer, self.defs, self.config)
+                rate *= self.config.get("trade.foreign_carrier.rate")
+            else:
+                rate = ships.freight_rate(carrier, self.defs, self.config, self._shipping(carrier))
+            self._hire_rates[key] = round(
+                rate * BASIS * BASIS / max(1, fxrates.rate(home, currency))
+            )
+        return self._hire_rates[key]
 
     def _freight(
         self, carrier: IslandState, buyer: IslandState, seller: IslandState, load: int

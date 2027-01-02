@@ -2516,6 +2516,10 @@ msgstr ". Up to one more for every {per} residents"
 msgid "。商人に払った額には、公定価格との差を政府が払った {gap} を含みます（輸入の額は買い手が公定価格で払った額）"
 msgstr ". The amount paid to merchants includes {gap} the government paid to cover the gap from official prices (imports are what buyers paid at official prices)"
 
+#: server/web/mcp.py:1200
+msgid "。圏の市場の荷のために借りる船は、運賃の安い国の船から使い、外国の船より高い船は使わない"
+msgstr ". Ships borrowed for bloc market cargo are used starting with the country with the cheapest freight, and ships dearer than foreign ships are not used"
+
 #: server/web/overview.py:715
 msgid "。打てる手: "
 msgstr ". Available moves: "
@@ -11225,6 +11229,10 @@ msgstr "Bloc Market Price"
 #: server/templates/web/trade_blocs.html:182
 msgid "圏の市場の値段はまだありません（次の更新で決まります）。"
 msgstr "There is no bloc market price yet (it is decided at the next update)."
+
+#: server/templates/web/help.html:1960
+msgid "圏の市場の荷のために借りる船は、運賃の安い国の船から順に使います。外国の船より高い船は使わず、残りは外国の船に頼みます。"
+msgstr "Ships borrowed for bloc market cargo are used in order, starting with those of the country with the cheapest freight. Ships dearer than foreign ships are not used, and whatever is left goes on foreign ships."
 
 #: server/templates/web/help.html:1947
 msgid "圏の市場の荷は、買う国が船を手配します。国どうしの契約の荷は、契約で決めた側が手配します（決めなければ買う国）。物の援助は、送る国が手配します。"
@@ -21759,6 +21767,10 @@ msgstr "Ships use fuel (%(fuel)s) on each voyage. Fuel for the round trip is use
 #: server/templates/web/help.html:2327
 msgid "船や港に余裕がない月は、届けられるだけ届きます。"
 msgstr "In months with no spare ships or ports, only what can be delivered is delivered."
+
+#: server/templates/web/trade_fleet.html:81
+msgid "船を借りる国は、運賃の安い国の船から順に使い、外国の船より高い船は使いません。"
+msgstr "Countries that borrow ships use them in order, starting with those of the country with the cheapest freight, and do not use ships dearer than foreign ships."
 
 #: server/templates/web/trade_fleet.html:57
 msgid "船を全部出して %(n)s ターン分"

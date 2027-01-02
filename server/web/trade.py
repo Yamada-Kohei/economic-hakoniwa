@@ -510,6 +510,8 @@ def trade_data(
     carried = carriage.on()  # 契約の荷の船の決まり（SH-09）。切なら、どの中身も今までと同じ
     if carried:
         data["contract_carriage"] = True
+    if carriage.cheapest_for_blocs():  # SH-27。切なら、今までと同じ
+        data["bloc_cheapest_ships"] = True
     data["tenders"] = tender_rows(
         state,
         island.id if mine else None,

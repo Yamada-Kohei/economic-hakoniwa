@@ -1597,6 +1597,8 @@ def _trade_help(game) -> dict:
         and django_settings.HAKONIWA_CARETAKER_UNOWNED,
         # 契約の荷の船を手配する側を選べ、ほかの国の空いた船にも載せるか（SH-01・SH-02）
         "contract_carriage": carriage.on(),
+        # 圏の市場の荷のために借りる船も、運賃の安い順に使うか（SH-27）
+        "bloc_cheapest_ships": carriage.cheapest_for_blocs(),
         # 輸入の注文をいくつもの圏に分けるか（FX-108。買う圏の選び直し FX-107 と一緒のときだけ）
         "second_bloc_import": traders.second_bloc(config),
         # 留守を預かる政府の契約の返事（FX-100。線は返事の係 GT-50 と同じ）

@@ -1194,6 +1194,11 @@ CARRIAGE_NOTES = {
         "自分の島なら、前のターンに契約と援助の荷を運んだ船と届かなかったわけ（contract_cargo）も。"
     ),
 }
+# 圏の市場の荷のために借りる船も、運賃の安い順に使う世界（SH-27。trade.bloc_cheapest_ships）だけ、
+# report の説明に足す文
+CHEAPEST_NOTE = gettext_lazy(
+    "。圏の市場の荷のために借りる船は、運賃の安い国の船から使い、外国の船より高い船は使わない"
+)
 
 
 def _tool_specs() -> list[dict[str, Any]]:
@@ -1212,6 +1217,8 @@ def _tool_specs() -> list[dict[str, Any]]:
     if carriage.on():
         for spec in specs:
             spec["description"] += str(CARRIAGE_NOTES.get(spec["name"], ""))
+            if spec["name"] == "report" and carriage.cheapest_for_blocs():
+                spec["description"] += str(CHEAPEST_NOTE)
     return specs
 
 

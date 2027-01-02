@@ -63,6 +63,12 @@ def contract_carriage_on(config: GameConfig) -> bool:
     return bool(config.get("trade.contract_carriage.enabled"))
 
 
+def bloc_cheapest_ships_on(config: GameConfig) -> bool:
+    """圏の市場の荷も、ほかの国の空いた船を運賃の安い順に使うか（SH-27。trade.bloc_cheapest_ships。
+    契約の荷の船が切なら効かない）。"""
+    return contract_carriage_on(config) and bool(config.get("trade.bloc_cheapest_ships"))
+
+
 # --- 船の値段の上げ止め（FX-110） ----------------------------------------------------
 
 BID = "ship_bid"  # 海運業の economy: このターンに市場で船を買いに出した値段（上げ止めが働く島だけ）
