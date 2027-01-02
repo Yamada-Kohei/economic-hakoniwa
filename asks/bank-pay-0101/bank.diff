@@ -1,0 +1,2063 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974..cef9a3649 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -844,6 +844,12 @@ trade:
+ fx:
+   band: 0.02            # 1ターンに動ける幅（財の市場より狭い。設計の案の 5% では、1島に商社が1つで
+                         # 売りと買いがそろわないうちに年に倍ほど振れたので狭くした）
++  # 物価が跳ね上がった国の為替の幅（FX-147。W-55、台帳 C13）: 自国の予想インフレ率が相手の国より、band いっぱいに
++  # 毎月動いて追いつける差（2% なら年 27%。band から計算する）を超えて高く、通貨の値下がりがまだ物価に追いついて
++  # いない板だけ、外貨の買いが上の端で残った月が続くたびに、次の月の幅を倍にする（max まで。残らなければ半分へ、
++  # 追いつけばふだんの幅へ）。追いついたかは、外貨で買える自国の物の量を、memory_turns の長さでならした
++  # ふだんの高さと比べる（購買力平価からのずれが半分になるまでの長さ、3〜5 年に合わせた）
++  crisis_band: {enabled: false, max: 0.25, memory_turns: 60}
+   keep_turns: 2         # 商社が持っておく決済通貨（次のこのターン数分の輸入の代金）
+   depth_turns: 12       # 市場の厚み（片側だけの注文で動く割合を決める）を数えるターン数
+   min_depth: 1000       # 市場の厚みの下限（平均賃金の何倍か）
+@@ -886,6 +892,21 @@ fx:
+     ratio: 1.5
+     guard_years: 3
+     guard_share: 1
++  # 家計と民営企業の外貨預金（W-55、台帳 C13）。自国の預金の実質の目減り（予想インフレ率 −
++  # 預金金利）が、逃げ先の通貨の目減りより margin を超えて大きい国で、預金と外貨の合計のうち
++  # 最大 household_share / firm_share（margin から full_spread だけ大きいとき）までを、足りない分の
++  # speed ずつ外貨に替える。落ち着けば、持ち高の back ずつ戻す。自国の通貨は、暮らしと支払いの
++  # *_buffer_turns ターン分を残す。資本取引が自由な国どうしだけ。
++  foreign_deposits:
++    enabled: false
++    margin: 0.10
++    full_spread: 0.70
++    household_share: 0.5
++    firm_share: 0.5
++    speed: 0.05
++    back: 0.01
++    household_buffer_turns: 3
++    firm_buffer_turns: 6
+ 
+ # 海外の商人（フェーズ3-1）。島の市場で、決まった値段と1ターンの上限で売る（買わない）。港も船も
+ # 為替も要らない。代金は島の外に出て消える（仕訳の種類 merchant）。
+@@ -977,6 +998,10 @@ household:
+   # 今の値段がいつもの値段の一番下の段より安いときに足す段（今の値段に対する倍率。値下がりした分だけ多く買う）
+   consumer_goods_low_tiers: [0.9, 0.95, 1.0]
+   usual_price_turns: 12 # いつもの値段 = 直近このターン数の値段の平均
++  # お金を刷った分の値上がりを、家計の指値に足す（MK-36、台帳 C13）。入なら、物価の見込みのうち刷ったお金の分
++  # （inflation_expectations の monetization）が年 9% ほどを超える国で、家計が注文の段の真ん中を、払った値段を
++  # その分だけ今に引き直した値段まで上げる（economy/prices.py の household_price）。品不足の値上がりでは動かない
++  price_outlook: false
+   # 売りに出ていたのに家計が1つも買わなかったターンがこの数続いた財は、いつもの値段をその間の売りの一番安い
+   # 指値との半ばまで上げる（値上がりに少しずつ慣れる。回7 後半。W-77。economy/prices.py の adapt_usual）
+   reprice_turns: 3
+@@ -1426,6 +1451,15 @@ banking:
+   risk_buffer: 0.05     # 自己資本比率が「規制 + これ」を下回ると、預金者は危なさを見て割り引く
+   risk_weight: 0.25     # その割り引きの係数（自己資本比率が1%低いごとに預金金利を 0.25% 低く見る）
+   capital_floor: 0.03   # 自己資本の目安の下限（預金に対する割合）。配当は目安を超える分から払い、救済も目安まで入れる
++  # 自己資本を持ち過ぎた銀行は、もうけを全部配る（BK-65。既定は切）: 自己資本が、目安（融資と
++  # capital_floor から）と預金 × capital_ratio（建国の時の割合）の大きい方を超えている間は、税引き後の
++  # もうけを firms.payout で割り引かずに、配当（民営）か国庫への納付（国営）に出す。前の損
++  # （firms.loss_carry_turns の間の赤字の残り）があれば、それを埋めた残りだけ
++  pay_out_when_rich: false
++  # 決算の段の後に起きた貸し倒れ（施設の倒産・閉鎖など）と、その後の戻り（差し押さえた施設を売った
++  # 代金など）を、次の月の銀行の損益に入れる（BK-68。既定は切）。
++  # 切なら、この貸し倒れは自己資本から消えるだけで損益に入らず、銀行は損の分にも税と配当を払う
++  count_late_losses: false
+   switch_share: 0.05    # 家計が1ターンに乗り換える預金の割合の上限
+   run_share: 0.2        # 取り付け: 自己資本比率が規制を下回った銀行から、1ターンに流れ出す割合
+   max_banks: 5          # 島の銀行の数の上限
+@@ -1512,6 +1546,10 @@ bonds:
+   burden_sigma: 0.1     # その上乗せの係数 σ（σ × 市場の持つ借金 ÷ 収入 が 1 を超えると利払いが雪だるまになる）
+   kappa: 0.5            # 物価上昇率が目標を超えた分の上乗せの係数 κ
+   max_yield: 0.2        # 利回りの上限
++  # 利回りが上限に着いた国の国債を、銀行（外国の銀行も）が新しく買わなくなる（BK-67。既定は切で、
++  # どれだけ危なくても上限の利回りで買い続ける）。借り換えの売れ残りは中央銀行が買い支え、新しい
++  # 発行は政策どおり（中央銀行が引き受けるか、支出を削る）
++  shut_at_cap: false
+   buffer_turns: 1       # 国庫に残す額（支出のターン数分）
+   default_premium: 0.15 # 債務不履行の上乗せ δ（不履行の直後。default_decay_turns ターンかけて 0 に減る）
+   default_decay_turns: 120
+@@ -1522,6 +1560,10 @@ bonds:
+   buckets: [12, 36, 84] # 国債の売買の区分（残りのターン数の境目: 1年未満・1〜3年・3〜7年・7年以上）
+   bucket_terms: [6, 24, 60, 120]  # 区分の利回りを代表する残りのターン数（区分の間は直線でつなぐ）
+   trade_band: 0.01      # 国債の売買の値幅（前のターンの利回り ± これ）
++  # 入札も売り買いも無い区分の利回りを、市中銀行が今の持ち高で求める利回りへ、値幅の内で近づける
++  # （BK-66。既定は切で、政策金利の動きだけ動く。1 年の国債だけを出す国では、ほかの区分が建国の時の
++  # 利回りのまま止まり、銀行の国債が高く数えられていた）
++  idle_yields_follow: false
+ 
+ fiscal:
+   income_tax: 0.1       # 所得税（賃金から差し引く）
+diff --git a/hakoniwa_core/economy/banks.py b/hakoniwa_core/economy/banks.py
+index 399141c48..b776fc197 100644
+--- a/hakoniwa_core/economy/banks.py
++++ b/hakoniwa_core/economy/banks.py
+@@ -366,6 +366,30 @@ def capital_target(island: IslandState, config: GameConfig, bank: str) -> int:
+     return int(max(ratio * loans_of(island, bank), floor))
+ 
+ 
++def spare_capital(island: IslandState, config: GameConfig, bank: str, turn: int) -> int:
++    """銀行が持ち過ぎている自己資本（BK-65）: 自己資本（国債は時価と取得原価の安いほう。まだ売って
++    いない評価益は配らない）が、目安（capital_target）と「預金 × banking.capital_ratio」（建国の時の
++    割合）の大きい方を超えた分。"""
++    worth = net_worth(island, config, bank, turn)
++    worth -= max(0, bond_value(island, config, bank, turn) - debt.cost_of(island, bank))
++    founding = int(config.get("banking.capital_ratio") * deposits_of(island, bank))
++    return max(0, worth - max(capital_target(island, config, bank), founding))
++
++
++def capital_to_return(
++    island: IslandState, config: GameConfig, bank: str, turn: int, earned: int
++) -> int:
++    """自己資本を持ち過ぎている銀行が、このターンに配当（民営）・国庫への納付（国営）に出す額
++    （BK-65。切なら 0）: このターンのもうけから、繰り越した損（firms.loss_carry_turns の間の赤字の
++    残り）を埋め、税を引いた残り earned の全部。持ち過ぎの分（spare_capital）と余っている準備預金の
++    内だけで払う。前からたまっている分は返さず、預金が増えるにつれて薄まるのを待つ。国債の債務
++    不履行で損をして貸し出しを止めている銀行は、ふだんの割合のまま。"""
++    if not config.get("banking.pay_out_when_rich") or lending_stopped(island, bank, turn):
++        return 0
++    spare = spare_capital(island, config, bank, turn)
++    return max(0, min(earned, spare, excess_reserves(island, config, bank)))
++
++
+ def exposure(island: IslandState, bank: str, borrower: str) -> int:
+     """銀行 bank から borrower への融資の残高の合計。民営の企業の施設は、同じ企業の施設への残高も
+     足す（大口融資の規制は企業ごとに見る。回7）。"""
+@@ -575,7 +599,7 @@ def write_off(island: IslandState, loan: Loan, amount: int) -> None:
+     ledger.cancel(
+         island, loan.lender, ledger.loan_item(loan.id), loan.borrower, amount, "loan_write_off"
+     )
+-    books.add(island, bank_number(loan.lender), books.WRITE_OFF, amount)
++    books.add_loss(island, bank_number(loan.lender), amount)
+ 
+ 
+ def drop_settled(island: IslandState) -> None:
+diff --git a/hakoniwa_core/economy/books.py b/hakoniwa_core/economy/books.py
+index 88444f73c..9a120852b 100644
+--- a/hakoniwa_core/economy/books.py
++++ b/hakoniwa_core/economy/books.py
+@@ -51,6 +51,9 @@ PROFIT = "profit"
+ # （GDP）にはその月の帳簿で入り、損益には次の月の決算で足して消す（株の売買の手数料。設計書 16
+ # SM-10）
+ LATE = "late_items"
++# island.scratch: この月の決算が済んだ印。この後に起きた銀行の貸し倒れは、次の月の決算に入れる
++# （BK-68。切り替え banking.count_late_losses が入のときだけ付く）
++CLOSED = "books_closed"
+ 
+ # 施設でない部門
+ HOUSEHOLDS = "households"  # 項目: goods, electricity, freight, housing, tax
+@@ -96,6 +99,18 @@ def add(island: IslandState, facility: int, item: str, amount: int) -> None:
+         items[item] = items.get(item, 0) + amount
+ 
+ 
++def add_loss(island: IslandState, bank: int, amount: int) -> None:
++    """銀行（施設の番号 bank）の貸し倒れ amount（戻りはマイナス）を損益に入れる。その月の決算の後
++    に起きた分は、次の月の決算に入れる（BK-68。切なら帳簿に足すだけで、損益には入らない）。"""
++    add(island, bank, WRITE_OFF, amount)
++    if not island.scratch.get(CLOSED) or not amount:
++        return
++    f = island.facility(bank)
++    if f is not None:
++        late = f.economy.setdefault(LATE, {})
++        late[WRITE_OFF] = late.get(WRITE_OFF, 0) + amount
++
++
+ def add_sector(island: IslandState, sector: str, item: str, amount: int) -> None:
+     if amount:
+         items = _flows(island)["sectors"].setdefault(sector, {})
+diff --git a/hakoniwa_core/economy/companies.py b/hakoniwa_core/economy/companies.py
+index 60880e68e..df0263af9 100644
+--- a/hakoniwa_core/economy/companies.py
++++ b/hakoniwa_core/economy/companies.py
+@@ -307,7 +307,7 @@ def pay_deficiency(island: IslandState, number: int, limit: int) -> int:
+             ledger.pay(island, name, ledger.GOV, value, "foreclosure_recovery")
+             return
+         ledger.pay(island, name, bank, value, "foreclosure_recovery")
+-        books.add(island, banks.bank_number(bank), books.WRITE_OFF, -value)
++        books.add_loss(island, banks.bank_number(bank), -value)
+ 
+     claims = {arrears.LOANS: dict(owed)}
+     left = arrears.pay_claims(island, name, amount, claims, to_lender)
+@@ -424,11 +424,14 @@ def _own_worths(island: IslandState) -> dict[int, int]:
+         unpaid = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
+         value = banks.assets_of(island, f, name) - debt.get(name, 0) - unpaid
+         worth[number] = worth.get(number, 0) + value
++    from hakoniwa_core.trade import deposits as fxdeposits
++
+     raw: dict[int, int] = {}
+     for key, rec in island.economy.firms.items():
+         if rec[OWNER] == OWNER_PRIVATE:
+             number = int(key)
+-            raw[number] = spare(island, number) + worth.get(number, 0)
++            fx_value = fxdeposits.value_of(island, entity(number))
++            raw[number] = spare(island, number) + fx_value + worth.get(number, 0)
+     return raw
+ 
+ 
+diff --git a/hakoniwa_core/economy/households.py b/hakoniwa_core/economy/households.py
+index 24e20f472..6b5f026b7 100644
+--- a/hakoniwa_core/economy/households.py
++++ b/hakoniwa_core/economy/households.py
+@@ -689,11 +689,15 @@ SHARES_WORTH = "owners_shares_worth"
+ 
+ 
+ def wealth(island: IslandState, config: GameConfig, layer: str) -> int:
+-    """層が取り崩すもとの財産: 預金。資産を持つ層（share を書いた層。資本家階級）は、持っている
+-    民営の企業の株の値打ち（純資産。companies.owners_collateral）から株を担保にした借入の残高を
+-    引いた分も足す（現実の資本家も財産全体から取り崩す。2026-11-03）。株の値打ちはターンに一度
+-    だけ数える。"""
++    """層が取り崩すもとの財産: 預金（外貨預金が有効なら、逃がしてある外貨の時価も）。資産を持つ層
++    （share を書いた層。資本家階級）は、持っている民営の企業の株の値打ち（純資産。
++    companies.owners_collateral）から株を担保にした借入の残高を引いた分も足す（現実の資本家も財産
++    全体から取り崩す。2026-11-03）。株の値打ちはターンに一度だけ数える。"""
++    from hakoniwa_core.trade import deposits as fxdeposits
++
+     deposits = ledger.money(island, household(layer))
++    if fxdeposits.enabled(config):
++        deposits += fxdeposits.saved_value(island, household(layer))
+     if "share" not in layers(config)[layer]:
+         return deposits
+     shares = island.scratch.get(SHARES_WORTH)
+diff --git a/hakoniwa_core/economy/needs.py b/hakoniwa_core/economy/needs.py
+index 695f47ef2..6afee5b3c 100644
+--- a/hakoniwa_core/economy/needs.py
++++ b/hakoniwa_core/economy/needs.py
+@@ -168,12 +168,11 @@ def move_clothes(source: dict[str, Any], target: dict[str, Any], moved: int, per
+ 
+ 
+ def centre_price(island: IslandState, config: GameConfig, good: str) -> int:
+-    """家計が値段の曲線の真ん中に置く値段（いまは「いつもの値段」。お金を刷り放題の件の回3 で
+-    物価の見通しを入れたら、ここを見通しの値段に差し替える）。"""
+-    from hakoniwa_core.economy.prices import usual_price
++    """家計が値段の曲線の真ん中に置く値段（いつもの値段。物価の見通しを見る決まりが入なら、その分
++    だけ高く見る。economy/prices.py の household_price。MK-36）。"""
++    from hakoniwa_core.economy.prices import household_price
+ 
+-    settings = config.get("household")
+-    return usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
++    return household_price(island, config, good)
+ 
+ 
+ def elasticity_of(config: GameConfig, good: str) -> float:
+diff --git a/hakoniwa_core/economy/prices.py b/hakoniwa_core/economy/prices.py
+index 13c9bb91d..1f599641c 100644
+--- a/hakoniwa_core/economy/prices.py
++++ b/hakoniwa_core/economy/prices.py
+@@ -23,6 +23,7 @@ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import is_recycled, is_variant
+ from hakoniwa_core.economy import equipment, experience, is_bank, is_self_supporting, power_fuel
++from hakoniwa_core.economy.expectations import components as expected_parts
+ from hakoniwa_core.economy.freight import fee as freight_fee
+ from hakoniwa_core.economy.stats import price_level
+ from hakoniwa_core.exploration import base_resources
+@@ -488,6 +489,39 @@ def usual_price(island: IslandState, good: str, turns: int, reprice: int = 0) ->
+     return max(1, round_money(sum(history) / len(history)))
+ 
+ 
++def household_price(island: IslandState, config: GameConfig, good: str) -> int:
++    """家計が注文の段の真ん中に置く値段（LB-23・MK-36）。ふだんは、いつもの値段（usual_price）。
++
++    household.price_outlook が入なら、お金を刷って物価が上がる見込みも見る。品不足の値上がりは
++    待てば戻るので買い控えるが、お金の値打ちが下がる値上がりは、待っても安くならない。払った値段を
++    1 つずつ、物価の見込みのうち刷ったお金の分（economy/expectations.py の monetization。年率）で
++    今に引き直して平均した値段を「今ならこのくらい」と見る。注文の一番上の段
++    （household.consumer_goods_tiers の最大）がそれに届かないときだけ、届く所まで真ん中を上げる。
++    一番上の段が 1.05 倍なら、刷ったお金の分が年 9% ほどまでは今と同じ。公定価格の財も同じ。"""
++    settings = config.get("household")
++    turns = settings["usual_price_turns"]
++    usual = usual_price(island, good, turns, settings["reprice_turns"])
++    if not settings.get("price_outlook") or island.ext.get("plan", {}).get("prices", {}).get(good):
++        return usual
++    outlook = expected_parts(island, config)
++    rate = outlook["monetization"] if outlook else 0.0
++    if rate <= 0:
++        return usual
++    economy = island.economy
++    history = economy.price_history.get(good, [])[-turns:]
++    bought = economy.bought_history.get(good)
++    growth = (1 + rate) ** (1 / TURNS_PER_YEAR)
++    seen = [
++        price * growth**age
++        for age, price in enumerate(reversed(history), start=1)
++        if bought is None or (age <= len(bought) and bought[-age] > 0)
++    ]
++    if not seen:
++        return usual
++    now = sum(seen) / len(seen) / max(settings["consumer_goods_tiers"])
++    return max(usual, round_money(now))
++
++
+ def adapt_usual(island: IslandState, config: GameConfig, asks: dict[str, int]) -> None:
+     """値上がりに慣れる（市場の段の終わり。回7 後半。W-77）。
+ 
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index 57a750698..4d28e70bc 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -42,7 +42,9 @@ released）だけを損益に入れ、残り（まだ売っていない評価損
+ trade.trader_keeps_capital が入なら、商社は元手（持ち主が出した仕入れのお金）も残します（FX-124）。
+ 税引き後の利益が出なかったターンは払いません。銀行は、払った後も自己資本が目安（「融資 ×（規制の値 +
+ banking.risk_buffer）」と「預金 × banking.capital_floor」の大きい方）以上に残る分までしか払いませ
+-ん。国庫直轄の施設はお金がすべて国庫のものなので、損益を帳簿に残すだけです。国営の独立採算の施設が
++ん。banking.pay_out_when_rich が入なら、目安と「預金 × banking.capital_ratio」の大きい方を超えている
++銀行は、税引き後の利益を全部払います（BK-65。banks.capital_to_return）。
++国庫直轄の施設はお金がすべて国庫のものなので、損益を帳簿に残すだけです。国営の独立採算の施設が
+ firms.loss_notice_turns ターン続けて赤字なら、ログで知らせます（補助金・縮小・閉鎖はプレイヤーが選
+ ぶ）。
+ 
+@@ -164,6 +166,9 @@ class Accounts(IslandStage):
+                 if bank in valuation:
+                     items[books.VALUATION] = valuation[bank] - items[books.REALIZED]
+             rows.append((f, items))
++        # ここから後に起きた銀行の貸し倒れは、次の月の決算に入れる（BK-68）
++        if config.get("banking.count_late_losses"):
++            island.scratch[books.CLOSED] = True
+         island.stats["equipment.wear"] = worn_total
+         producer_services.close_turn(island, config, worn_total, spared_total)
+         if discarded is not None:
+@@ -390,6 +395,11 @@ class Accounts(IslandStage):
+             room -= banks.capital_target(island, ctx.config, bank)
+             if banks.is_failed(island, bank):
+                 room = 0
++            # 自己資本を目安より多く持つ銀行は、前の損を埋めた残りのもうけを全部配る（BK-65）
++            dividend = max(
++                dividend,
++                banks.capital_to_return(island, ctx.config, bank, ctx.turn, taxable - owed),
++            )
+             # 手元の現金（準備）を超えては払えない（自己資本は貸出や債券の値打ちも含む）
+             dividend = max(0, min(dividend, room, funds.available(island, payer)))
+         else:
+diff --git a/hakoniwa_core/modules/bonds/__init__.py b/hakoniwa_core/modules/bonds/__init__.py
+index c71f299e0..a92abb2ba 100644
+--- a/hakoniwa_core/modules/bonds/__init__.py
++++ b/hakoniwa_core/modules/bonds/__init__.py
+@@ -97,13 +97,19 @@ def default_premium(island: IslandState, ctx: StageContext) -> float:
+ 
+ 
+ def bond_yield(island: IslandState, turns: int, ctx: StageContext) -> int:
+-    """市場の利回り（1万分の1）: r_P + λ_T + σ max(0, I/R − 閾値) + κ max(0, π − π*) + δ − β。
++    """市場の利回り（1万分の1）: 銀行が国債に求める利回り（yield_before_cap）を、0 から
++    bonds.max_yield の間に収めたもの。銀行ごとに求める利回りは、これに国債への偏りの上乗せを足す
++    （bank_yield）。"""
++    return min(to_basis(ctx.config.get("bonds.max_yield")), yield_before_cap(island, turns, ctx))
++
++
++def yield_before_cap(island: IslandState, turns: int, ctx: StageContext) -> int:
++    """上限をかける前の市場の利回り: r_P + λ_T + σ max(0, I/R − 閾値) + κ max(0, π − π*) + δ − β。
+ 
+     λ_T は期間 turns の上乗せ、I/R は返す力の比（中央銀行以外に払う利子 ÷ 国の収入。年。
+     hakoniwa_core/economy/debt.py の burden。中央銀行の持ち分は市場の外。回5）、σ と閾値は
+     bonds.burden_sigma と bonds.burden_threshold、δ は過去の債務不履行の上乗せ、β は中央銀行が
+-    独立していれば bonds.independence_discount。0 から bonds.max_yield の間に収める。銀行ごとに
+-    求める利回りは、これに国債への偏りの上乗せを足す（bank_yield）。
++    独立していれば bonds.independence_discount。0 より下げない。
+     """
+     settings = ctx.config.get("bonds")
+     rate = island.policy.policy_rate / BASIS + term_premium(ctx.defs, turns)
+@@ -113,7 +119,20 @@ def bond_yield(island: IslandState, turns: int, ctx: StageContext) -> int:
+     rate += default_premium(island, ctx)
+     if island.policy.cb_independent:
+         rate -= settings["independence_discount"]
+-    return to_basis(max(0.0, min(settings["max_yield"], rate)))
++    return to_basis(max(0.0, rate))
++
++
++def asked_by_banks(island: IslandState, ctx: StageContext, turns: int) -> int:
++    """銀行が入札と売り買いで求める利回りの元（BK-67）。切なら市場の利回り（上限まで）。入なら、
++    上限に着いた国では上限をかける前の利回り（銀行は、求める利回りが上限を超えた分は買わない）。
++    計画経済の国営銀行は預金を国に貸すのが仕事なので、入でも上限の利回りで買う。"""
++    wanted = ctx.formula("bond_yield")(island, turns, ctx)
++    config = ctx.config
++    if not config.get("bonds.shut_at_cap") or is_planned(ctx.defs, island):
++        return wanted
++    if wanted < to_basis(config.get("bonds.max_yield")):
++        return wanted
++    return max(wanted, yield_before_cap(island, turns, ctx))
+ 
+ 
+ def _burden(island: IslandState, ctx: StageContext) -> float:
+@@ -150,6 +169,22 @@ def bank_yield(base: int, share: float, free: float, premium: float, top: int) -
+     return min(top, base + to_basis(premium * max(0.0, share - free)))
+ 
+ 
++def asked_yield(island: IslandState, ctx: StageContext, turns: int) -> int:
++    """市中銀行が今の持ち高で求める、期間 turns の利回り（bank_yield の、資産の重みの平均。銀行が
++    なければ市場の利回り）。"""
++    base = ctx.formula("bond_yield")(island, turns, ctx)
++    top = to_basis(ctx.config.get("bonds.max_yield"))
++    free, premium = concentration(ctx, island)
++    weights = total = 0
++    for bank in banks.active_banks(island):
++        assets = bond_assets(island, bank)
++        if assets > 0:
++            share = sum(debt.holdings_of(island, bank).values()) / assets
++            weights += assets
++            total += assets * bank_yield(base, share, free, premium, top)
++    return total // weights if weights else base
++
++
+ def target_holding(assets: int, market: int, base: int, free: float, premium: float) -> int:
+     """区分の今の利回り market で銀行が持ちたい国債の額面（偏りで求める利回りが market と等しく
+     なる割合 × 資産。0 から資産まで）。"""
+@@ -194,6 +229,11 @@ def init_yields(island: IslandState, ctx: StageContext) -> list[int]:
+     return [ctx.formula("bond_yield")(island, t, ctx) for t in terms]
+ 
+ 
++def _traded(island: IslandState) -> set[int]:
++    """このターンに入札か売り買いのあった区分。"""
++    return island.scratch.setdefault("bond_traded", set())
++
++
+ def flows(island: IslandState) -> dict[str, int]:
+     return island.scratch.setdefault("bond_flows", {})
+ 
+@@ -275,6 +315,10 @@ class Bonds(WorldStage):
+         self._ordered(island, ctx)
+         self._secondary(island, ctx)
+         self.top_up(island, ctx)
++        self._quote_idle(island, ctx)
++        asked = asked_by_banks(island, ctx, min(ctx.config.get("bonds.bucket_terms")))
++        if asked > to_basis(ctx.config.get("bonds.max_yield")):  # 銀行が買わない国（BK-67）
++            island.scratch.setdefault("bond_stats", {})["asked"] = asked
+         # 国庫に残す額を超えた分は、市中銀行に政府の預金として預ける（政府の黒字で準備預金が国庫へ
+         # 吸い上げられたままにならないように。回5）。まだ支出のない月（建国の月）は、残す額が
+         # 分からないので預けない
+@@ -340,7 +384,24 @@ class Bonds(WorldStage):
+     def _set_yield(island: IslandState, ctx: StageContext, turns: int, rate: int) -> None:
+         edges = ctx.config.get("bonds.buckets")
+         yields = island.economy.finance.setdefault("yields", init_yields(island, ctx))
+-        yields[debt.bucket_of(turns, edges)] = rate
++        bucket = debt.bucket_of(turns, edges)
++        yields[bucket] = rate
++        _traded(island).add(bucket)
++
++    @staticmethod
++    def _quote_idle(island: IslandState, ctx: StageContext) -> None:
++        """入札も売り買いも無かった区分の利回りを、市中銀行が今の持ち高で求める利回りへ、値幅
++        （bonds.trade_band）の内で近づける（BK-66。切なら政策金利の動きだけ）。"""
++        config = ctx.config
++        if not config.get("bonds.idle_yields_follow"):
++            return
++        band = to_basis(config.get("bonds.trade_band"))
++        yields = island.economy.finance["yields"]
++        traded = _traded(island)
++        for k, turns in enumerate(config.get("bonds.bucket_terms")):
++            if k not in traded:
++                gap = asked_yield(island, ctx, turns) - yields[k]
++                yields[k] += max(-band, min(band, gap))
+ 
+     # --- 支払いと不履行 ---------------------------------------------------------------
+ 
+@@ -504,12 +565,12 @@ class Bonds(WorldStage):
+         if face <= 0:
+             return 0
+         turns = ctx.defs.bond_terms()[term]["turns"]
+-        wanted = ctx.formula("bond_yield")(island, turns, ctx)
++        wanted = asked_by_banks(island, ctx, turns)
+         closed = debt.market_closed(island, ctx.config, ctx.turn)
+         if (
+             closed
+         ):  # 債務不履行の後: 銀行は入札に来ない（利回りは不履行の上乗せの入った市場の利回り）
+-            filled, rate = {}, wanted
++            filled, rate = {}, min(wanted, to_basis(ctx.config.get("bonds.max_yield")))
+         else:
+             filled, rate = self._auction(island, ctx, face, wanted, self._foreign_bids())
+         sold = sum(filled.values())
+@@ -598,10 +659,12 @@ class Bonds(WorldStage):
+         """入札: 買い手ごとの落札額と、落札の利回り（売れなければ一番高い段の利回り）。
+ 
+         foreign は外国の買い手の (求める利回りの上乗せ, 名前, 額)。上乗せが負なら指値なしで、一番
+-        低い段（wanted）に入れる（フェーズ3-3）。"""
++        低い段（wanted）に入れる（フェーズ3-3）。bonds.shut_at_cap が入なら、求める利回りが上限を
++        超えた段は買わない（BK-67）。"""
+         config = ctx.config
+         steps = config.get("banking.auction_steps")
+         top = to_basis(config.get("bonds.max_yield"))
++        highest = BASIS * BASIS if config.get("bonds.shut_at_cap") else top  # 上限で切らずに見る
+         free, premium = concentration(ctx, island)
+         bids: dict[int, dict[str, int]] = {}
+         for bank in banks.active_banks(island):
+@@ -615,17 +678,19 @@ class Bonds(WorldStage):
+                 if amount <= 0:
+                     break
+                 # 段の終わりまで買ったときの偏りで求める利回り
+-                level = bank_yield(wanted, (held + amount * step) / assets, free, premium, top)
++                level = bank_yield(wanted, (held + amount * step) / assets, free, premium, highest)
++                if level > top:
++                    break
+                 by_bank = bids.setdefault(level, {})
+                 by_bank[bank] = by_bank.get(bank, 0) + amount
+         for premium, name, amount in foreign:
+-            level = wanted if premium < 0 else min(top, wanted + premium)
+-            if amount > 0:
++            level = min(top, wanted) if premium < 0 else min(highest, wanted + premium)
++            if amount > 0 and level <= top:
+                 by_name = bids.setdefault(level, {})
+                 by_name[name] = by_name.get(name, 0) + amount
+         filled: dict[str, int] = {}
+         left = face
+-        rate = max(bids) if bids else wanted
++        rate = max(bids) if bids else min(top, wanted)
+         for level in sorted(bids):
+             if left <= 0:
+                 break
+@@ -690,9 +755,10 @@ class Bonds(WorldStage):
+             holder: self._by_bucket(island, holder, ctx.turn, edges, by_id)
+             for holder in [*banks.active_banks(island), ledger.CB]
+         }
+-        wanted = [ctx.formula("bond_yield")(island, t, ctx) for t in terms]
++        wanted = [asked_by_banks(island, ctx, t) for t in terms]
+         premium = to_basis(config.get("banking.sell_premium"))
+         top = to_basis(config.get("bonds.max_yield"))
++        highest = BASIS * BASIS if config.get("bonds.shut_at_cap") else top  # 上限で切らずに見る
+         free, slope = concentration(ctx, island)
+         closed = debt.market_closed(island, config, ctx.turn)  # 不履行の後は、銀行は買わない
+         shortfall = [0] * count  # 準備預金が足りずに指値なしで売りに出た額面（区分ごと）
+@@ -703,7 +769,7 @@ class Bonds(WorldStage):
+             assets = bond_assets(island, bank)
+             share = total / assets if assets > 0 else 0.0
+             # 区分ごとに、自分の偏りで求める利回りと、今の利回りで持ちたい額面
+-            asks = [bank_yield(wanted[k], share, free, slope, top) for k in range(count)]
++            asks = [bank_yield(wanted[k], share, free, slope, highest) for k in range(count)]
+             target = (
+                 sum(target_holding(assets, yields[k], wanted[k], free, slope) for k in range(count))
+                 // count
+@@ -726,7 +792,8 @@ class Bonds(WorldStage):
+                 qty = min(target - total, room) // count
+                 if qty > 0:
+                     for k in range(count):
+-                        buyers[k].append((Order(qty, asks[k]), bank))
++                        if asks[k] <= top:  # 求める利回りが上限を超えた国の国債は買わない（BK-67）
++                            buyers[k].append((Order(qty, asks[k]), bank))
+         trade = island.policy.cb_bond_trade
+         if trade and not island.policy.cb_independent:
+             held = holdings[ledger.CB]
+@@ -763,6 +830,7 @@ class Bonds(WorldStage):
+             if result.volume <= 0:
+                 continue
+             yields[k] = result.price
++            _traded(island).add(k)
+             for s, b, qty in auction.match(result.bought, result.sold):
+                 seller, buyer = sellers[k][s][1], buyers[k][b][1]
+                 done = self._deliver(island, ctx, seller, buyer, qty, k, result.price, by_id)
+@@ -848,6 +916,7 @@ class Bonds(WorldStage):
+             if result.volume <= 0:
+                 continue
+             yields[k] = result.price
++            _traded(island).add(k)
+             for s, _, qty in auction.match(result.bought, result.sold):
+                 done += self._deliver(
+                     island, ctx, sells[s][1], ledger.CB, qty, k, result.price, by_id
+@@ -942,7 +1011,11 @@ class Bonds(WorldStage):
+                 for k in range(count):
+                     if qty <= 0:
+                         break
+-                    limit = None if bid.premium is None else min(top, wanted[k] + bid.premium)
++                    limit = None if bid.premium is None else wanted[k] + bid.premium
++                    if limit is not None and limit > top:
++                        if ctx.config.get("bonds.shut_at_cap"):
++                            continue
++                        limit = top
+                     buyers[k].append((Order(qty, limit), name))
+ 
+     def _deliver(
+@@ -1025,6 +1098,10 @@ class Bonds(WorldStage):
+         stats["bonds.cb_sold"] = extra.get("cb_sold", 0)
+         stats["bonds.central_bank"] = sum(debt.holdings_of(island, ledger.CB).values())
+         stats["bonds.bought_abroad"] = extra.get("abroad", 0)
++        if (
++            "asked" in extra
++        ):  # 銀行が求める利回り（％）。上限を超えて、だれも買わない月だけ（BK-67）
++            stats["bonds.asked"] = extra["asked"] * 100 / BASIS
+ 
+ 
+ def _log_foreign(world: WorldState, foreign: dict[int, list[abroad.Bid]]) -> None:
+diff --git a/hakoniwa_core/modules/companies/__init__.py b/hakoniwa_core/modules/companies/__init__.py
+index b2ace2ccc..04af32dd9 100644
+--- a/hakoniwa_core/modules/companies/__init__.py
++++ b/hakoniwa_core/modules/companies/__init__.py
+@@ -315,7 +315,11 @@ def _seized_claims_left(island: IslandState, name: str) -> bool:
+ def dissolve(island: IslandState, ctx: StageContext, waiting: Iterable[str] = ()) -> None:
+     """施設がなく、差し押さえの残りもない企業を消す（民営は預金を株主に返し、株を消す）。waiting の
+     企業は残す（閉じた施設の外貨の売り代金をまだ受け取っていない企業。trade/closed.py。FX-116）。
+-    計画経済に移るときは株主の層がなくなるので、待たずに消す（代金は国庫に入る）。"""
++    計画経済に移るときは株主の層がなくなるので、待たずに消す（代金は国庫に入る）。売却できる外貨が
++    残っている民営企業は、最大 MAX_WINDDOWN_TURNS ターンまで為替の市場での売却を待ってから清算する
++    （外貨預金。W-55）。"""
++    from hakoniwa_core.trade import deposits as fxdeposits
++
+     held = {co.firm_of(f) for f in island.facilities}
+     owners = {
+         f.economy["foreclosed"].get("owner")
+@@ -325,13 +329,20 @@ def dissolve(island: IslandState, ctx: StageContext, waiting: Iterable[str] = ()
+     owners.update(waiting)
+     for key in sorted(island.economy.firms, key=int):
+         number = int(key)
++        rec = island.economy.firms[key]
+         if number in held or co.entity(number) in owners:
++            rec.pop("fx_winddown", None)
+             continue
+-        rec = island.economy.firms[key]
+         if rec[co.OWNER] == OWNER_PRIVATE:
+             name = co.entity(number)
++            if fxdeposits.has_sellable_fx(island, name):
++                waited = int(rec.get("fx_winddown", 0)) + 1
++                if waited <= fxdeposits.MAX_WINDDOWN_TURNS:
++                    rec["fx_winddown"] = waited
++                    continue
++            rec.pop("fx_winddown", None)
+             arrears.settle(island, Payer(name))
+-            arrears.write_off(island, name)
++            claims = arrears.write_off(island, name)
+             # 担保割れの不足を預金で返せるだけ返し、残りは消える（FM-65。会社の清算）
+             co.pay_deficiency(island, number, ledger.money(island, name))
+             # 残った財産は株主の名簿の株数の割合で返す（SM-01）
+@@ -340,6 +351,8 @@ def dissolve(island: IslandState, ctx: StageContext, waiting: Iterable[str] = ()
+                 ledger.pay(island, name, holder, piece, "equity_return")
+                 if holder.startswith("hh:"):
+                     add_income(island, holder[3:], 0)
++            # 売れ残った外貨のため、企業と株を消す直前に元の債権一覧と株主名簿を記録する
++            fxdeposits.plan_liquidation(island, number, claims, rec.get(co.DEFICIENCY), ctx.turn)
+             # ほかの企業の株を持っていれば、株主に株数の割合で渡す（SM-17）
+             shares.pass_on(island, number, ctx.turn)
+             for holder in sorted(shares.holders(island, number)):  # 出資の持ち物を消す
+diff --git a/hakoniwa_core/modules/failures/__init__.py b/hakoniwa_core/modules/failures/__init__.py
+index 953cd7660..a25032d61 100644
+--- a/hakoniwa_core/modules/failures/__init__.py
++++ b/hakoniwa_core/modules/failures/__init__.py
+@@ -262,7 +262,7 @@ def distribute(
+             ledger.pay(island, payer, ledger.GOV, value, kind)
+             return
+         ledger.pay(island, payer, bank, value, kind)
+-        books.add(island, banks.bank_number(bank), books.WRITE_OFF, -value)
++        books.add_loss(island, banks.bank_number(bank), -value)
+ 
+     claims = seized.get("claims")
+     bank = seized.get("bank")
+@@ -392,7 +392,7 @@ def _cut_uninsured(island: IslandState, bank: str, loss: int) -> int:
+         cut = int(amount * ratio)
+         if cut > 0:
+             ledger.cancel(island, lender, ledger.INTERBANK, bank, cut, "interbank_loss")
+-            books.add(island, banks.bank_number(lender), books.WRITE_OFF, cut)
++            books.add_loss(island, banks.bank_number(lender), cut)
+             total += cut
+     return total
+ 
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a..6bd5364ab 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -108,6 +108,7 @@ from hakoniwa_core.economy.prices import (
+     adapt_usual,
+     ask_follows_stock,
+     charge_limit,
++    household_price,
+     initial_prices,
+     input_limit,
+     material_limit,
+@@ -5394,10 +5395,7 @@ class Market(IslandStage):
+             # 売りに出ている量で買える額（使う額の割合の分）を超える分は、ほかの物に回す
+             tiers = settings["consumer_goods_tiers"]
+             low = settings["consumer_goods_low_tiers"]
+-            usual = {
+-                g: usual_price(island, g, settings["usual_price_turns"], settings["reprice_turns"])
+-                for g in open_goods
+-            }
++            usual = {g: household_price(island, config, g) for g in open_goods}
+             caps = {
+                 g: gross_cost(
+                     scale_price(usual[g], max(tiers)),
+@@ -5502,7 +5500,7 @@ class Market(IslandStage):
+         if amount <= 0 or good not in ctx.defs.goods:
+             return 0
+         tax = per_good(taxes)[good]
+-        usual = usual_price(island, good, settings["usual_price_turns"], settings["reprice_turns"])
++        usual = household_price(island, config, good)
+         tiers = settings["consumer_goods_tiers"]
+         top = scale_price(usual, max(tiers))
+         if offered.get(good, 0) <= 0:
+@@ -5617,9 +5615,7 @@ class Market(IslandStage):
+             if offered.get(good, 0) <= 0:
+                 _leave_out(island, WANTED, good, qty, GROUP_HOUSEHOLD)
+                 continue
+-            usual = usual_price(
+-                island, good, settings["usual_price_turns"], settings["reprice_turns"]
+-            )
++            usual = household_price(island, config, good)
+             limit = min(
+                 auction.band(prices.get(good, 1), width)[1],
+                 scale_price(usual, max(settings["consumer_goods_tiers"])),
+@@ -5638,7 +5634,7 @@ class Market(IslandStage):
+         # 欲しい量に数えるのは払える台数まで（ぜいたく品の予算の cars.share で、いつもの値段の一番
+         # 上の段で買える台数。2026-11-01 の価格の決まり方の直し 第2弾、W-176。前は払えない台数も
+         # 買えなかった量に数え、売り手が品不足と見て値上げし、買える人がいないまま取引が止まった）
+-        price = usual_price(island, car, settings["usual_price_turns"], settings["reprice_turns"])
++        price = household_price(island, config, car)
+         room = min(round_money((spend - used) * settings["cars"]["share"]), spend - used)
+         top = scale_price(price, max(settings["consumer_goods_tiers"]))
+         freight, tax = freight_on(rate, car), taxes.get(car, island.policy.consumption_tax)
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index a7c557fe7..dd552a885 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -108,6 +108,7 @@ from hakoniwa_core.trade import (
+     world_state,
+ )
+ from hakoniwa_core.trade import cells as route_cells
++from hakoniwa_core.trade import deposits as fxdeposits
+ from hakoniwa_core.trade import fx as fxrates
+ from hakoniwa_core.trade import money as fxmoney
+ from hakoniwa_core.trade import orders as ship_orders
+@@ -1110,6 +1111,7 @@ class _Round:
+         # 貸し手の外貨や発行枠が競合したときは、島番号順に決済して枠から引く。
+         for i in ids:
+             island = self.world.islands[i]
++            fxdeposits.cleanup_orphans(self.world, island, self.config)
+             # 主体 → 通貨 → [(要る額, 払ってよい一番高いレート。None は値幅の上端)]
+             needs: dict[str, dict[int, list[tuple[int, int | None]]]] = {}
+             floors: dict[str, dict[int, int]] = {}  # 主体 → 通貨 → 受け取ってよい一番低いレート
+@@ -1172,7 +1174,7 @@ class _Round:
+                 gov_need[currency] = [(ahead, None)] if ahead > 0 else []
+             needs[ledger.GOV] = gov_need
+             payers[ledger.GOV] = gov_payer()
+-            self._capital_needs(island, needs, floors, payers, width)
++            self._capital_needs(island, needs, floors, payers)
+             if pooled:
+                 pocket = fxmoney.GOV_POCKET
+                 payers[pocket] = gov_payer()
+@@ -1180,12 +1182,16 @@ class _Round:
+                 if traders.is_planned(island):
+                     keep_all.add(pocket)
+                 else:
+-                    cost = self._gov_fx_cost(island, due, needs[ledger.GOV], width)
++                    cost = self._gov_fx_cost(island, due, needs[ledger.GOV])
+                     pool = self._pool_needs(island, pooled, quota_used, cost)
+                     floors[pocket], needs[pocket] = pool.floors, pool.needs
+                     caps[pocket] = pool.caps
+                     if due_bid:
+                         dues_now[pocket] = pool.now
++            private_pick, private_intensity = fxdeposits.active_pick(
++                self.world, self.defs, self.config, island, self.turn
++            )
++            fxdeposits.note_flight(self.world, island, self.config, private_pick)
+             currencies = set(blocs.currencies_of(self.world, i))
+             for entity_needs in needs.values():
+                 currencies |= set(entity_needs)
+@@ -1205,9 +1211,47 @@ class _Round:
+             }
+             currencies |= steered
+             put_off = self._bonds_put_off(island)
+-            for currency in sorted(currencies - {i}):
++            # 家計・民営企業の外貨預金（W-55）。逃げ先でない通貨を先に板寄せし、売れて入ったお金を
++            # 見てから逃げ先の通貨の量を決める。逃がしてある分も注文もない月は、順も通貨も変えない
++            # （仕送りなどで入った外貨は、今までどおり全部売る）
++            base_currencies = currencies - {i}
++            leaving = fxdeposits.leaving_currencies(island, private_pick) & base_currencies
++            savers = (
++                fxdeposits.savers(island, self.defs, self.config, self.turn)
++                if private_pick is not None or leaving
++                else []
++            )
++            if private_pick is not None:
++                currencies.add(private_pick)
++            ordered_currencies = sorted(currencies - {i})
++            if private_pick is not None and leaving and private_pick < max(leaving):
++                ordered_currencies.remove(private_pick)
++                ordered_currencies.insert(ordered_currencies.index(max(leaving)) + 1, private_pick)
++            plans: dict[int, dict[str, int]] = {}  # 通貨 → 月の終わりに持ちたい量（家計・民営企業）
++            for currency in ordered_currencies:
+                 if currency not in self.world.islands:
+                     continue
++                wide = self._width(island, currency)  # この板の値幅（危機の国は広い。W-55）
++                private = (
++                    fxdeposits.wants(
++                        island,
++                        self.config,
++                        savers,
++                        currency,
++                        private_pick,
++                        private_intensity,
++                        wide,
++                    )
++                    if currency == private_pick or currency in leaving
++                    else {}
++                )
++                if not private and currency not in base_currencies:
++                    continue
++                if private:
++                    plans[currency] = private
++                for entity, amount in sorted(private.items()):
++                    payers.setdefault(entity, Payer(entity))
++                    needs.setdefault(entity, {}).setdefault(currency, []).append((amount, None))
+                 fxrates.ensure(self.world, island, currency)
+                 scheduled = sum(  # このターンに効く契約で、この通貨で払い・受け取る額
+                     money_of(c["price"], c["qty"])
+@@ -1245,7 +1289,7 @@ class _Round:
+                         floors.get(entity, {}).get(currency),
+                         short.get(entity, 0),
+                         reference,
+-                        width,
++                        wide,
+                         due.get(currency, 0) if entity == ledger.GOV else 0,
+                         waits or entity in keep_all,
+                         caps.get(entity, {}).get(currency),
+@@ -1259,13 +1303,18 @@ class _Round:
+                 if not book.buys and not book.sells and currency not in steered:
+                     continue
+                 before = fxmoney.holding(island, ledger.GOV, currency)
+-                price, volume, _, _ = fxrates.clear(self.world, island, currency, book, width)
++                price, volume, _, _ = fxrates.clear(self.world, island, currency, book, wide)
++                fxrates.note_stuck(self.world, island, currency, book, self.config)
++                if wide != width:  # 広げた板だけ（画面が読む）
++                    island.stats[f"fx.width.{currency}"] = wide / BASIS
+                 lending.use_reserves(i, currency, book.reserves_sold)
+                 island.stats[f"fx.volume.{currency}"] = volume
+                 record = self.contract_fx.get((i, currency))
+                 if record is not None:  # このターンの契約の払いのために、政府が板で買えた分
+                     bought = fxmoney.holding(island, ledger.GOV, currency) - before
+                     record.market = max(0, min(bought, record.need - record.had - record.reserve))
++            fxdeposits.note_saved(island, plans)
++            fxrates.note_usual(self.world, island, self.config)
+             for entity, (held, bill) in set_aside.items():
+                 funds.release(island, payers[entity], held)
+                 kept = min(bill, funds.available(island, payers[entity]))
+@@ -1617,13 +1666,16 @@ class _Round:
+         record.reserve = take
+         return record
+ 
++    def _width(self, island: IslandState, currency: int) -> int:
++        """島 island の通貨と通貨 currency の板の、このターンの値幅（1万分の1）。"""
++        return fxrates.board_width(self.world, island, currency, self.config)
++
+     def _capital_needs(
+         self,
+         island: IslandState,
+         needs: dict[str, dict[int, list[tuple[int, int | None]]]],
+         floors: dict[str, dict[int, int]],
+         payers: dict[str, Payer],
+-        width: int,
+     ) -> None:
+         """外国の国債を買うための外貨（フェーズ3-3。hakoniwa_core/trade/abroad.py）。政府は命令
+         set_foreign_bonds で毎ターン買う額面の分を値幅の上端まで買う。市中銀行は abroad.bank_needs
+@@ -1641,11 +1693,11 @@ class _Round:
+             mine = needs.setdefault(bank, {})
+             for currency, amount in sorted(wanted.get(bank, {}).items()):
+                 e = fxrates.rate(island, currency)
+-                low, high = auction.band(e, width)
++                low, high = auction.band(e, self._width(island, currency))
+                 mine.setdefault(currency, []).append((amount, e + (high - e) // 2))
+             for key in fxmoney.holdings(island).get(bank, {}):
+                 e = fxrates.rate(island, int(key))
+-                low, _ = auction.band(e, width)
++                low, _ = auction.band(e, self._width(island, int(key)))
+                 floors.setdefault(bank, {})[int(key)] = e - (e - low) // 2
+ 
+     def _bond_orders(self, island: IslandState) -> list[tuple[int, int]]:
+@@ -1751,7 +1803,6 @@ class _Round:
+         island: IslandState,
+         due: dict[int, int],
+         needs: dict[int, list[tuple[int, int | None]]],
+-        width: int,
+     ) -> int:
+         """政府がこのターンに為替で買う外貨（契約の払い・前もっての分・外国の国債）の代金の見込み
+         （自国通貨。値幅の上端で。FX-115）。"""
+@@ -1761,7 +1812,9 @@ class _Round:
+             short = want - fxmoney.holding(island, ledger.GOV, currency)
+             if short > 0:
+                 fxrates.ensure(self.world, island, currency)  # 初めて使う通貨のレートを置く
+-                _, high = auction.band(fxrates.rate(island, currency), width)
++                _, high = auction.band(
++                    fxrates.rate(island, currency), self._width(island, currency)
++                )
+                 cost += -(-short * high // BASIS)
+         return cost
+ 
+@@ -4450,6 +4503,7 @@ class _Round:
+             stats.setdefault(f"fx.volume.{key}", 0)
+             stats.setdefault(f"fx.dealt.{key}", 0)
+         stats["fx.holdings"] = fxmoney.total_value(island, fxrates.rates(island))
++        fxdeposits.write_stats(island, self.config)
+         stats["fx.swap.borrowed"] = swap.debt_value(island)  # 融通で借りている額（自国通貨）
+         stats["fx.swap.lent"] = swap.claims_value(island, foreign_only=False)
+         stats["fx.swap.waived"] = swap.waived_value(island)  # 免除した利子の累計（貸し手。FX-82）
+diff --git a/hakoniwa_core/trade/deposits.py b/hakoniwa_core/trade/deposits.py
+new file mode 100644
+index 000000000..34f64e0f9
+--- /dev/null
++++ b/hakoniwa_core/trade/deposits.py
+@@ -0,0 +1,1018 @@
++"""家計と民営企業の外貨預金（台帳 W-55、C13 Step 4a。自国のお金からの逃げと戻り）。
++
++``fx.foreign_deposits.enabled`` が真のときだけ動く。外貨は既存の ``fxmoney``（保有島の
++``island.ext["trade"]["fx"][entity][currency]`` と、発行した島の帳簿の非居住者の預金
++``nr:<島>:<主体>/nr_deposit/cb``）で持つ。為替だけが動くあいだは外貨建ての元本・簿価・非居住者の
++預金は変わらず、自国通貨での評価額だけがレートに比例して変わる（``fxmoney.reconcile``）。
++
++- 持ち手: 家計の層（``hh:owners``・``hh:engineers``・``hh:general``。失業層は対象外）と、
++  動く施設を持ち、未払い・延滞・担保割れの不足のない民営企業（``firm:<番号>``）。
++- 逃げ先: 自国と発行国の両方の資本取引が ``free`` で、禁輸や債務不履行による市場の閉鎖のない
++  通貨。自国が ``free`` でなくなれば新しくは買わず、持っている分を売り戻す。自国の債務不履行では
++  止めない（自分の預金を移すのは、国の借入とは別の事）。
++- 逃げる訳: 自国の預金の実質の目減り（予想インフレ率 − 預金金利）が、外貨の目減り（相手国の予想
++  インフレ率と、最近の値下がりのうち予想の差を超える分）を ``margin`` 超えて上回るとき
++  （``spread_of``）。相手国の物価が下がっている分は得に数えない。予想インフレ率は
++  ``expectations.expected_inflation``（Step 3a が切・記録が無いときは実績）。
++- 選ぶ通貨: 得が ``margin`` を超える通貨のうち、家計・企業がすでに多く持つ通貨。無ければ島の取引で
++  いちばん多く使う通貨（``pick_currency``）。
++- 量: 自国通貨と外貨の合計のうち、上限の割合（``household_share``・``firm_share``）× 強さ
++  （得が ``margin`` を超えた分 ÷ ``full_spread``、1 まで）を目標に、届かない分の ``speed`` ずつ
++  買い足す。生活費・運転資金の ``buffer_turns`` か月分（資本家は暮らしの分と株担保の借入の分も）は
++  自国通貨で残す。為替の値上がりで目標を超えても売り戻さない（``_want_more``）。
++- ほかの道で入った外貨（働きに出た人の仕送りと、移ってきた人の持ってきたお金）は、逃がした分
++  （``saved``。``island.ext["trade"]["fx_saved"]``）に数えず、この仕組みが無いときと同じく次の板で
++  全部売る。逃げている月だけ、その月に足す分へ先に充てる。
++- 戻り: 逃げる訳がなくなれば、逃がしてある分の ``back`` ずつゆっくり売り戻す。自国通貨が手元に
++  残す額に足りなければ、足りない分まで売る（``_want_less``）。逃げ先でない通貨を先に売り、その後の
++  手元のお金で逃げ先の量を決める。
++- 企業の清算: 施設の無くなった民営企業が売れる外貨を持つあいだは、最大 ``MAX_WINDDOWN_TURNS``
++  ターン、為替の市場での売却を待つ。売れ残った外貨は、企業と株を消す直前に元の債権の一覧
++  （未払いの賃金・未払いの税・担保割れの不足）と株主名簿だけを記録し、次の為替の段の初め
++  （``cleanup_orphans``）で、その時点の受取先に既存の清算の順（未払いの賃金 → 未払いの税 →
++  担保割れの不足 → 株主の株数の割合）で 1 回だけ分けて移す。
++"""
++
++from __future__ import annotations
++
++from collections.abc import Callable
++
++from hakoniwa_core import ledger
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import (
++    ENGINEERS,
++    GENERAL,
++    OWNERS,
++    Payer,
++    arrears,
++    banks,
++    debt,
++    expectations,
++    facility_entity,
++    funds,
++    household,
++    shares,
++)
++from hakoniwa_core.economy import companies as co
++from hakoniwa_core.economy import households as hh
++from hakoniwa_core.economy.start import next_payments
++from hakoniwa_core.economy.stats import inflation
++from hakoniwa_core.market import auction
++from hakoniwa_core.state import OWNER_PRIVATE, IslandState, WorldState
++from hakoniwa_core.trade import abroad, island_state, policy
++from hakoniwa_core.trade import fx as fxrates
++from hakoniwa_core.trade import money as fxmoney
++from hakoniwa_core.units import BASIS, part, to_basis
++
++HOUSEHOLD_LAYERS = (OWNERS, ENGINEERS, GENERAL)
++STAT_HOUSEHOLDS = "fx.holdings.households"
++STAT_FIRMS = "fx.holdings.firms"
++# 逃げている月だけ書く: 逃げ先の通貨（発行した島の番号）と、自国の預金を持つ損（年率。spread_of）
++STAT_TO = "fx.flight.to"
++STAT_LOSS = "fx.flight.loss"
++# island.ext["trade"]: 主体 → {通貨 → 逃がしてある量}。仕送りなどで入った外貨は入れない（saved）
++SAVED = "fx_saved"
++# island.ext["trade"]: 清算済み企業 → {wages, tax, deficiency, shareholders, rotate}
++LIQUIDATION = "fx_liquidation"
++MAX_WINDDOWN_TURNS = 3  # 施設ゼロの民営企業が外貨売却を待つ最大ターン数
++
++
++def enabled(config: GameConfig) -> bool:
++    """家計・民営企業の外貨預金が有効か（game.yaml の fx.foreign_deposits.enabled）。"""
++    try:
++        return bool(config.get("fx.foreign_deposits.enabled"))
++    except KeyError:
++        return False
++
++
++def _read_trade_state(island: IslandState) -> dict[str, object] | None:
++    """島の貿易状態を副作用なし（setdefault なし）で読む。"""
++    state = island.ext.get("trade")
++    return state if isinstance(state, dict) else None
++
++
++def _read_fx(island: IslandState) -> dict[str, dict[str, list[int]]]:
++    """島の外貨持ち高テーブルを副作用なし（setdefault なし）で読む。"""
++    state = _read_trade_state(island)
++    if state is None:
++        return {}
++    held = state.get("fx")
++    return held if isinstance(held, dict) else {}
++
++
++def value_of(island: IslandState, entity: str) -> int:
++    """主体 entity が持つ全外貨の、今の為替レートでの自国通貨評価額合計。"""
++    held = _read_fx(island).get(entity)
++    if not held:
++        return 0
++    total = 0
++    for key, (amount, _) in held.items():
++        if amount > 0:
++            total += fxrates.to_own(island, int(key), amount)
++    return total
++
++
++def saved(island: IslandState, entity: str, currency: int) -> int:
++    """主体 entity が逃がしてある（すぐには売らない）外貨 currency の量。仕送りや、移ってきた人の
++    持ってきた外貨のような、ほかの道で入った分は入れない（今までどおり、次の板で全部売る）。"""
++    record = (_read_trade_state(island) or {}).get(SAVED) or {}
++    amount = (record.get(entity) or {}).get(str(currency), 0)
++    return min(amount, fxmoney.holding(island, entity, currency))
++
++
++def saved_value(island: IslandState, entity: str) -> int:
++    """主体 entity が逃がしてある外貨の、自国通貨での額（全部の通貨の和）。"""
++    record = (_read_trade_state(island) or {}).get(SAVED) or {}
++    return sum(
++        fxrates.to_own(island, int(key), saved(island, entity, int(key)))
++        for key in record.get(entity) or {}
++    )
++
++
++def note_saved(island: IslandState, plans: dict[int, dict[str, int]]) -> None:
++    """板寄せの後に、逃がしてある量を書き直す。plans は通貨 → wants の返した、月の終わりに
++    持ちたい量（外貨預金が切なら空で、前の記録は消える）。買いきれなかった分は入れず、売れ残った分は
++    次の板でまた全部売りに出す。"""
++    record: dict[str, dict[str, int]] = {}
++    for currency, wanted in plans.items():
++        for entity, want in wanted.items():
++            amount = min(want, fxmoney.holding(island, entity, currency))
++            if amount > 0:
++                record.setdefault(entity, {})[str(currency)] = amount
++    state = _read_trade_state(island)
++    if record:
++        island_state(island)[SAVED] = record
++    elif state is not None:
++        state.pop(SAVED, None)
++
++
++def has_sellable_fx(island: IslandState, entity: str) -> bool:
++    """主体 entity が自国通貨で 1 以上に換算される外貨を持っているか。"""
++    held = _read_fx(island).get(entity)
++    if not held:
++        return False
++    return any(
++        amount > 0 and fxrates.to_own(island, int(key), amount) > 0
++        for key, (amount, _) in held.items()
++    )
++
++
++def spread_of(island: IslandState, other: IslandState, config: GameConfig) -> float:
++    """自国の通貨の預金と比べて、無利子の外貨を持つ得（年率）。
++
++    ``(pi_home - deposit_rate) - max(0, pi_other) - max(0, dep_past - max(0, pi_other - pi_home))``
++    自国の預金の実質の目減りから、相手の通貨の目減りを引く。相手の国の物価が下がっている分は得に
++    数えない（自国のお金が目減りしない国の人は、外国の物価が下がっても預金を移さない）。過去 12
++    ターンに相手の通貨が値下がりしていれば、予想の差を超える分も引く。
++    """
++    pi_home = expectations.expected_inflation(island, config)
++    pi_other = expectations.expected_inflation(other, config)
++    dep_rate = island.policy.deposit_rate / BASIS
++    dep_past = abroad.depreciation(island, other.id)
++    extra_dep = max(0.0, dep_past - max(0.0, pi_other - pi_home))
++    return (pi_home - dep_rate) - max(0.0, pi_other) - extra_dep
++
++
++def pick_currency(
++    world: WorldState,
++    defs: Defs,
++    config: GameConfig,
++    island: IslandState,
++    turn: int,
++) -> tuple[int | None, float]:
++    """家計・民営企業が外貨預金の逃げ先に選ぶ通貨と強さ（0.0〜1.0）。
++
++    得（spread_of）が ``margin`` を超える通貨のうち、家計・民営企業がいちばん多く持つ通貨。まだ
++    だれも持っていなければ、島の取引でいちばん多く使う通貨（現実のドルのように、手に入れやすく
++    使いやすい通貨）。強さは、選んだ通貨の得が ``margin`` を超えた分 ÷ ``full_spread``。資本取引が
++    ``free`` でないか、当てはまる通貨がなければ ``(None, 0.0)``。
++    """
++    if not enabled(config) or not may_hold(island, defs):
++        return None, 0.0
++    settings = config.get("fx.foreign_deposits")
++    margin = float(settings["margin"])
++    full_spread = max(1e-6, float(settings["full_spread"]))
++    held = private_savings(island)
++    best: tuple[int, int, int] | None = None  # (持っている額, 取引の厚み, −番号)
++    best_spread = 0.0
++    for key in sorted(fxrates.rates(island), key=int):
++        other = world.islands.get(int(key))
++        if other is None or other.id == island.id or not other.has_economy:
++            continue
++        if policy.capital_controls(other, defs) != policy.FREE:
++            continue
++        if policy.blocked(world, island.id, other.id, ""):
++            continue
++        if debt.market_closed(other, config, turn):
++            continue
++        spread = spread_of(island, other, config)
++        if spread <= margin:
++            continue
++        used = fxrates.to_own(island, other.id, fxrates.depth(island, other.id, config))
++        rank = (held.get(other.id, 0), used, -other.id)
++        if best is None or rank > best:
++            best, best_spread = rank, spread
++    if best is None:
++        return None, 0.0
++    return -best[2], min(1.0, (best_spread - margin) / full_spread)
++
++
++def may_hold(island: IslandState, defs: Defs) -> bool:
++    """島の家計・民営企業が外貨の預金を持てるか（資本取引が自由な国）。"""
++    return policy.capital_controls(island, defs) == policy.FREE
++
++
++def is_private(entity: str) -> bool:
++    """外貨預金を持つ主体（家計の層と企業）か。"""
++    return entity.startswith("hh:") or co.is_firm(entity)
++
++
++def private_savings(island: IslandState) -> dict[int, int]:
++    """家計・民営企業が逃がしてある外貨（saved）の、通貨ごとの自国通貨での額。"""
++    out: dict[int, int] = {}
++    record = (_read_trade_state(island) or {}).get(SAVED) or {}
++    for entity, held in record.items():
++        for key in held:
++            currency = int(key)
++            amount = saved(island, entity, currency)
++            if amount > 0:
++                value = fxrates.to_own(island, currency, amount)
++                out[currency] = out.get(currency, 0) + value
++    return out
++
++
++def _household_buffer(island: IslandState, defs: Defs, config: GameConfig, layer: str) -> int:
++    h = island.economy.households[layer]
++    turns = int(config.get("fx.foreign_deposits.household_buffer_turns"))
++    pi = inflation(island.economy)
++    monthly = max(
++        hh.consumption(island, layer, config, pi),
++        hh.food_cost(island, defs, config, h["persons"]),
++    )
++    buf = monthly * max(1, turns)
++    if layer == OWNERS:
++        buf = max(buf, hh.living_keep(island, defs, config) + hh.pledged(island, OWNERS))
++    return buf
++
++
++def _firm_buffer(
++    island: IslandState, defs: Defs, config: GameConfig, number: int, turn: int
++) -> int | None:
++    """民営企業が外貨預金を持てるなら自国通貨で残す運転資金バッファを返す。対象外なら None。"""
++    rec = co.record(island, number)
++    if rec is None or rec[co.OWNER] != OWNER_PRIVATE:
++        return None
++    name = co.entity(number)
++    if (
++        rec.get(co.DEFICIENCY)
++        or arrears.total(island, name) > 0
++        or arrears.total(island, name, arrears.TAX_ARREARS) > 0
++        or any(x.arrears > 0 for x in banks.loans_by_borrower(island, name))
++    ):
++        return None
++    built = [f for f in co.members(island, number) if f.built and "foreclosed" not in f.economy]
++    if not built:
++        return None
++    monthly = 0
++    for f in built:
++        fac_ent = facility_entity(f.id)
++        if (
++            arrears.total(island, fac_ent) > 0
++            or arrears.total(island, fac_ent, arrears.TAX_ARREARS) > 0
++            or any(x.arrears > 0 for x in banks.loans_by_borrower(island, fac_ent))
++        ):
++            return None
++        monthly += next_payments(island, defs, config, f) + banks.debt_service(
++            island, fac_ent, turn
++        )
++    turns = int(config.get("fx.foreign_deposits.firm_buffer_turns"))
++    return monthly * max(1, turns)
++
++
++def _short_sale(island: IslandState, entity: str, currency: int, buf: int, width: int) -> int:
++    """自国通貨が手元に残す額 buf に足りないとき、足りない分のために売る外貨 currency の量
++    （値幅の下端の値段で数える）。"""
++    short = buf - funds.available(island, Payer(entity))
++    if short <= 0:
++        return 0
++    low = max(1, auction.band(fxrates.rate(island, currency), width)[0])
++    return min(fxmoney.holding(island, entity, currency), -(-short * BASIS // low))
++
++
++def _want_more(
++    island: IslandState, entity: str, pick: int, ratio: int, speed: int, buf: int, width: int
++) -> int:
++    """主体 entity が、逃げ先の通貨 pick でこのターンの終わりに持ちたい量。
++
++    目標は、自国通貨と外貨の合計の ratio（1万分の1）。届かない分の speed（1万分の1）ずつ足す。足す
++    分には、まず仕送りなどで入った外貨（saved に入っていない分）を充て、残りを買う。買いは値幅の
++    上端の値段で数え、自国通貨は buf を残す。目標より多く逃がしてあっても売り戻さない（自国通貨が
++    下がって評価額が増えただけのことが多い）。自国通貨が buf に足りなければ、足りない分だけ売る。"""
++    have, kept = fxmoney.holding(island, entity, pick), saved(island, entity, pick)
++    sale = _short_sale(island, entity, pick, buf, width)
++    if sale > 0:
++        return min(kept, have - sale)
++    cash = funds.available(island, Payer(entity))
++    gap = part(cash + value_of(island, entity), ratio) - saved_value(island, entity)
++    if gap <= 0:
++        return kept
++    top = max(1, auction.band(fxrates.rate(island, pick), width)[1])
++    more = part(gap, speed) * BASIS // top
++    ready = min(more, have - kept)
++    return kept + ready + max(0, min(more - ready, (cash - buf) * BASIS // top))
++
++
++def _want_less(
++    island: IslandState, entity: str, currency: int, back: int, buf: int, width: int
++) -> int:
++    """逃げる訳がなくなった外貨 currency を、主体 entity がこのターンの終わりに持つ量: 逃がして
++    ある分の back（1万分の1）ずつ売り戻す（現実でも、物価が落ち着いた後の外貨預金はなかなか
++    減らない）。自国通貨が buf に足りなければ、足りない分まで売る。"""
++    have, kept = fxmoney.holding(island, entity, currency), saved(island, entity, currency)
++    sale = _short_sale(island, entity, currency, buf, width)
++    return max(0, min(kept + -kept * back // BASIS, have - sale))
++
++
++def leaving_currencies(island: IslandState, pick: int | None) -> set[int]:
++    """家計か民営企業が前に逃がしてあって、今は逃げ先 pick でない通貨。"""
++    return {currency for currency in private_savings(island) if currency != pick}
++
++
++def active_pick(
++    world: WorldState,
++    defs: Defs,
++    config: GameConfig,
++    island: IslandState,
++    turn: int,
++) -> tuple[int | None, float]:
++    """外貨預金が動き得る逃避先通貨と強度を返す（無効・銀行不在なら (None, 0.0)）。"""
++    if not enabled(config):
++        return None, 0.0
++    if not banks.active_banks(island):
++        return None, 0.0
++    pick, intensity = pick_currency(world, defs, config, island, turn)
++    if pick is None or intensity <= 0.0:
++        return None, 0.0
++    return pick, intensity
++
++
++def note_flight(
++    world: WorldState, island: IslandState, config: GameConfig, pick: int | None
++) -> None:
++    """逃げている月の、逃げ先の通貨と自国の預金を持つ損を統計に残す（画面と注意が読む）。"""
++    other = world.islands.get(pick) if pick is not None else None
++    if other is not None:
++        island.stats[STAT_TO] = other.id
++        island.stats[STAT_LOSS] = spread_of(island, other, config)
++
++
++def savers(
++    island: IslandState, defs: Defs, config: GameConfig, turn: int
++) -> list[tuple[str, int, float]]:
++    """外貨預金を持てる主体の [(主体, 自国通貨で手元に残す額, 外貨の割合の上限)]。人のいない層、
++    未払いや延滞のある企業、動く施設のない企業は入らない（持っている外貨は全部売りに出る）。資本
++    取引を止めた国では空。"""
++    if not enabled(config) or not may_hold(island, defs):
++        return []
++    settings = config.get("fx.foreign_deposits")
++    rows = []
++    for layer in HOUSEHOLD_LAYERS:
++        h = island.economy.households.get(layer)
++        if h is not None and h.get("persons", 0) > 0:
++            buf = _household_buffer(island, defs, config, layer)
++            rows.append((household(layer), buf, float(settings["household_share"])))
++    for key in sorted(island.economy.firms, key=int):
++        keep = _firm_buffer(island, defs, config, int(key), turn)
++        if keep is not None:
++            rows.append((co.entity(int(key)), keep, float(settings["firm_share"])))
++    return rows
++
++
++def wants(
++    island: IslandState,
++    config: GameConfig,
++    rows: list[tuple[str, int, float]],
++    currency: int,
++    pick: int | None,
++    intensity: float,
++    width: int,
++) -> dict[str, int]:
++    """家計・民営企業 rows（savers）が、通貨 currency をこのターンの終わりに持ちたい量（主体 →
++    外貨の量）。その時点の手元のお金から決めるので、通貨ごとに板寄せの直前に呼ぶ。"""
++    if not rows:
++        return {}
++    settings = config.get("fx.foreign_deposits")
++    speed, back = to_basis(float(settings["speed"])), to_basis(float(settings["back"]))
++    out: dict[str, int] = {}
++    for entity, buf, share in rows:
++        if currency == pick and intensity > 0.0:
++            ratio = to_basis(share * intensity)
++            want = _want_more(island, entity, currency, ratio, speed, buf, width)
++        else:
++            want = _want_less(island, entity, currency, back, buf, width)
++        if want > 0:
++            out[entity] = want
++    return out
++
++
++def _split_capped(
++    amount: int,
++    weights: dict[str, int],
++    caps: dict[str, int],
++    rotate: int,
++) -> list[tuple[str, int]]:
++    """amount を weights の比率で配分しつつ、各受取人の上限 caps[k] を超えた分を残りの受取人へ
++    再配分する。"""
++    total_cap = sum(v for v in caps.values() if v > 0)
++    if amount <= 0 or total_cap <= 0:
++        return []
++    if amount >= total_cap:
++        return [(k, caps[k]) for k in sorted(caps) if caps[k] > 0]
++    alloc = {k: 0 for k in weights}
++    active = {k: v for k, v in weights.items() if v > 0 and caps.get(k, 0) > 0}
++    rem = amount
++    while rem > 0 and active:
++        overflow = 0
++        for holder, qty in shares.split(rem, active, rotate):
++            room = caps[holder] - alloc[holder]
++            give = min(qty, room)
++            alloc[holder] += give
++            overflow += qty - give
++            if alloc[holder] >= caps[holder]:
++                active.pop(holder, None)
++        rem = overflow
++    return [(k, alloc[k]) for k in sorted(alloc) if alloc[k] > 0]
++
++
++def _pay_stage(
++    island: IslandState,
++    rem_by_cur: dict[int, int],
++    owed: dict[str, int],
++    kind: str,
++    dest_fn: Callable[[str], str],
++    rotate: int,
++    prior_alloc: dict[str, dict[int, int]] | None = None,
++) -> list[list[object]]:
++    """1 つの優先順位ステージ（未払い賃金・税・担保割れ不足）の債権 owed を、
++    過払い 0 の範囲で複数通貨残高 rem_by_cur から配分し、
++    [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
++
++    - ``prior_alloc``（最終受取先 → 通貨 → 既配分累積数量）を引き継ぎ、同一受取先・同一通貨に
++      複数ステージが跨る場合（例: 税と破綻行の担保割れ不足がともに政府宛て）でも累積評価額が
++      債権合計を超えないよう増分評価額で判定する。
++    - Pass 0: 単一通貨で全受取人の債権を過払い 0（増分評価額がちょうど残債と一致）で一括完済
++      できるなら、小額通貨を後段に残すため高レート通貨から優先して完済する。
++    - Pass 1: 高レート降順で、各受取人の累積評価額増分が債権額を超えない範囲を充当する。
++    - どの残存通貨の最小単位でも残債を超えてしまう端は配分せずに残し、呼び出し元が
++      未配分として清算後の孤児回収（hh:owners → hh:general → gov）へ委ねる。
++    """
++    if not any(v > 0 for v in owed.values()):
++        return []
++    rates = {cur_id: max(1, fxrates.rate(island, cur_id)) for cur_id in rem_by_cur}
++    cum_alloc: dict[str, dict[int, int]] = prior_alloc if prior_alloc is not None else {}
++    stage_alloc: dict[str, dict[int, int]] = {}
++
++    def _cum_qty(holder: str, cur_id: int) -> int:
++        return cum_alloc.get(dest_fn(holder), {}).get(cur_id, 0)
++
++    def _give(holder: str, cur_id: int, add_qty: int) -> None:
++        if add_qty <= 0:
++            return
++        dest = dest_fn(holder)
++        cum_per_cur = cum_alloc.setdefault(dest, {})
++        prev_cum = cum_per_cur.get(cur_id, 0)
++        prev_eval = fxrates.to_own(island, cur_id, prev_cum)
++        new_cum = prev_cum + add_qty
++        new_eval = fxrates.to_own(island, cur_id, new_cum)
++        cum_per_cur[cur_id] = new_cum
++        per_cur = stage_alloc.setdefault(holder, {})
++        per_cur[cur_id] = per_cur.get(cur_id, 0) + add_qty
++        rem_by_cur[cur_id] -= add_qty
++        left = max(0, owed.get(holder, 0) - (new_eval - prev_eval))
++        if left > 0:
++            owed[holder] = left
++        else:
++            owed.pop(holder, None)
++
++    cur_desc = sorted((c for c, r in rem_by_cur.items() if r > 0), key=lambda c: (-rates[c], c))
++
++    # Pass 0: 単一通貨で全受取人の債権を過払い 0（増分評価額が残債と一致）で一括完済できる通貨
++    pos = {k: v for k, v in owed.items() if v > 0}
++    for cur_id in cur_desc:
++        rate = rates[cur_id]
++        need: dict[str, int] = {}
++        exact = True
++        for holder, v in pos.items():
++            prev_qty = _cum_qty(holder, cur_id)
++            prev_eval = fxrates.to_own(island, cur_id, prev_qty)
++            target_eval = prev_eval + v
++            need_total = -(-target_eval * BASIS // rate)
++            if fxrates.to_own(island, cur_id, need_total) != target_eval:
++                exact = False
++                break
++            need[holder] = need_total - prev_qty
++        if exact and sum(need.values()) <= rem_by_cur[cur_id]:
++            for holder in sorted(need):
++                _give(holder, cur_id, need[holder])
++            break
++
++    # Pass 1: 高レート降順で過払い 0（各受取人の累積評価額増分 <= 債権額）の範囲を充当
++    for cur_id in cur_desc:
++        rate = rates[cur_id]
++        while True:
++            rem = rem_by_cur.get(cur_id, 0)
++            pos = {k: v for k, v in owed.items() if v > 0}
++            if rem <= 0 or not pos:
++                break
++            if rate >= BASIS:
++                caps: dict[str, int] = {}
++                for holder, v in pos.items():
++                    prev_qty = _cum_qty(holder, cur_id)
++                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
++                    max_total = ((prev_eval + v + 1) * BASIS - 1) // rate
++                    add_cap = max(0, max_total - prev_qty)
++                    if add_cap > 0:
++                        caps[holder] = add_cap
++                if not caps:
++                    break
++                weights = {k: pos[k] for k in caps}
++                given_any = False
++                for holder, qty in _split_capped(rem, weights, caps, rotate):
++                    if qty > 0:
++                        _give(holder, cur_id, qty)
++                        given_any = True
++                if not given_any:
++                    break
++            else:
++                eligible: dict[str, int] = {}
++                for holder, v in pos.items():
++                    prev_qty = _cum_qty(holder, cur_id)
++                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
++                    max_delta = min(v, fxrates.to_own(island, cur_id, prev_qty + rem) - prev_eval)
++                    if max_delta > 0:
++                        eligible[holder] = max_delta
++                if not eligible:
++                    break
++                avail_own = max(fxrates.to_own(island, cur_id, rem), max(eligible.values()))
++                given_any = False
++                for holder, own_alloc in _split_capped(avail_own, eligible, eligible, rotate):
++                    rem_now = rem_by_cur[cur_id]
++                    prev_qty = _cum_qty(holder, cur_id)
++                    prev_eval = fxrates.to_own(island, cur_id, prev_qty)
++                    need_total = -(-(prev_eval + own_alloc) * BASIS // rate)
++                    add_qty = need_total - prev_qty
++                    if add_qty > rem_now:
++                        max_delta = fxrates.to_own(island, cur_id, prev_qty + rem_now) - prev_eval
++                        if max_delta <= 0:
++                            continue
++                        need_total = -(-(prev_eval + max_delta) * BASIS // rate)
++                        add_qty = need_total - prev_qty
++                    if add_qty > 0:
++                        _give(holder, cur_id, add_qty)
++                        given_any = True
++                if not given_any:
++                    break
++
++    out: list[list[object]] = []
++    for cur_id in sorted(rem_by_cur):
++        for holder in sorted(stage_alloc):
++            qty = stage_alloc[holder].get(cur_id, 0)
++            if qty > 0:
++                out.append([cur_id, dest_fn(holder), qty, kind])
++    return out
++
++
++def _allocate_fx_entries(
++    island: IslandState,
++    currencies: list[tuple[int, int]],
++    wages_owed: dict[str, int],
++    tax_owed: list[int],
++    deficiency_owed: dict[str, int],
++    shareholders: dict[str, int],
++    rotate: int,
++) -> list[list[object]]:
++    """外貨残高 [(通貨, 額)] を全通貨横断で既存の清算順
++    （未払い賃金 → 未払いの税 → 担保割れの不足 → 株主）に沿って過払い 0 で配分した
++    [[通貨, 帰属先, 額, 仕訳種別], ...] を返す。
++    同一受取先・通貨への累積配分量をステージ横断で引き継ぎ、先の順位に未弁済が残る場合は
++    下の順位へ渡さず打ち切り、払えない端は未配分として清算後の孤児回収へ残す。"""
++    rem_by_cur: dict[int, int] = {}
++    for cur_id, amount in currencies:
++        if amount > 0:
++            rem_by_cur[cur_id] = rem_by_cur.get(cur_id, 0) + amount
++    if not rem_by_cur:
++        return []
++
++    prior_alloc: dict[str, dict[int, int]] = {}
++    out: list[list[object]] = []
++    # 1. 未払い賃金
++    out.extend(
++        _pay_stage(
++            island, rem_by_cur, wages_owed, "wage_arrears_paid", lambda k: k, rotate, prior_alloc
++        )
++    )
++    if any(v > 0 for v in wages_owed.values()):
++        return out
++
++    # 2. 未払いの税
++    if tax_owed[0] > 0:
++        tax_map = {ledger.GOV: tax_owed[0]}
++        out.extend(
++            _pay_stage(
++                island, rem_by_cur, tax_map, "tax_arrears_paid", lambda k: k, rotate, prior_alloc
++            )
++        )
++        tax_owed[0] = tax_map.get(ledger.GOV, 0)
++    if tax_owed[0] > 0:
++        return out
++
++    # 3. 担保割れの不足（貸し手銀行。破綻済み銀行の分は最終受取人である政府へ合算して判定）
++    def_by_dest: dict[str, int] = {}
++    banks_by_dest: dict[str, list[str]] = {}
++    for bank in sorted(deficiency_owed):
++        amt = deficiency_owed[bank]
++        if amt > 0:
++            dest = ledger.GOV if (ledger.is_bank(bank) and banks.is_failed(island, bank)) else bank
++            def_by_dest[dest] = def_by_dest.get(dest, 0) + amt
++            banks_by_dest.setdefault(dest, []).append(bank)
++    orig_def_by_dest = dict(def_by_dest)
++    out.extend(
++        _pay_stage(
++            island,
++            rem_by_cur,
++            def_by_dest,
++            "foreclosure_recovery",
++            lambda k: k,
++            rotate,
++            prior_alloc,
++        )
++    )
++    for dest, orig_amt in orig_def_by_dest.items():
++        paid = orig_amt - def_by_dest.get(dest, 0)
++        for bank in banks_by_dest[dest]:
++            owed = deficiency_owed.get(bank, 0)
++            used = min(owed, paid)
++            paid -= used
++            left = owed - used
++            if left > 0:
++                deficiency_owed[bank] = left
++            else:
++                deficiency_owed.pop(bank, None)
++    if any(v > 0 for v in def_by_dest.values()):
++        return out
++
++    # 4. 全債権完済後の残余を株主の名簿の株数割合で帰属
++    table = {k: v for k, v in shareholders.items() if v > 0}
++    if not table:
++        table = {ledger.GOV: 1}
++    for cur_id in sorted(c for c, r in rem_by_cur.items() if r > 0):
++        rem = rem_by_cur[cur_id]
++        for holder, qty in shares.split(rem, table, rotate):
++            if qty > 0:
++                out.append([cur_id, holder, qty, "equity_return"])
++        rem_by_cur[cur_id] = 0
++    return out
++
++
++def plan_liquidation(
++    island: IslandState,
++    number: int,
++    claims: dict[str, object],
++    deficiency: dict[str, int] | None,
++    rotate: int,
++) -> None:
++    """消滅する民営企業 number の元債権と株主名簿を、企業と株を消す直前に記録する。
++
++    解散時点では配分を確定せず、元の債権一覧（未払い賃金・未払いの税・担保割れの不足）と
++    株主名簿のみを保存し、次の為替の段の冒頭（``cleanup_orphans``）で移管時点の最終受取先を
++    解決・合流したうえで ``_allocate_fx_entries`` により 1 回だけ配分・移管する。
++    自身の保有外貨も、先に解散した別企業の株主名簿からの参照もなければ何も書き込まない。
++    """
++    name = co.entity(number)
++    raw_held = _read_fx(island).get(name) or {}
++    has_own_fx = any(int(amount) > 0 for amount, _ in raw_held.values())
++
++    trade_state = _read_trade_state(island)
++    existing_plans = trade_state.get(LIQUIDATION) if trade_state is not None else None
++    referenced = False
++    if isinstance(existing_plans, dict):
++        for src, rec in existing_plans.items():
++            if src == name or not isinstance(rec, dict):
++                continue
++            holders = rec.get("shareholders")
++            if isinstance(holders, dict) and int(holders.get(name, 0)) > 0:
++                referenced = True
++                break
++
++    if not has_own_fx and not referenced:
++        return
++
++    raw_wages = claims.get(arrears.WAGES)
++    wages_owed = (
++        {str(k): int(v) for k, v in raw_wages.items() if int(v) > 0}
++        if isinstance(raw_wages, dict)
++        else {}
++    )
++    raw_tax = claims.get(arrears.TAXES, 0)
++    tax_owed = int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0
++    deficiency_owed = (
++        {str(k): int(v) for k, v in deficiency.items() if int(v) > 0}
++        if isinstance(deficiency, dict)
++        else {}
++    )
++    shareholders = {str(k): int(v) for k, v in shares.holders(island, number).items() if int(v) > 0}
++
++    plans = island_state(island).setdefault(LIQUIDATION, {})
++    plans[name] = {
++        "wages": wages_owed,
++        "tax": tax_owed,
++        "deficiency": deficiency_owed,
++        "shareholders": shareholders,
++        "rotate": int(rotate),
++    }
++
++
++def _fallback_household(island: IslandState, prefer_owners: bool = False) -> str:
++    if prefer_owners and (island.economy.households.get(OWNERS) or {}).get("persons", 0) > 0:
++        return household(OWNERS)
++    if (island.economy.households.get(GENERAL) or {}).get("persons", 0) > 0:
++        return household(GENERAL)
++    return ledger.GOV
++
++
++def _resolve_target(world: WorldState, island: IslandState, dest: str) -> tuple[int, str]:
++    parsed = abroad.parse_holder(dest)
++    if parsed is not None:
++        if parsed[0] in world.islands:
++            return parsed
++        return (island.id, _fallback_household(island, prefer_owners=True))
++    if ledger.is_bank(dest):
++        if banks.is_failed(island, dest):
++            return (island.id, ledger.GOV)
++        return (island.id, dest)
++    if dest.startswith("hh:"):
++        layer = hh.layer_of(dest)
++        rec = island.economy.households.get(layer) if layer is not None else None
++        if rec is None or rec.get("persons", 0) <= 0:
++            return (island.id, _fallback_household(island, prefer_owners=False))
++        return (island.id, dest)
++    if co.is_firm(dest):
++        if str(co.number_of(dest)) not in island.economy.firms:
++            return (island.id, _fallback_household(island, prefer_owners=True))
++        return (island.id, dest)
++    return (island.id, dest)
++
++
++def _target_key(island: IslandState, target: tuple[int, str]) -> str:
++    return target[1] if target[0] == island.id else abroad.holder_name(target[0], target[1])
++
++
++def _resolve_dest_key(
++    world: WorldState,
++    island: IslandState,
++    dest: str,
++    remaining_pending: set[str],
++    target_by_key: dict[str, tuple[int, str]],
++    *,
++    allow_pending: bool = False,
++) -> str:
++    """移管時点の最終受取先を解決し、target_by_key へ登録したキーを返す。"""
++    if allow_pending and dest in remaining_pending:
++        target_by_key[dest] = (island.id, dest)
++        return dest
++    target = _resolve_target(world, island, dest)
++    key = _target_key(island, target)
++    target_by_key[key] = target
++    return key
++
++
++def _liquidation_order(pending: dict[str, dict[str, object]]) -> list[str]:
++    """連鎖清算で子会社を親会社より先に処理する決定論的順序を返す。"""
++    edges: dict[str, set[str]] = {name: set() for name in pending}
++    indeg: dict[str, int] = {name: 0 for name in pending}
++    for name, rec in pending.items():
++        holders = rec.get("shareholders")
++        if not isinstance(holders, dict):
++            continue
++        for holder, qty in holders.items():
++            if int(qty) > 0 and holder in pending and holder != name and holder not in edges[name]:
++                edges[name].add(holder)
++                indeg[holder] += 1
++
++    def _sort_key(ent: str) -> tuple[int, str]:
++        return (co.number_of(ent) if co.is_firm(ent) else -1, ent)
++
++    order: list[str] = []
++    remaining = set(pending)
++    while remaining:
++        ready = sorted((n for n in remaining if indeg[n] == 0), key=_sort_key)
++        node = ready[0] if ready else min(remaining, key=_sort_key)
++        order.append(node)
++        remaining.remove(node)
++        for nxt in edges[node]:
++            if nxt in remaining:
++                indeg[nxt] -= 1
++    return order
++
++
++def _transfer_liquidation_fx(
++    world: WorldState,
++    island: IslandState,
++    src_entity: str,
++    cur_id: int,
++    target: tuple[int, str],
++    move: int,
++    kind: str,
++) -> None:
++    if move <= 0 or target == (island.id, src_entity):
++        return
++    if kind == "foreclosure_recovery" and target[0] == island.id and ledger.is_bank(target[1]):
++        book_val = 0
++    else:
++        book_val = fxmoney.cost_of(island, src_entity, cur_id, move)
++    fxmoney.transfer(
++        world,
++        cur_id,
++        (island.id, src_entity),
++        target,
++        move,
++        kind,
++        book_val,
++    )
++
++
++def cleanup_orphans(world: WorldState, island: IslandState, config: GameConfig) -> None:
++    """清算済み企業の残余外貨を移管し、孤児外貨や 0 人家計層の外貨を整合回収する（為替の段冒頭）。
++
++    - 解散時に ``plan_liquidation`` が保存した元債権一覧と株主名簿をもとに、移管時点の
++      最終受取先（破綻済み銀行は政府、0 人家計層は代替層、消滅済み企業は資本家階級など）を
++      先に解決・合流させたうえで ``_allocate_fx_entries`` により 1 回だけ配分・移管する
++      （途中 OFF 後も整合を保つ）。
++    - 同じターンに清算される親子企業がある場合は、子会社の株主帰属分を親会社の原資に合流させ、
++      親会社側で合算のうえ最終受取先へ移管する。
++    - 過払い防止で配分できない端や計画外の消滅済み民営企業 ``firm:<番号>`` に残った外貨は、
++      資本家階級（不在なら一般層や政府）へ ``equity_return`` で引き継ぐ。
++    - 外貨預金が有効なとき、存在しないまたは人数 0 の家計層 ``hh:<層>`` に残った外貨は
++      ``hh:general``（不在なら ``gov``）へ ``layer_transfer`` で引き継ぐ。
++    """
++    state = _read_trade_state(island)
++    plans = state.pop(LIQUIDATION, None) if state is not None else None
++    if isinstance(plans, dict) and plans:
++        pending: dict[str, dict[str, object]] = {
++            str(name): rec for name, rec in plans.items() if isinstance(rec, dict)
++        }
++        pool: dict[str, dict[int, dict[str, int]]] = {}
++        raw_fx = _read_fx(island)
++        for name in pending:
++            held = raw_fx.get(name) or {}
++            for key, (amount, _) in sorted(held.items(), key=lambda kv: int(kv[0])):
++                cur_id = int(key)
++                amt = int(amount)
++                if amt > 0 and cur_id in world.islands:
++                    pool.setdefault(name, {}).setdefault(cur_id, {})[name] = amt
++
++        remaining_pending = set(pending)
++        for name in _liquidation_order(pending):
++            remaining_pending.discard(name)
++            source_by_cur = pool.get(name, {})
++            combined = [
++                (cur_id, sum(per_src.values()))
++                for cur_id, per_src in sorted(source_by_cur.items())
++                if sum(per_src.values()) > 0
++            ]
++            if not combined:
++                continue
++
++            rec = pending[name]
++            target_by_key: dict[str, tuple[int, str]] = {}
++
++            raw_wages = rec.get("wages")
++            wages_owed: dict[str, int] = {}
++            if isinstance(raw_wages, dict):
++                for holder, amt in sorted(raw_wages.items()):
++                    val = int(amt)
++                    if val > 0:
++                        dest_key = _resolve_dest_key(
++                            world, island, str(holder), remaining_pending, target_by_key
++                        )
++                        wages_owed[dest_key] = wages_owed.get(dest_key, 0) + val
++
++            raw_tax = rec.get("tax", 0)
++            tax_val = int(raw_tax) if isinstance(raw_tax, int) and raw_tax > 0 else 0
++            tax_owed = [tax_val]
++            if tax_val > 0:
++                target_by_key[ledger.GOV] = (island.id, ledger.GOV)
++
++            raw_def = rec.get("deficiency")
++            deficiency_owed: dict[str, int] = {}
++            if isinstance(raw_def, dict):
++                for bank, amt in sorted(raw_def.items()):
++                    val = int(amt)
++                    if val > 0:
++                        dest_key = _resolve_dest_key(
++                            world, island, str(bank), remaining_pending, target_by_key
++                        )
++                        deficiency_owed[dest_key] = deficiency_owed.get(dest_key, 0) + val
++
++            raw_sh = rec.get("shareholders")
++            shareholders: dict[str, int] = {}
++            if isinstance(raw_sh, dict):
++                for holder, qty in sorted(raw_sh.items()):
++                    val = int(qty)
++                    if val > 0:
++                        dest_key = _resolve_dest_key(
++                            world,
++                            island,
++                            str(holder),
++                            remaining_pending,
++                            target_by_key,
++                            allow_pending=True,
++                        )
++                        shareholders[dest_key] = shareholders.get(dest_key, 0) + val
++
++            raw_rot = rec.get("rotate", 0)
++            rotate = int(raw_rot) if isinstance(raw_rot, int) else 0
++            allocated = _allocate_fx_entries(
++                island,
++                combined,
++                wages_owed,
++                tax_owed,
++                deficiency_owed,
++                shareholders,
++                rotate,
++            )
++
++            for entry in allocated:
++                cur_id = int(entry[0])
++                dest_key = str(entry[1])
++                need = int(entry[2])
++                kind = str(entry[3])
++                per_src = source_by_cur.get(cur_id, {})
++                acct_order = ([name] if name in per_src else []) + sorted(
++                    s for s in per_src if s != name
++                )
++                for acct in acct_order:
++                    avail = per_src.get(acct, 0)
++                    if avail <= 0 or need <= 0:
++                        continue
++                    take = min(avail, need)
++                    per_src[acct] = avail - take
++                    need -= take
++                    if dest_key in remaining_pending:
++                        dst_per_src = pool.setdefault(dest_key, {}).setdefault(cur_id, {})
++                        dst_per_src[acct] = dst_per_src.get(acct, 0) + take
++                    else:
++                        target = target_by_key.get(dest_key, (island.id, dest_key))
++                        _transfer_liquidation_fx(world, island, acct, cur_id, target, take, kind)
++
++    held_table = _read_fx(island)
++    if not held_table:
++        return
++    is_on = enabled(config)
++    hh_dest = _fallback_household(island, prefer_owners=False)
++    firm_dest = _fallback_household(island, prefer_owners=True)
++
++    for entity in sorted(list(held_table)):
++        dest_ent: str | None = None
++        kind = ""
++        if co.is_firm(entity):
++            if str(co.number_of(entity)) not in island.economy.firms:
++                dest_ent, kind = firm_dest, "equity_return"
++        elif is_on and entity.startswith("hh:"):
++            layer = hh.layer_of(entity)
++            if layer is None:
++                continue
++            rec = island.economy.households.get(layer)
++            if rec is None or rec.get("persons", 0) <= 0:
++                if entity != hh_dest:
++                    dest_ent, kind = hh_dest, "layer_transfer"
++        if dest_ent is None:
++            continue
++        for key, (amount, book_val) in sorted(list(held_table.get(entity, {}).items())):
++            if amount <= 0 or int(key) not in world.islands:
++                continue
++            fxmoney.transfer(
++                world,
++                int(key),
++                (island.id, entity),
++                (island.id, dest_ent),
++                amount,
++                kind,
++                book_val,
++            )
++
++
++def write_stats(island: IslandState, config: GameConfig) -> None:
++    """外貨預金が有効なとき、家計・民営企業が逃がしてある外貨の額（自国通貨）を統計に記録する。"""
++    if not enabled(config):
++        return
++    hh_total = 0
++    firm_total = 0
++    for entity in (_read_trade_state(island) or {}).get(SAVED) or {}:
++        if co.is_firm(entity):
++            firm_total += saved_value(island, entity)
++        else:
++            hh_total += saved_value(island, entity)
++    island.stats[STAT_HOUSEHOLDS] = hh_total
++    island.stats[STAT_FIRMS] = firm_total
+diff --git a/hakoniwa_core/trade/fx.py b/hakoniwa_core/trade/fx.py
+index 9b8f53625..ce83d6d2e 100644
+--- a/hakoniwa_core/trade/fx.py
++++ b/hakoniwa_core/trade/fx.py
+@@ -8,7 +8,8 @@
+ です。買い手は自国通貨で払って C を受け取り、売り手は C を渡して自国通貨を受け取ります。自国の帳簿で
+ はふつうの支払い、C の島の帳簿では非居住者の預金の付け替えになります（money.transfer）。
+ 
+-板寄せは財の市場と同じ clear で、値幅は fx.band（1ターン ±2%）です。注文は量を5つの段に分け、買いは
++板寄せは財の市場と同じ clear で、値幅は fx.band（1ターン ±2%。物価が跳ね上がった国の板だけ、
++board_width で広がる）です。注文は量を5つの段に分け、買いは
+ 「前のレート」から「値幅の上端と、輸入が引き合う一番高いレートの低いほう」まで、売りは「前のレート」から
+ 「値幅の下端と、輸出が引き合う一番低いレートの高いほう」までの指値にします。
+ 
+@@ -55,7 +56,8 @@ from collections.abc import Callable
+ from dataclasses import dataclass, field
+ 
+ from hakoniwa_core import ledger
+-from hakoniwa_core.economy import Payer, books, funds
++from hakoniwa_core.dates import TURNS_PER_YEAR
++from hakoniwa_core.economy import Payer, books, expectations, funds
+ from hakoniwa_core.market import auction
+ from hakoniwa_core.market.auction import Order
+ from hakoniwa_core.state import IslandState, LogEntry, TradeRecord, WorldState
+@@ -162,6 +164,8 @@ class Book:
+     meets_demand: bool = False
+     # FX-134: 受け身の注文で決まったレートを、約定した量の分だけ動かす（fx.rate_moves_by_size）
+     by_size: bool = False
++    # 約定の後: 売り買いがあったのに値幅の上の端で止まり、そこまで払う買いが残ったか（FX-147）
++    stuck: bool = False
+ 
+ 
+ def add_buy(
+@@ -331,6 +335,7 @@ def clear(
+         used = min(amount, paid.get(payer, 0))
+         paid[payer] = paid.get(payer, 0) - used
+         funds.release(island, payer, amount - used)
++    book.stuck = _stuck(book, result, price)
+     rates(island)[str(currency)] = price
+     other = world.islands.get(currency)
+     if other is not None and has_rate(other, island.id):  # 同じ組のレートは1つ
+@@ -345,6 +350,18 @@ def clear(
+     return price, result.volume, result.demand, result.supply
+ 
+ 
++def _stuck(book: Book, result: auction.Result, price: int) -> bool:
++    """売り買いのあった板が値幅の上の端で止まり、そこまで払う買いが残ったか。売り手が 1 人もいない
++    板は、値幅を広げてもレートが飛ぶだけで約定は増えないので、数えない。"""
++    if result.volume <= 0 or price < result.high:
++        return False
++    return any(
++        got < o.quantity
++        for (o, _, _), got in zip(book.buys, result.bought, strict=True)
++        if auction.buy_limit(o, result.high) >= price
++    )
++
++
+ def _borrow_for_sells(
+     island: IslandState, currency: int, book: Book, matches: list[tuple[int, int, int]], price: int
+ ) -> None:
+@@ -588,3 +605,97 @@ def _realized(island: IslandState, entity: str, gain: int) -> None:
+ 
+ def band_width(config) -> int:
+     return to_basis(config.get("fx.band"))
++
++
++def follow_limit(config) -> float:
++    """ふだんの値幅（fx.band）いっぱいに毎月動いて、1 年に追いつける物価の差（年率。2% なら
++    27%）。"""
++    return (1 + float(config.get("fx.band"))) ** TURNS_PER_YEAR - 1
++
++
++USUAL = "fx_usual"  # 貿易の状態: 通貨 → 外貨の値打ち（worth_of）の、ふだんの高さ
++
++
++def worth_of(world: WorldState, island: IslandState, currency: int) -> float:
++    """外貨 1 単位で買える自国の物の量（島のレート × 相手の国の物価 ÷ 自国の物価。物価は前の
++    月）。分からないときは 0。"""
++    other = world.islands.get(currency)
++    rate = rates(island).get(str(currency), 0)
++    if other is None or not other.has_economy or rate <= 0:
++        return 0.0
++    home, abroad = (
++        who.economy.cpi_history[-1] if who.economy.cpi_history else 0.0 for who in (island, other)
++    )
++    return rate * abroad / home if home > 0 and abroad > 0 else 0.0
++
++
++def note_usual(world: WorldState, island: IslandState, config) -> None:
++    """外貨の値打ち（worth_of）の、ふだんの高さをならして覚える（長さは fx.crisis_band の
++    memory_turns）。切なら覚えない（前の記録は消す）。"""
++    settings = config.get("fx.crisis_band")
++    if not settings["enabled"]:
++        island_state(island).pop(USUAL, None)
++        return
++    memory = max(1, int(settings["memory_turns"]))
++    for key in sorted(rates(island), key=int):
++        now = worth_of(world, island, int(key))
++        if now > 0:
++            record = island_state(island).setdefault(USUAL, {})
++            usual = record.get(key) or now
++            record[key] = usual * (now / usual) ** (1 / memory)
++
++
++def lags_prices(world: WorldState, island: IslandState, currency: int) -> bool:
++    """通貨の値下がりが、物価の上がりに追いついていないか（外貨の値打ちが、ふだんより低いか）。"""
++    usual = island_state(island).get(USUAL, {}).get(str(currency), 0.0)
++    return 0 < worth_of(world, island, currency) < usual
++
++
++def in_crisis(world: WorldState, island: IslandState, currency: int, config) -> bool:
++    """ふだんの値幅では足りない板か: 島の物価が、通貨 currency の国より年 follow_limit を超えて速く
++    上がると見られていて、通貨の値下がりがまだ物価に追いついていない（lags_prices）。
++    物価が下がると見られている分は数えない（逃げの得の数え方と同じ。deposits.spread_of）。相手の国の
++    方が速い板は入れない（外貨の買いが並ぶのは、物価が跳ね上がった国の板だけ）。"""
++    other = world.islands.get(currency)
++    if other is None or not lags_prices(world, island, currency):
++        return False
++    home, abroad = (
++        max(0.0, expectations.expected_inflation(who, config)) for who in (island, other)
++    )
++    return home - abroad > follow_limit(config)
++
++
++STUCK = "fx_stuck"  # 貿易の状態: 通貨 → 値幅を倍にした回数（fx.crisis_band）
++
++
++def board_width(world: WorldState, island: IslandState, currency: int, config) -> int:
++    """島の通貨と通貨 currency の板の、このターンの値幅（1万分の1）。ふだんは fx.band。
++
++    fx.crisis_band（W-55）が入なら、物価が跳ね上がった国の板（in_crisis）だけ、値幅の上の端で外貨の
++    買いが残った月が続くたびに幅を倍にする（max まで。回数は note_stuck）。"""
++    base = band_width(config)
++    settings = config.get("fx.crisis_band")
++    if not settings["enabled"]:
++        return base
++    times = island_state(island).get(STUCK, {}).get(str(currency), 0)
++    if not times or not in_crisis(world, island, currency, config):
++        return base
++    return max(base, min(base * 2**times, to_basis(settings["max"])))
++
++
++def note_stuck(world: WorldState, island: IslandState, currency: int, book: Book, config) -> None:
++    """板寄せの後に、値幅を倍にする回数を数える: 上の端で買いが残れば 1 つ増やし（幅が max に着く
++    まで）、そうでなければ 1 つ減らす。物価の差が閉じるか、通貨が物価に追いつけば 0 に戻す。"""
++    settings = config.get("fx.crisis_band")
++    if not settings["enabled"]:
++        return
++    record = island_state(island).setdefault(STUCK, {})
++    times = record.pop(str(currency), 0)
++    if not in_crisis(world, island, currency, config):
++        return
++    if not book.stuck:
++        times = max(0, times - 1)
++    elif band_width(config) * 2**times < to_basis(settings["max"]):
++        times += 1
++    if times:
++        record[str(currency)] = times

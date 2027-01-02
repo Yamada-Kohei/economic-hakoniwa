@@ -1,0 +1,181 @@
+diff --git a/hakoniwa_core/modules/failures/__init__.py b/hakoniwa_core/modules/failures/__init__.py
+index a25032d..4e83c88 100644
+--- a/hakoniwa_core/modules/failures/__init__.py
++++ b/hakoniwa_core/modules/failures/__init__.py
+@@ -20,8 +20,9 @@
+   banking.capital_floor」の大きい方まで（準備預金が、最低限と次のターンの職員の賃金に足りなければ、
+   その分も）注入し、銀行は国営銀行として残る（融資の少ない銀行が、次の貸し倒れですぐまた破綻しない
+   ように）。
+-- 引き継ぎ: 預金・融資・国債・銀行間の貸し借りを、健全な銀行のうち預金の最も多い銀行（引き継いでも
+-  自己資本比率が規制の値を下回らない銀行があれば、そのうち預金の最も多い銀行）に移す。危ない融資を
++- 引き継ぎ: 預金・融資・国債・銀行間の貸し借り・外国の資産を、健全な銀行のうち預金の最も多い銀行
++  （引き継いでも自己資本比率が規制の値を下回らない銀行があれば、そのうち預金の最も多い銀行）に移す。
++  外国の資産は、処理を待つ間は破綻した銀行が持ったままにする（BK-61。trade/abroad.py）。危ない融資を
+   安く見た分は、預金保険から引き継ぐ銀行に渡る（後で貸し倒れても引き継いだ銀行が倒れないように）。
+ - 清算: 融資をすべて額面の banking.liquidation_price で健全な銀行に売ったとして損失を数え、引き継ぎ
+   と同じく移す（安く買えた分は買った銀行の得になる）。
+@@ -65,7 +66,7 @@ from hakoniwa_core.economy import (
+ from hakoniwa_core.modules.banking import is_planned
+ from hakoniwa_core.registry import IslandStage, OrderFailed, OrderHandler, Registry
+ from hakoniwa_core.state import OWNER_STATE, Facility, IslandState, LogEntry
+-from hakoniwa_core.trade import closed, traders
++from hakoniwa_core.trade import abroad, closed, traders
+ from hakoniwa_core.trade import orders as ship_orders
+ from hakoniwa_core.turn.context import StageContext
+ from hakoniwa_core.units import part, to_basis
+@@ -549,6 +550,7 @@ def transfer(
+ def _absorb(island: IslandState, ctx: StageContext, f: Facility, bank: str, target: str) -> None:
+     """bank（施設 f）のすべてを target に移し、bank の施設をなくす（引き継ぎ・清算・合併）。"""
+     _move_everything(island, bank, target)
++    abroad.pass_on(island, bank, target)  # 外貨と外国の国債（BK-61）
+     fac.vacate(island, f)
+     island.economy.banks.remove(f.id)
+     for entity, number in list(island.economy.deposit_bank.items()):
+diff --git a/hakoniwa_core/modules/trade/__init__.py b/hakoniwa_core/modules/trade/__init__.py
+index dd552a8..3e2d036 100644
+--- a/hakoniwa_core/modules/trade/__init__.py
++++ b/hakoniwa_core/modules/trade/__init__.py
+@@ -1097,6 +1097,8 @@ class _Round:
+         ids = sorted(self.ids)
+         for i in ids:
+             island = self.world.islands[i]
++            # なくなった銀行の外貨は、為替で売る前に、引き継いだ銀行に付け替える（BK-61）
++            abroad.hand_over(self.world, island)
+             # 国庫直轄への付け替え（FX-115）や為替の売りより先に、閉じた商社の融通を返す。
+             closed.repay_loans(self.world, island)
+             self._split_treasury(island, dues.get(i, {}), monthly.get(i, {}))
+diff --git a/hakoniwa_core/trade/abroad.py b/hakoniwa_core/trade/abroad.py
+index 5dd42d7..f22eeac 100644
+--- a/hakoniwa_core/trade/abroad.py
++++ b/hakoniwa_core/trade/abroad.py
+@@ -39,6 +39,10 @@
+   預金の banking.foreign_share になるまで、1ターンに預金の banking.foreign_step（準備預金の余りの
+   半分まで）ずつ外貨を買い（貿易の段。bank_needs）、その外貨で求める利回りで買う。当てのない外貨
+   は売る。
++
++銀行がなくなるとき（BK-61）: 破綻して処理を待つ銀行は、外貨と外国の国債を持ったままにする（預金者に
++返す元になる資産なので）。引き継ぎ・清算・合併で銀行がなくなると、引き継いだ銀行がほかの資産と一緒に
++受け取る（pass_on と hand_over）。
+ """
+ 
+ from __future__ import annotations
+@@ -61,6 +65,8 @@ from hakoniwa_core.units import BASIS, part, to_basis
+ 
+ KEY = "fx_bonds"  # island.ext["trade"]: 主体 → 発行した島 → [額面, 帳簿の値打ち, 時価]
+ HISTORY = "rate_history"  # island.ext["trade"]: 通貨 → 直近 13 ターンのレート
++# island.ext["trade"]: なくなった銀行 → 引き継いだ銀行（外国の資産の持ち手を付け替えるまで。BK-61）
++HEIRS = "bank_heirs"
+ BANKS = "banks"  # 統計の持ち手の分け方（市中銀行の合計）
+ 
+ 
+@@ -124,10 +130,15 @@ def value_of(island: IslandState, entity: str | None = None) -> int:
+ 
+ def foreign_assets(island: IslandState, entity: str) -> int:
+     """主体 entity の外国の資産（外貨と外国の国債の、今のレートでの自国通貨の値打ち。中央銀行は
+-    融通で外貨を貸している額も。swap.py）。"""
+-    total = value_of(island, entity)
+-    for key, (amount, _) in fxmoney.holdings(island).get(entity, {}).items():
+-        total += fxrates.to_own(island, int(key), amount)
++    融通で外貨を貸している額も。swap.py）。引き継いだ銀行は、なくなった銀行の名前のまままだ付け替えて
++    いない分も（BK-61）。"""
++    heirs = island_state(island).get(HEIRS)
++    left = [bank for bank, heir in heirs.items() if heir == entity] if heirs else []
++    total = 0
++    for who in (entity, *left):
++        total += value_of(island, who)
++        for key, (amount, _) in fxmoney.holdings(island).get(who, {}).items():
++            total += fxrates.to_own(island, int(key), amount)
+     if entity == ledger.CB:
+         total += swap.claims_value(island)
+     return total
+@@ -291,17 +302,17 @@ class Bid:
+ 
+ 
+ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
+-    """発行した島ごとの、外国の持ち手の注文。破綻した銀行の外国の資産は、先に政府に移す。計算し直しで
+-    ひと月休ませた国（GT-54）は外国の国債を売り買いせず（利子と償還は受け取る）、その国の国債への
+-    注文も出さない。"""
++    """発行した島ごとの、外国の持ち手の注文。なくなった銀行の外国の資産は、先に引き継いだ銀行に移す
++    （hand_over）。計算し直しでひと月休ませた国（GT-54）は外国の国債を売り買いせず（利子と償還は受け
++    取る）、その国の国債への注文も出さない。"""
+     defs, config, resting = ctx.defs, ctx.config, ctx.relief.resting
+     out: dict[int, list[Bid]] = {}
+-    # 番号の順（破綻した銀行の分の付け替えの仕訳の順を決める）
++    # 番号の順（なくなった銀行の分の付け替えの仕訳の順を決める）
+     for h in sorted(world.islands.keys() - resting):
+         holder = world.islands[h]
+         if not holder.has_economy:
+             continue
+-        _orphans(world, holder)
++        hand_over(world, holder)
+         for entity in policy.HOLDERS:
+             for key, amount in sorted(holder.policy.foreign_bonds.get(entity, {}).items()):
+                 issuer = world.islands.get(int(key))
+@@ -333,22 +344,45 @@ def orders(world: WorldState, ctx: StageContext) -> dict[int, list[Bid]]:
+     return out
+ 
+ 
+-def _orphans(world: WorldState, holder: IslandState) -> None:
+-    """破綻して営業していない銀行の外貨と外国の国債を、政府に移す（清算で国が引き取る）。"""
+-    active = set(banks.active_banks(holder))
+-    gone = {e for e in [*fxmoney.holdings(holder), *table(holder)] if ledger.is_bank(e)} - active
++def pass_on(island: IslandState, bank: str, target: str) -> None:
++    """なくなる銀行 bank の外国の資産を、銀行 target が引き継ぐ（BK-61。引き継ぎ・清算・合併）。
++
++    外貨と外国の国債は、発行した島の帳簿にも持ち手の名前があり、国ごとの段からは直せない。ここでは
++    引き継ぎ先だけを覚え、持ち手の名前は次の世界の段で付け替える（hand_over）。それまでの間も、
++    foreign_assets は target の資産に数える。bank が前に引き継いだ分の引き継ぎ先も target に替える。
++    """
++    state = island_state(island)
++    heirs = state.get(HEIRS, {})
++    found = {old: target for old, heir in heirs.items() if heir == bank}
++    if fxmoney.holdings(island).get(bank) or table(island).get(bank):
++        found[bank] = target
++    if found:
++        state[HEIRS] = {**heirs, **found}
++
++
++def hand_over(world: WorldState, holder: IslandState) -> None:
++    """なくなった銀行の外貨と外国の国債の持ち手を、引き継いだ銀行に付け替える（BK-61）。引き継いだ
++    銀行が分からなければ、政府が引き取る。
++
++    破綻して処理を待つ銀行は、まだあるので触らない。前は、処理の前に代金なしで政府に移していたので、
++    銀行の穴がその分だけ大きくなり、国庫が足りないと、保護される預金まで切り捨てられていた。"""
++    there = set(banks.bank_list(holder))
++    heirs = island_state(holder).pop(HEIRS, {})
++    gone = {e for e in [*fxmoney.holdings(holder), *table(holder)] if ledger.is_bank(e)} - there
+     for bank in sorted(gone):
++        heir = heirs.get(bank)
++        target = heir if heir in there else ledger.GOV
+         for key, (amount, value) in sorted(fxmoney.holdings(holder).get(bank, {}).items()):
+             fxmoney.transfer(
+                 world,
+                 int(key),
+                 (holder.id, bank),
+-                (holder.id, ledger.GOV),
++                (holder.id, target),
+                 amount,
+                 "bank_transfer",
+                 value,
+             )
+-        for key, (face, cost, _) in sorted(table(holder).get(bank, {}).items()):
++        for key, (face, cost, value) in sorted(table(holder).get(bank, {}).items()):
+             issuer = world.islands[int(key)]
+             for name, amount in sorted(
+                 ledger.holdings(issuer, holder_name(holder.id, bank), "bond:").items()
+@@ -359,12 +393,13 @@ def _orphans(world: WorldState, holder: IslandState) -> None:
+                     item,
+                     ledger.GOV,
+                     holder_name(holder.id, bank),
+-                    holder_name(holder.id, ledger.GOV),
++                    holder_name(holder.id, target),
+                     amount,
+                     "bank_transfer",
+                 )
+             _add(holder, bank, int(key), -face, -cost)
+-            _add(holder, ledger.GOV, int(key), face, cost)
++            _add(holder, target, int(key), face, cost)
++            table(holder)[target][key][2] += value  # 時価は国債の段の終わりまで付け直さない
+ 
+ 
+ # --- 国債の段から呼ぶお金の動き ------------------------------------------------------------

@@ -1,0 +1,919 @@
+{
+ "name": "bank-pay-0101",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "bank_probe.py"
+ ],
+ "patches": [
+  "bank.diff",
+  "w524-core.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "bank-off-open-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s721"
+   ],
+   "summary": [
+    "bank-off-open-s721.w55.json",
+    "bank-off-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-open-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s722"
+   ],
+   "summary": [
+    "bank-off-open-s722.w55.json",
+    "bank-off-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-open-s723",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s723"
+   ],
+   "summary": [
+    "bank-off-open-s723.w55.json",
+    "bank-off-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-open-s724",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s724"
+   ],
+   "summary": [
+    "bank-off-open-s724.w55.json",
+    "bank-off-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-open-s725",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s725"
+   ],
+   "summary": [
+    "bank-off-open-s725.w55.json",
+    "bank-off-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-open-s726",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-open-s726"
+   ],
+   "summary": [
+    "bank-off-open-s726.w55.json",
+    "bank-off-open-s726.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-small-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-small-s721"
+   ],
+   "summary": [
+    "bank-off-small-s721.w55.json",
+    "bank-off-small-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-small-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-small-s722"
+   ],
+   "summary": [
+    "bank-off-small-s722.w55.json",
+    "bank-off-small-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-small-s723",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-small-s723"
+   ],
+   "summary": [
+    "bank-off-small-s723.w55.json",
+    "bank-off-small-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-small-s724",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-small-s724"
+   ],
+   "summary": [
+    "bank-off-small-s724.w55.json",
+    "bank-off-small-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-plan-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-plan-s721"
+   ],
+   "summary": [
+    "bank-off-plan-s721.w55.json",
+    "bank-off-plan-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-plan-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-off-plan-s722"
+   ],
+   "summary": [
+    "bank-off-plan-s722.w55.json",
+    "bank-off-plan-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-independent-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "bank-off-independent-s721"
+   ],
+   "summary": [
+    "bank-off-independent-s721.w55.json",
+    "bank-off-independent-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-independent-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "bank-off-independent-s722"
+   ],
+   "summary": [
+    "bank-off-independent-s722.w55.json",
+    "bank-off-independent-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-war-s721",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "bank-off-war-s721"
+   ],
+   "summary": [
+    "bank-off-war-s721.w55.json",
+    "bank-off-war-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-off-war-s722",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "bank-off-war-s722"
+   ],
+   "summary": [
+    "bank-off-war-s722.w55.json",
+    "bank-off-war-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s721"
+   ],
+   "summary": [
+    "bank-pay-open-s721.w55.json",
+    "bank-pay-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s722"
+   ],
+   "summary": [
+    "bank-pay-open-s722.w55.json",
+    "bank-pay-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s723",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s723"
+   ],
+   "summary": [
+    "bank-pay-open-s723.w55.json",
+    "bank-pay-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s724",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s724"
+   ],
+   "summary": [
+    "bank-pay-open-s724.w55.json",
+    "bank-pay-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s725",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s725"
+   ],
+   "summary": [
+    "bank-pay-open-s725.w55.json",
+    "bank-pay-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-open-s726",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-open-s726"
+   ],
+   "summary": [
+    "bank-pay-open-s726.w55.json",
+    "bank-pay-open-s726.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-small-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-small-s721"
+   ],
+   "summary": [
+    "bank-pay-small-s721.w55.json",
+    "bank-pay-small-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-small-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-small-s722"
+   ],
+   "summary": [
+    "bank-pay-small-s722.w55.json",
+    "bank-pay-small-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-small-s723",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-small-s723"
+   ],
+   "summary": [
+    "bank-pay-small-s723.w55.json",
+    "bank-pay-small-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-small-s724",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "small",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-small-s724"
+   ],
+   "summary": [
+    "bank-pay-small-s724.w55.json",
+    "bank-pay-small-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-plan-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-plan-s721"
+   ],
+   "summary": [
+    "bank-pay-plan-s721.w55.json",
+    "bank-pay-plan-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-plan-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-pay-plan-s722"
+   ],
+   "summary": [
+    "bank-pay-plan-s722.w55.json",
+    "bank-pay-plan-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-independent-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "bank-pay-independent-s721"
+   ],
+   "summary": [
+    "bank-pay-independent-s721.w55.json",
+    "bank-pay-independent-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-independent-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "independent",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "bank-pay-independent-s722"
+   ],
+   "summary": [
+    "bank-pay-independent-s722.w55.json",
+    "bank-pay-independent-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-war-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "721",
+    "--turns",
+    "300",
+    "--name",
+    "bank-pay-war-s721"
+   ],
+   "summary": [
+    "bank-pay-war-s721.w55.json",
+    "bank-pay-war-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-pay-war-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--scenario",
+    "war",
+    "--seed",
+    "722",
+    "--turns",
+    "300",
+    "--name",
+    "bank-pay-war-s722"
+   ],
+   "summary": [
+    "bank-pay-war-s722.w55.json",
+    "bank-pay-war-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s721"
+   ],
+   "summary": [
+    "bank-late-open-s721.w55.json",
+    "bank-late-open-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s722"
+   ],
+   "summary": [
+    "bank-late-open-s722.w55.json",
+    "bank-late-open-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s723",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s723"
+   ],
+   "summary": [
+    "bank-late-open-s723.w55.json",
+    "bank-late-open-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s724",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s724"
+   ],
+   "summary": [
+    "bank-late-open-s724.w55.json",
+    "bank-late-open-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s725",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s725"
+   ],
+   "summary": [
+    "bank-late-open-s725.w55.json",
+    "bank-late-open-s725.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-open-s726",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-open-s726"
+   ],
+   "summary": [
+    "bank-late-open-s726.w55.json",
+    "bank-late-open-s726.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-small-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "small",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-small-s721"
+   ],
+   "summary": [
+    "bank-late-small-s721.w55.json",
+    "bank-late-small-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-small-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "small",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-small-s722"
+   ],
+   "summary": [
+    "bank-late-small-s722.w55.json",
+    "bank-late-small-s722.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-small-s723",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "small",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-small-s723"
+   ],
+   "summary": [
+    "bank-late-small-s723.w55.json",
+    "bank-late-small-s723.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-small-s724",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "small",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-small-s724"
+   ],
+   "summary": [
+    "bank-late-small-s724.w55.json",
+    "bank-late-small-s724.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-plan-s721",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-plan-s721"
+   ],
+   "summary": [
+    "bank-late-plan-s721.w55.json",
+    "bank-late-plan-s721.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "bank-late-plan-s722",
+   "args": [
+    "--arm",
+    "pay",
+    "--from",
+    "300",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "bank-late-plan-s722"
+   ],
+   "summary": [
+    "bank-late-plan-s722.w55.json",
+    "bank-late-plan-s722.json"
+   ],
+   "large": []
+  }
+ ]
+}
