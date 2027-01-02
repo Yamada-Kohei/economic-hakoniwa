@@ -1,0 +1,92 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974f..87207504b4 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1488,6 +1488,9 @@ central_bank:
+   unemployment_weight: 0.5
+   max_step: 0.0025
+   rate_range: [0.0, 0.2]
++  # BK-69（W-323、既定は切）: 独立していない中央銀行も、政府が政策金利を命令するまでは、上の式で動かす
++  # （計画経済の国は除く）。切なら今までどおり、命令が無ければ policy_rate のまま動かない
++  rule_until_ordered: false
+   switch_lock_turns: 12 # 独立させる・戻す命令の後、このターン数は戻せない
+   collateral_ratio: 0.9 # 担保（国債の時価と延滞のない融資）の値打ちのうち、貸し出しに使える割合
+ 
+diff --git a/hakoniwa_core/modules/central_bank/__init__.py b/hakoniwa_core/modules/central_bank/__init__.py
+index 3b556be570..12fc8aa3b3 100644
+--- a/hakoniwa_core/modules/central_bank/__init__.py
++++ b/hakoniwa_core/modules/central_bank/__init__.py
+@@ -1,7 +1,8 @@
+ """中央銀行の段（フェーズ2-2）: 政策金利（独立のとき）、銀行間の貸し借り、中央銀行の貸し出し。
+ 
+ 1. 中央銀行が独立していれば、政策金利を式 policy_rate で決める（1ターンに central_bank.max_step ま
+-   で）。
++   で）。独立していなくても、切り替え central_bank.rule_until_ordered が入なら、政府が金利を命令する
++   までは同じ式で決める（BK-69）。
+ 2. 銀行間の貸し借り: 準備預金が最低限より多い銀行が貸し手、少ない銀行が借り手になり、次のターンの銀
+    行の段で返すお金を、金利を値段にした板寄せで貸し借りする。値幅は「政策金利 ±
+    central_bank.corridor」で、下端は準備預金の余りに付く金利（政策金利 −
+@@ -32,7 +33,7 @@ from hakoniwa_core.units import BASIS, part, to_basis
+ 
+ 
+ def policy_rate(island: IslandState, ctx: StageContext) -> int:
+-    """独立した中央銀行の政策金利: r* + π + a (π − π*) − b (u − u*)（名前付きの式 policy_rate）。
++    """中央銀行が自分で決める政策金利: r* + π + a (π − π*) − b (u − u*)（式 policy_rate）。
+ 
+     π は直近12ターンの物価上昇率、u は前のターンの失業率、u* はふつうの失業率。1ターンに
+     central_bank.max_step まで動かし、central_bank.rate_range の中に収める。
+@@ -54,6 +55,35 @@ def policy_rate(island: IslandState, ctx: StageContext) -> int:
+     return max(now - step, min(now + step, target_basis))
+ 
+ 
++# economy.finance の印（BK-69。切り替えが入の世界だけ）
++RATE_ORDERED = "rate_ordered"  # 政府が政策金利を命令で決めたターン（それからは命令した金利のまま）
++RULE_FROM = "rate_rule_from"  # 切り替えが入になって初めて見たターン
++
++
++def follows_rule(island: IslandState, ctx: StageContext) -> bool:
++    """政策金利を、中央銀行が式 policy_rate で決めるか。
++
++    独立していれば、いつも。独立していなければ、切り替え central_bank.rule_until_ordered が入で、
++    政府がまだ金利を命令していない間だけ。現実の中央銀行は、政府の下にある国でも、物価と景気を見て
++    金利を動かしている。前は、命令しない国の金利が建国の値（central_bank.policy_rate）のまま
++    何十年も動かず、物価が上がらず失業の多い国でも借金の利払いが積み上がった（台帳 W-323）。
++    計画経済の国立銀行は政府の一部で、お金を計画どおりに出す窓口なので、変えない。
++    """
++    if island.policy.cb_independent:
++        return True
++    if not ctx.config.get("central_bank").get("rule_until_ordered", False):
++        return False
++    if planning.is_planned(island, ctx.defs):
++        return False
++    finance = island.economy.finance
++    if RULE_FROM not in finance:
++        finance[RULE_FROM] = ctx.turn
++        # 切り替えを入にする前から建国の値と違う金利は、政府が決めた物として残す
++        if island.policy.policy_rate != to_basis(ctx.config.get("central_bank.policy_rate")):
++            finance[RATE_ORDERED] = ctx.turn
++    return RATE_ORDERED not in finance
++
++
+ def corridor(island: IslandState, ctx: StageContext) -> tuple[int, int]:
+     """銀行間の金利の下端（準備預金の余りの金利）と上端（中央銀行から借りる金利）。"""
+     rate = island.policy.policy_rate
+@@ -68,7 +98,7 @@ class CentralBank(IslandStage):
+         if not island.has_economy:
+             return
+         policy = island.policy
+-        if policy.cb_independent:
++        if follows_rule(island, ctx):
+             new = ctx.formula("policy_rate")(island, ctx)
+             if new != policy.policy_rate:
+                 island.log.append(
+@@ -170,6 +200,9 @@ def set_monetary_policy(island: IslandState, payload: dict[str, Any], ctx: Stage
+         low, high = ctx.config.get("central_bank.rate_range")
+         rate = max(low, min(high, payload["policy_rate"] / 100))
+         policy.policy_rate = to_basis(rate)
++        if ctx.config.get("central_bank").get("rule_until_ordered", False):
++            # これからは中央銀行に任せず、この金利のまま（BK-69）
++            island.economy.finance[RATE_ORDERED] = ctx.turn
+     if "bond_trade" in payload:
+         policy.cb_bond_trade = int(payload["bond_trade"])
+     island.log.append(

@@ -1,0 +1,688 @@
+{
+ "name": "w323-rule-look-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "rate_run.py",
+  "rate_watch.py",
+  "w364_dig.py"
+ ],
+ "patches": [
+  "rule.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "rr-off-plan-s386",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "386",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-plan-s386"
+   ],
+   "summary": [
+    "rr-off-plan-s386.json",
+    "rr-off-plan-s386.dig.json",
+    "rr-off-plan-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-plan-s387",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "387",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-plan-s387"
+   ],
+   "summary": [
+    "rr-off-plan-s387.json",
+    "rr-off-plan-s387.dig.json",
+    "rr-off-plan-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-plan-s388",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "388",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-plan-s388"
+   ],
+   "summary": [
+    "rr-off-plan-s388.json",
+    "rr-off-plan-s388.dig.json",
+    "rr-off-plan-s388.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-plan-s389",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "389",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-plan-s389"
+   ],
+   "summary": [
+    "rr-off-plan-s389.json",
+    "rr-off-plan-s389.dig.json",
+    "rr-off-plan-s389.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-plan-s390",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "390",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-plan-s390"
+   ],
+   "summary": [
+    "rr-off-plan-s390.json",
+    "rr-off-plan-s390.dig.json",
+    "rr-off-plan-s390.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-open-s386",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "386",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-open-s386"
+   ],
+   "summary": [
+    "rr-off-open-s386.json",
+    "rr-off-open-s386.dig.json",
+    "rr-off-open-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-open-s387",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "387",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-open-s387"
+   ],
+   "summary": [
+    "rr-off-open-s387.json",
+    "rr-off-open-s387.dig.json",
+    "rr-off-open-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-open-s388",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "388",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-open-s388"
+   ],
+   "summary": [
+    "rr-off-open-s388.json",
+    "rr-off-open-s388.dig.json",
+    "rr-off-open-s388.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-small-s417",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "417",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-small-s417"
+   ],
+   "summary": [
+    "rr-off-small-s417.json",
+    "rr-off-small-s417.dig.json",
+    "rr-off-small-s417.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-small-s418",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "418",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-small-s418"
+   ],
+   "summary": [
+    "rr-off-small-s418.json",
+    "rr-off-small-s418.dig.json",
+    "rr-off-small-s418.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-small-s419",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "419",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-small-s419"
+   ],
+   "summary": [
+    "rr-off-small-s419.json",
+    "rr-off-small-s419.dig.json",
+    "rr-off-small-s419.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-small-s420",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "420",
+    "--turns",
+    "500",
+    "--name",
+    "rr-off-small-s420"
+   ],
+   "summary": [
+    "rr-off-small-s420.json",
+    "rr-off-small-s420.dig.json",
+    "rr-off-small-s420.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-none-s386",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "386",
+    "--turns",
+    "300",
+    "--name",
+    "rr-off-none-s386"
+   ],
+   "summary": [
+    "rr-off-none-s386.json",
+    "rr-off-none-s386.dig.json",
+    "rr-off-none-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-none-s387",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "387",
+    "--turns",
+    "300",
+    "--name",
+    "rr-off-none-s387"
+   ],
+   "summary": [
+    "rr-off-none-s387.json",
+    "rr-off-none-s387.dig.json",
+    "rr-off-none-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-war-s386",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "386",
+    "--turns",
+    "300",
+    "--name",
+    "rr-off-war-s386"
+   ],
+   "summary": [
+    "rr-off-war-s386.json",
+    "rr-off-war-s386.dig.json",
+    "rr-off-war-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-off-war-s387",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "387",
+    "--turns",
+    "300",
+    "--name",
+    "rr-off-war-s387"
+   ],
+   "summary": [
+    "rr-off-war-s387.json",
+    "rr-off-war-s387.dig.json",
+    "rr-off-war-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-plan-s386",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "plan",
+    "--seed",
+    "386",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-plan-s386"
+   ],
+   "summary": [
+    "rr-rule-plan-s386.json",
+    "rr-rule-plan-s386.dig.json",
+    "rr-rule-plan-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-plan-s387",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "plan",
+    "--seed",
+    "387",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-plan-s387"
+   ],
+   "summary": [
+    "rr-rule-plan-s387.json",
+    "rr-rule-plan-s387.dig.json",
+    "rr-rule-plan-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-plan-s388",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "plan",
+    "--seed",
+    "388",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-plan-s388"
+   ],
+   "summary": [
+    "rr-rule-plan-s388.json",
+    "rr-rule-plan-s388.dig.json",
+    "rr-rule-plan-s388.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-plan-s389",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "plan",
+    "--seed",
+    "389",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-plan-s389"
+   ],
+   "summary": [
+    "rr-rule-plan-s389.json",
+    "rr-rule-plan-s389.dig.json",
+    "rr-rule-plan-s389.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-plan-s390",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "plan",
+    "--seed",
+    "390",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-plan-s390"
+   ],
+   "summary": [
+    "rr-rule-plan-s390.json",
+    "rr-rule-plan-s390.dig.json",
+    "rr-rule-plan-s390.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-open-s386",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "open",
+    "--seed",
+    "386",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-open-s386"
+   ],
+   "summary": [
+    "rr-rule-open-s386.json",
+    "rr-rule-open-s386.dig.json",
+    "rr-rule-open-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-open-s387",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "open",
+    "--seed",
+    "387",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-open-s387"
+   ],
+   "summary": [
+    "rr-rule-open-s387.json",
+    "rr-rule-open-s387.dig.json",
+    "rr-rule-open-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-open-s388",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "open",
+    "--seed",
+    "388",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-open-s388"
+   ],
+   "summary": [
+    "rr-rule-open-s388.json",
+    "rr-rule-open-s388.dig.json",
+    "rr-rule-open-s388.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-small-s417",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "small",
+    "--seed",
+    "417",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-small-s417"
+   ],
+   "summary": [
+    "rr-rule-small-s417.json",
+    "rr-rule-small-s417.dig.json",
+    "rr-rule-small-s417.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-small-s418",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "small",
+    "--seed",
+    "418",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-small-s418"
+   ],
+   "summary": [
+    "rr-rule-small-s418.json",
+    "rr-rule-small-s418.dig.json",
+    "rr-rule-small-s418.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-small-s419",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "small",
+    "--seed",
+    "419",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-small-s419"
+   ],
+   "summary": [
+    "rr-rule-small-s419.json",
+    "rr-rule-small-s419.dig.json",
+    "rr-rule-small-s419.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-small-s420",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "small",
+    "--seed",
+    "420",
+    "--turns",
+    "500",
+    "--name",
+    "rr-rule-small-s420"
+   ],
+   "summary": [
+    "rr-rule-small-s420.json",
+    "rr-rule-small-s420.dig.json",
+    "rr-rule-small-s420.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-none-s386",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "none",
+    "--seed",
+    "386",
+    "--turns",
+    "300",
+    "--name",
+    "rr-rule-none-s386"
+   ],
+   "summary": [
+    "rr-rule-none-s386.json",
+    "rr-rule-none-s386.dig.json",
+    "rr-rule-none-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-none-s387",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "none",
+    "--seed",
+    "387",
+    "--turns",
+    "300",
+    "--name",
+    "rr-rule-none-s387"
+   ],
+   "summary": [
+    "rr-rule-none-s387.json",
+    "rr-rule-none-s387.dig.json",
+    "rr-rule-none-s387.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-war-s386",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "war",
+    "--seed",
+    "386",
+    "--turns",
+    "300",
+    "--name",
+    "rr-rule-war-s386"
+   ],
+   "summary": [
+    "rr-rule-war-s386.json",
+    "rr-rule-war-s386.dig.json",
+    "rr-rule-war-s386.rate.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "rr-rule-war-s387",
+   "args": [
+    "--arm",
+    "rule",
+    "--scenario",
+    "war",
+    "--seed",
+    "387",
+    "--turns",
+    "300",
+    "--name",
+    "rr-rule-war-s387"
+   ],
+   "summary": [
+    "rr-rule-war-s387.json",
+    "rr-rule-war-s387.dig.json",
+    "rr-rule-war-s387.rate.json"
+   ],
+   "large": []
+  }
+ ]
+}
