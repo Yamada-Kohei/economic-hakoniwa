@@ -52,6 +52,11 @@ def on() -> bool:
     return ships.contract_carriage_on(get_game().config)
 
 
+def cheapest_for_blocs() -> bool:
+    """圏の市場の荷のために借りる船も、運賃の安い順に使う世界か（SH-27）。"""
+    return ships.bloc_cheapest_ships_on(get_game().config)
+
+
 def _side_name(side: str, aid: bool = False) -> str:
     if side == SELLER:
         return gettext("送る国") if aid else gettext("売る国")

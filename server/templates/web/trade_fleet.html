@@ -77,6 +77,9 @@
         {% else %}
         <p class="hint">{% translate "海運業の空いている船を、圏の市場のほかの国の荷のために貸し、運賃を決済通貨で受け取ります。自分の国の荷は先に自分の船に積みます。" %}</p>
         {% endif %}
+        {% if trade.bloc_cheapest_ships %}
+        <p class="hint">{% translate "船を借りる国は、運賃の安い国の船から順に使い、外国の船より高い船は使いません。" %}</p>
+        {% endif %}
         <label><select name="lend"><option value="true">{% translate "貸す" %}</option><option value="false">{% translate "貸さない" %}</option></select></label>
         <button type="submit">{% translate "命令に追加" %}</button>
       </form>
