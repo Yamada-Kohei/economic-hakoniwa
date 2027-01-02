@@ -1,0 +1,124 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974..dab908f77 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -438,6 +438,7 @@ market:
+   # inventory_adjust と分けて持つ。同じ量を作り続ける工場の手元は、買った後で「使う分 ×（1 ＋ 2 × この割合）」に落ち着く
+   # （目安が 2 ターン分で、割合が 0.5 までのとき）。0.25 なら 1.5 ターン分で、1 ターン買えないと次のターンは半分しか動けない。
+   # 0.5（2 ターン分）に上げる測りの前
++  calm_restock: null  # 試作
+   input_adjust: 0.25
+   # 輸入に頼る原料を多めに持つ（W-331、既定は切）: 島が輸入している原料は、目安を turns ターン分にし、差を adjust の割合で
+   # 埋める。船の遅れで輸入が数ターン途切れても工場が止まらないように（現実の製鉄所は石炭を数週〜数か月分積む）
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a..bc6e3903c 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -3025,7 +3025,7 @@ class Market(IslandStage):
+         """計画経済の公定価格の財で、買い注文の割当の順位と、家計の注文なら層の名前。"""
+         tier, layer = planning.STATE, None
+         f = party.facility
+-        if party.fuel_reserve:
++        if party.fuel_reserve or (party.stockpile and f is not None):
+             tier = min(FUEL_RESERVE_PRIORITY, ctx.config.get("warehouse.standing_priority"))
+         elif party.kind == HOUSEHOLD and party.layer != "housing":
+             tier, layer = planning.HOUSEHOLDS, party.layer
+@@ -3709,6 +3709,8 @@ class Market(IslandStage):
+             if (config.get("market").get("import_input_stock") or {}).get("enabled")
+             else frozenset()
+         )
++        calm = config.get("market").get("calm_restock")
++        later: list[tuple[Any, ...]] = []  # 積み増しの注文（calm_restock）
+         for f in sorted(island.facilities, key=lambda f: f.id):
+             # 雇用の段で取り置いた材料の代金を、この施設の買い注文の直前に戻す（LB-45）。項目の
+             # 予算を比例で分けたターンは、買い注文と指値の引き上げに使えるのを分けられた額までにする
+@@ -3828,6 +3830,22 @@ class Market(IslandStage):
+                     order = Order(total - expiring, limit)
+                 self._add(books_by_good, good, "sell", order, seller)
+             needs = self._input_needs(ctx, f, power, imported=imported_inputs)
++            build = {}
++            if calm and needs and not is_public_service(defs, f):
++                # 1 か月に使う分を超えて買う分（積み増し）を、後で別の注文にする。extra は、差を
++                # 埋める割合を inventory_adjust（0.25）から input_adjust（0.5）に上げて増える分だけ
++                part: dict[str, Any] = {"stockpile": False, "on_hand": False}
++                if calm == "extra":
++                    slow = config.get("market")["inventory_adjust"]
++                    part = {"imported": imported_inputs, "pace": slow}
++                month = dict(self._input_needs(ctx, f, power, **part))
++                fuels = power_fuel.fuel_goods(defs, f)
++                build = {
++                    g: q - month.get(g, 0)
++                    for g, q in needs
++                    if g not in fuels and q > month.get(g, 0)
++                }
++                needs = [(g, q - build.get(g, 0)) for g, q in needs]
+             # 要望B の買い手の側（shortage_bids）: supply で買えなかった原料も、price のときと同じく
+             # 買い上がりの対象にする
+             outbid_reasons = ("price", "supply") if shortage_bids_on(ctx) else ("price",)
+@@ -3880,6 +3898,12 @@ class Market(IslandStage):
+             if match_bid and cap is not None:
+                 # 板寄せで財を一つずつ扱っても、雇用の段で施設に分けた枠を超えない。
+                 budget = _StateBidBudget(cap - self._plan_cost(plan, rate, 0))
++            if build:
++                left = None if cap is None else cap - self._plan_cost(plan, rate, 0)
++                worth = {
++                    g: net_limit(bids[g][0], freight_on(rate, g), 0) for g in build if g in bids
++                }
++                later.append((f, payer, name, rate, left, build, worth))
+             for good, (qty, limit) in sorted(plan.items()):
+                 if limit <= 0:  # どの値段でも採算が合わない原料は注文しない（指値 0 の買いが気配を
+                     # 押し下げ、売りのある財の値段が毎ターン値幅ずつ下がり続けた。2026-10-31）
+@@ -3905,6 +3929,28 @@ class Market(IslandStage):
+                 party.reserved = gross_cost(limit, qty, party.freight, 0)
+                 funds.commit(island, payer, party.reserved)
+                 self._add(books_by_good, good, "buy", Order(qty, limit, priority), party)
++        tail = min(FUEL_RESERVE_PRIORITY, config.get("warehouse.standing_priority"))
++        for f, payer, name, rate, left, build, worth in later:
++            money = funds.available(island, payer)
++            if left is not None:
++                money = min(money, max(0, left))
++            for good, want in sorted(build.items()):
++                if good not in worth:  # お金が足りずにあきらめた混ぜる物（鉄くず）
++                    continue
++                freight = freight_on(rate, good)
++                limit = prices.get(good, 0)
++                if calm == "usual" and good not in official:
++                    top = auction.band(usual_price(island, good, 12), width)[1]
++                    limit = min(auction.band(prices.get(good, 0), width)[1], top)
++                limit = official.get(good, min(limit, worth[good]))
++                qty, cost = self._within_money(money, want, limit, freight, 0)
++                if qty <= 0 or limit <= 0:
++                    continue
++                party = Party(FACILITY, name, payer, freight, 0, f, stockpile=True)
++                party.reserved = cost
++                funds.commit(island, payer, cost)
++                money -= cost
++                self._add(books_by_good, good, "buy", Order(qty, limit, tail), party)
+         for hold_payer, amount, _ in holds.values():  # 施設がなくなっていた分
+             funds.release(island, hold_payer, amount)
+ 
+@@ -4576,6 +4622,7 @@ class Market(IslandStage):
+         stockpile: bool = True,
+         on_hand: bool = True,
+         imported: frozenset[str] = frozenset(),
++        pace: float | None = None,
+     ) -> list[tuple[str, int]]:
+         """次のターンに要る投入財のうち手元にない分（MK-47。W-285 の 3a）。
+ 
+@@ -4625,6 +4672,7 @@ class Market(IslandStage):
+                     rest = max(0, have - use)
+                     turns = settings["inventory_turns"]
+                     adjust = settings.get("input_adjust", settings["inventory_adjust"])
++                    adjust = adjust if pace is None else pace  # 試作（calm_restock の extra）
+                     if good in imported:  # 輸入している原料は多めに持つ（W-331）
+                         turns, adjust = held_import["turns"], held_import["adjust"]
+                     goal = round_money(use * stock.target_turns(turns, ctx.defs.goods, good))
+@@ -7200,6 +7248,8 @@ class Market(IslandStage):
+                     continue
+                 if party.fuel_reserve:
+                     f.economy.setdefault("fuel_restock_short", {}).setdefault(good, reason)
++                elif party.stockpile:
++                    continue
+                 else:
+                     f.economy.setdefault("short", {})[good] = reason
+ 
