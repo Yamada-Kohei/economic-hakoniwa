@@ -128,6 +128,9 @@ def test_the_change_in_stock_is_smoothed(game):  # noqa: F811
     assert noted((260, 230)) == 0
     assert 0 < noted((60, 40), (40, 60)) + round(20 * pace) <= round(20 * pace)
     assert noted(*[(100, 80)] * 6) == pytest.approx(20, abs=1)
+    for left in (40, 80):  # 減った後も増えた後も、在庫が変わらなければ 0 に戻る
+        assert noted((60, left), *[(left, left)] * 12) == 0
+    assert noted((60, 60 + 1e-9)) == 0  # 腐る分の計算の、わずかな端数は拾わない
 
 
 def test_a_new_product_forgets_the_old_stock_change(game):  # noqa: F811

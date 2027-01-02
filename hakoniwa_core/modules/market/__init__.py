@@ -1287,10 +1287,11 @@ def stock_drawdown(f: Facility, good: str, held: float, left: float, keep: int, 
     先月の売れ残り held と今月の売れ残り left は、どちらも、ふだん持っておく在庫 keep までだけを
     数える（超えた分の値下げは price_update）。ならす割合は売れ行きの見込みと同じ
     market.sales_smoothing: 1 か月だけの売れ方のむらでは値札をあまり動かさず、続く増え減りには
-    2〜3 か月で追いつく。"""
+    2〜3 か月で追いつく。端数は 0 の側へ丸める（切り捨てると、増えた後に落ち着いた財が -1 で
+    止まり、値札が下がり続ける）。"""
     fell = min(held, keep) - min(left, keep)
     was = f.economy.get(DRAWDOWN, {}).get(good, 0)
-    mean = was + round_money((fell - was) * ctx.config.get("market.sales_smoothing"))
+    mean = int(was + (fell - was) * ctx.config.get("market.sales_smoothing"))
     f.economy.setdefault(DRAWDOWN, {})[good] = mean
     return mean
 
