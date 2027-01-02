@@ -167,7 +167,7 @@ def order_notes(
     )
     budget = (row.policy or {}).get("budget") or {}
     have = budget_guide.queued_year(HEALTH, int(budget.get(HEALTH, 0) or 0), queued)
-    need = budget_guide.staffed_year(state, HEALTH, kind, count)
+    need = budget_guide.staffed_year(state, HEALTH, kind, count=count)
     if have >= need:
         return []
     others = count > 1 or any(f.kind == kind for f in state.facilities)

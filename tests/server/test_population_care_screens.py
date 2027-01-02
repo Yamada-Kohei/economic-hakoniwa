@@ -307,7 +307,7 @@ def test_an_expansion_is_checked_like_a_new_hospital(switched_on):
     assert not failed and data["ok"], data
     people = health.newly_reached(state, switched_on.defs, KIND, [(row.x, row.y)])
     assert data["health"]["people"] == people[(row.x, row.y)]
-    one, two = (budget_guide.staffed_year(state, HEALTH, KIND, n) for n in (1, 2))
+    one, two = (budget_guide.staffed_year(state, HEALTH, KIND, count=n) for n in (1, 2))
     cur = (island.names or {}).get("currency_symbol", "")
     (note,) = [n for n in data["notes"] if "医療費" in n]
     assert display.money_text(one, cur) in note
