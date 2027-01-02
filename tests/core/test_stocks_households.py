@@ -243,7 +243,9 @@ def test_two_listed_firms_get_money_by_how_cheap_they_are(game, base, switch):  
         rec[shares.LISTED] = ctx.turn - 1
         rec[stocks.PRICE] = 1000
         rec[stocks.EARNINGS] = [shares.issued(rec) * per_share] * 12
-    set_spare(game, island, GENERAL, 8_000_000)
+    # どちらの銘柄も、発行した株の数で買いが止まらない額（株の数は、試しの世界の動きで変わる）
+    fewest = min(shares.issued(co.record(island, n)) for n in (number, other))
+    set_spare(game, island, GENERAL, 1000 * fewest)
     books = {n: Book(n, 1000, 2000) for n in (number, other)}
     household_orders(island, ctx, books)
     steps = stocks.price_steps(1000, *auction.band(1000, 2000), config.get("stocks.order_steps"))
@@ -627,8 +629,11 @@ def test_turnover_stays_off_the_book_when_new_shares_are_sold(game, base, switch
     household_orders(island, ctx, books)
     assert books[number].turnover == {GENERAL_NAME: (leaving, value, False)}
     assert all(limit > value for limit, _ in quotes(books[number], GENERAL_NAME, "sells"))
+    # ほかの層が買わない月: 値段は値踏みより上がらず、手放す分はみな同じ層が引き受ける
+    set_spare(game, island, ENGINEERS, 0)
+    set_spare(game, island, OWNERS, 0)
     run_month(island, ctx)
-    assert rec[stocks.VOLUME] >= leaving and rec[stocks.PRICE] >= 1000
+    assert rec[stocks.VOLUME] == leaving and rec[stocks.PRICE] >= 1000
     island, ctx, number, rec, count = turnover_market(game, base, switch)
     set_spare(game, island, GENERAL, -300_000)
     books = one_book(island, number)

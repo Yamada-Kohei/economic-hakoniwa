@@ -1275,16 +1275,34 @@ def free_price(island: IslandState, ctx: StageContext, good: str) -> bool:
     return not any(Market._controls(island, ctx, good))
 
 
-def stock_change_ask(price: int, held: float, left: float, keep: int, usual: float, ctx) -> int:
-    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 / usual)、値幅まで。
+# 施設の economy: 1 か月に減った売れ残り（ふだん持っておく在庫まで）を、売れ行きの見込みと同じ割合で
+# ならした量（財 → 1000 分の 1。増えていれば負。MK-71）
+DRAWDOWN = "drawdown"
 
-    usual は 1 か月に売れる見込みの量。減った量は、先月の売れ残り held と今月の売れ残り left の
-    差（増えていれば負）で、どちらも、ふだん持っておく在庫 keep までだけを数える（超えた分の
-    値下げは price_update）。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がるので、
-    在庫が元の量に戻れば値札も元に戻る。
-    """
+
+def stock_drawdown(f: Facility, good: str, held: float, left: float, keep: int, ctx) -> int:
+    """施設 f の財 good の売れ残りが 1 か月に減った量（増えていれば負。MK-71）を、前の月までの分と
+    ならして返し、施設に覚える。
+
+    先月の売れ残り held と今月の売れ残り left は、どちらも、ふだん持っておく在庫 keep までだけを
+    数える（超えた分の値下げは price_update）。ならす割合は売れ行きの見込みと同じ
+    market.sales_smoothing: 1 か月だけの売れ方のむらでは値札をあまり動かさず、続く増え減りには
+    2〜3 か月で追いつく。端数は 0 の側へ丸める（切り捨てると、増えた後に落ち着いた財が -1 で
+    止まり、値札が下がり続ける）。"""
+    fell = min(held, keep) - min(left, keep)
+    was = f.economy.get(DRAWDOWN, {}).get(good, 0)
+    mean = int(was + (fell - was) * ctx.config.get("market.sales_smoothing"))
+    f.economy.setdefault(DRAWDOWN, {})[good] = mean
+    return mean
+
+
+def stock_change_ask(price: int, fell: float, usual: float, ctx) -> int:
+    """在庫の増え減りで見直した希望価格（MK-71）: P × (1 + k × 減った量 fell / usual)、値幅まで。
+
+    usual は 1 か月に売れる見込みの量。1 か月分減れば k だけ上がり、1 か月分増えれば k だけ下がる
+    ので、在庫が元の量に戻れば値札も元に戻る。"""
     width = ctx.config.get("market.band")
-    change = ctx.config.get("market.price_speed") * (min(held, keep) - min(left, keep)) / usual
+    change = ctx.config.get("market.price_speed") * fell / usual
     return scale_price(price, 1 + max(-width, min(width, change)))
 
 
@@ -8404,6 +8422,61 @@ class Market(IslandStage):
             return price
         return price + -(-(goal - low) * price // (high - low))
 
+    @staticmethod
+    def _stock_drawdowns(
+        island: IslandState,
+        ctx: StageContext,
+        good: str,
+        sold: Mapping[int, list[int]],
+        late: Mapping[int, list[int]],
+        absorb: bool,
+        price: int,
+        rates: Mapping[int, int],
+    ) -> tuple[dict[int, int], float]:
+        """財 good の売り手（作る施設）ごとの、ならした在庫の減り（施設の番号 → 量。増えていれば
+        負）と、その合計 ÷ 売り手みなの 1 か月に売れる見込み（MK-71）。
+
+        先月の売れ残りは、今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに
+        出して売れた分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）。
+        契約の荷に市場の前に渡した分も売れた量（W-303・W-307）。今月売りに出さなかった施設は、
+        減りも増えもない月として、覚えた減りだけを同じ割合で小さくする。"""
+        made_now = island.scratch.get(stock.MADE_NOW, {})
+        band = ctx.config.get("market.band")
+        fallen: dict[int, int] = {}
+        usual = 0
+        for f in sorted(island.facilities, key=lambda f: f.id):
+            entry = sold.get(f.id)
+            expected = f.economy.get("expected", {}).get(good, 0)
+            keep = round(expected * inventory_turns(ctx, good))
+            if entry is None or keep <= 0:
+                if good in f.economy.get(DRAWDOWN, {}):
+                    stock_drawdown(f, good, 0, 0, 0, ctx)
+                continue
+            offered, done, priced_out = entry
+            if absorb:  # 取り分で止まった家計が買えた分だけの売れ残り（MK-54）
+                done = max(done, offered - priced_out)
+            gone = float(done)
+            if f.id in late:
+                floor = subsidized_floor(
+                    island,
+                    ctx.defs,
+                    ctx.config,
+                    f,
+                    good,
+                    island.economy.prices,
+                    f.economy.get("wage", 0),
+                    rates.get(f.id, 0),
+                    ctx.turn,
+                )
+                gone += late[f.id][1] * late_weight(price, floor, band)
+            gone += traders.contract_taken(f, good)
+            gone += offtake.delivered_now(island, ctx.config, f, good)
+            left = offered - done
+            held = max(0.0, left + gone - made_now.get((f.id, good), 0))
+            fallen[f.id] = stock_drawdown(f, good, held, left, keep, ctx)
+            usual += expected
+        return fallen, (sum(fallen.values()) / usual if usual else 0.0)
+
     def _update_prices(
         self,
         island: IslandState,
@@ -8424,7 +8497,6 @@ class Market(IslandStage):
         onsite = producer_services.good_of(ctx.config)
         share_sold_out = food_share_sold_out_on(ctx.config)
         step_down = unsold_ask_falls_on(ctx.config)
-        made_now = island.scratch.get(stock.MADE_NOW, {})
         for good in sorted(results):
             book = books_by_good[good]
             result = self._consumption_result(book, results[good])
@@ -8506,6 +8578,12 @@ class Market(IslandStage):
             leftover = sum(max(0, o - d - p) for o, d, p in sold.values())
             spare = island.scratch.get(FOOD_UNPLACED_SPARE, {}).get(good, 0)
             absorb = held_back_buys_leftover(would, result.price, leftover, spare)
+            fallen: dict[int, int] = {}  # 売り手ごとの、ならした在庫の減り（MK-71）
+            market_fell = 0.0  # その合計 ÷ 売り手みなの 1 か月に売れる見込み
+            if by_stock:
+                fallen, market_fell = self._stock_drawdowns(
+                    island, ctx, good, sold, late, absorb, result.price, rates
+                )
             for fid, entry in sorted(sold.items()):
                 offered, done, priced_out = entry
                 f = island.facility(fid)
@@ -8538,20 +8616,20 @@ class Market(IslandStage):
                     ctx.turn,
                 )
                 drawn = False  # 売れ残りのある売り手が、在庫の減りで上げた（MK-71）
-                if by_stock and keep > 0:
-                    # 売れ残り（目安まで）が先月より減ったら上げ、増えたら下げる。先月の売れ残りは、
-                    # 今月の売れ残りに、売れた量を足して作った量を引いた物。持ち越せずに出して売れた
-                    # 分も、投げ売りでなければ売れた量に数える（捨てた分は、減った量に入らない）
-                    gone = float(done)
-                    if fid in late:
-                        band = ctx.config.get("market.band")
-                        gone += late[fid][1] * late_weight(result.price, floor, band)
-                    # 契約の荷に、市場の前に渡した分も売れた量（W-303・W-307）
-                    aside = traders.contract_taken(f, good)
-                    aside += offtake.delivered_now(island, ctx.config, f, good)
-                    left = offered - done
-                    held = max(0.0, left + gone + aside - made_now.get((fid, good), 0))
-                    ask = stock_change_ask(ask, held, left, keep, expected, ctx)
+                if fid in fallen:
+                    # 売れ残り（目安まで）が減っていれば上げ、増えていれば下げる。ただし、ふだんの
+                    # 売りの約定した値段（運賃を引く）を越えて動かすのは、島の売り手みなの在庫が
+                    # 減った（増えた）割合の分だけ。売り手どうしで客を取り合っても、市場全体の在庫
+                    # が同じなら、値札は約定した値段まで寄るだけで、互い違いに上げ下げし続けない
+                    speed = ctx.config.get("market.price_speed")
+                    deal = bottom * (BASIS - freight_on(rate, good)) // BASIS if traded else before
+                    moved = stock_change_ask(ask, fallen[fid], expected, ctx)
+                    if moved > ask:
+                        top = scale_price(max(before, deal), 1 + speed * max(0.0, market_fell))
+                        ask = max(ask, min(moved, top))
+                    elif moved < ask:
+                        low_end = scale_price(min(before, deal), 1 + speed * min(0.0, market_fell))
+                        ask = min(ask, max(moved, low_end))
                     low_step, high_step = auction.band(before, width)  # 合わせて 1 ターンに値幅まで
                     ask = max(low_step, min(high_step, ask))
                     if priced_out:

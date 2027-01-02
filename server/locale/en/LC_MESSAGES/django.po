@@ -2573,6 +2573,14 @@ msgid "「インフラの工事」の送電線で 2 つをつなぎます（余�
 msgstr "Connect the two with power lines in \"Infrastructure Works\" (a power plant on the grid with spare electricity is at {x},{y})"
 
 #: server/web/power_why.py:210
+msgid "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を建てます"
+msgstr "Power lines cannot cross the sea, so build a power plant on the land that has {x},{y} with \"Build Facility\""
+
+#: server/web/power_why.py:329
+msgid "海を挟んで送電線が届かないので、「施設の建設」で {x},{y} のある陸地に発電所を足します"
+msgstr "Power lines cannot cross the sea, so add a power plant on the land that has {x},{y} with \"Build Facility\""
+
+#: server/web/power_why.py:308
 msgid "「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス {x},{y}）"
 msgstr "Connect them with power lines in \"Infrastructure Works\" (the tile that needs the most electricity is {x},{y})"
 
@@ -11635,6 +11643,10 @@ msgstr "Issue a Statement"
 #: server/templates/hall/hall.html:63
 msgid "声明を出すには、自分の国を持つアカウントでログインしてください。"
 msgstr "To issue a statement, log in with an account that holds your own country."
+
+#: server/templates/web/help.html:157
+msgid "原料と食べ物は、在庫が足りている間も、作る量より多く売れて在庫が減っていくと希望価格を少しずつ上げ、売れ残って在庫が増えていくと下げます（公定価格の品目を除く）。"
+msgstr "For raw materials and food, even while a seller still has enough stock, its asking price rises little by little as it sells more than it makes and the stock keeps shrinking, and falls as goods go unsold and the stock keeps growing (goods with an official price are excluded)."
 
 #: server/templates/web/help.html:157
 #, python-format
@@ -23129,6 +23141,30 @@ msgstr "It can be stopped under \"Standing Works of Government Offices\" on the 
 #: server/web/todo.py:364
 msgid "財政の画面へ"
 msgstr "To the finance screen"
+
+#: server/web/overview.py:1097
+msgid "計画の画面へ"
+msgstr "To the plan screen"
+
+#: server/web/power_why.py
+#, python-brace-format
+msgid "発電所の{good}は、国の倉庫の備蓄を取り崩して足りています"
+msgstr "Your power plants get their {good} by drawing down the state warehouse reserve"
+
+#: server/web/power_why.py
+#, python-brace-format
+msgid "備蓄はあと約 {months} か月分です"
+msgstr "Months left in the reserve: about {months}"
+
+#: server/web/power_why.py
+#, python-brace-format
+msgid "備蓄はあと 1 か月分もありません"
+msgstr "Less than one month of the reserve is left"
+
+#: server/web/power_why.py
+#, python-brace-format
+msgid "「二国間契約の申し込み」で{good}を輸入できます"
+msgstr "You can import {good} with \"Propose Bilateral Contract\""
 
 #: server/web/mcp.py:328
 msgid "財政（国庫の収入と支出・予算・税率・国債の一覧）"

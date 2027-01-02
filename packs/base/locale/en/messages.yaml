@@ -105,6 +105,7 @@ bank_resolution_chosen: "Chose how to resolve the failed bank at ({x}, {y}): {me
 reason_unknown_order: "Unknown order"
 reason_invalid_payload: "The contents of the order are not valid"
 check_note_no_grid: "This tile is not on a grid with a power plant, so a facility built here would get no electricity and stop (connect it with power lines)"
+check_note_no_line: "No power line can reach this tile from a grid with a power plant (it is across the sea, or there is no power plant yet). A facility here gets no electricity and stops until there is a power plant on the same land"
 check_note_few_workers: "Only {free:,} people in the commuting area are out of work, fewer than the {need:,} this facility needs"
 check_note_works_budget: "State works pay for labor and materials from the public works budget (one twelfth of the yearly budget, now {month} a month). Works already under way are expected to need {now} a month and this one about {new} a month; beyond the monthly share no workers can be hired and the works fall behind. If you are in a hurry, raise the public works budget with \"Change Budget\" on the Finance screen"
 reason_subsidy_needs_good: "An Equipment Investment Subsidy needs its target good (good)"

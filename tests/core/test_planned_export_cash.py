@@ -261,6 +261,8 @@ def test_the_estimate_sees_the_foreign_money_of_the_next_market(game, base, monk
     """見込みを数える時に商社の手元に見える外貨は、次のターンの市場の段と同じ（蓄えの目標を超えた分を
     中央銀行に預けた後に数える。燃料と主食の輸入に取り置く重さは、買える量までなので）。"""
     _switch(game, monkeypatch, True)
+    # 預ける月が必ずあるように、蓄えの目標を輸入 3 か月分から 1 か月分に下げる
+    monkeypatch.setitem(game.config.raw["planning"]["export"], "reserve_turns", 1)
     world = copy.deepcopy(base)
     seen: dict[tuple[int, int], list[dict]] = {}
     deposits = 0

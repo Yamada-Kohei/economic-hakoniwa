@@ -100,7 +100,7 @@ def test_summary_page_and_mcp_show_the_same_power_notice(client, world):
     assert not any(x.startswith("電力が足りていません") for x in data["alerts"])
     steps = [s for s in data["next_steps"] if s["key"].startswith("power")]
     assert [s["key"] for s in steps] == ["power_bill"]
-    assert steps[0]["url"].endswith("/orders/")
+    assert steps[0]["url"].endswith("/fiscal/")
     text, error = _tool(_keyed(token), "summary")
     assert not error and told[0] in json.loads(text)["alerts"]
     client.force_login(alice)
@@ -108,6 +108,33 @@ def test_summary_page_and_mcp_show_the_same_power_notice(client, world):
     # 今月すべきことでは、同じ種類の「次にすること」の行が注意に代わる（todo.rows）
     assert steps[0]["text"] in page
     assert [r["kind"] for r in data["todo"] if r["kind"].startswith("power")] == ["power_bill"]
+
+
+@pytest.mark.parametrize(
+    ("economy", "page", "forms"),
+    [
+        ("market", "fiscal", ("set_taxes", "set_labor_policy")),
+        ("planned", "plan", ('data-order="set_official_price"',)),
+    ],
+)
+def test_the_notice_opens_the_page_where_its_orders_are_given(client, world, economy, page, forms):
+    """行き先は、書いてある手の命令を出せる画面。命令のページには、命令を足す欄が無い（UI-74）。"""
+    (alice, _, _), (a, _, _) = _players(world)
+    a.regime = {**a.regime, "economy": economy}
+    a.save(update_fields=["regime"])
+    a.stats.all().delete()
+    _stats(a, 1, UNPAID)
+    _set_turn(world, 1)
+    _, steps, rows = overview.home_lists(a, True)
+    [step] = [s for s in steps if s["key"] == "power_bill"]
+    [row] = [r for r in rows if r["kind"] == "power_bill"]
+    assert step["url"] == row["url"] == f"/islands/{a.id}/{page}/"
+    assert step["link_text"] == row["link_text"] != ""
+    client.force_login(alice)
+    shown = client.get(step["url"]).content.decode()
+    assert all(form in shown for form in forms)
+    queue = client.get(f"/islands/{a.id}/orders/").content.decode()
+    assert not any(form in queue for form in forms)
 
 
 def test_help_says_homes_use_less_power_when_the_price_rises(client, world, monkeypatch):

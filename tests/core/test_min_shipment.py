@@ -23,7 +23,7 @@ from hakoniwa_core.trade import blocs, traders, unit_weight
 from hakoniwa_core.trade import money as fxmoney
 from hakoniwa_core.units import QUANTITY_SCALE
 from tests.core.test_trade import game, traded  # noqa: F401
-from tests.core.test_trade_finance import _importer, _round
+from tests.core.test_trade_finance import _importer, _importers, _round
 
 GOOD = "steel"
 HOME = 100  # 島の値段
@@ -379,20 +379,22 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
     """買い手 1 社と、輸出を x 狙って荷を tail だけ持つ売り手 1 社だけの圏。(世界, 財, 圏, 売り手の
     財の帳簿) を返す。"""
     world = copy.deepcopy(traded[0])
-    island, f, _ = _importer(game, world)
     terms = _round(game, world)._import_terms
 
-    def outbids(good, bloc):  # 買い手の指値が圏の値段より高い（値段が買いの方へ動く余地がある）
+    def outbids(island, good, bloc):
+        """買い手の指値が圏の値段より高い（値段が買いの方へ動く余地がある）。"""
         found, _ = terms(island, good, bloc)
         return found is not None and found.limit > blocs.reference(world, bloc, good)
 
-    good = next(
-        g
-        for g, i in sorted(traders.goods_of(f).items())
+    # 当てはまる財のある、初めの商社（どの島の商社かは、試しの世界の動きで変わる）
+    island, f, good = next(
+        (buyer, t, g)
+        for buyer, t, _ in _importers(game, world)
+        for g, i in sorted(traders.goods_of(t).items())
         if i.get("dir") == traders.IMPORT
         and i["m"] > 0
         and lots.parcel(game.config, game.defs.goods, g) in (lots.ANY, UNIT)
-        and outbids(g, blocs.find(world, i["bm"]))
+        and outbids(buyer, g, blocs.find(world, i["bm"]))
     )
     bloc = blocs.find(world, traders.goods_of(f)[good]["bm"])
     for other in world.islands.values():
@@ -404,7 +406,7 @@ def _stage(game, traded, tail, x=1_000):  # noqa: F811
     # 売り手がいなければ平均の方へ下がるので、値段の動く向きで見分けられる）。買い手の島の値段も、
     # 輸入がまだ引き合う所まで下げる
     prices = island.economy.prices
-    while outbids(good, bloc):
+    while outbids(island, good, bloc):
         lowest = prices[good]
         prices[good] = lowest * 9 // 10
     prices[good] = lowest

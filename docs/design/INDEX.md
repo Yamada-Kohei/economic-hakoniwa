@@ -197,7 +197,7 @@
 | MK-66 | 契約で届いて市場に出した荷の、持ちすぎの分の値引き（2026-12-30、台帳 W-443 | 実装済み・既定で入（2026-12-31 | tests/core/test_contract_clearance.py |
 | MK-68 | 値札の近い売り手で分け合う（台帳 W-469） | 実装済み・既定で入（2026-12-31 | tests/core/test_near_asks.py、tests/core/test_works_slide.py |
 | MK-69 | 売り手のいない財の値段の上げ探りを、安い買い注文で止めない（2026-12-31、台帳 W-47… | 実装済み・既定で入（2026-12-31 | tests/core/test_search_past_bids.py |
-| MK-71 | 在庫の増え減りで値札を動かす（台帳 W-477） | 実装済み・既定で切 | tests/core/test_ask_follows_stock.py |
+| MK-71 | 在庫の増え減りで値札を動かす（台帳 W-477） | 実装済み・既定で入（2026-12-31 | tests/core/test_ask_follows_stock.py |
 | MK-73 | 工場の原料の、在庫の目安との差を埋める割合を、製品と分けて持つ（2026-12-31、台帳 W-… | 実装済み・値は前と同じ（0.5 に上げる前の測りはこれから） | tests/core/test_input_adjust.py |
 
 ## [4 仕事と家計](04-labor.md)
@@ -738,7 +738,7 @@
 
 ## [11 画面と統計](11-ui.md)
 
-決まり 137 個、うち仮の決まりの表にあるもの 0 個。
+決まり 138 個、うち仮の決まりの表にあるもの 0 個。
 
 | 番号 | 決まり（頭） | 状態 | 試験 |
 | --- | --- | --- | --- |
@@ -879,6 +879,7 @@
 | UI-135 | 貿易圏に入っていない国の持ち主に、海外の商人が去った後の輸入手段を案内する（FX-27、台帳 W… | 決定 | tests/core/test_merchant_events.py、tests/server/test_bloc_notices.py |
 | UI-136 | 国が値段を決めている財は、GDP に、その値段と原価（原価＋1割 | 実装済み | tests/core/test_gdp_at_cost.py |
 | UI-137 | 電力が足りない注意に、いちばん大きいわけと打てる手を 1 つずつ足す（2026-12-31、台帳… | 決定 | tests/server/test_power_why.py |
+| UI-139 | 発電所の燃料を国の倉庫の備蓄の取り崩しで賄っている国に、備蓄が尽きる前に知らせる（2026-12… | 決定 | tests/server/test_power_reserve_notice.py |
 
 ## [12 確かめ方](12-checks.md)
 

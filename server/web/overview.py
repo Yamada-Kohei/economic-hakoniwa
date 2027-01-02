@@ -730,7 +730,10 @@ def power_alerts(
             )
         if notes:
             text = display.with_note(text, display.sentences(notes))
-        out.append(Alert("power_bill", text + gettext("。打てる手: ") + _power_remedies(planned)))
+        text += gettext("。打てる手: ") + _power_remedies(planned)
+        page = _bill_page(planned)
+        url = reverse(f"island_{page}", args=[island.id]) if island is not None else ""
+        out.append(Alert("power_bill", text, url, str(STEP_LINKS[page])))
     return out
 
 
@@ -739,6 +742,12 @@ def _power_remedies(planned: bool) -> str:
     if planned:
         return gettext("電気の公定価格を下げる・失業手当を出す")
     return gettext("所得税・消費税を下げる・失業手当を出す・電気料金に公共料金の上限を付ける")
+
+
+def _bill_page(planned: bool) -> str:
+    """上の手の命令を出す画面: 公定価格は計画の画面、税と失業手当は財政の画面（UI-89。命令のページ
+    には、命令を足す欄が無い。UI-74）。"""
+    return "plan" if planned else "fiscal"
 
 
 def _is_planned(island: m.Island) -> bool:
@@ -1009,6 +1018,8 @@ def _owner_lists(
     「今月すべきこと」（島のホームと国の要約で同じ値から作る。stats は直近の統計、before はその
     前のターンの統計、why は電力が足りないわけ）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
+    low = power_why.reserve(island, stats)  # 発電所の燃料が国の備蓄頼み（UI-139）
+    alerts += [low] if low is not None else []
     alerts += _subsidy_alerts(island, stats)
     blocs = bloc_advice(island)
     alerts += _merchant_alerts(island, blocs)
@@ -1084,6 +1095,8 @@ STEP_LINKS = {
     "market": gettext_lazy("市場を見る"),
     "facilities": gettext_lazy("施設の状態を見る"),
     "chain": gettext_lazy("産業の鎖を見る"),
+    "fiscal": gettext_lazy("財政の画面へ"),
+    "plan": gettext_lazy("計画の画面へ"),
 }
 
 
@@ -1191,7 +1204,7 @@ def next_steps(
                     "家計が電気料金を払えず、電気を控えています（発電は売れ残っています）。"
                     "命令の欄で、{remedies}を考えます"
                 ).format(remedies=_power_remedies(planned)),
-                "orders",
+                _bill_page(planned),
                 island,
             )
         )

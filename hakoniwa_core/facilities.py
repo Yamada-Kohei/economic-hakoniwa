@@ -834,9 +834,10 @@ def food_maker(defs: Defs, kind: str) -> bool:
 
 
 def _forget_other_outputs(defs: Defs, f: Facility) -> None:
-    """今の作り方で作らない物の売り値と売れ行きの見込みを捨てる（手元に残った物は市場の段で売る）。"""
+    """今の作り方で作らない物の売り値・売れ行きの見込み・ならした在庫の減り（MK-71）を捨てる
+    （手元に残った物は市場の段で売る）。"""
     outputs = defs.facilities[f.kind]["recipes"][f.recipe]["outputs"]
-    for key in ("ask", "expected"):
+    for key in ("ask", "expected", "drawdown"):
         table = f.economy.get(key)
         if table:
             for good in [g for g in table if g not in outputs]:

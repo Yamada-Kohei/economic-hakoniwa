@@ -5,7 +5,7 @@ import copy
 
 import pytest
 
-from hakoniwa_core import stock
+from hakoniwa_core import ledger, stock
 from hakoniwa_core.economy import funds
 from hakoniwa_core.economy.freight import Routes
 from hakoniwa_core.game import load_game
@@ -207,6 +207,9 @@ def test_the_makers_see_the_same_market():
     base = load_game()
     settled = make_world(base, 3, ["coal", "iron_ore"])
     run_with_plan(base, settled, 24)
+    # 国庫に余裕のある国: 足りないと、軍の取り置きで公共事業の資材が買えず、空いたお金の回る先に
+    # なる（24 ターンでどれだけ貯まるかは、試しの世界の動きで変わる）
+    ledger.pay(settled.islands[1], ledger.CB, ledger.GOV, 1_000_000_000, "trade")
     seen = {}
     for hold in (False, True):
         game = load_game()

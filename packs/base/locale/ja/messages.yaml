@@ -106,6 +106,7 @@ bank_resolution_chosen: "({x}, {y}) の破綻した銀行の処理を{method}に
 reason_unknown_order: "不明な命令です"
 reason_invalid_payload: "命令の内容が不正です"
 check_note_no_grid: "このマスは発電所のある送電網につながっていないので、建てても電力が届かず止まります（送電線を引いてください）"
+check_note_no_line: "このマスには、発電所のある送電網から送電線を引けません（海で離れているか、発電所がまだありません）。同じ陸地に発電所を建てるまで、電力が届かず止まります"
 check_note_few_workers: "通勤圏で働いていない人は {free:,} 人で、この施設に要る {need:,} 人に足りません"
 check_note_works_budget: "国の工事は公共事業費（年の予算の月割り、今は月 {month}）で人手と資材を払います。今の工事に月 {now}、この工事に月 {new} ほど要る見込みで、月割りを超える分は作業員を雇えず工事が遅れます。急ぐなら財政の画面の「予算の変更」で公共事業費を上げてください"
 reason_subsidy_needs_good: "設備投資補助は、対象の財（good）を書いてください"

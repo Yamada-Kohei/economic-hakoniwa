@@ -120,7 +120,7 @@ LINKS: dict[str, tuple[str, str, str]] = {
     "war": ("island_military", "", gettext_lazy("軍の画面へ")),
     "treaty": ("island_diplomacy", "#proposals", gettext_lazy("外交の画面へ")),
     "power": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
-    "power_bill": ("island_orders", "", gettext_lazy("命令のページへ")),
+    "power_bill": ("island_fiscal", "", gettext_lazy("財政の画面へ")),
     "stopped": ("island_facilities", "", gettext_lazy("施設の状態を見る")),
     "unmet": ("island_market", "", gettext_lazy("市場を見る")),
     "politics": ("island_politics", "", gettext_lazy("政治の画面へ")),
