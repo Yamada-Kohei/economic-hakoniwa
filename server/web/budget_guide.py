@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from django.db.models import Max, Sum
@@ -138,9 +139,19 @@ def _infra_costs(island: m.Island, state, defs, prices, wage, band) -> tuple[int
     return queued, round(upkeep)
 
 
-def staffed_year(state, item: str, new: str) -> int:
-    """予算の項目 item で賃金を払う国営の施設（工事中を含む）に、これから建てる施設 new を足して、
-    全力で動かす 1 年の費用。"""
+def queued_year(item: str, year: int, queued: Iterable[tuple[Any, Any]]) -> int:
+    """予算の項目 item の年の額: 命令の列（種類, 中身）の予算の命令のうち、最後に item を決める
+    ものの額。なければ今の額 year。"""
+    for kind, payload in queued:
+        if kind == "set_budget" and isinstance(payload, Mapping) and item in payload:
+            value = payload[item]
+            year = int(value) if isinstance(value, int | float) else year
+    return year
+
+
+def staffed_year(state, item: str, new: str, count: int = 1) -> int:
+    """予算の項目 item で賃金を払う国営の施設（工事中を含む）に、これから建てる施設 new を
+    count か所足して、全力で動かす 1 年の費用。"""
     game = get_game()
     defs, config = game.defs, game.config
     prices = dict(state.economy.prices)
@@ -150,7 +161,8 @@ def staffed_year(state, item: str, new: str) -> int:
     inputs = defs.facilities[new]["recipes"][fac.default_recipe(defs, new)]["inputs"]
     per_turn = fac.labor_cost(defs, config, new, wage, engineer_wage=pay)
     per_turn += _materials_cost(inputs, prices, band)
-    return _staffed_cost(state, defs, config, item, wage, prices, band) + per_turn * TURNS_PER_YEAR
+    added = per_turn * count * TURNS_PER_YEAR
+    return _staffed_cost(state, defs, config, item, wage, prices, band) + added
 
 
 def _staffed_cost(state, defs, config, item: str, wage: int, prices, band) -> int:
@@ -160,7 +172,10 @@ def _staffed_cost(state, defs, config, item: str, wage: int, prices, band) -> in
         spec = defs.facilities.get(f.kind, {})
         if f.owner != OWNER_STATE or spec.get("budget") != item:
             continue
-        per_turn += fac.labor_cost(defs, config, f.kind, wage, f)
+        pay = None
+        if fac.engineers_needed(defs, f.kind):  # 病院。工事中なら、開いた月に付く賃金で見る
+            pay = engineer_pay.outlook(state, defs, config, f, wage)
+        per_turn += fac.labor_cost(defs, config, f.kind, wage, f, engineer_wage=pay)
         per_turn += _materials_cost(fac.recipe_of(defs, f)["inputs"], prices, band)
     return per_turn * TURNS_PER_YEAR
 

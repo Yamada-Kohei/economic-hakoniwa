@@ -40,7 +40,7 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.csrf import csrf_exempt
 
 from hakoniwa_core import facilities as fac
-from hakoniwa_core.economy import producer_services
+from hakoniwa_core.economy import family, producer_services
 from hakoniwa_core.naming import facility_name
 from server import jsonbody
 from server.accounts import keys
@@ -849,9 +849,26 @@ OVERLAY_QUERY = {"freight": {"freight": 1}, "health": {"health": 1}}
 POPULATION_STEPS = (1, 3, 10, 30, 100, 300, 1000, 3000, 10000, 30000)
 
 
+def _overlay_names() -> list[str]:
+    """この世界で選べる重ね表示（infra:<種類> は別）。"""
+    return [name for name in OVERLAYS if name != "health" or hospitals.enabled()]
+
+
 def _overlay_ids() -> list[str]:
-    plain = [name for name in OVERLAYS if name != "health" or hospitals.enabled()]
-    return [*plain, *(f"infra:{kind}" for kind in get_game().defs.infrastructure)]
+    return [*_overlay_names(), *(f"infra:{kind}" for kind in get_game().defs.infrastructure)]
+
+
+def _map_description() -> str:
+    """道具 map の説明。重ね表示の名前は、この世界で選べる物だけ（病院のない世界に health を
+    出さない。ネオンの見直し #10549）。"""
+    return (
+        gettext(
+            "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態の理由。"
+            "overlay で画面の「重ねて表示」と同じ地図: "
+        )
+        + gettext("・").join(_overlay_names())
+        + gettext("・infra:<インフラの種類>（例 infra:road）。")
+    )
 
 
 def _digit(value: float, top: float) -> str:
@@ -1210,6 +1227,28 @@ CARRIAGE_NOTES = {
 }
 
 
+# 病院（PO-76）と子育ての手当（PO-77）のある世界だけの、道具の説明の足し
+HEALTH_NOTES = {
+    "summary": gettext_lazy(
+        "医療の届き方（health。住民のうち医療の届いた割合 reach・直近のターンに助かった人 saved・"
+        "病院の数 hospitals）も。"
+    ),
+    "tile": gettext_lazy(
+        "病院なら、受け持てる人数・届く範囲に住む人・そのうち医療の届いた人（facility_health）も。"
+    ),
+    "check_order": gettext_lazy(
+        "病院（hospital）を建てる時と建て増す時は、新しく医療の届く人の見込みと、届く人の多いマス"
+        "（health）、医療費が足りるか（notes）も返す。"
+    ),
+}
+ALLOWANCE_NOTES = {
+    "summary": gettext_lazy(
+        "子育ての手当（child_allowance。率 rate・払った額 paid・国庫が足りずに払えなかった額 "
+        "unpaid・手当で増えた出生数 births）も。"
+    ),
+}
+
+
 def _tool_specs() -> list[dict[str, Any]]:
     """tools/list の答え。この世界にない画面は report の page から、今ない手引きは guide の which
     から外し、この世界にだけある中身の説明を足す。"""
@@ -1223,9 +1262,14 @@ def _tool_specs() -> list[dict[str, Any]]:
         elif spec["name"] == "report" and (hidden or extra):
             spec["description"] = str(_report_description(hidden, extra))
             fields["page"]["enum"] = [p for p in fields["page"]["enum"] if p not in hidden]
-    if carriage.on():
-        for spec in specs:
-            spec["description"] += str(CARRIAGE_NOTES.get(spec["name"], ""))
+    config = get_game().config
+    for on, notes in (
+        (carriage.on(), CARRIAGE_NOTES),
+        (hospitals.enabled(), HEALTH_NOTES),
+        (family.enabled(config), ALLOWANCE_NOTES),
+    ):
+        for spec in specs if on else ():
+            spec["description"] += str(notes.get(spec["name"], ""))
     return specs
 
 
@@ -1342,12 +1386,7 @@ TOOLS = [
     Tool(
         "map",
         gettext_lazy("地図"),
-        gettext_lazy(
-            "島の文字の地図（地形・町・施設・首都）と、施設ごとの番号・名前・稼働率・状態の理由。"
-            "overlay で画面の「重ねて表示」と同じ地図: "
-        )
-        + gettext_lazy("・").join(OVERLAYS)
-        + gettext_lazy("・infra:<インフラの種類>（例 infra:road）。"),
+        lazy(_map_description, str)(),
         _map,
         {
             "island": ISLAND,

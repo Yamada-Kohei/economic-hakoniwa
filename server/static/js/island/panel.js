@@ -145,7 +145,7 @@ export class TilePanel {
       if (this.orders) parts.push(this.actionsHtml(this.info));
     }
     this.el.innerHTML = parts.join("");
-    if (this.orders && this.info && !this.info.facility) this.checkBuild();
+    if (this.orders && this.info) this.checkBuild();
   }
 
   tileHtml(t) {
@@ -537,14 +537,16 @@ export class TilePanel {
     }
     if (f.expand) {
       // 同じマスに同じ施設を建てる命令（build）: 農場は次の段階への工事、ほかは規模を上げる建て増し
+      // できない時はわけだけ、できる時は新しく建てる時と同じ確かめ（checkBuild）を出す
       const e = f.expand;
       const cost = interpolate(gettext("資材 %(materials)s・%(time)s"), { materials: goodsText(e.materials), time: buildTime(e.turns) }, true);
+      const checked = '<p class="hint" data-slot="commute"></p><p class="warning" data-slot="check" aria-live="polite"></p>';
       parts.push(`
-        <form class="actions" data-form="expand">
+        <form class="actions" data-form="expand"${e.problem ? "" : " data-check"}>
           <h4>${escapeHtml(e.label)}</h4>
           <input type="hidden" name="facility" value="${escapeHtml(e.facility)}">
           <p class="hint">${escapeHtml(cost)}</p>
-          ${e.problem ? `<p class="warning">${escapeHtml(interpolate(gettext("現状では建設できません: %(reason)s"), { reason: e.problem }, true))}</p>` : ""}
+          ${e.problem ? `<p class="warning">${escapeHtml(interpolate(gettext("現状では建設できません: %(reason)s"), { reason: e.problem }, true))}</p>` : checked}
           <button type="submit">${escapeHtml(gettext("命令に追加"))}</button>
         </form>`);
     }
@@ -956,8 +958,9 @@ export class TilePanel {
     if (this.notice) this.notice.textContent = this.orders.message;
   }
 
+  /** 確かめる命令の中身: 空いたマスの建設の欄か、建て増しの欄（今できる時だけ）。 */
   buildPayload() {
-    const form = this.el.querySelector("[data-form=build]");
+    const form = this.el.querySelector("[data-form=build], [data-form=expand][data-check]");
     if (!form) return null;
     const data = new FormData(form);
     const payload = { facility: data.get("facility"), x: this.tile.x, y: this.tile.y };
@@ -969,8 +972,8 @@ export class TilePanel {
   }
 
   /**
-   * 今の島で建てられるかをサーバーに聞き、建てられないなら理由を出す（それでも命令は足せる）。
-   * 通勤圏の労働者の数も出し、住民がいなければ工事が進まないことを知らせる。
+   * 今の島で建てられる（建て増せる）かをサーバーに聞き、建てられないなら理由を出す（それでも命令は
+   * 足せる）。通勤圏の労働者の数も出し、住民がいなければ工事が進まないことを知らせる。
    */
   async checkBuild() {
     const payload = this.buildPayload();
@@ -999,9 +1002,11 @@ export class TilePanel {
     if (res.ok && !res.data.ok) slot.textContent = interpolate(gettext("現状では建設できません: %(reason)s"), { reason: res.data.text }, true);
     else if (commute && commute.labor === 0) slot.textContent = gettext("通勤圏に住民がいないため、労働者を雇えず工事も操業も進みません。");
     else {
-      // 建てられても、送電網や働き手で止まりそうなら知らせる（確かめの notes）
+      // 建てられても、送電網や働き手で止まりそうなら知らせる（確かめの notes）。原料の注意は新しく
+      // 建てる時だけ（建て増しは、もう動いている施設の作り方のまま）
       const notes = (res.ok && res.data.notes) || [];
-      slot.textContent = [...notes, this.inputWarning(payload)].filter(Boolean).join(" ");
+      const inputs = this.info.facility ? "" : this.inputWarning(payload);
+      slot.textContent = [...notes, inputs].filter(Boolean).join("\n");
     }
   }
 }

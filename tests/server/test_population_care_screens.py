@@ -21,17 +21,17 @@ from django.urls import reverse
 
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.dates import TURNS_PER_YEAR
-from hakoniwa_core.economy import HEALTH, family, health
+from hakoniwa_core.economy import HEALTH, engineer_pay, family, health, is_public_service
 from hakoniwa_core.founding import found_island
 from hakoniwa_core.geo import distance
 from hakoniwa_core.state import OWNER_STATE, Facility
 from server.accounts import keys
 from server.game import get_game
-from server.web import budget_guide, display
+from server.web import budget_guide, display, mcp_compact
 from server.world import models as m
 from server.world.repository import create_island, facility_from_row, load_island
 from tests.core.test_founding import plan_for
-from tests.server.test_ai_players import _keyed, _tool
+from tests.server.test_ai_players import _keyed, _rpc, _tool
 
 pytestmark = pytest.mark.django_db
 
@@ -98,6 +98,8 @@ def _island(name: str, hospital: bool = True, economy: str = "market") -> m.Isla
         "health.reach": 41.8,
         "health.saved": 12.4,
         "child_allowance.paid": 5_000,
+        "child_allowance.unpaid": 700,
+        "child_allowance.births": 9.2,
         "spent.child_allowance": 5_000,
         "spent.health": 300,
     }
@@ -140,6 +142,12 @@ def _hospital(island: m.Island) -> m.Facility:
     return island.facilities.get(kind=KIND)
 
 
+def _tools(client: Client) -> dict[str, str]:
+    """AI の道具の一覧（名前 → 説明）。"""
+    _, data = _rpc(client, "tools/list")
+    return {t["name"]: t["description"] for t in data["result"]["tools"]}
+
+
 # --- 切の世界 -----------------------------------------------------------------------------
 
 
@@ -158,6 +166,12 @@ def test_nothing_is_shown_while_the_switches_are_off(switched_off):
     assert "health" not in owner.get(f"/api/islands/{island.id}/map?health=1").json()
     answer, failed = _tool(agent, "map", overlay="health")
     assert failed and "health" not in answer
+    tools = _tools(agent)
+    assert "population・happiness" in tools["map"] and "works・infra:" in tools["map"]
+    marks = ("health", "hospital", "child_allowance", *WORDS)
+    assert not [(n, w) for n, text in tools.items() for w in marks if w in text]
+    changes = owner.get(f"/api/islands/{island.id}/summary").json()["population_changes"]
+    assert not {"saved", "allowance_births"} & {*changes, *changes["labels"]}
     for url in ("/help/", "/help/start/", f"/islands/{island.id}/fiscal/"):
         text = _page(owner, url)
         assert not [word for word in WORDS if word in text], url
@@ -222,6 +236,7 @@ def test_the_build_check_says_how_many_people_a_new_hospital_reaches(switched_on
     spots = [pos for pos, _ in best]
     assert all(distance(a, b) > care["radius"] for i, a in enumerate(spots) for b in spots[i + 1 :])
     assert f"新しく {people:,} 人に医療が届く見込み" in care["text"]
+    assert "技術者が 1 人もいなければ、その 60% まで" in care["text"]
     assert f"新しく届く人の多いマス: ({x}, {y}) {people:,} 人" in care["text"]
     answer, failed = _tool(agent, "check_order", kind="build", payload=payload)
     assert not failed and json.loads(answer)["health"] == care
@@ -254,10 +269,110 @@ def test_the_build_check_says_what_a_hospital_costs_until_the_budget_covers_it(s
     (text,) = notes()
     cur = (island.names or {}).get("currency_symbol", "")
     assert all(display.money_text(v, cur) in text for v in (need, need - 1))
+    assert (
+        "完成するまでは使われません" in text and "ほかの病院（工事中と、命令の列の分も）と" in text
+    )
     assert notes("school") == []
     island.policy["budget"][HEALTH] = need
     island.save()
     assert notes() == []
+
+
+def test_the_first_hospital_is_not_told_about_others(switched_on):
+    island = _island("care-first", hospital=False)
+    state = load_island(island)
+    x, y = _free(switched_on, state)
+    (text,) = _queue(_browser("care-first"), island, x, y)["notes"]
+    assert "医療費" in text and "ほかの病院" not in text
+
+
+def _queue(client: Client, island: m.Island, x: int, y: int) -> dict:
+    """命令の列の最後に、病院の建設（建て増し）を 1 つ足す（人の画面も AI の道具も使う口）。"""
+    body = json.dumps({"kind": "build", "payload": {"facility": KIND, "x": x, "y": y}})
+    url = f"/api/islands/{island.id}/orders/items"
+    res = client.post(url, body, content_type="application/json")
+    assert res.status_code == 200, res.content
+    return res.json()
+
+
+def test_an_expansion_is_checked_like_a_new_hospital(switched_on):
+    """建て増しでも、新しく届く人の見込みと医療費の注意が出る。確かめを飛ばして列へ足しても、注意は
+    出る。列で先に決めた医療費と、列に並べた病院も数える（ネオンの見直し #10549）。"""
+    island = _island("care-more")
+    row, owner, agent = _hospital(island), _browser("care-more"), _agent(island)
+    state = load_island(island)
+    payload = {"facility": KIND, "x": row.x, "y": row.y}
+    answer, failed = _tool(agent, "check_order", kind="build", payload=payload)
+    data = json.loads(answer)
+    assert not failed and data["ok"], data
+    people = health.newly_reached(state, switched_on.defs, KIND, [(row.x, row.y)])
+    assert data["health"]["people"] == people[(row.x, row.y)]
+    one, two = (budget_guide.staffed_year(state, HEALTH, KIND, n) for n in (1, 2))
+    cur = (island.names or {}).get("currency_symbol", "")
+    (note,) = [n for n in data["notes"] if "医療費" in n]
+    assert display.money_text(one, cur) in note
+    assert _queue(owner, island, row.x, row.y)["notes"] == [note]
+    # 2 つ目は、列に並べた 1 つ目の分も要る
+    (second,) = _queue(owner, island, row.x, row.y)["notes"]
+    assert display.money_text(two, cur) in second and two > one
+    # 列を丸ごと送る時は、その列の中の予算と病院で見る（先に待っていた列は数えない）
+    build = {"kind": "build", "payload": payload}
+
+    def sent(budget: int) -> list[str]:
+        orders = [{"kind": "set_budget", "payload": {HEALTH: budget}}, build]
+        body = json.dumps({"orders": orders, "confirm": True})
+        res = owner.put(f"/api/islands/{island.id}/orders", body, content_type="application/json")
+        assert res.status_code == 200, res.content
+        return [n["text"] for n in res.json()["notes"]]
+
+    assert sent(one) == []
+    (short,) = sent(one - 1)
+    assert display.money_text(one - 1, cur) in short
+
+
+def test_only_the_people_an_expansion_adds_are_counted(client, world, monkeypatch):
+    """建て増しの欄にも確かめを出すので、人手の注意は増える分だけで見る。農場の機械化のような段階の
+    工事は人手を減らすので、人手の注意を出さない（切の世界でも同じ）。"""
+    monkeypatch.setattr(fac, "commute_labor", lambda *a: (1_000, 1_000))  # 空いた働き手がいない
+    island = _island("care-grade", hospital=False)
+    island.facilities.filter(kind="farm").update(owner=OWNER_STATE)  # 民営は国の命令で建て増せない
+    state, owner = load_island(island), _browser("care-grade")
+
+    def notes(f: Facility) -> list[str]:
+        payload = {"facility": f.kind, "x": f.x, "y": f.y}
+        body = json.dumps({"kind": "build", "payload": payload})
+        url = f"/api/islands/{island.id}/orders/check"
+        data = owner.post(url, body, content_type="application/json").json()
+        assert data["ok"], data
+        return [n for n in data["notes"] if "通勤圏で働いていない人" in n]
+
+    defs = get_game().defs
+    farm, school = (next(f for f in state.facilities if f.kind == k) for k in ("farm", "school"))
+    assert fac.grade_steps(defs, "farm") and not fac.grade_steps(defs, "school")
+    assert notes(farm) == []
+    (note,) = notes(school)
+    assert f"建て増す分に要る {fac.workers_needed(defs, 'school'):,} 人" in note
+
+
+def test_a_site_is_budgeted_at_the_pay_engineers_will_get(switched_on):
+    """工事中の病院の「使い切れない目安」は、開いた月に技術者へ払う賃金（ほかの施設の相場）で見る。"""
+    game = switched_on
+    island = _island("care-pay")
+    _hospital(island).delete()
+    state = load_island(island)
+    wage = state.economy.average_wage
+    x, y = _free(game, state)
+    # 3 倍の賃金で技術者を雇う、よその施設
+    mill = next(f for f in state.facilities if not is_public_service(game.defs, f))
+    mill.economy.update(engineers=10, engineer_wage=wage * 3)
+    site = Facility(
+        id=99_999, kind=KIND, x=x, y=y, owner=OWNER_STATE, built=False, recipe="default"
+    )
+    alone = budget_guide.staffed_year(state, HEALTH, KIND)
+    assert engineer_pay.public_pay(state, game.defs, game.config, wage) == wage * 3
+    state.facilities.append(site)
+    # 工事中の 1 つと、これから建てる 1 つは、同じ費用
+    assert budget_guide.staffed_year(state, HEALTH, KIND) == alone * 2
 
 
 def test_the_map_overlay_matches_the_core(switched_on):
@@ -360,6 +475,8 @@ def _choices(client: Client, island: m.Island) -> list[dict[str, str]]:
 
 def test_the_summary_and_the_guides_explain_both(switched_on):
     island = _island("care-help")
+    island.policy = {**island.policy, "child_allowance": 550}
+    island.save()
     owner, agent = _browser("care-help"), _agent(island)
     care = owner.get(f"/api/islands/{island.id}/summary").json()["health"]
     assert (care["reach"], care["hospitals"]) == (41.8, 1)
@@ -367,7 +484,24 @@ def test_the_summary_and_the_guides_explain_both(switched_on):
         "医療の届いた人は住民の 41.8%（病院 1 か所）で、このターンに 12 人が助かりました。"
     )
     answer, failed = _tool(agent, "summary")
-    assert not failed and json.loads(answer)["health"] == care
+    data = json.loads(answer)
+    assert not failed and data["health"] == care
+    # 手当の率と実績。増減のわけにも 2 つの手の効き目（経済の画面のグラフと同じ統計）
+    allowance = data["child_allowance"]
+    assert (allowance["rate"], allowance["paid"], allowance["births"]) == (5.5, 5_000, 9)
+    assert "平均賃金の 5.5%" in allowance["text"] and "9 人増えました" in allowance["text"]
+    assert "国庫が足りず" in allowance["text"] and allowance["unpaid"] == 700
+    changes = data["population_changes"]
+    assert (changes["saved"], changes["allowance_births"]) == (12, 9)
+    assert changes["labels"]["saved"] == "病院で助かった人数"
+    # 大きい国の要約で長い一覧や詳しい所を外しても、どちらも残る
+    small = mcp_compact.compact_summary(data, limit=1)
+    assert "population_changes" in small["omitted"]["parts"]
+    assert small["health"] == care and small["child_allowance"] == allowance
+    tools = _tools(agent)
+    assert "works・health・infra:" in tools["map"]
+    assert "child_allowance" in tools["summary"] and "医療の届いた割合 reach" in tools["summary"]
+    assert "facility_health" in tools["tile"] and "医療費が足りるか" in tools["check_order"]
     guide = _page(owner, "/help/")
     assert "病院の医療が届いた人は、亡くなる割合が40%下がります" in guide
     assert "平均賃金の10%を払うと、生まれる割合は10%増えます" in guide

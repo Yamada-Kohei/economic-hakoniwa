@@ -34,7 +34,7 @@ from hakoniwa_core.economy import (
 )
 from hakoniwa_core.state.model import ACCOUNTING_SELF, OWNER_STATE
 from server.game import get_game
-from server.web import display
+from server.web import budget_guide, display
 from server.world import models as m
 from server.world.repository import facility_from_row, island_from_row
 
@@ -154,15 +154,6 @@ def _giving(kind: str, payload: Mapping[str, Any]) -> bool:
     return isinstance(value, int | float) and value > 0
 
 
-def _queued_year(year: int, queued: Iterable[tuple[Any, Any]]) -> int:
-    """列の予算の命令のうち、最後に補助金の年の予算を決めるものの額（なければ今の予算）。"""
-    for kind, payload in queued:
-        if kind == "set_budget" and isinstance(payload, Mapping) and SUBSIDIES in payload:
-            value = payload[SUBSIDIES]
-            year = int(value) if isinstance(value, int | float) else year
-    return year
-
-
 def order_notes(
     island: m.Island,
     kind: str,
@@ -192,7 +183,7 @@ def order_notes(
         return []
     if kind == "set_export_subsidy" and not exports_from_budget(island):
         return []
-    if _queued_year(_year(policy), queued) <= 0:
+    if budget_guide.queued_year(SUBSIDIES, _year(policy), queued) <= 0:
         return [
             gettext(
                 "補助金の年の予算が 0 なので、このままでは補助は払われません（建国のときの予算は"

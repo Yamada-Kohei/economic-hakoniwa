@@ -26,7 +26,7 @@ from hakoniwa_core import nature, stops
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import Defs
 from hakoniwa_core.defs.yamlio import load_yaml
-from hakoniwa_core.economy import HEALTH, family, freight, funds
+from hakoniwa_core.economy import family, freight, funds
 from hakoniwa_core.founding import land_terrains
 from hakoniwa_core.military import army
 from hakoniwa_core.modules import production, reclamation
@@ -1629,7 +1629,7 @@ def check(request, island_id: int):
             data["health"] = care
     if result.ok:
         # 通るが、出しても思った通りに動かないと分かっている命令（港も船もない島の契約・反対の売りで
-        # 休む決まった買い）への注意
+        # 休む決まった買い・医療費の足りない病院）への注意
         more = order_notes.notes(island, state, body.get("kind"), payload or {})
         if more:
             data["notes"] = data.get("notes", []) + more
@@ -1643,16 +1643,19 @@ def _build_notes(state, kind: str, x: int, y: int, free: int) -> list[str]:
     notes = []
     if production.reaches_power(state, game.defs, game.config, kind, x, y) is False:
         notes.append(display.message("check_note_no_grid"))
+    grown = fac.expansion_target(state, kind, x, y) is not None
+    if grown and fac.grade_steps(game.defs, kind):
+        return notes  # 農場などの段階の工事（機械化）は、人手を減らす工事なので、新しい人は要らない
     need = game.defs.facilities[kind].get("workers", 0)
     if need > free:
-        notes.append(display.message("check_note_few_workers", free=max(0, free), need=need))
+        text = "check_note_few_workers_expand" if grown else "check_note_few_workers"
+        notes.append(display.message(text, free=max(0, free), need=need))
     return notes
 
 
 def _budget_notes(island: m.Island, state, kind: str) -> list[str]:
     """命令で建てる国の工事は公共事業費（年の予算の月割り）で人手と資材を払う。今の工事と合わせて
-    月割りを超えそうなら、建てる前に知らせる（超えた分は作業員を雇えず工事が遅れる）。病院は、建って
-    からの賃金と薬を払う医療費（建国の値は 0。PO-76）が足りなければ、それも知らせる。"""
+    月割りを超えそうなら、建てる前に知らせる（超えた分は作業員を雇えず工事が遅れる）。"""
     if not state.has_economy:
         return []
     budget = (island.policy or {}).get("budget") or {}
@@ -1669,16 +1672,6 @@ def _budget_notes(island: m.Island, state, kind: str) -> list[str]:
                 new=display.money_text(new, cur),
             )
         )
-    if hospitals.is_hospital(kind):
-        have, need = int(budget.get(HEALTH, 0)), budget_guide.staffed_year(state, HEALTH, kind)
-        if have < need:
-            notes.append(
-                display.message(
-                    "check_note_health_budget",
-                    have=display.money_text(have, cur),
-                    need=display.money_text(need, cur),
-                )
-            )
     return notes
 
 

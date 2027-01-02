@@ -19,7 +19,7 @@ from django.utils.translation import gettext, gettext_lazy
 from hakoniwa_core import exploration, stops
 from hakoniwa_core import facilities as fac
 from hakoniwa_core import politics as core_politics
-from hakoniwa_core.economy import books, is_seized, is_stopped, power_fuel_notice, retail
+from hakoniwa_core.economy import books, family, is_seized, is_stopped, power_fuel_notice, retail
 from hakoniwa_core.economy import plan as planning
 from hakoniwa_core.modules.population import still_hungry
 from hakoniwa_core.naming import facility_name
@@ -1301,11 +1301,49 @@ POPULATION_CHANGES = [
 ]
 
 
+# 病院と子育ての手当の効き目（PO-76・PO-77）。切り替えが切の世界には記録がなく、出さない
+CARE_CHANGES = [
+    ("saved", "health.saved", gettext_lazy("病院で助かった人数")),
+    ("allowance_births", "child_allowance.births", gettext_lazy("子育ての手当で増えた出生数")),
+]
+
+
 def population_changes(stats: dict[str, float]) -> dict[str, Any]:
     """このターンの人口の増減のわけ（人数。記録のないものは 0。経済の画面のグラフと同じ統計）。"""
-    out: dict[str, Any] = {key: int(stats.get(name, 0)) for key, name, _ in POPULATION_CHANGES}
-    out["labels"] = {key: label for key, _, label in POPULATION_CHANGES}
+    rows = POPULATION_CHANGES + [row for row in CARE_CHANGES if row[1] in stats]
+    out: dict[str, Any] = {key: int(stats.get(name, 0)) for key, name, _ in rows}
+    out["labels"] = {key: label for key, _, label in rows}
     return out
+
+
+def allowance_brief(
+    island: m.Island, stats: dict[str, float], currency: str
+) -> dict[str, Any] | None:
+    """国の要約の子育ての手当（PO-77）: 決めた率 rate（平均賃金の %）・直近のターンに払った額 paid・
+    国庫が足りずに払えなかった額 unpaid・手当で増えた出生数 births と、その文。切の世界は None。"""
+    if not family.enabled(get_game().config):
+        return None
+    rate = (island.policy or {}).get("child_allowance", 0) / 100
+    paid, unpaid, births = (
+        round(stats.get(f"child_allowance.{key}", 0)) for key in ("paid", "unpaid", "births")
+    )
+    if not (rate or paid):
+        text = gettext("子育ての手当は払っていません。")
+    else:
+        text = gettext(
+            "子育ての手当は、子ども 1 人に平均賃金の {rate}%。直近のターンに {paid} を払い、"
+            "生まれた子が {births} 人増えました。"
+        ).format(rate=f"{rate:g}", paid=display.money_text(paid, currency), births=f"{births:,}")
+    if unpaid > 0:
+        text = display.run_on(
+            [
+                text,
+                gettext("国庫が足りず、{unpaid} は払えませんでした。").format(
+                    unpaid=display.money_text(unpaid, currency)
+                ),
+            ]
+        )
+    return {"rate": rate, "paid": paid, "unpaid": unpaid, "births": births, "text": text}
 
 
 SERVICES_STATS = [
@@ -1616,6 +1654,11 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         "retail": retail_brief(island, latest, currency),
         "population_changes": population_changes(latest),
         **({"health": care} if (care := hospitals.brief(island, latest)) is not None else {}),
+        **(
+            {"child_allowance": allowance}
+            if (allowance := allowance_brief(island, latest, currency)) is not None
+            else {}
+        ),
         "hunger": hungry,
         "bonds_due": bonds,
         "events_turn": log_turn,

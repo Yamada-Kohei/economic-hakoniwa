@@ -521,7 +521,7 @@ msgstr "%(price)s (price ceiling: %(ceiling)s, per directly employed worker per 
 msgid "%(priority)s（変更済み）"
 msgstr "%(priority)s (changed)"
 
-#: server/static/js/island/panel.js:703
+#: server/static/js/island/panel.js:705
 msgid "%(radius)s マスまでの %(people)s 人に医療を届けられます"
 msgstr "Can bring medical care to %(people)s people within %(radius)s tiles"
 
