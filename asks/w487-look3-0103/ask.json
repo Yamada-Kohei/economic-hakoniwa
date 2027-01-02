@@ -1,0 +1,687 @@
+{
+ "name": "w487-look3-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "restock_run.py",
+  "w444_planned_probe.py"
+ ],
+ "patches": [
+  "pair.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "w487p-off-full-plan-s396",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "396",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-plan-s396"
+   ],
+   "summary": [
+    "w487p-off-full-plan-s396.json",
+    "w487p-off-full-plan-s396.w444.json",
+    "w487p-off-full-plan-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-plan-s396",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "plan",
+    "--seed",
+    "396",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-plan-s396"
+   ],
+   "summary": [
+    "w487p-set-full-plan-s396.json",
+    "w487p-set-full-plan-s396.w444.json",
+    "w487p-set-full-plan-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-plan-s397",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "397",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-plan-s397"
+   ],
+   "summary": [
+    "w487p-off-full-plan-s397.json",
+    "w487p-off-full-plan-s397.w444.json",
+    "w487p-off-full-plan-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-plan-s397",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "plan",
+    "--seed",
+    "397",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-plan-s397"
+   ],
+   "summary": [
+    "w487p-set-full-plan-s397.json",
+    "w487p-set-full-plan-s397.w444.json",
+    "w487p-set-full-plan-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-plan-s398",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "398",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-plan-s398"
+   ],
+   "summary": [
+    "w487p-off-full-plan-s398.json",
+    "w487p-off-full-plan-s398.w444.json",
+    "w487p-off-full-plan-s398.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-plan-s398",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "plan",
+    "--seed",
+    "398",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-plan-s398"
+   ],
+   "summary": [
+    "w487p-set-full-plan-s398.json",
+    "w487p-set-full-plan-s398.w444.json",
+    "w487p-set-full-plan-s398.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-plan-s399",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "399",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-plan-s399"
+   ],
+   "summary": [
+    "w487p-off-full-plan-s399.json",
+    "w487p-off-full-plan-s399.w444.json",
+    "w487p-off-full-plan-s399.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-plan-s399",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "plan",
+    "--seed",
+    "399",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-plan-s399"
+   ],
+   "summary": [
+    "w487p-set-full-plan-s399.json",
+    "w487p-set-full-plan-s399.w444.json",
+    "w487p-set-full-plan-s399.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-plan-s400",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "400",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-plan-s400"
+   ],
+   "summary": [
+    "w487p-off-full-plan-s400.json",
+    "w487p-off-full-plan-s400.w444.json",
+    "w487p-off-full-plan-s400.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-plan-s400",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "plan",
+    "--seed",
+    "400",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-plan-s400"
+   ],
+   "summary": [
+    "w487p-set-full-plan-s400.json",
+    "w487p-set-full-plan-s400.w444.json",
+    "w487p-set-full-plan-s400.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-open-s396",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "396",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-open-s396"
+   ],
+   "summary": [
+    "w487p-off-full-open-s396.json",
+    "w487p-off-full-open-s396.w444.json",
+    "w487p-off-full-open-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-open-s396",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "open",
+    "--seed",
+    "396",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-open-s396"
+   ],
+   "summary": [
+    "w487p-set-full-open-s396.json",
+    "w487p-set-full-open-s396.w444.json",
+    "w487p-set-full-open-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-open-s397",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "397",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-open-s397"
+   ],
+   "summary": [
+    "w487p-off-full-open-s397.json",
+    "w487p-off-full-open-s397.w444.json",
+    "w487p-off-full-open-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-open-s397",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "open",
+    "--seed",
+    "397",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-open-s397"
+   ],
+   "summary": [
+    "w487p-set-full-open-s397.json",
+    "w487p-set-full-open-s397.w444.json",
+    "w487p-set-full-open-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-open-s398",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "398",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-open-s398"
+   ],
+   "summary": [
+    "w487p-off-full-open-s398.json",
+    "w487p-off-full-open-s398.w444.json",
+    "w487p-off-full-open-s398.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-open-s398",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "open",
+    "--seed",
+    "398",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-open-s398"
+   ],
+   "summary": [
+    "w487p-set-full-open-s398.json",
+    "w487p-set-full-open-s398.w444.json",
+    "w487p-set-full-open-s398.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-small-s451",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "451",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-small-s451"
+   ],
+   "summary": [
+    "w487p-off-full-small-s451.json",
+    "w487p-off-full-small-s451.w444.json",
+    "w487p-off-full-small-s451.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-small-s451",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "small",
+    "--seed",
+    "451",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-small-s451"
+   ],
+   "summary": [
+    "w487p-set-full-small-s451.json",
+    "w487p-set-full-small-s451.w444.json",
+    "w487p-set-full-small-s451.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-small-s452",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "452",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-small-s452"
+   ],
+   "summary": [
+    "w487p-off-full-small-s452.json",
+    "w487p-off-full-small-s452.w444.json",
+    "w487p-off-full-small-s452.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-small-s452",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "small",
+    "--seed",
+    "452",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-small-s452"
+   ],
+   "summary": [
+    "w487p-set-full-small-s452.json",
+    "w487p-set-full-small-s452.w444.json",
+    "w487p-set-full-small-s452.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-small-s453",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "453",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-small-s453"
+   ],
+   "summary": [
+    "w487p-off-full-small-s453.json",
+    "w487p-off-full-small-s453.w444.json",
+    "w487p-off-full-small-s453.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-small-s453",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "small",
+    "--seed",
+    "453",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-small-s453"
+   ],
+   "summary": [
+    "w487p-set-full-small-s453.json",
+    "w487p-set-full-small-s453.w444.json",
+    "w487p-set-full-small-s453.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-small-s454",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "454",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-off-full-small-s454"
+   ],
+   "summary": [
+    "w487p-off-full-small-s454.json",
+    "w487p-off-full-small-s454.w444.json",
+    "w487p-off-full-small-s454.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-small-s454",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "small",
+    "--seed",
+    "454",
+    "--turns",
+    "500",
+    "--name",
+    "w487p-set-full-small-s454"
+   ],
+   "summary": [
+    "w487p-set-full-small-s454.json",
+    "w487p-set-full-small-s454.w444.json",
+    "w487p-set-full-small-s454.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-independent-s396",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-off-full-independent-s396"
+   ],
+   "summary": [
+    "w487p-off-full-independent-s396.json",
+    "w487p-off-full-independent-s396.w444.json",
+    "w487p-off-full-independent-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-independent-s396",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "independent",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-set-full-independent-s396"
+   ],
+   "summary": [
+    "w487p-set-full-independent-s396.json",
+    "w487p-set-full-independent-s396.w444.json",
+    "w487p-set-full-independent-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-independent-s397",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "397",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-off-full-independent-s397"
+   ],
+   "summary": [
+    "w487p-off-full-independent-s397.json",
+    "w487p-off-full-independent-s397.w444.json",
+    "w487p-off-full-independent-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-independent-s397",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "independent",
+    "--seed",
+    "397",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-set-full-independent-s397"
+   ],
+   "summary": [
+    "w487p-set-full-independent-s397.json",
+    "w487p-set-full-independent-s397.w444.json",
+    "w487p-set-full-independent-s397.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-none-s396",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-off-full-none-s396"
+   ],
+   "summary": [
+    "w487p-off-full-none-s396.json",
+    "w487p-off-full-none-s396.w444.json",
+    "w487p-off-full-none-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-none-s396",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "none",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-set-full-none-s396"
+   ],
+   "summary": [
+    "w487p-set-full-none-s396.json",
+    "w487p-set-full-none-s396.w444.json",
+    "w487p-set-full-none-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-off-full-war-s396",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-off-full-war-s396"
+   ],
+   "summary": [
+    "w487p-off-full-war-s396.json",
+    "w487p-off-full-war-s396.w444.json",
+    "w487p-off-full-war-s396.set.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "w487p-set-full-war-s396",
+   "args": [
+    "--arm",
+    "set",
+    "--scenario",
+    "war",
+    "--seed",
+    "396",
+    "--turns",
+    "300",
+    "--name",
+    "w487p-set-full-war-s396"
+   ],
+   "summary": [
+    "w487p-set-full-war-s396.json",
+    "w487p-set-full-war-s396.w444.json",
+    "w487p-set-full-war-s396.set.json"
+   ],
+   "large": []
+  }
+ ]
+}
