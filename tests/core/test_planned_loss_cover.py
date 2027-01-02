@@ -45,6 +45,7 @@ def scene(game, base):  # noqa: F811
     assert f.owner == OWNER_STATE and not f.economy.get("treasury_run")
     island.journal.clear()
     island.books.clear()
+    island.stats.pop(traders.LOSS_COVERS, None)  # 前の月の分。赤字の月だったかは世界の流れで変わる
     island.scratch["opening_accounts"] = dict(island.accounts)
     ledger.pay(island, ledger.CB, ledger.GOV, 100 * LOSS, "test")
     return world, island, f
@@ -73,9 +74,7 @@ def test_the_treasury_covers_the_whole_loss_of_the_month(game, scene, switch, on
     """利子で赤字になった月: 入なら国庫が赤字の全部を埋めて損益は 0、切なら赤字のまま。"""
     world, island, f = scene
     switch(on)
-    was = island.stats.pop(traders.LOSS_COVERS, 0)
     book, got = _close(game, world, island, f, -LOSS)
-    assert was == 0
     assert got == island.stats.get(traders.LOSS_COVERS, 0) == (LOSS if on else 0)
     assert book.items.get(books.PROFIT, 0) == (0 if on else -LOSS)
 

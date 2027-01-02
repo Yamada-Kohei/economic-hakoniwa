@@ -33,14 +33,14 @@ def _needs(ctx, f):
     return dict(Market._input_needs(ctx, f, "electricity"))
 
 
-def test_the_share_starts_the_same_as_the_products(game):  # noqa: F811
-    """分けて持つだけの間は、買う量は前と同じ（どちらも 0.25）。割合の無い古い設定では、製品と同じ
-    割合を使う。"""
+def test_materials_are_filled_faster_than_products(game):  # noqa: F811
+    """既定では、足りない分を 1 ターンに、原料は半分、製品は 4 分の 1 埋める。割合の無い古い設定
+    では、製品と同じ割合を使う。"""
     settings = game.config.get("market")
-    assert settings["input_adjust"] == settings["inventory_adjust"] == 0.25
+    assert (settings["input_adjust"], settings["inventory_adjust"]) == (0.5, 0.25)
     _, f, ctx = _works(game)
     use = 12_000 * 400 // 1000
-    assert _needs(ctx, f) == {"wood": use + use * 2 // 4}
+    assert _needs(ctx, f) == {"wood": use + use * 2 // 2}
     old = {k: v for k, v in settings.items() if k != "input_adjust"}
     ctx.config = SimpleNamespace(get=lambda key: old if key == "market" else game.config.get(key))
     assert _needs(ctx, f) == {"wood": use + use * 2 // 4}
@@ -82,6 +82,7 @@ def test_only_the_materials_of_factories_use_it(game, monkeypatch):  # noqa: F81
             _needs(ctx, power),
         ), _needs(ctx, f)
 
+    monkeypatch.setitem(game.config.get("market"), "input_adjust", 0.25)
     same, plain = look()
     assert all(same[2:])  # 学校も発電所も、買う物がある
     monkeypatch.setitem(game.config.get("market"), "input_adjust", 0.5)
@@ -106,6 +107,7 @@ def test_imported_materials_keep_their_own_share(game, monkeypatch):  # noqa: F8
     def needs():
         return dict(Market._input_needs(ctx, f, "electricity", imported=frozenset({"coal"})))
 
+    monkeypatch.setitem(game.config.get("market"), "input_adjust", 0.25)
     before = needs()
     monkeypatch.setitem(game.config.get("market"), "input_adjust", 0.5)
     after = needs()

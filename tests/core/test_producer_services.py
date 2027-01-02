@@ -705,15 +705,15 @@ def test_a_new_office_opens_at_what_engineers_earn_now(game, world, level, no_en
     """建った事業所は、見積もりと同じ島の今の平均の賃金で、初めの月から技術者を募集する（一般の賃金の
     決まった倍で始めると、技術者の高い島では初めの月に雇えず、安い島では見積もりより高い）。"""
     island = island_of(world, "market")
-    old = offices(island)
-    for f in island.facilities:
-        if "engineer_wage" in f.economy:
-            f.economy["engineer_wage"] = round(island.economy.average_wage * level)
+    old, others = offices(island), list(island.facilities)
     pos, _ = EntryExit()._site(island, context(game, world), OFFICE, "default")
     island.tile(*pos).zone = ZONE_OFFICE
     where = {"facility": OFFICE, "x": pos[0], "y": pos[1]}
     island.orders.append(OrderState(id=900, seq=900, kind="build", payload=where))
-    run(game, world, 3)
+    for _ in range(3):
+        for f in others:  # 止まっている施設も（途中で動き出しても、同じ賃金で雇う）
+            f.economy["engineer_wage"] = round(island.economy.average_wage * level)
+        run(game, world, 1)
     (new,) = (f for f in offices(island) if f not in old)
     assert new.workers == 0  # この月に建ったばかり
     assert new.economy["engineer_wage"] == ps.going_pay(island)

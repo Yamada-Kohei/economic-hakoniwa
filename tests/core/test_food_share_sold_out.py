@@ -197,11 +197,12 @@ def test_a_squeezed_ranch_recovers_while_meat_is_short(game, warmed, monkeypatch
         ranch.economy["target"] = 10
         ranch.economy["expected"]["meat"] = fac.scale(fac.outputs_of(game.defs, ranch)["meat"], 10)
         ranch.stock.clear()
-        run(game, world, 5)
+        run(game, world, 3)
         record = next(m for m in island.markets if m.good == "meat")
         assert record.volume < record.supply < record.demand / 2  # 端数を残したまま足りない
         assert ("meat" in ranch.economy.get(SOLD_OUT, ())) is enabled
+        run(game, world, 3)
         targets[enabled] = ranch.economy["target"]
-    # 上積みは 1 ターンに 1 段までなので、差は試しの世界の様子で変わる。1 段の 4 分の 1 はある
+    # 切では、端数が残るたびに作る量が止まりかける。入は、足りない間は毎月 1 段近く増える
     step = round(game.config.get("market")["target_step"] * fac.FULL)
-    assert targets[True] >= targets[False] + step // 4
+    assert targets[True] >= targets[False] + step
