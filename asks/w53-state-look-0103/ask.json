@@ -1,0 +1,688 @@
+{
+ "name": "w53-state-look-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "state_run.py",
+  "state_watch.py",
+  "w364_dig.py"
+ ],
+ "patches": [
+  "state.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "st-off-plan-s391",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "391",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-plan-s391"
+   ],
+   "summary": [
+    "st-off-plan-s391.json",
+    "st-off-plan-s391.dig.json",
+    "st-off-plan-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-plan-s391",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "391",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-plan-s391"
+   ],
+   "summary": [
+    "st-on-plan-s391.json",
+    "st-on-plan-s391.dig.json",
+    "st-on-plan-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-plan-s392",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "392",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-plan-s392"
+   ],
+   "summary": [
+    "st-off-plan-s392.json",
+    "st-off-plan-s392.dig.json",
+    "st-off-plan-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-plan-s392",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "392",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-plan-s392"
+   ],
+   "summary": [
+    "st-on-plan-s392.json",
+    "st-on-plan-s392.dig.json",
+    "st-on-plan-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-plan-s393",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "393",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-plan-s393"
+   ],
+   "summary": [
+    "st-off-plan-s393.json",
+    "st-off-plan-s393.dig.json",
+    "st-off-plan-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-plan-s393",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "393",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-plan-s393"
+   ],
+   "summary": [
+    "st-on-plan-s393.json",
+    "st-on-plan-s393.dig.json",
+    "st-on-plan-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-plan-s394",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "394",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-plan-s394"
+   ],
+   "summary": [
+    "st-off-plan-s394.json",
+    "st-off-plan-s394.dig.json",
+    "st-off-plan-s394.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-plan-s394",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "394",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-plan-s394"
+   ],
+   "summary": [
+    "st-on-plan-s394.json",
+    "st-on-plan-s394.dig.json",
+    "st-on-plan-s394.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-plan-s395",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "395",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-plan-s395"
+   ],
+   "summary": [
+    "st-off-plan-s395.json",
+    "st-off-plan-s395.dig.json",
+    "st-off-plan-s395.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-plan-s395",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "395",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-plan-s395"
+   ],
+   "summary": [
+    "st-on-plan-s395.json",
+    "st-on-plan-s395.dig.json",
+    "st-on-plan-s395.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-open-s391",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "391",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-open-s391"
+   ],
+   "summary": [
+    "st-off-open-s391.json",
+    "st-off-open-s391.dig.json",
+    "st-off-open-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-open-s391",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "391",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-open-s391"
+   ],
+   "summary": [
+    "st-on-open-s391.json",
+    "st-on-open-s391.dig.json",
+    "st-on-open-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-open-s392",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "392",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-open-s392"
+   ],
+   "summary": [
+    "st-off-open-s392.json",
+    "st-off-open-s392.dig.json",
+    "st-off-open-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-open-s392",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "392",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-open-s392"
+   ],
+   "summary": [
+    "st-on-open-s392.json",
+    "st-on-open-s392.dig.json",
+    "st-on-open-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-open-s393",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "393",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-open-s393"
+   ],
+   "summary": [
+    "st-off-open-s393.json",
+    "st-off-open-s393.dig.json",
+    "st-off-open-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-open-s393",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "393",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-open-s393"
+   ],
+   "summary": [
+    "st-on-open-s393.json",
+    "st-on-open-s393.dig.json",
+    "st-on-open-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-small-s413",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "413",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-small-s413"
+   ],
+   "summary": [
+    "st-off-small-s413.json",
+    "st-off-small-s413.dig.json",
+    "st-off-small-s413.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-small-s413",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "413",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-small-s413"
+   ],
+   "summary": [
+    "st-on-small-s413.json",
+    "st-on-small-s413.dig.json",
+    "st-on-small-s413.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-small-s414",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "414",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-small-s414"
+   ],
+   "summary": [
+    "st-off-small-s414.json",
+    "st-off-small-s414.dig.json",
+    "st-off-small-s414.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-small-s414",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "414",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-small-s414"
+   ],
+   "summary": [
+    "st-on-small-s414.json",
+    "st-on-small-s414.dig.json",
+    "st-on-small-s414.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-small-s415",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "415",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-small-s415"
+   ],
+   "summary": [
+    "st-off-small-s415.json",
+    "st-off-small-s415.dig.json",
+    "st-off-small-s415.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-small-s415",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "415",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-small-s415"
+   ],
+   "summary": [
+    "st-on-small-s415.json",
+    "st-on-small-s415.dig.json",
+    "st-on-small-s415.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-small-s416",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "416",
+    "--turns",
+    "500",
+    "--name",
+    "st-off-small-s416"
+   ],
+   "summary": [
+    "st-off-small-s416.json",
+    "st-off-small-s416.dig.json",
+    "st-off-small-s416.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-small-s416",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "416",
+    "--turns",
+    "500",
+    "--name",
+    "st-on-small-s416"
+   ],
+   "summary": [
+    "st-on-small-s416.json",
+    "st-on-small-s416.dig.json",
+    "st-on-small-s416.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-independent-s391",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "391",
+    "--turns",
+    "300",
+    "--name",
+    "st-off-independent-s391"
+   ],
+   "summary": [
+    "st-off-independent-s391.json",
+    "st-off-independent-s391.dig.json",
+    "st-off-independent-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-independent-s391",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "391",
+    "--turns",
+    "300",
+    "--name",
+    "st-on-independent-s391"
+   ],
+   "summary": [
+    "st-on-independent-s391.json",
+    "st-on-independent-s391.dig.json",
+    "st-on-independent-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-independent-s392",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "392",
+    "--turns",
+    "300",
+    "--name",
+    "st-off-independent-s392"
+   ],
+   "summary": [
+    "st-off-independent-s392.json",
+    "st-off-independent-s392.dig.json",
+    "st-off-independent-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-independent-s392",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "392",
+    "--turns",
+    "300",
+    "--name",
+    "st-on-independent-s392"
+   ],
+   "summary": [
+    "st-on-independent-s392.json",
+    "st-on-independent-s392.dig.json",
+    "st-on-independent-s392.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-independent-s393",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "393",
+    "--turns",
+    "300",
+    "--name",
+    "st-off-independent-s393"
+   ],
+   "summary": [
+    "st-off-independent-s393.json",
+    "st-off-independent-s393.dig.json",
+    "st-off-independent-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-independent-s393",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "393",
+    "--turns",
+    "300",
+    "--name",
+    "st-on-independent-s393"
+   ],
+   "summary": [
+    "st-on-independent-s393.json",
+    "st-on-independent-s393.dig.json",
+    "st-on-independent-s393.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-off-war-s391",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "391",
+    "--turns",
+    "300",
+    "--name",
+    "st-off-war-s391"
+   ],
+   "summary": [
+    "st-off-war-s391.json",
+    "st-off-war-s391.dig.json",
+    "st-off-war-s391.state.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "st-on-war-s391",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "391",
+    "--turns",
+    "300",
+    "--name",
+    "st-on-war-s391"
+   ],
+   "summary": [
+    "st-on-war-s391.json",
+    "st-on-war-s391.dig.json",
+    "st-on-war-s391.state.json"
+   ],
+   "large": []
+  }
+ ]
+}

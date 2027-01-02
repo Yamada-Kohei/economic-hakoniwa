@@ -1,0 +1,1552 @@
+diff --git a/game.yaml b/game.yaml
+index d0b0a4974f..d195953ddd 100644
+--- a/game.yaml
++++ b/game.yaml
+@@ -1349,6 +1349,11 @@ stocks:
+   # 1 か月分ほどにして、株数が整数で足り、1 株の値段を 0.1% の刻みで付けられる細かさにする
+   par: 1000
+   enabled: true         # 株式市場の切り替え（SM-25）。切の間は取引所が建たず、段 stocks は何もしない
++  state_firms:
++    enabled: false   # 国営企業の上場と国の持ち株（SM-27・28、段 2a）
++    keep: 0.51       # 上場の命令で割合を書かない時に、国に残す割合
++    keep_max: 0.75   # 国に残す割合と、持ち株の目標の上限
++    buy_over: 0.1    # 国の買いの指値の上限（前月の値段と値踏みの低い方に足す割合）
+   facility: stock_exchange  # 証券取引所の施設（SM-04）
+   band: 0.2             # 月の値幅（前の月の値段の ±。SM-09）
+   ipo_band: 0.5         # 上場した月の値幅と、値段の付かない月をはさんだ後の月の値幅の上限（休んだ月の分だけ band を広げる。SM-07・09）
+diff --git a/hakoniwa_core/autoplan.py b/hakoniwa_core/autoplan.py
+index bb57444fb2..8df741bb18 100644
+--- a/hakoniwa_core/autoplan.py
++++ b/hakoniwa_core/autoplan.py
+@@ -124,7 +124,7 @@ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.defs.kinds import WHEN_SCARCE, is_recycled, is_variant
+-from hakoniwa_core.economy import arrears, debt, equipment, is_shut, needs, services
++from hakoniwa_core.economy import arrears, debt, equipment, is_shut, needs, services, state_firms
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+ from hakoniwa_core.economy.prices import initial_prices, unit_cost
+@@ -134,6 +134,7 @@ from hakoniwa_core.i18n import gettext_noop
+ from hakoniwa_core.modules import infrastructure as public_works
+ from hakoniwa_core.modules.firms import average_prices, private_allowed, state_crop_choices
+ from hakoniwa_core.modules.market import MERCHANT
++from hakoniwa_core.modules.stocks.state_orders import sale_order
+ from hakoniwa_core.state import (
+     ORDER_PENDING,
+     OWNER_PRIVATE,
+@@ -271,6 +272,10 @@ def plan_turn(
+ def _plan_rest(
+     island: IslandState, defs: Defs, config: GameConfig, turn: int
+ ) -> list[tuple[str, dict]]:
++    if state_firms.enabled(config) and _consolidating(island, config):
++        sale = sale_order(island, defs, config, turn)
++        if sale is not None:
++            return [sale]
+     review = _price_review_orders(island, defs, config, turn)
+     if review:
+         return review
+diff --git a/hakoniwa_core/economy/__init__.py b/hakoniwa_core/economy/__init__.py
+index 1ce2216b05..ed56b00531 100644
+--- a/hakoniwa_core/economy/__init__.py
++++ b/hakoniwa_core/economy/__init__.py
+@@ -189,8 +189,10 @@ def payer_of(defs: Defs, config: GameConfig, f: Facility) -> Payer:
+ 
+ def owner_entity(f: Facility) -> str:
+     """施設の持ち主（出資と配当の相手）。民営の企業の施設は企業（回7）、ほかの民営は資産を持つ層、
+-    国営は政府。"""
+-    if f.owner != OWNER_PRIVATE:
++    国営の株式会社の施設は会社、それ以外の国営は政府。"""
++    from hakoniwa_core.economy import companies
++
++    if not companies.has_purse(f):
+         return ledger.GOV
+     number = f.economy.get("firm")
+     if number is not None:
+diff --git a/hakoniwa_core/economy/companies.py b/hakoniwa_core/economy/companies.py
+index 60880e68e0..fe44b02e2d 100644
+--- a/hakoniwa_core/economy/companies.py
++++ b/hakoniwa_core/economy/companies.py
+@@ -14,8 +14,8 @@
+ - 法人税は企業でまとめて払います（施設の利益を足し、赤字は企業で繰り越す。1つの会社の中の工場どうし
+   の損益の通算）。
+ - 国営企業: 国の施設は島×業種の分類（facilities.yaml の category）ごとに1つの国営企業にまとめます。
+-  国営企業は名簿で、お金は今までどおり施設ごと（持ち主は政府。政府が直接支える）です。ここも現実
+-  （国営企業も1つの会社としてお金を持つ）と違う形です。
++  業種の国営企業は名簿で、お金は施設ごとです。国が過半を持つ株式会社（STATE_RUN）は別で、
++  施設の持ち主は国営のまま、支払いと決算はほかの株式会社と同じです（SM-27・28）。
+ 
+ 企業に入る施設（eligible）は、地図の上の物を作る施設と、百貨店・サービス事業所・土木業者・証券取引所
+ です。銀行・運送業・商社・海運業・商業とサービス業・住宅・役所・学校・軍の施設・港・記念碑は企業に
+@@ -36,6 +36,9 @@ from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandStat
+ 
+ FIRM = "firm"  # 施設の economy: 属する企業の番号
+ PREFIX = "firm:"
++STATE_RUN = "state_run"  # 株式会社の記録: 政府が過半を持つ
++PURSE = "company_purse"  # 国営の施設の economy: お金は株式会社でまとめる
++INHERITED = "inherited_record"  # 上場のため国営の施設を引き継いだ企業の実績
+ 
+ # 企業の記録（economy.firms[番号]）の欄
+ NAME = "name"
+@@ -79,9 +82,14 @@ def record(island: IslandState, number: int) -> dict[str, Any] | None:
+     return island.economy.firms.get(str(number))
+ 
+ 
++def has_purse(f: Facility) -> bool:
++    """施設と会社の預金で設備などを賄うか（国営の株式会社を含む）。"""
++    return f.owner == OWNER_PRIVATE or bool(f.economy.get(PURSE))
++
++
+ def private_firm_of(island: IslandState, f: Facility) -> int | None:
+-    """民営の施設の属する民営の企業の番号（お金を企業で持つ企業だけ）。"""
+-    if f.owner != OWNER_PRIVATE:
++    """施設の属する株式会社の番号（国営の株式会社を含み、業種の名簿を除く）。"""
++    if not has_purse(f):
+         return None
+     number = firm_of(f)
+     if number is None:
+@@ -92,6 +100,17 @@ def private_firm_of(island: IslandState, f: Facility) -> int | None:
+     return number
+ 
+ 
++def take_control(island: IslandState, defs: Defs, f: Facility) -> None:
++    """過半を取得した会社の施設を国営にする。工事中なら完成時に呼ぶ。"""
++    from hakoniwa_core.economy import power_fuel
++
++    f.owner = OWNER_STATE
++    f.economy[PURSE] = True
++    for key in ("closing", "idle_turns", "loss_streak", POOLED, POOLED_AT):
++        f.economy.pop(key, None)
++    power_fuel.reset_book(defs, f, island.economy.prices)
++
++
+ def members(island: IslandState, number: int) -> list[Facility]:
+     """企業の施設（番号の順）。"""
+     return [f for f in island.facilities if firm_of(f) == number]
+@@ -190,6 +209,7 @@ def join(island: IslandState, f: Facility, number: int, par: int) -> None:
+ def leave(island: IslandState, f: Facility) -> None:
+     """施設を企業から外す（株はそのまま。国有化・民営化・取り壊しのとき、呼ぶ側が株を動かす）。"""
+     f.economy.pop(FIRM, None)
++    f.economy.pop(PURSE, None)
+ 
+ 
+ def state_firm(island: IslandState, defs: Defs, kind: str, turn: int) -> int:
+@@ -389,7 +409,7 @@ def established(island: IslandState, config: GameConfig, number: int, turn: int)
+     founded = rec.get(FOUNDED, 0)
+     start = island.ext.get("founded_turn")
+     first = int(start) + 1 if start else 1  # サーバーの世界は途中のターンで建国する
+-    return founded <= first or turn - founded >= track
++    return bool(rec.get(INHERITED)) or founded <= first or turn - founded >= track
+ 
+ 
+ def net_worths(island: IslandState, floor: bool = True) -> dict[int, int]:
+@@ -570,12 +590,12 @@ def choose_investor(
+         equity_of = lambda _number: fixed  # noqa: E731
+     if prefer is not None and prefer != exclude:
+         rec = record(island, prefer)
+-        if rec is not None and rec[OWNER] == OWNER_PRIVATE:
++        if rec is not None and rec[OWNER] == OWNER_PRIVATE and not rec.get(STATE_RUN):
+             if spare(island, prefer) >= max(1, equity_of(prefer)):
+                 return entity(prefer), prefer
+     best: tuple[tuple[int, int, int], int] | None = None
+     for key, rec in island.economy.firms.items():
+-        if rec[OWNER] != OWNER_PRIVATE:
++        if rec[OWNER] != OWNER_PRIVATE or rec.get(STATE_RUN):
+             continue
+         number = int(key)
+         if number == exclude:
+diff --git a/hakoniwa_core/economy/debt.py b/hakoniwa_core/economy/debt.py
+index b2e42077b1..bd9f831b22 100644
+--- a/hakoniwa_core/economy/debt.py
++++ b/hakoniwa_core/economy/debt.py
+@@ -114,8 +114,9 @@ REVENUE = "revenue_history"  # economy.finance: 国債と中央銀行からの
+ 
+ def revenue_kind(kind: str) -> bool:
+     """国庫に入るお金のうち、返す力の分母に数える仕訳の種類か（国債の発行と中央銀行からの納付・
+-    貸し借りは借りたお金か、国が中央銀行に払った利子が戻ってきたものなので数えない）。"""
+-    return not (kind.startswith("bond") or kind.startswith("cb_"))
++    貸し借りは借りたお金か、国が中央銀行に払った利子が戻ってきたものなので数えない。持ち株を
++    売った代金も、持ち物がお金に替わっただけで、次の年は入らないので数えない。SM-27）。"""
++    return not (kind.startswith("bond") or kind.startswith("cb_") or kind == "stock_trade")
+ 
+ 
+ def market_interest(island: IslandState) -> int:
+diff --git a/hakoniwa_core/economy/producer_services.py b/hakoniwa_core/economy/producer_services.py
+index 51eb297070..6ed438f32c 100644
+--- a/hakoniwa_core/economy/producer_services.py
++++ b/hakoniwa_core/economy/producer_services.py
+@@ -41,9 +41,16 @@ from hakoniwa_core import stock
+ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.dates import TURNS_PER_YEAR as YEAR
+ from hakoniwa_core.defs import Defs
+-from hakoniwa_core.economy import engineer_pay, equipment, is_seized, is_stopped, productivity
++from hakoniwa_core.economy import (
++    companies,
++    engineer_pay,
++    equipment,
++    is_seized,
++    is_stopped,
++    productivity,
++)
+ from hakoniwa_core.economy.prices import subsidized_floor
+-from hakoniwa_core.state import ACCOUNTING_SELF, OWNER_PRIVATE, Facility, IslandState
++from hakoniwa_core.state import ACCOUNTING_SELF, Facility, IslandState
+ from hakoniwa_core.units import QUANTITY_SCALE, money_of, round_money
+ 
+ # island.scratch: 施設の番号 → このターンの保守。need（全部の手間）・asked（料金に見合う段の手間）・
+@@ -334,11 +341,11 @@ def note_unpaid(island: IslandState, f: Facility, qty: int) -> None:
+ 
+ 
+ def next_fee(island: IslandState, config: GameConfig, f: Facility) -> int:
+-    """民営の施設が次のターンに払う保守の料金の見込み: 前のターンに買った手間と、お金が足りず
+-    頼めなかった手間の料金（今の値段で）。国の施設の分は国が払うので 0。閉鎖に入った施設と
++    """施設の預金から次のターンに払う保守の料金の見込み: 前のターンに買った手間と、お金が足りず
++    頼めなかった手間の料金（今の値段で）。公共事業費で払う施設は 0。閉鎖に入った施設と
+     差し押さえた施設は、もう頼まないので 0。"""
+     note = f.economy.get(UPKEEP)
+-    if note is None or f.owner != OWNER_PRIVATE or not enabled(config):
++    if note is None or not companies.has_purse(f) or not enabled(config):
+         return 0
+     if is_stopped(f) or is_seized(f):
+         return 0
+diff --git a/hakoniwa_core/economy/start.py b/hakoniwa_core/economy/start.py
+index 8ebf70f5bc..d837df4ee0 100644
+--- a/hakoniwa_core/economy/start.py
++++ b/hakoniwa_core/economy/start.py
+@@ -24,6 +24,7 @@ from hakoniwa_core.economy import (
+     Payer,
+     arrears,
+     books,
++    companies,
+     default_accounting,
+     facility_entity,
+     funds,
+@@ -455,6 +456,11 @@ def fund_resume(
+     need = next_payments(island, defs, config, f) + arrears.total(island, entity)
+     need += arrears.total(island, entity, arrears.TAX_ARREARS)
+     short = need - ledger.money(island, entity)
++    if f.economy.get(companies.PURSE):
++        from hakoniwa_core.economy import state_firms
++
++        short -= companies.draw(island, f, short)
++        return state_firms.support(island, defs, config, f, short)
+     amount = _endow(island, f, payer, min(short, funds.available(island, payer)))
+     books.add(island, f.id, books.CAPITAL, amount)
+     return amount
+diff --git a/hakoniwa_core/economy/state_firms.py b/hakoniwa_core/economy/state_firms.py
+new file mode 100644
+index 0000000000..b9f5371d25
+--- /dev/null
++++ b/hakoniwa_core/economy/state_firms.py
+@@ -0,0 +1,119 @@
++"""国営の株式会社の出資と、国の持ち株の数え方（SM-27・28）。"""
++
++from __future__ import annotations
++
++from hakoniwa_core import ledger, monuments
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import (
++    STATE_FACILITIES,
++    Payer,
++    books,
++    facility_entity,
++    funds,
++    shares,
++    stocks,
++)
++from hakoniwa_core.economy import companies as co
++from hakoniwa_core.state import Facility, IslandState, LogEntry
++
++TARGET = "state_target"  # 政府が持ちたい割合（整数の %）
++LIMIT = "state_limit"  # 1 株の指値
++CAPITAL = "stocks.state_capital"
++
++
++def enabled(config: GameConfig) -> bool:
++    return stocks.enabled(config) and config.get("stocks.state_firms.enabled")
++
++
++def order_turn(island: IslandState) -> int:
++    """受付時は島の歴史に残る最終月の翌月。実行時には処理中の命令に月が入っている。"""
++    last = island.ext.get(monuments.HISTORY, {}).get("turn", 0)
++    return max(last + 1, max((o.executed_turn or 0 for o in island.orders), default=0))
++
++
++def buyout(island: IslandState, number: int, value: int, turn: int) -> list[tuple[str, int]]:
++    """企業の国有化で、政府自身の持ち株を除いた支払い。端数も通常の分配とそろえる。"""
++    return [
++        (holder, piece)
++        for holder, piece in shares.distribute(island, number, value, turn)
++        if holder != ledger.GOV
++    ]
++
++
++def target_count(issued: int, percent: int) -> int:
++    """残す株数を切り上げる。売り出しと翌月以降で同じ端数処理にする。"""
++    return -(-issued * percent // 100)
++
++
++def terms(island: IslandState, config: GameConfig, number: int) -> shares.Terms:
++    """増資前の時価と直近の平均の高い方。非上場なら通常の出資と同じ。"""
++    rec = co.record(island, number)
++    assert rec is not None
++    if shares.is_listed(rec):
++        prices = rec.get(stocks.PRICES, [])[-config.get("stocks.takeover_turns") :]
++        # 平均を先に 1 株単位で切り捨てると、国が安く買い増せる。株数を決めるまで分数で持つ。
++        months = max(1, len(prices))
++        value = max(max(1, rec[stocks.PRICE]) * months, sum(prices))
++        return shares.Terms(value, months, False)
++    return shares.issue_terms(island, number, config.get("stocks.par"), [ledger.GOV])
++
++
++def _issue(island: IslandState, number: int, amount: int, count: int) -> None:
++    """国から会社への出資。設備を渡す場合は端数で株数が 0 のこともある。"""
++    rec = co.record(island, number)
++    assert rec is not None
++    ledger.create(island, ledger.GOV, ledger.EQUITY, co.entity(number), amount, "capital_injection")
++    if count:
++        shares.issue(rec, ledger.GOV, count)
++    island.stats[CAPITAL] = island.stats.get(CAPITAL, 0) + amount
++
++
++def support(island: IslandState, defs: Defs, config: GameConfig, f: Facility, short: int) -> int:
++    """足りない分を国が増資し、会社から施設へ回す。株の端数で余るお金は会社に残す。"""
++    number = co.private_firm_of(island, f)
++    if not enabled(config) or not f.economy.get(co.PURSE) or number is None or short <= 0:
++        return 0
++    payer = Payer(ledger.GOV, STATE_FACILITIES)
++    price = terms(island, config, number)
++    count = min(
++        -(-short * price.count // price.value),
++        funds.available(island, payer) * price.count // price.value,
++    )
++    if not count:
++        return 0
++    amount = -(-count * price.value // price.count)
++    funds.pay(island, payer, co.entity(number), amount, "capital_injection")
++    _issue(island, number, amount, count)
++    moved = min(short, amount)
++    entity = facility_entity(f.id)
++    ledger.pay(island, co.entity(number), entity, moved, "capital_injection")
++    ledger.create(island, co.entity(number), ledger.EQUITY, entity, moved, "capital_injection")
++    books.add(island, f.id, books.CAPITAL, moved)
++    island.log.append(
++        LogEntry(
++            "state_firm_supported",
++            {"firm": co.display_name(island, defs, number), "shares": count, "amount": amount},
++        )
++    )
++    return moved
++
++
++def contribute(
++    island: IslandState, f: Facility, price: shares.Terms, equipment: int, cash: int
++) -> None:
++    """建て増しで国が渡した設備と運転資金。運転資金の施設への出資は工事の段で記帳済み。"""
++    number = co.private_firm_of(island, f)
++    assert number is not None
++    if equipment:
++        ledger.create(
++            island,
++            co.entity(number),
++            ledger.EQUITY,
++            facility_entity(f.id),
++            equipment,
++            "capital_injection",
++        )
++    amount = equipment + cash
++    if amount > 0:
++        _issue(island, number, amount, amount * price.count // price.value)
+diff --git a/hakoniwa_core/economy/stocks.py b/hakoniwa_core/economy/stocks.py
+index caea076e9b..bb54992fe0 100644
+--- a/hakoniwa_core/economy/stocks.py
++++ b/hakoniwa_core/economy/stocks.py
+@@ -316,6 +316,13 @@ def fair_value(
+     rec = co.record(island, number)
+     if rec is None:
+         return 1
++    return fair_price(island, config, rec, premium, worth)
++
++
++def fair_price(
++    island: IslandState, config: GameConfig, rec: dict[str, Any], premium: float, worth: int
++) -> int:
++    """設立前の会社の見積もりにも同じ値踏みを使う。"""
+     count = max(1, shares.issued(rec))
+     rate = deposit_rate(island) + premium
+     earned = annual_earnings(rec)
+@@ -324,6 +331,14 @@ def fair_value(
+     return max(1, int(max(by_profit, floor)))
+ 
+ 
++def minimum_worth(island: IslandState, config: GameConfig, count: int) -> int:
++    """上場には会社全体と 1 株あたりの両方で純資産の下限を満たすことが必要。"""
++    return max(
++        count * config.get("stocks.listing_share_worth"),
++        wage_of(island, config) * 12 * config.get("stocks.listing_wage_years"),
++    )
++
++
+ def meets_listing(
+     island: IslandState, config: GameConfig, number: int, turn: int, worth: int
+ ) -> bool:
+@@ -333,7 +348,7 @@ def meets_listing(
+         return False
+     if shares.issued(rec) <= 0 or not co.established(island, config, number, turn):
+         return False
+-    if worth < shares.issued(rec) * config.get("stocks.listing_share_worth"):
++    if worth < minimum_worth(island, config, shares.issued(rec)):
+         # 1 株の純資産が小さすぎる（値段の刻みが粗すぎて、値幅も公募の割引も決まった割合で
+         # 動かせない。現実の取引所の「値段の下限」の上場の基準にあたる。株をまとめる道は後の段）
+         return False
+@@ -341,9 +356,7 @@ def meets_listing(
+         return False
+     months = config.get("stocks.listing_profit_turns")
+     earned = rec.get(EARNINGS) or []
+-    if len(earned) < months or sum(earned[-months:]) <= 0:
+-        return False
+-    return worth >= wage_of(island, config) * 12 * config.get("stocks.listing_wage_years")
++    return len(earned) >= months and sum(earned[-months:]) > 0
+ 
+ 
+ def candidates(island: IslandState, config: GameConfig, turn: int) -> list[int]:
+@@ -409,7 +422,7 @@ def can_offer(island: IslandState, config: GameConfig, number: int, turn: int) -
+     """公募を予告できる企業か: 予告中の公募がなく、取りやめてから stocks.offering_retry_turns
+     たっている。"""
+     rec = co.record(island, number)
+-    if rec is None or rec[co.OWNER] != OWNER_PRIVATE or OFFERING in rec:
++    if rec is None or rec[co.OWNER] != OWNER_PRIVATE or rec.get(co.STATE_RUN) or OFFERING in rec:
+         return False
+     stopped = rec.get(OFFER_STOP)
+     return stopped is None or turn - stopped >= config.get("stocks.offering_retry_turns")
+@@ -885,6 +898,12 @@ def exchange_spot(island: IslandState, defs: Defs, config: GameConfig) -> tuple[
+     return None
+ 
+ 
++def closed_recently(island: IslandState, config: GameConfig, turn: int) -> bool:
++    """取引所が閉じてから stocks.exchange_retry_turns がたっていないか。"""
++    closed = island.economy.finance.get(STATE, {}).get(CLOSED)
++    return closed is not None and turn - closed < config.get("stocks.exchange_retry_turns")
++
++
+ def entry_block(
+     island: IslandState, defs: Defs, config: GameConfig, turn: int, ready: int | None = None
+ ) -> str | None:
+@@ -901,8 +920,7 @@ def entry_block(
+     regime = defs.regimes.get(island.regime.get("economy", ""), {})
+     if regime.get("private_entry") != "any" and not state.get(LICENSE):
+         return "license"  # 混合経済は許可制（SM-04。許す命令は画面と一緒に足す。1e）
+-    closed = state.get(CLOSED)
+-    if closed is not None and turn - closed < config.get("stocks.exchange_retry_turns"):
++    if closed_recently(island, config, turn):
+         return "closed_recently"
+     if OWNERS not in island.economy.households:
+         return "no_owners"
+diff --git a/hakoniwa_core/modules/accounts/__init__.py b/hakoniwa_core/modules/accounts/__init__.py
+index 57a7506989..0918204836 100644
+--- a/hakoniwa_core/modules/accounts/__init__.py
++++ b/hakoniwa_core/modules/accounts/__init__.py
+@@ -84,6 +84,7 @@ from hakoniwa_core.economy import (
+     power_fuel,
+     producer_services,
+     recycling,
++    state_firms,
+     stocks,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
+@@ -196,6 +197,18 @@ class Accounts(IslandStage):
+                 cash = ebitda - items.get(books.INVENTORY, 0)
+                 keep = settings["ebitda_turns"]
+                 f.economy["ebitda"] = [*f.economy.get("ebitda", []), cash][-keep:]
++            if (
++                state_firms.enabled(config)
++                and f.owner == OWNER_STATE
++                and companies.eligible(ctx.defs, config, f)
++            ):
++                # 直轄と連結決算の施設は、単独で法人税を払ったとして記録する。
++                tax = items.get(books.TAX, 0)
++                if not is_self_supporting(f) or companies.has_purse(f):
++                    tax = part(max(0, profit), island.policy.corporate_tax)
++                f.economy[stocks.EARNINGS] = [*f.economy.get(stocks.EARNINGS, []), profit - tax][
++                    -YEAR:
++                ]
+             # 商社の建て増しの審査で見る稼ぎ（W-308）
+             traders.keep_margin(island, config, f, ebitda)
+             if bank:
+@@ -475,6 +488,8 @@ def check_accounting(island: IslandState, payload: dict[str, Any], defs: Defs) -
+         raise OrderFailed("reason_monument_accounting")
+     if payload["accounting"] not in (ACCOUNTING_SELF, ACCOUNTING_TREASURY):
+         raise OrderFailed("reason_invalid_payload")
++    if f.economy.get(companies.PURSE) and payload["accounting"] == ACCOUNTING_TREASURY:
++        raise OrderFailed("reason_state_company_member")
+     if f.accounting == payload["accounting"]:
+         raise OrderFailed("reason_accounting_unchanged", facility=f.kind)
+ 
+diff --git a/hakoniwa_core/modules/banking/__init__.py b/hakoniwa_core/modules/banking/__init__.py
+index 7de7930d3b..98d47ce825 100644
+--- a/hakoniwa_core/modules/banking/__init__.py
++++ b/hakoniwa_core/modules/banking/__init__.py
+@@ -58,6 +58,7 @@ from hakoniwa_core.economy import (
+     owner_entity,
+     receivership,
+     shares,
++    state_firms,
+     stocks,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
+@@ -292,7 +293,9 @@ class Banking(IslandStage):
+                         # 借り換えたお金は、運転資金の元金に充てる（建て増しの建設資金を先に
+                         # 払うと、その返済に回って、運転資金の残高が増える。BK-59）
+                         rows.sort(key=lambda row: row[0].purpose != banks.WORKING)
+-                if short > 0 and owner_entity(f) == ledger.GOV:
++                if short > 0 and f.economy.get(companies.PURSE):
++                    state_firms.support(island, ctx.defs, ctx.config, f, short)
++                elif short > 0 and owner_entity(f) == ledger.GOV:
+                     # 国営施設は、借りきれない分を政府が出資して埋める（国庫が足りなければ遅れる）
+                     self._inject(island, f, Payer(ledger.GOV, STATE_FACILITIES), short)
+             later = bool(ctx.config.get("loans").get("pledge_after_dividends", False))
+@@ -522,6 +525,9 @@ class Banking(IslandStage):
+             short = min(short, max(0, payments - imports - ledger.money(island, entity)))
+             if short <= 0:
+                 continue
++            if f.economy.get(companies.PURSE):
++                state_firms.support(island, ctx.defs, ctx.config, f, short)
++                continue
+             owner = owner_entity(f)
+             if owner == ledger.GOV:
+                 payer = Payer(owner, STATE_FACILITIES)
+diff --git a/hakoniwa_core/modules/companies/__init__.py b/hakoniwa_core/modules/companies/__init__.py
+index b2ace2ccca..e3459ecdb2 100644
+--- a/hakoniwa_core/modules/companies/__init__.py
++++ b/hakoniwa_core/modules/companies/__init__.py
+@@ -184,6 +184,8 @@ class FirmsFunds(IslandStage):
+         rec["profit"] = profit
+         rec["tax"] = tax
+         rec["dividend"] = dividend
++        if rec.get(co.STATE_RUN):
++            return  # 国営の施設の閉鎖は国が決める
+         # 6. 立て直し
+         # 閉鎖の途中の施設があるあいだは次を閉めない（2026-11-02 FM-54。閉める施設の赤字がまだ
+         # 連結に数えられていて、島でただ1つの漁港のような儲かる施設まで閉め、島から食べ物が消えた）
+@@ -291,7 +293,7 @@ def enroll(island: IslandState, ctx: StageContext) -> None:
+             continue
+         number = co.firm_of(f)
+         rec = co.record(island, number) if number is not None else None
+-        if f.owner == OWNER_STATE:
++        if not co.has_purse(f):
+             if rec is None or rec[co.OWNER] != OWNER_STATE:
+                 co.leave(island, f)
+                 f.economy[co.FIRM] = co.state_firm(island, defs, f.kind, ctx.turn)
+@@ -355,7 +357,7 @@ def record_stats(island: IslandState, ctx: StageContext) -> None:
+     private = 0
+     for f in island.facilities:
+         number = co.private_firm_of(island, f)
+-        if number is not None and f.built:
++        if number is not None and f.built and f.owner == OWNER_PRIVATE:
+             counts[number] = counts.get(number, 0) + 1
+             private += 1
+     stats = island.stats
+diff --git a/hakoniwa_core/modules/construction/__init__.py b/hakoniwa_core/modules/construction/__init__.py
+index 516088e8e6..90f22f6db3 100644
+--- a/hakoniwa_core/modules/construction/__init__.py
++++ b/hakoniwa_core/modules/construction/__init__.py
+@@ -26,6 +26,7 @@ from hakoniwa_core.economy import (
+     arrears,
+     banks,
+     books,
++    companies,
+     count_subsidy,
+     default_accounting,
+     dismissal,
+@@ -39,6 +40,7 @@ from hakoniwa_core.economy import (
+     owner_entity,
+     recycling,
+     retail,
++    state_firms,
+ )
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy import public_housing as pub
+@@ -537,6 +539,9 @@ class Construction(IslandStage):
+             _open_state_bank(island, ctx, f)
+         elif f.ext.pop("private_entry", False):
+             _start_private(island, ctx, f)
++            number = companies.private_firm_of(island, f)
++            if number is not None and companies.record(island, number).get(companies.STATE_RUN):
++                companies.take_control(island, ctx.defs, f)
+         elif is_self_supporting(f):
+             fund_facility(island, ctx.defs, ctx.config, f, Payer(ledger.GOV, CONSTRUCTION))
+ 
+@@ -591,7 +596,13 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+             return
+         _drop_expansion(island, site, ctx)
+         return
+-    if site.owner != target.owner or "foreclosed" in target.economy:
++    # 建設中に会社が国営になっても、同じ会社が出資した民営の工事はそのまま続ける。
++    same_company = (
++        is_private_site(site)
++        and target.economy.get(companies.PURSE)
++        and owner_entity(site) == owner_entity(target)
++    )
++    if (site.owner != target.owner and not same_company) or "foreclosed" in target.economy:
+         # 工事の間に元の施設の持ち主が替わった（国有化・民営化・差し押さえ）: 建て増しはやめる。
+         # 前の持ち主のお金を新しい持ち主の施設へ移さないため
+         _drop_expansion(island, site, ctx)
+@@ -607,6 +618,15 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         return
+     from hakoniwa_core.economy import equipment
+ 
++    price = None
++    if (
++        not is_private_site(site)
++        and target.economy.get(companies.PURSE)
++        and state_firms.enabled(ctx.config)
++    ):
++        number = companies.private_firm_of(island, target)
++        assert number is not None
++        price = state_firms.terms(island, ctx.config, number)
+     grade = site.ext.get(fac.GRADE_TO)
+     # 段階を上げてから holdings を取ると、新しい資材をすでに新品で持つ扱いになる。
+     by_use = grade is not None and fac.PART in site.ext
+@@ -659,6 +679,7 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+         equipment.expand(defs, target)
+     target.economy["capital"] = target.economy.get("capital", 0) + site.economy.get("capital", 0)
+     freight.forget(island)
++    amount = 0
+     if is_private_site(site):
+         _move_private(island, site, target)
+         target.economy["entered"] = ctx.turn  # 次の参入は売り出した後の値段を待つ
+@@ -676,6 +697,8 @@ def _merge_expansion(island: IslandState, site: Facility, ctx: StageContext) ->
+             ledger.create(
+                 island, owner_entity(target), ledger.EQUITY, entity, amount, "capital_injection"
+             )
++    if price is not None:
++        state_firms.contribute(island, target, price, site.economy.get("capital", 0), amount)
+ 
+ 
+ def _raise_grade(island: IslandState, defs: Defs, target: Facility, grade: int) -> None:
+diff --git a/hakoniwa_core/modules/failures/__init__.py b/hakoniwa_core/modules/failures/__init__.py
+index 953cd76601..dd80a4bc94 100644
+--- a/hakoniwa_core/modules/failures/__init__.py
++++ b/hakoniwa_core/modules/failures/__init__.py
+@@ -174,6 +174,8 @@ def bankrupt(island: IslandState, ctx: StageContext, f: Facility, run: bool | No
+     売りに出す（FM-59。2026-11-10。economy/receivership.py）。閉鎖の途中で倒産した施設（run が偽。
+     指定がなければ閉鎖の途中かで決める）は、採算が合わないから閉じた施設なので動かさない。
+     """
++    if f.economy.get(companies.PURSE):
++        return  # 政府が過半を持つ間は、未払いを残したまま続ける
+     if run is None:
+         run = "closing" not in f.economy
+     entity = facility_entity(f.id)
+diff --git a/hakoniwa_core/modules/firms/__init__.py b/hakoniwa_core/modules/firms/__init__.py
+index aee760c9d2..21b4aa38ee 100644
+--- a/hakoniwa_core/modules/firms/__init__.py
++++ b/hakoniwa_core/modules/firms/__init__.py
+@@ -117,6 +117,7 @@ from hakoniwa_core.economy import (
+     services,
+     shares,
+     standing,
++    state_firms,
+     stocks,
+ )
+ from hakoniwa_core.economy import freight as freight_rates
+@@ -1798,6 +1799,8 @@ class EntryExit(IslandStage):
+                 continue
+             maker = self._group_maker(island, ctx, kind)
+             prefer = None if maker is None else companies.private_firm_of(island, maker)
++            if prefer is not None and companies.record(island, prefer).get(companies.STATE_RUN):
++                prefer = None
+             share = None
+             if group is not None:
+                 main = round_money(construction_cost(defs, group[1], prices, wage))
+@@ -3394,7 +3397,7 @@ class EntryExit(IslandStage):
+         direct = stocks.enabled(config) and companies.eligible_kind(ctx.defs, config, kind)
+         rows = []
+         for key, rec in island.economy.firms.items():
+-            if rec[companies.OWNER] != OWNER_PRIVATE:
++            if rec[companies.OWNER] != OWNER_PRIVATE or rec.get(companies.STATE_RUN):
+                 continue
+             number = int(key)
+             if number == exclude:
+@@ -4418,6 +4421,8 @@ def spare_and_founders(island: IslandState, ctx: StageContext) -> int:
+ 
+ def check_privatize(island: IslandState, payload: dict[str, Any], defs: Defs) -> None:
+     f = _owned_facility(island, payload, defs)
++    if f.economy.get(companies.PURSE):
++        raise OrderFailed("reason_state_company_member")
+     if f.owner != OWNER_STATE or "foreclosed" in f.economy:
+         raise OrderFailed("reason_not_state_owned", facility=f.kind)
+     if is_public_service(defs, f) or not private_allowed(defs, island, f.kind):
+@@ -4458,6 +4463,7 @@ def privatize(island: IslandState, payload: dict[str, Any], ctx: StageContext) -
+     funds.pay(island, owners, ledger.GOV, price, "privatization")
+     _move_equity(island, entity, ledger.GOV, household(OWNERS))
+     f.owner = OWNER_PRIVATE
++    f.economy.pop(stocks.EARNINGS, None)
+     f.ext.pop(fac.PAUSED, None)  # 国の休止は、民営にすると終わる（FM-102）
+     power_fuel.reset_book(ctx.defs, f, island.economy.prices)
+     island.log.append(LogEntry("privatized", {**fac.where(f), "price": price}))
+@@ -4485,6 +4491,8 @@ def check_nationalize_firm(island: IslandState, payload: dict[str, Any], defs: D
+     if not working:
+         raise OrderFailed("reason_firm_empty")
+     price = _firm_price(island, payload["firm"], working)
++    pieces = state_firms.buyout(island, payload["firm"], price, state_firms.order_turn(island))
++    price = sum(piece for _, piece in pieces)
+     if funds.available(island, Payer(ledger.GOV)) < price:
+         raise OrderFailed("reason_treasury_short", amount=price)
+ 
+@@ -4516,12 +4524,9 @@ def nationalize_firm(island: IslandState, payload: dict[str, Any], ctx: StageCon
+     price = _firm_price(island, number, working)
+     payer = Payer(ledger.GOV)
+     # 政府が前から持つ株の分は払わない（自分への支払いを国庫の支出に数えない。段 2 の政府の持ち株）
+-    pieces = [
+-        (holder, piece)
+-        for holder, piece in shares.distribute(island, number, price, ctx.turn)
+-        if holder != ledger.GOV
+-    ]
+-    if funds.available(island, payer) < sum(piece for _, piece in pieces):
++    pieces = state_firms.buyout(island, number, price, ctx.turn)
++    price = sum(piece for _, piece in pieces)
++    if funds.available(island, payer) < price:
+         raise OrderFailed("reason_treasury_short", amount=price)
+     holders = companies.shareholders(island, number)
+     title = companies.display_name(island, ctx.defs, number)
+@@ -4629,6 +4634,7 @@ def privatize_firm(island: IslandState, payload: dict[str, Any], ctx: StageConte
+     for f in sold:
+         _move_equity(island, facility_entity(f.id), ledger.GOV, household(OWNERS))
+         f.owner = OWNER_PRIVATE
++        f.economy.pop(stocks.EARNINGS, None)
+         f.ext.pop(fac.PAUSED, None)  # 国の休止は、民営にすると終わる（FM-102）
+         power_fuel.reset_book(ctx.defs, f, island.economy.prices)
+         companies.leave(island, f)
+diff --git a/hakoniwa_core/modules/market/__init__.py b/hakoniwa_core/modules/market/__init__.py
+index 8281a092a6..34884651f3 100644
+--- a/hakoniwa_core/modules/market/__init__.py
++++ b/hakoniwa_core/modules/market/__init__.py
+@@ -86,7 +86,6 @@ from hakoniwa_core.economy import (
+     is_stopped,
+     is_transport,
+     needs,
+-    owner_entity,
+     payer_of,
+     power_fuel,
+     producer_services,
+@@ -2015,7 +2014,7 @@ class SiteFunds:
+         width = to_basis(config.get("market.band"))
+         amount = 0
+         for f, _, _ in Market._repairs(island, self.ctx, state_only=state_only):
+-            if f.owner == OWNER_PRIVATE:
++            if companies.has_purse(f):
+                 continue
+             for good, want in equipment.wants(defs, config, f).items():
+                 free = max(0, min(want, self.warehouse.get(good, 0)))
+@@ -3181,7 +3180,7 @@ class Market(IslandStage):
+         rates = {} if state_only else freight_rates.facility_rates(island, defs, config)
+         found: list[tuple[Facility, int | None, dict[str, int]]] = []
+         for f in sorted(island.facilities, key=lambda f: f.id):
+-            if state_only and f.owner == OWNER_PRIVATE:
++            if state_only and companies.has_purse(f):
+                 continue
+             # 管財人のもとの施設は設備を直さない（FM-59。直すのは買い手）
+             if not equipment.has_equipment(defs, config, f) or is_stopped(f) or is_seized(f):
+@@ -3251,14 +3250,14 @@ class Market(IslandStage):
+         offered: dict[str, int],
+         claimed: dict[tuple[Payer, str], int],
+     ) -> None:
+-        """傷んだ設備を直す資材の注文（回6。指値は _repair_limit）。国営の施設は公共事業費
+-        から（インフラの維持の後、新しい工事の前に取り置く）、民営は施設の預金から。"""
++        """傷んだ設備を直す資材の注文（回6。指値は _repair_limit）。株式会社と民営は施設の預金、
++        ほかの国営は公共事業費から（インフラの維持の後、新しい工事の前に取り置く）。"""
+         defs, config = ctx.defs, ctx.config
+         width = to_basis(config.get("market.band"))
+         for f, profit, prices in self._repairs(island, ctx):
+-            state = f.owner != OWNER_PRIVATE
++            public_budget = not companies.has_purse(f)
+             group = facility_group(config, f)
+-            payer = Payer(ledger.GOV, CONSTRUCTION) if state else payer_of(defs, config, f)
++            payer = Payer(ledger.GOV, CONSTRUCTION) if public_budget else payer_of(defs, config, f)
+             rate = rates.get(f.id, 0)
+             full = equipment.wants(defs, config, f)
+             for good, want in full.items():
+@@ -3274,15 +3273,15 @@ class Market(IslandStage):
+                 want = self._room(island, offered, claimed, payer, good, want, group)
+                 if want > 0:
+                     plan[good] = (want, limits[good])
+-            if not state:
+-                # 民営は、次のターンの支払いの見込みを残したお金で直す（直して返済が遅れない）。
++            if not public_budget:
++                # 次のターンの支払いの見込みを残したお金で直す（直して返済が遅れない）。
+                 # 企業の施設は、足りない分を企業の預金から回す（回7）
+                 cost = self._plan_cost(plan, rate, 0)
+                 need = cost + next_payments(island, defs, config, f)
+                 companies.draw(island, f, need - funds.available(island, payer))
+                 spare = funds.available(island, payer) - next_payments(island, defs, config, f)
+                 plan = self._afford_within(plan, max(0, spare), rate)
+-            if state:
++            if f.owner != OWNER_PRIVATE:
+                 priority = config.get("equipment.state_priority")
+             else:
+                 priority = fac.priority_of(defs, config, f)
+@@ -3353,19 +3352,19 @@ class Market(IslandStage):
+         island: IslandState, ctx: StageContext, requests: list[tuple[int, Facility, int, int]]
+     ) -> list[int]:
+         """設備の保守の頼み（_upkeep_requests の形）ごとの、お金の届く手間（並びは同じ）。お金は
+-        動かさない。国の施設の分は公共事業費を、順の大きい組から、同じ順の中は割合で分ける。民営は
++        動かさない。国の施設の分は公共事業費を、順の大きい組から、同じ順の中は割合で分ける。株式会社は
+         順に、施設の預金、足りなければ企業の預金から（毎月の経費なので、原料と同じく次の支払いの
+         分は残さない。次の支払いの見込みに料金も入れてある）。"""
+         costs = [gross_cost(limit, qty, 0, 0) for _, _, qty, limit in requests]
+         state = [
+             (k, costs[k], order)
+             for k, (order, f, _, _) in enumerate(requests)
+-            if f.owner != OWNER_PRIVATE
++            if not companies.has_purse(f)
+         ]
+         money = by_priority(funds.available(island, infrastructure.PAYER), state)
+         left: dict[str, int] = {}  # 施設と企業の預金のうち、まだ使っていない分
+         for k, (_, f, _, _) in enumerate(requests):
+-            if f.owner != OWNER_PRIVATE:
++            if not companies.has_purse(f):
+                 continue
+             payer = payer_of(ctx.defs, ctx.config, f)
+             purses = [payer.entity]
+@@ -3394,7 +3393,7 @@ class Market(IslandStage):
+     ) -> None:
+         """設備の保守（設計書 17）の注文。出ている定価より高くは払わない。お金も人月も、足りなければ
+         順（producer_services.rank）の大きい注文から回す。国の施設の分は公共事業費から（インフラの
+-        維持の後、設備の直しの前）、民営は施設と企業の預金から払う。
++        維持の後、設備の直しの前）、株式会社は国営でも施設と企業の預金から払う。
+ 
+         先にお金の届く手間まで絞り、それから売りに出ている人月を分ける。買いたかった量（品切れ、
+         参入と事業所の人の増やし方の合図）に数えるのは、お金の届く分だけ: 払い手のいない仕事を見て、
+@@ -3426,7 +3425,7 @@ class Market(IslandStage):
+             claimed,
+             infrastructure.PAYER,
+             good,
+-            [(k, able[k], r[0]) for k, r in enumerate(requests) if r[1].owner != OWNER_PRIVATE],
++            [(k, able[k], r[0]) for k, r in enumerate(requests) if not companies.has_purse(r[1])],
+             GROUP_STATE,
+         )
+         for k, (order, f, want, limit) in enumerate(requests):
+@@ -3491,7 +3490,7 @@ class Market(IslandStage):
+         infrastructure.supply_from_warehouse(island, ctx, upkeep=True)
+         prices = island.economy.prices
+         for f, _, _ in self._repairs(island, ctx):  # 国営の施設の設備を直す資材（回6）
+-            if f.owner == OWNER_PRIVATE:
++            if companies.has_purse(f):
+                 continue
+             for good, want in equipment.wants(ctx.defs, ctx.config, f).items():
+                 batches = stock.take_batches(
+@@ -7063,7 +7062,7 @@ class Market(IslandStage):
+         分は人で受ける）。
+ 
+         独立採算の施設（施設が自分で払う）だけに掛ける。国庫直轄の業者は公共事業費から直に
+-        払い、倒れないので今どおり。民営の企業の施設は、企業の預金も合わせて見て、買える分の
++        払い、倒れないので今どおり。株式会社の施設は、企業の預金も合わせて見て、買える分の
+         代金だけを企業から回す（設備の直しの _repair_orders と同じ。残す分は企業に置いたまま
+         にし、銀行の段でほかの施設が使えるようにする。ほかの施設の手元には手を付けない）。"""
+         entity = facility_entity(f.id)
+@@ -7908,7 +7907,7 @@ class Market(IslandStage):
+             limits = [
+                 (
+                     order.limit,
+-                    party.facility is not None and owner_entity(party.facility) == ledger.GOV,
++                    party.facility is not None and party.facility.owner != OWNER_PRIVATE,
+                 )
+                 for order, party in book.buys
+                 if order.limit
+diff --git a/hakoniwa_core/modules/politics/__init__.py b/hakoniwa_core/modules/politics/__init__.py
+index 17e0f09651..92fa9db499 100644
+--- a/hakoniwa_core/modules/politics/__init__.py
++++ b/hakoniwa_core/modules/politics/__init__.py
+@@ -65,6 +65,8 @@ from hakoniwa_core.economy import (
+     needs,
+     owner_entity,
+     power_fuel,
++    shares,
++    state_firms,
+ )
+ from hakoniwa_core.economy import plan as planning
+ from hakoniwa_core.economy.debt import underwrite
+@@ -822,7 +824,7 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
+             EntryExit._abandon(island, ctx, f)
+     prices: list[tuple[Facility, str, int]] = []
+     for f in sorted(island.facilities, key=lambda f: f.id):
+-        if f.owner != OWNER_PRIVATE and "foreclosed" not in f.economy:
++        if not companies.has_purse(f) and "foreclosed" not in f.economy:
+             continue
+         if f.kind == config.get("banking.facility"):
+             entity = ledger.bank_entity(f.id)
+@@ -849,7 +851,7 @@ def _nationalize_all(island: IslandState, ctx: StageContext) -> None:
+             seller = owner_entity(f) if f.kind != config.get("banking.facility") else owners
+             funds.pay(island, payer, seller, price, "nationalization")
+             _move_equity(island, entity, seller, ledger.GOV)
+-            f.economy.pop("firm", None)
++            companies.leave(island, f)
+             f.owner = OWNER_STATE
+             power_fuel.reset_book(defs, f, island.economy.prices)
+             for key in ("closing", "idle_turns", "loss_streak"):
+@@ -931,11 +933,16 @@ def _nationalize_listed(
+     for f, entity, price in first:
+         take(f, entity, price)
+     settle: dict[int, int] = {}
++    payouts: dict[int, list[tuple[str, int]]] = {}
+     for number, target in sorted(targets.items()):
+         name = companies.entity(number)
+         rec = island.economy.firms[str(number)]
+         owed = arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
+         owed += sum(rec.get(companies.DEFICIENCY, {}).values())
++        if state_firms.enabled(config) and shares.held(rec, ledger.GOV):
++            # 国の分まで国債で調達して清算で国に戻す往復を避ける。名簿は現物の分配にも使う。
++            payouts[number] = state_firms.buyout(island, number, target, ctx.turn)
++            target = sum(piece for _, piece in payouts[number])
+         settle[number] = target + owed - ledger.money(island, name)
+     back = 0
+     for number, value in sorted(settle.items()):
+@@ -954,6 +961,9 @@ def _nationalize_listed(
+     for number, value in sorted(settle.items()):
+         if value > 0:
+             funds.pay(island, payer, companies.entity(number), value, "nationalization")
++    for number, pieces in payouts.items():
++        for holder, piece in pieces:
++            ledger.pay(island, companies.entity(number), holder, piece, "equity_return")
+     return total + more - back
+ 
+ 
+diff --git a/hakoniwa_core/modules/stocks/__init__.py b/hakoniwa_core/modules/stocks/__init__.py
+index 24212e1d6c..6d85e9228d 100644
+--- a/hakoniwa_core/modules/stocks/__init__.py
++++ b/hakoniwa_core/modules/stocks/__init__.py
+@@ -32,7 +32,9 @@ from hakoniwa_core.config import GameConfig
+ from hakoniwa_core.defs import Defs
+ from hakoniwa_core.economy import OWNERS, Payer, funds, household, shares, stocks
+ from hakoniwa_core.economy import companies as co
++from hakoniwa_core.economy import state_firms as sf
+ from hakoniwa_core.market import auction
++from hakoniwa_core.modules.stocks import state_orders
+ from hakoniwa_core.registry import OrderFailed, OrderHandler, Registry, WorldStage
+ from hakoniwa_core.state import OWNER_PRIVATE, OWNER_STATE, Facility, IslandState, LogEntry
+ from hakoniwa_core.turn.context import StageContext
+@@ -206,8 +208,8 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
+     for number, book in books.items():
+         low, high = auction.band(book.reference, book.width)
+         found = set(stocks.price_steps(book.reference, low, high, steps))
+-        if book.listing or book.offering:
+-            # 上場の月と公募の月は、売り出しの指値でも買いを出す（売り出しの値段を見て買う）
++        if book.listing or book.offering or _selling(book, ledger.GOV):
++            # 上場・公募・国の売り出しの指値でも買いを出す（売り出しの値段を見て買う）
+             found |= {q.limit for q in book.sells if q.limit is not None and low <= q.limit <= high}
+         # 層の中の入れ替わりの売りの指値（層の値踏み。SM-36）でも買いを出す（段のすき間に落ちて
+         # すれ違わないように）
+@@ -275,7 +277,48 @@ def household_orders(island: IslandState, ctx: StageContext, books: dict[int, Bo
+                 books[number].buys.append(Quote(holder, count, price))
+ 
+ 
+-SOURCES.append(household_orders)
++def government_orders(island: IslandState, ctx: StageContext, books: dict[int, Book]) -> None:
++    """上場の翌月から目標まで売買する。全銘柄の買いで国庫の余裕を分け合う。"""
++    config = ctx.config
++    if not sf.enabled(config):
++        return
++    from hakoniwa_core.modules.bonds import Bonds
++
++    targets = [
++        n for n in sorted(books) if not books[n].listing and sf.TARGET in co.record(island, n)
++    ]
++    if not targets:
++        return
++    worths = co.net_worths(island)
++    left = max(0, funds.available(island, Payer(ledger.GOV)) - Bonds.treasury_need(island, ctx))
++    for number in targets:
++        rec = co.record(island, number)
++        assert rec is not None
++        book = books[number]
++        low, high = auction.band(book.reference, book.width)
++        fair = stocks.fair_value(
++            island, config, number, stocks.base_premium(config), worths[number]
++        )
++        want = sf.target_count(shares.issued(rec), rec[sf.TARGET]) - shares.held(rec, ledger.GOV)
++        if want < 0:
++            # 割引の下限を割らないように、売りの端数は切り上げる。
++            rate = BASIS - to_basis(config.get("stocks.ipo_discount"))
++            limit = max(1, -(-max(book.reference, fair) * rate // BASIS), rec.get(sf.LIMIT, 0))
++            count = state_orders.sale_count(island, ctx.defs, number, rec, 1)
++            if count and limit <= high:
++                book.sells.append(Quote(ledger.GOV, count, limit, quoted=False))
++        elif want > 0 and left > 0:
++            rate = BASIS + to_basis(config.get("stocks.state_firms.buy_over"))
++            limit = min(part(min(book.reference, fair), rate), rec.get(sf.LIMIT, high))
++            if limit < low:
++                continue
++            count = _within_budget(config, left, limit, want)
++            if count:
++                book.buys.append(Quote(ledger.GOV, count, limit))
++                left -= count * limit + stocks.trade_fee(config, count * limit)
++
++
++SOURCES.extend([government_orders, household_orders])
+ 
+ 
+ def pick_listings(island: IslandState, ctx: StageContext) -> list[int]:
+@@ -289,6 +332,9 @@ def pick_listings(island: IslandState, ctx: StageContext) -> list[int]:
+     if not found or limit <= 0:
+         return []
+     picked = sorted(n for n in found if stocks.WANTS in (co.record(island, n) or {}))
++    if sf.enabled(config):
++        # 同じ月に上場を申請した国営の会社を先に審査する。月間の上場枠は共通。
++        picked.sort(key=lambda n: not co.record(island, n).get(co.STATE_RUN))
+     name = household(OWNERS)
+     if OWNERS in island.economy.households and owners_spare(island, ctx.defs, config) <= 0:
+         for number in found:
+@@ -333,6 +379,8 @@ def listing_book(island: IslandState, ctx: StageContext, number: int, worth: int
+         if holder.startswith(stocks.BANK):
+             continue  # 銀行（担保で取った株）は売り出さず、全部を指値なしで売る（bank_quotes）
+         offered = part(count * times, share)
++        if holder == ledger.GOV and sf.enabled(config) and sf.TARGET in rec:
++            offered = state_orders.sale_count(island, ctx.defs, number, rec, times)
+         for k, limit in enumerate(limits):  # 段ごとに等しく（端数は高い段に寄せる）
+             piece = offered * (k + 1) // len(limits) - offered * k // len(limits)
+             if piece > 0:
+@@ -463,7 +511,7 @@ class Stocks(WorldStage):
+         config = ctx.config
+         venue = stocks.exchange(island, config)
+         _delist(island, ctx)  # 売り買いの前に（やめる企業の板は作っていない）
+-        value = volume = fees = raised = 0
++        value = volume = fees = raised = proceeds = 0
+         volumes: dict[int, int] = {}
+         if plan.open and venue is not None:
+             for number in sorted(plan.books):
+@@ -485,6 +533,7 @@ class Stocks(WorldStage):
+                 if done.volume > 0 or issued > 0 or outcome.volume <= 0:
+                     rec[stocks.PRICE] = outcome.price
+                 value += done.volume * outcome.price
++                proceeds += done.sold.get(ledger.GOV, 0) * outcome.price
+                 fees += done.fees
+                 # 層の中の入れ替わりの残り（SM-36）。値段を決めた後に、その値段で数える
+                 inner, paid = _turnover(island, ctx, venue, number, book, done)
+@@ -527,6 +576,8 @@ class Stocks(WorldStage):
+         stats["stocks.index"] = round(stocks.update_index(island, config), 2)
+         for group, held in stocks.holder_values(island).items():
+             stats[f"stocks.held.{group}"] = held
++        if sf.enabled(config):
++            state_orders.finish(island, ctx, plan.open, proceeds)
+ 
+ 
+ def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int, book: Book) -> int:
+@@ -543,7 +594,7 @@ def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int,
+     paid = stocks.charge(island, config, venue, co.entity(number), fee)
+     island.log.append(
+         LogEntry(
+-            "stock_listed",
++            "state_firm_listed" if sf.enabled(config) and rec.get(co.STATE_RUN) else "stock_listed",
+             {"firm": co.display_name(island, ctx.defs, number), "price": book.reference},
+         )
+     )
+@@ -552,7 +603,10 @@ def _list(island: IslandState, ctx: StageContext, venue: Facility, number: int,
+ 
+ def _affordable(island: IslandState, config: Any, buyer: str, price: int, quantity: int) -> int:
+     """buyer が代金と手数料を払える株数（quantity まで）。"""
+-    have = funds.available(island, Payer(buyer))
++    return _within_budget(config, funds.available(island, Payer(buyer)), price, quantity)
++
++
++def _within_budget(config: GameConfig, have: int, price: int, quantity: int) -> int:
+     rate = to_basis(config.get("stocks.fee"))
+     # 手数料は切り捨てなので、割り算の見積もり（必ず払える数）から 1 株ずつ足して確かめる
+     count = min(quantity, have * BASIS // max(1, price * (BASIS + rate)))
+@@ -806,6 +860,20 @@ def grant_exchange_license(island: IslandState, payload: dict[str, Any], ctx: St
+ 
+ def register(registry: Registry) -> None:
+     registry.add_stage(Stocks())
++    registry.add_order(
++        OrderHandler(
++            "list_state_firm",
++            execute=state_orders.list_state_firm,
++            check_settings=state_orders.check_list_state_firm,
++        )
++    )
++    registry.add_order(
++        OrderHandler(
++            "set_state_stake",
++            execute=state_orders.set_state_stake,
++            check_settings=state_orders.check_set_state_stake,
++        )
++    )
+     registry.add_order(
+         OrderHandler(
+             "open_stock_exchange", execute=open_stock_exchange, check_settings=check_open_exchange
+diff --git a/hakoniwa_core/modules/stocks/state_orders.py b/hakoniwa_core/modules/stocks/state_orders.py
+new file mode 100644
+index 0000000000..5b750004b7
+--- /dev/null
++++ b/hakoniwa_core/modules/stocks/state_orders.py
+@@ -0,0 +1,345 @@
++"""国営企業の上場、持ち株の目標と過半の判定（SM-27・28）。"""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++from typing import Any
++
++from hakoniwa_core import facilities as fac
++from hakoniwa_core import ledger
++from hakoniwa_core.config import GameConfig
++from hakoniwa_core.defs import Defs
++from hakoniwa_core.economy import (
++    STATE_FACILITIES,
++    Payer,
++    arrears,
++    banks,
++    facility_entity,
++    funds,
++    power_fuel,
++    shares,
++    stocks,
++)
++from hakoniwa_core.economy import companies as co
++from hakoniwa_core.economy import state_firms as sf
++from hakoniwa_core.economy.start import fund_facility, operating_capital
++from hakoniwa_core.naming import name_firm
++from hakoniwa_core.registry import OrderFailed
++from hakoniwa_core.state import (
++    ACCOUNTING_SELF,
++    ACCOUNTING_TREASURY,
++    OWNER_PRIVATE,
++    OWNER_STATE,
++    Facility,
++    IslandState,
++    LogEntry,
++)
++from hakoniwa_core.turn.context import StageContext
++
++
++@dataclass
++class Listing:
++    members: list[Facility]
++    history: list[int]
++    worth: int
++    count: int
++    keep: int
++
++
++def _check_policy(island: IslandState, defs: Defs, config: GameConfig, percent: int) -> None:
++    if not sf.enabled(config):
++        raise OrderFailed("reason_state_firms_off")
++    if not island.has_economy:
++        raise OrderFailed("reason_no_economy")
++    if not stocks.is_market_regime(defs, island):
++        raise OrderFailed("reason_exchange_planned")
++    if percent > round(config.get("stocks.state_firms.keep_max") * 100):
++        raise OrderFailed("reason_state_stake_max")
++
++
++def protected(island: IslandState, defs: Defs, members: list[Facility]) -> bool:
++    from hakoniwa_core.modules.firms import _can_privatize
++
++    return any(not _can_privatize(island, defs, f) for f in members)
++
++
++def _candidate(f: Facility, defs: Defs, config: GameConfig) -> bool:
++    return (
++        f.owner == OWNER_STATE
++        and f.built
++        and not co.has_purse(f)
++        and "foreclosed" not in f.economy
++        and co.eligible(defs, config, f)
++        and not stocks.is_exchange(config, f)
++    )
++
++
++def _members(
++    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
++) -> list[Facility]:
++    if "sector" in payload:
++        return sorted(
++            (
++                f
++                for f in island.facilities
++                if co.sector_of(defs, f.kind) == payload["sector"]
++                and _candidate(f, defs, config)
++                and sum(f.economy.get(stocks.EARNINGS, [])[-12:]) > 0
++            ),
++            key=lambda f: f.id,
++        )
++    found = []
++    for x, y in payload["facilities"]:
++        f = island.facility_at(x, y)
++        if f is None:
++            raise OrderFailed("reason_no_facility")
++        if not f.built:
++            raise OrderFailed("reason_under_construction", facility=f.kind)
++        if f.economy.get(co.PURSE):
++            raise OrderFailed("reason_state_company_member")
++        if f.owner != OWNER_STATE:
++            raise OrderFailed("reason_not_state_owned", facility=f.kind)
++        if not _candidate(f, defs, config):
++            raise OrderFailed("reason_state_firm_ineligible", facility=f.kind)
++        found.append(f)
++    return sorted(found, key=lambda f: f.id)
++
++
++def _worth(island: IslandState, defs: Defs, config: GameConfig, members: list[Facility]) -> int:
++    """連結の純資産。運転資金は国庫から順に出し、債務超過の施設も負のまま足す。"""
++    payer = Payer(ledger.GOV, STATE_FACILITIES)
++    left = funds.available(island, payer)
++    worth = 0
++    for f in members:
++        name = facility_entity(f.id)
++        worth += banks.assets_of(island, f, name) - banks.debt_of(island, name)
++        worth -= arrears.total(island, name) + arrears.total(island, name, arrears.TAX_ARREARS)
++        if f.accounting == ACCOUNTING_TREASURY:
++            extra = min(left, operating_capital(island, defs, config, f, payer))
++            worth += extra
++            left -= extra
++    return worth
++
++
++def listing(
++    island: IslandState,
++    payload: dict[str, Any],
++    defs: Defs,
++    config: GameConfig,
++    turn: int,
++    venue: bool = True,
++) -> Listing:
++    """この命令で作る会社。venue を切ると、取引所がまだ無くても数える（sale_order）。"""
++    keep = payload.get("keep", round(100 * config.get("stocks.state_firms.keep")))
++    _check_policy(island, defs, config, keep)
++    if venue and not stocks.exchange_open(island, defs, config, turn):
++        raise OrderFailed("reason_state_exchange_closed")
++    members = _members(island, payload, defs, config)
++    if keep <= 50 and protected(island, defs, members):
++        raise OrderFailed("reason_state_majority")
++    # 新しい施設の記録は右にそろえる。会社として実績のある月だけを数える。
++    rows = [f.economy.get(stocks.EARNINGS, [])[-12:] for f in members]
++    months = max(map(len, rows), default=0)
++    history = [sum(row[-i] for row in rows if len(row) >= i) for i in range(months, 0, -1)]
++    if len(history) < config.get("stocks.listing_profit_turns") or sum(history) <= 0:
++        raise OrderFailed("reason_state_firm_profit")
++    worth = _worth(island, defs, config, members)
++    count = shares.count_for(worth, config.get("stocks.par"))
++    if worth < stocks.minimum_worth(island, config, count):
++        raise OrderFailed("reason_state_firm_worth")
++    return Listing(members, history, worth, count, keep)
++
++
++def check_list_state_firm(
++    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
++) -> None:
++    listing(island, payload, defs, config, sf.order_turn(island))
++
++
++def list_state_firm(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
++    from hakoniwa_core.modules.firms import _move_equity
++
++    plan = listing(island, payload, ctx.defs, ctx.config, ctx.turn)
++    payer = Payer(ledger.GOV, STATE_FACILITIES)
++    for f in plan.members:
++        if f.accounting == ACCOUNTING_TREASURY:
++            f.accounting = ACCOUNTING_SELF
++            fund_facility(island, ctx.defs, ctx.config, f, payer)
++    number = co.new_firm(island, OWNER_PRIVATE, ctx.turn)
++    rec = co.record(island, number)
++    assert rec is not None
++    # 元手の記帳がない施設も国の持ち物。既定の株主を使う前に名簿を作る。
++    shares.issue(rec, ledger.GOV, plan.count)
++    rec.update(
++        {
++            co.STATE_RUN: True,
++            co.INHERITED: True,
++            sf.TARGET: plan.keep,
++            stocks.WANTS: ctx.turn,
++            stocks.EARNINGS: plan.history,
++        }
++    )
++    for f in plan.members:
++        co.leave(island, f)
++        f.economy.update({co.FIRM: number, co.PURSE: True})
++        entity = facility_entity(f.id)
++        value = ledger.balance(island, ledger.account(ledger.GOV, ledger.EQUITY, entity))
++        if value > 0:
++            _move_equity(island, entity, ledger.GOV, co.entity(number))
++            ledger.create(
++                island, ledger.GOV, ledger.EQUITY, co.entity(number), value, "equity_transfer"
++            )
++    if "name" in payload:
++        rec[co.NAME] = payload["name"].strip()
++    name_firm(ctx.defs, ctx.config, island, number, ctx.turn)
++
++
++def check_set_state_stake(
++    island: IslandState, payload: dict[str, Any], defs: Defs, config: GameConfig
++) -> None:
++    target, number = payload["target"], payload["firm"]
++    _check_policy(island, defs, config, target)
++    rec = co.record(island, number)
++    if rec is None or not shares.is_listed(rec):
++        raise OrderFailed("reason_state_not_listed")
++    if rec.get(co.STATE_RUN):
++        if target > rec.get(sf.TARGET, 100) or sf.target_count(
++            shares.issued(rec), target
++        ) > shares.held(rec, ledger.GOV):
++            raise OrderFailed("reason_state_buyback")
++    if target <= 50 and protected(island, defs, co.members(island, number)):
++        raise OrderFailed("reason_state_majority")
++
++
++def set_state_stake(island: IslandState, payload: dict[str, Any], ctx: StageContext) -> None:
++    check_set_state_stake(island, payload, ctx.defs, ctx.config)
++    rec = co.record(island, payload["firm"])
++    assert rec is not None
++    rec[sf.TARGET] = payload["target"]
++    rec.pop(sf.LIMIT, None)
++    if "limit" in payload:
++        rec[sf.LIMIT] = payload["limit"]
++
++
++def sale_count(
++    island: IslandState, defs: Defs, number: int, rec: dict[str, Any], times: int
++) -> int:
++    """上場初月も、体制が変わった後も、基幹産業の過半を割る売りは出さない。"""
++    issued = shares.issued(rec) * times
++    keep = sf.target_count(issued, rec[sf.TARGET])
++    if keep * 2 <= issued and protected(island, defs, co.members(island, number)):
++        keep = sf.target_count(issued, 51)
++    return max(0, shares.held(rec, ledger.GOV) * times - keep)
++
++
++def _change_control(island: IslandState, ctx: StageContext, number: int, state: bool) -> None:
++    from hakoniwa_core.modules.construction import _drop_expansion
++
++    rec = co.record(island, number)
++    assert rec is not None
++    members = co.members(island, number)
++    if state:
++        rec[co.STATE_RUN] = True
++        rec.pop(co.RED, None)
++    else:
++        rec.pop(co.STATE_RUN, None)
++        ids = {f.id for f in members}
++        for site in list(island.facilities):
++            if site.owner == OWNER_STATE and fac.expansion_of(site) in ids:
++                _drop_expansion(island, site, ctx)
++    for f in members:
++        if state:
++            if not f.built:
++                continue
++            co.take_control(island, ctx.defs, f)
++        else:
++            f.owner = OWNER_PRIVATE
++            f.economy.pop(co.PURSE, None)
++            f.economy.pop(stocks.EARNINGS, None)
++            f.ext.pop(fac.PAUSED, None)
++            power_fuel.reset_book(ctx.defs, f, island.economy.prices)
++    key = "state_control_gained" if state else "state_control_lost"
++    island.log.append(LogEntry(key, {"firm": co.display_name(island, ctx.defs, number)}))
++
++
++def finish(island: IslandState, ctx: StageContext, opened: bool, proceeds: int) -> None:
++    """受け渡し後に支配権を見直す。取引所が休みでも増資などで割合は変わる。"""
++    for key in sorted(island.economy.firms, key=int):
++        number = int(key)
++        rec = island.economy.firms[key]
++        issued = shares.issued(rec)
++        if not issued:
++            continue
++        held = shares.held(rec, ledger.GOV)
++        majority = held * 2 > issued
++        if majority != bool(rec.get(co.STATE_RUN)):
++            _change_control(island, ctx, number, majority)
++        if (
++            opened
++            and shares.is_listed(rec)
++            and sf.TARGET in rec
++            and held == sf.target_count(issued, rec[sf.TARGET])
++        ):
++            target = rec.pop(sf.TARGET)
++            rec.pop(sf.LIMIT, None)
++            island.log.append(
++                LogEntry(
++                    "state_stake_reached",
++                    {
++                        "firm": co.display_name(island, ctx.defs, number),
++                        "target": target,
++                    },
++                )
++            )
++    stats = island.stats
++    stats["stocks.state_firms"] = sum(
++        bool(r.get(co.STATE_RUN)) for r in island.economy.firms.values()
++    )
++    stats["stocks.state_value"] = stocks.listed_value(island, ledger.GOV)
++    stats["stocks.state_sales"] = proceeds
++    stats.setdefault(sf.CAPITAL, 0)
++
++
++def sale_order(
++    island: IslandState, defs: Defs, config: GameConfig, turn: int
++) -> tuple[str, dict] | None:
++    """財政再建の国が、この月に出す売りの命令。上場できる業種があるのに取引所の無い国は、先に国の
++    取引所を開く（混合経済では、民間の取引所は国が許すまで開かない。SM-04）。閉じた後の開き直しは、
++    民間が開く時と同じ月数を待つ。"""
++    opened = stocks.exchange_open(island, defs, config, turn)
++    if not opened and (
++        stocks.closed_recently(island, config, turn)
++        or stocks.state_block(island, defs, config) is not None
++    ):
++        return None
++    payload = _best_listing(island, defs, config, turn)
++    if payload is None:
++        return None
++    return ("list_state_firm", payload) if opened else ("open_stock_exchange", {})
++
++
++def _best_listing(island: IslandState, defs: Defs, config: GameConfig, turn: int) -> dict | None:
++    """一度に上場するのは、値踏みの総額が最も大きい一業種。前の会社を売り終えるまでは None。"""
++    for rec in island.economy.firms.values():
++        if not rec.get(co.STATE_RUN) or sf.TARGET not in rec:
++            continue
++        if stocks.WANTS in rec or (
++            shares.is_listed(rec)
++            and shares.held(rec, ledger.GOV) > sf.target_count(shares.issued(rec), rec[sf.TARGET])
++        ):
++            return None
++    sectors = {co.sector_of(defs, f.kind) for f in island.facilities if _candidate(f, defs, config)}
++    best, value = None, 0
++    for sector in sorted(sectors):
++        payload = {"sector": sector, "keep": 51}
++        try:
++            plan = listing(island, payload, defs, config, turn, venue=False)
++        except OrderFailed:
++            continue
++        rec = {stocks.EARNINGS: plan.history, shares.ISSUED: plan.count}
++        total = plan.count * stocks.fair_price(
++            island, config, rec, stocks.base_premium(config), plan.worth
++        )
++        if total > value:
++            best, value = payload, total
++    return best
+diff --git a/packs/base/data/orders.yaml b/packs/base/data/orders.yaml
+index d608c6b208..d57e305409 100644
+--- a/packs/base/data/orders.yaml
++++ b/packs/base/data/orders.yaml
+@@ -414,6 +414,42 @@ privatize_firm:           # 国営企業を丸ごと民営化（回7）
+     properties:
+       firm: {type: integer, minimum: 1}
+ 
++list_state_firm:
++  admin_cost: 3
++  parliament: majority
++  payload:
++    type: object
++    additionalProperties: false
++    oneOf:
++      - required: [facilities]
++      - required: [sector]
++    properties:
++      facilities:
++        type: array
++        minItems: 1
++        maxItems: 64
++        uniqueItems: true
++        items:
++          type: array
++          prefixItems: [{type: integer, minimum: 0}, {type: integer, minimum: 0}]
++          minItems: 2
++          maxItems: 2
++      sector: {type: string, minLength: 1}
++      name: {type: string, minLength: 1, maxLength: 32}
++      keep: {type: integer, minimum: 0, maximum: 75}
++
++set_state_stake:
++  admin_cost: 2
++  parliament: majority
++  payload:
++    type: object
++    additionalProperties: false
++    required: [firm, target]
++    properties:
++      firm: {type: integer, minimum: 1}
++      target: {type: integer, minimum: 0, maximum: 75}
++      limit: {type: integer, minimum: 1, maximum: 1000000000000}
++
+ set_monetary_policy:
+   admin_cost: 1
+   secret: true
+diff --git a/packs/base/locale/en/messages.yaml b/packs/base/locale/en/messages.yaml
+index 6fe5c5b9fc..2d3023cd2f 100644
+--- a/packs/base/locale/en/messages.yaml
++++ b/packs/base/locale/en/messages.yaml
+@@ -345,6 +345,21 @@ reason_exchange_license_free: "In a Market Economy a private stock exchange need
+ reason_exchange_no_funds: "The treasury does not have enough for the stock exchange's working capital"
+ reason_exchange_license_given: "A private stock exchange is already licensed"
+ reason_exchange_license_none: "There is no license to revoke (no private stock exchange is licensed)"
++reason_state_firms_off: "State listings and government shareholdings are disabled in this world (the stock market or state listings are disabled)"
++reason_state_stake_max: "The retained stake or target exceeds the limit in this world"
++reason_state_exchange_closed: "There is no stock exchange or it is closed this month"
++reason_state_company_member: "This facility belongs to a state-controlled company. Use Nationalize Firm to take back the entire company"
++reason_state_firm_ineligible: "{facility} is ineligible for listing or has been seized"
++reason_state_firm_profit: "The selected facilities lack a full 12-month earnings record or their combined earnings are not positive"
++reason_state_firm_worth: "The selected facilities have insufficient net assets for listing"
++reason_state_majority: "The government must retain a majority because this regime prohibits private ownership of some facilities"
++reason_state_not_listed: "Select a listed company"
++reason_state_buyback: "The target for a state-controlled company may only be lowered. Use Nationalize Firm to buy it back"
++state_firm_listed: "State-owned {firm} was listed at a reference price of {price:,} per share"
++state_stake_reached: "The government reached its target stake of {target}% in {firm}"
++state_control_gained: "The government acquired a majority stake in {firm} and took control"
++state_control_lost: "The government lost its majority stake in {firm}, which is now privately controlled"
++state_firm_supported: "The government bought {shares:,} new shares in {firm} for {amount:,} to cover a cash shortfall"
+ stock_listed: "{firm} was listed on the stock exchange (initial reference price: {price:,} per share)"
+ stock_delisted: "{firm} was delisted ({reason})"
+ stock_offering_announced: "{firm} announced a public offering to raise {amount:,} for {facility} construction (the new shares go on sale next month)"
+diff --git a/packs/base/locale/en/orders.yaml b/packs/base/locale/en/orders.yaml
+index 129d5cbe06..7fe9cc4401 100644
+--- a/packs/base/locale/en/orders.yaml
++++ b/packs/base/locale/en/orders.yaml
+@@ -33,6 +33,8 @@ set_subsidy: Change Subsidies
+ nationalize: Nationalize
+ privatize: Privatize
+ nationalize_firm: Nationalize Firm
++list_state_firm: List a State-Owned Company
++set_state_stake: Set the Government's Shareholding Target
+ privatize_firm: Privatize State Firm
+ set_monetary_policy: Change Monetary Policy
+ set_central_bank_independence: Central Bank Independence
+diff --git a/packs/base/locale/ja/messages.yaml b/packs/base/locale/ja/messages.yaml
+index f0bba6a9a7..c074424336 100644
+--- a/packs/base/locale/ja/messages.yaml
++++ b/packs/base/locale/ja/messages.yaml
+@@ -346,6 +346,21 @@ reason_exchange_license_free: "市場経済では、民間の証券取引所に
+ reason_exchange_no_funds: "国庫のお金が、証券取引所の運転資金に足りません"
+ reason_exchange_license_given: "民間の証券取引所は、もう許しています"
+ reason_exchange_license_none: "取り消す許可がありません（民間の証券取引所を許していません）"
++reason_state_firms_off: "この世界では国営企業の上場と国の持ち株は使えません（株式市場か国営企業の上場の設定が切です）"
++reason_state_stake_max: "国に残す割合または持ち株の目標が、この世界の上限を超えています"
++reason_state_exchange_closed: "証券取引所がないか、今月は動いていません"
++reason_state_company_member: "国営の株式会社に入っている施設です。会社ごと国に戻すには企業の国有化を使ってください"
++reason_state_firm_ineligible: "{facility}は上場できない種類か、差し押さえ中です"
++reason_state_firm_profit: "選んだ施設の直近 12 か月の利益の記録が足りないか、合計が黒字ではありません"
++reason_state_firm_worth: "選んだ施設の純資産が上場の条件に届きません"
++reason_state_majority: "この体制では民営にできない施設があるため、国に過半数の株を残してください"
++reason_state_not_listed: "上場している企業を選んでください"
++reason_state_buyback: "国営の会社の持ち株の目標は下げることだけできます。買い戻すには企業の国有化を使ってください"
++state_firm_listed: "国営の{firm}が上場しました（初めの値段の基準は 1 株 {price:,}）"
++state_stake_reached: "{firm}の国の持ち株が目標の {target}% に届きました"
++state_control_gained: "国が{firm}の株の過半数を取得し、国営になりました"
++state_control_lost: "国が{firm}の株の過半数を失い、民営になりました"
++state_firm_supported: "国が{firm}の新株 {shares:,} 株を {amount:,} で引き受け、資金不足を補いました"
+ stock_listed: "{firm}が証券取引所に上場しました（初めの値段の基準は 1 株 {price:,}）"
+ stock_delisted: "{firm}が上場をやめました（{reason}）"
+ stock_offering_announced: "{firm}が、{facility}を建てるお金 {amount:,} を公募増資で集めると予告しました（来月、新しい株を売り出します）"
+diff --git a/packs/base/locale/ja/orders.yaml b/packs/base/locale/ja/orders.yaml
+index 1b8f3a6dd2..a2a53ba44e 100644
+--- a/packs/base/locale/ja/orders.yaml
++++ b/packs/base/locale/ja/orders.yaml
+@@ -30,6 +30,8 @@ set_subsidy: 補助金の変更
+ nationalize: 国有化
+ privatize: 民営化
+ nationalize_firm: 企業の国有化
++list_state_firm: 国営企業の上場
++set_state_stake: 国の持ち株の目標
+ privatize_firm: 国営企業の民営化
+ set_monetary_policy: 金融政策の変更
+ set_central_bank_independence: 中央銀行の独立
