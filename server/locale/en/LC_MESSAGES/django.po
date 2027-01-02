@@ -11054,6 +11054,10 @@ msgstr "Any insolvency that cannot be covered with the amount the treasury can p
 msgid "国庫のお金が足りない月は、払える分だけになり、生まれる割合の上がり方も小さくなります。払えなかった分は、あとで払う借りにはなりません。"
 msgstr "In a month when the treasury is short of money, only what can be paid is paid, and the birth rate rises by less. The unpaid part does not become a debt to be paid later."
 
+#: server/templates/web/help.html:273
+msgid "税を上げずに払うと、家計の買い物が増えるので、物価が上がりやすくなります。国の借金も増えます。"
+msgstr "If you pay it without raising taxes, households buy more, so prices tend to rise. Government debt also grows."
+
 #: server/templates/web/help.html:3435
 msgid "国庫のお金そのものが足りないときは、賃金を先に分け、材料の代金は残った分から取り置きます。"
 msgstr "When the treasury's own money is short, wages are divided first, and payment for materials is set aside from what remains."
@@ -12594,8 +12598,8 @@ msgid "子ども 1 人に平均賃金の {rate}%"
 msgstr "{rate}% of the average wage per child"
 
 #: server/web/display.py:3019
-msgid "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}（いまの人口と賃金で。額は率に比例します）。"
-msgstr "You can pay up to {top}% of the average wage a month for each child. {top}% would cost about {cost} a year (at the current population and wages; the cost is proportional to the rate)."
+msgid "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}（いまの人口と賃金で。額は率に比例します）。税を上げずに払うと、物価が上がりやすくなります。"
+msgstr "You can pay up to {top}% of the average wage a month for each child. {top}% would cost about {cost} a year (at the current population and wages; the cost is proportional to the rate). If you pay it without raising taxes, prices tend to rise."
 
 #: server/web/display.py:848
 msgid "子どもの定員 {capacity} 人"

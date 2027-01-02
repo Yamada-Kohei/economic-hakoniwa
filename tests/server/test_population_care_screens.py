@@ -318,6 +318,7 @@ def test_the_fiscal_screen_shows_the_budget_and_the_allowance(switched_on):
     cost = family.monthly_cost(state, game.config, top) * TURNS_PER_YEAR
     assert policy["child_allowance_max_cost"] == cost > 0
     assert f"{cost:,}" in policy["child_allowance_text"]
+    assert "税を上げずに払うと、物価が上がりやすくなります。" in policy["child_allowance_text"]
     assert _order_items(owner) == (True, True)
     page = _page(owner, f"/islands/{island.id}/fiscal/")
     assert "医療費" in page and "子ども 1 人に平均賃金の 5.5%" in page

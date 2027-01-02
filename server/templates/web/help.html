@@ -270,6 +270,7 @@
         <li>{% blocktranslate with max=allowance.max children=allowance.children %}財政の画面の「賃金と失業手当」で決めます。子ども1人に毎月、島の平均賃金の決めた割合（{{ max }}%まで）を、国庫から家計へ払います。子どもの数は住民の{{ children }}%とみなし、所得の高い低いは問いません。{% endblocktranslate %}</li>
         <li>{% blocktranslate with max=allowance.max more=allowance.more %}払った分だけ、生まれる割合が上がります。平均賃金の{{ max }}%を払うと、生まれる割合は{{ more }}%増えます。{% endblocktranslate %}</li>
         <li>{% translate "国庫のお金が足りない月は、払える分だけになり、生まれる割合の上がり方も小さくなります。払えなかった分は、あとで払う借りにはなりません。" %}</li>
+        <li>{% translate "税を上げずに払うと、家計の買い物が増えるので、物価が上がりやすくなります。国の借金も増えます。" %}</li>
       </ul>
     </dd>
     {% endif %}

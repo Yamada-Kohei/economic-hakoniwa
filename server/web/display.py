@@ -3019,6 +3019,7 @@ def child_allowance_view(island) -> dict[str, Any]:
     out["child_allowance_text"] = gettext(
         "子ども 1 人に毎月、平均賃金の {top}% まで払えます。{top}% なら 1 年に約 {cost}"
         "（いまの人口と賃金で。額は率に比例します）。"
+        "税を上げずに払うと、物価が上がりやすくなります。"
     ).format(top=f"{top / 100:g}", cost=money_text(cost, currency))
     return out
 
