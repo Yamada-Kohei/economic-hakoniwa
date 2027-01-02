@@ -507,6 +507,14 @@ def gross_cost(net: int, qty: int, freight: int, tax: int) -> int:
     return amount + part(amount, freight) + part(amount, tax)
 
 
+def split_slack(freight: int, tax: int) -> int:
+    """1 つの買いを 2 つに分けて gross_cost で数えた合計が、まとめて数えた額に届かない分の上限。
+
+    代金の切り捨てで 1 届かず、その 1 に掛かる運賃と税も足りなくなる。残りは、代金と、運賃と税
+    それぞれの切り捨ての端数。"""
+    return 5 + max(0, (freight + tax) // BASIS)
+
+
 def net_limit(gross: int, freight: int, tax: int) -> int:
     """運賃と税を含めて gross まで払えるときの、板寄せに出す指値: 「指値 ＋ 運賃 ＋ 税」（どれも
     切り捨て）が gross を超えない一番高い値段。
@@ -655,6 +663,20 @@ def curve_cost(orders: list[tuple[int, int]], freight: int, tax: int) -> int:
         total += qty
         most = max(most, gross_cost(limit, total, freight, tax))
     return most
+
+
+def curve_within(
+    orders: list[tuple[int, int]], money: int, freight: int, tax: int
+) -> tuple[list[tuple[int, int]], int]:
+    """値段の曲線の段の注文を、取り置けるお金 money に収めた（段の注文, 取り置く額 curve_cost）。
+
+    足りなければ、どの段も同じ割合で減らす。割合で減らしても、量・代金・運賃・税の切り捨ての
+    端数で money を超えることがあるので、収まるまで減らし直す（1 回ごとに、どの段も必ず減る）。"""
+    cost = curve_cost(orders, freight, tax)
+    while cost > money:
+        orders = [(q * money // cost, lim) for q, lim in orders]
+        cost = curve_cost(orders, freight, tax)
+    return orders, cost
 
 
 def curves_cost(
@@ -2310,14 +2332,15 @@ class Market(IslandStage):
         届かないことがある（量が 0.1 台のように小さいほど大きくずれる）。足りないまま約定すると
         取り置きより多く払い、同じ払い手のほかの注文の取り置きまで食って、市場の段の終わりに取り
         置きを戻せなくなった（mk52-whole-1208 の FundsError）。そこで指値のある注文は、増やす量を
-        指値で買う額に切り捨ての端数（代金・運賃・税で 5 まで）を足して取り置く。値段の曲線の段
+        指値で買う額に、切り捨ての端数の余裕（split_slack）を足して取り置く。値段の曲線の段
         （Party.pool）の頭も、ほかの段の取り置きはそのままで、増やす量を頭の（一番高い）指値で
         買う額が足りればよい。指値のない注文は、割合の額に端数の余裕を足す。"""
         if party.pool is not None or order.quantity <= 0:
             return False
         more = whole - order.quantity
         if order.limit is not None:
-            extra = gross_cost(order.limit, more, party.freight, party.tax) + 5
+            extra = gross_cost(order.limit, more, party.freight, party.tax)
+            extra += split_slack(party.freight, party.tax)
         else:
             extra = -(-(party.reserved + 8) * more // order.quantity) + 8
         if extra <= 0:
@@ -5718,11 +5741,7 @@ class Market(IslandStage):
         （Party.pool。_household_food と同じ）。取り置けるお金が足りなければ、どの段も同じ割合で
         減らす。"""
         payer = Payer(household(layer))
-        cost = curve_cost(orders, rate, tax)
-        money = funds.available(island, payer)
-        if cost > money:
-            orders = [(q * money // cost, lim) for q, lim in orders] if cost > 0 else []
-            cost = curve_cost(orders, rate, tax)
+        orders, cost = curve_within(orders, funds.available(island, payer), rate, tax)
         pool = None
         for qty, limit in orders:
             if qty <= 0:
