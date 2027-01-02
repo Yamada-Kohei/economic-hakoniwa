@@ -35,6 +35,12 @@ def buy_by_estimate_on(config: GameConfig) -> bool:
     return bool(config.get("military").get("buy_by_estimate", False))
 
 
+def hold_on_sale_on(config: GameConfig) -> bool:
+    """軍の買いのお金を、売りに出ている量の分だけ取り置く切り替え（MI-75、military.hold_on_sale）。
+    指値を積算の値段から始める形（buy_by_estimate_on）が切なら、これも切。"""
+    return buy_by_estimate_on(config) and bool(config.get("military").get("hold_on_sale", False))
+
+
 def state_of(island: IslandState, config: GameConfig | None = None) -> dict[str, Any]:
     """島の軍の状態（なければ置く）。config を渡すと賃金の倍率の初めの値を置く。"""
     state = island.ext.setdefault(KEY, {})

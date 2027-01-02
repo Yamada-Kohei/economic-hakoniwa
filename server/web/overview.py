@@ -49,6 +49,7 @@ from server.web import (
     food_signal,
     hydro,
     military,
+    power_why,
     rankings,
     reports,
     shortage_advice,
@@ -591,10 +592,12 @@ def _alerts(
     yields: dict[str, Any] | None = None,
     planned: bool = False,
     island: m.Island | None = None,
+    why: power_why.Why | None = None,
 ) -> list[Alert]:
     """気をつけたほうがよいこと（画面の値を言葉にしただけ。先の見込みは入れない）。種類は今月
     すべきことの並べ方と行き先に使う（todo.ORDER）。planned は計画経済の島（電気の打てる手が
-    公定価格になる）。island は、電力が足りないときに水力発電所の水を見る島。"""
+    公定価格になる）。island は、電力が足りないときに水力発電所の水を見る島。why は、電力が足りない
+    わけ（持ち主にだけ渡す。power_alerts）。"""
     out = []
     if yields and yields["yield_capped"]:
         maximum = get_game().config.get("bonds.max_yield") * 100
@@ -625,7 +628,7 @@ def _alerts(
             )
         )
     out += [Alert("hunger", hunger_text(row)) for row in hungry]
-    out += power_alerts(stats, planned, island)
+    out += power_alerts(stats, planned, island, why)
     if facilities["stopped_count"]:
         out.append(
             Alert(
@@ -676,11 +679,15 @@ def unaffordable_power(stats: dict[str, float]) -> float:
 
 
 def power_alerts(
-    stats: dict[str, float], planned: bool = False, island: m.Island | None = None
+    stats: dict[str, float],
+    planned: bool = False,
+    island: m.Island | None = None,
+    why: power_why.Why | None = None,
 ) -> list[Alert]:
     """電力の注意（UI-89）: 発電が要る量に足りないときは「電力が足りていません」（水力発電所の水が
     少なければ、そのことも。UI-127）、発電が売れ残っているのに家計が払えないときは「家計が電気料金を
-    払えない」と打てる手。"""
+    払えない」と打てる手。why は、足りないいちばん大きいわけと打てる手（UI-137）で、あれば文の後ろに
+    足し、行き先も合わせる。施設の中身なので、呼ぶ側が持ち主にだけ渡す（渡さなければ何も足さない）。"""
     out = []
     short = stats.get("power.short_supply", 0.0)
     if short:
@@ -689,7 +696,10 @@ def power_alerts(
         dry = hydro.shortage_note(island) if island is not None else ""
         if dry:
             text = gettext("{text}。{note}").format(text=text, note=dry)
-        out.append(Alert("power", text))
+        if why is None:
+            out.append(Alert("power", text))
+        else:
+            out.append(Alert("power", why.after(text), why.remedy.url, why.remedy.link))
     unpaid = unaffordable_power(stats)
     if unpaid:
         percent = math.ceil(unpaid * 1000) / 10
@@ -993,16 +1003,17 @@ def _owner_lists(
     losing: list[dict[str, Any]],
     unread: int,
     replies: int,
+    why: power_why.Why | None,
 ) -> tuple[list[Alert], list[dict[str, Any]], list[dict[str, Any]]]:
     """持ち主の「注意」（public は誰にでも出す注意。持ち主にだけ出す注意を足す）・「次にすること」・
     「今月すべきこと」（島のホームと国の要約で同じ値から作る。stats は直近の統計、before はその
-    前のターンの統計）。"""
+    前のターンの統計、why は電力が足りないわけ）。"""
     alerts = public + _mine_alerts(island, losing, unread, replies)
     alerts += _subsidy_alerts(island, stats)
     blocs = bloc_advice(island)
     alerts += _merchant_alerts(island, blocs)
     alerts += _diplomacy_alerts(dip)
-    steps = next_steps(island, stats, facilities, goods, hungry, losing, blocs)
+    steps = next_steps(island, stats, facilities, goods, hungry, losing, blocs, why)
     rows = todo.rows(island, alerts, steps, facilities, goods, dip, stats, before, blocs)
     return alerts, steps, rows
 
@@ -1019,6 +1030,7 @@ def home_lists(
     facilities = facility_state(island, mine)
     goods = _goods(island, latest, currency, mine)
     hungry = hunger(island, latest, currency)
+    why = power_why.look(island, latest) if mine else None  # 施設の中身なので、持ち主にだけ
     out = _alerts(
         stats,
         _politics(island, mine),
@@ -1030,6 +1042,7 @@ def home_lists(
         reports.yield_data(island),
         planned=_is_planned(island),
         island=island,
+        why=why,
     )
     out += _fuel_alerts(island, mine)
     out += food_signal.alerts(food_signal.brief(island, stats_turn))
@@ -1042,7 +1055,18 @@ def home_lists(
         dip = diplomacy.brief(island, mine)
         replies = _board_unread(island)
         out, steps, todo_rows = _owner_lists(
-            island, out, latest, before, facilities, goods, hungry, dip, losing, unread, replies
+            island,
+            out,
+            latest,
+            before,
+            facilities,
+            goods,
+            hungry,
+            dip,
+            losing,
+            unread,
+            replies,
+            why,
         )
     return [a.text for a in out], steps, todo_rows
 
@@ -1112,6 +1136,7 @@ def next_steps(
     hungry: list[dict[str, Any]],
     losing: list[dict[str, Any]],
     blocs: BlocAdvice | None = None,
+    why: power_why.Why | None = None,
 ) -> list[dict[str, Any]]:
     """建国から GUIDE_TURNS の間、持ち主に出す「次にすること」（急ぐ順に NEXT_STEPS_MAX まで）。
     画面の値と島の状態から選ぶだけで、先の見込みは入れない。それより後は空。"""
@@ -1147,16 +1172,17 @@ def next_steps(
             )
         )
     if stats.get("power.short_supply"):
-        out.append(
-            _step(
-                "power",
-                gettext(
-                    "電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"
-                ),
-                "facilities",
-                island,
-            )
+        step = _step(
+            "power",
+            gettext("電力が足りていません。発電所の燃料と、送電線でつながっている範囲を確かめます"),
+            "facilities",
+            island,
         )
+        if why is not None:  # わけが分かれば、わけと打てる手に替える（UI-137）
+            action, page, url, link = why.remedy
+            text = why.after(gettext("電力が足りていません"))
+            step |= {"text": text, "page": page, "url": url, "link_text": link}
+        out.append(step)
     elif unaffordable_power(stats):
         out.append(
             _step(
@@ -1599,6 +1625,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         else [],
         "trade": trade_brief(latest, currency, island),
     }
+    why = power_why.look(island, latest) if mine else None  # 施設の中身なので、持ち主にだけ
     alerts = _alerts(
         stats,
         politics,
@@ -1610,6 +1637,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
         reports.yield_data(island),
         planned=_is_planned(island),
         island=island,
+        why=why,
     )
     alerts += _fuel_alerts(island, mine, viewer)
     # 飢えの前の合図（UI-98）: 食べ物の輸入に頼る割合・外貨の残り・食べ物の作る量の落ち
@@ -1644,6 +1672,7 @@ def summary(island: m.Island, mine: bool, viewer: int | None = None) -> dict[str
             losing,
             data["letters"]["unread"],
             data["board"]["unread_replies"],
+            why,
         )
         data["alerts"] = [a.text for a in alerts]
         # 備蓄の放出の決まり（市場 MK-39。命令 set_warehouse_release）と、いま放出している財

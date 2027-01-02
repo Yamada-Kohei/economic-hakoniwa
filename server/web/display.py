@@ -331,7 +331,7 @@ def facility_label(f: Facility) -> str:
 def size_share(f: Facility) -> int | float | None:
     """小さく建てた施設（FM-85）とその工事の大きさ: 全力の 1 つ分に対する %（12.5・25 など。ログと
     同じ数）。ふつうの施設は None。"""
-    if fac.PART not in (f.ext or {}):
+    if fac.PART not in (f.ext or {}) or fac.GRADE_TO in f.ext:
         return None
     return fac.percent(fac.size_of(f) * fac.part_of(f))
 
@@ -425,9 +425,9 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             .values_list("good", "qty")
         ],
     }
-    small = fac.PART in f.ext  # 小さく建てた施設（FM-85）
-    if small:
-        info["share"] = size_share(f)  # 大きさ（全力の 1 つ分に対する %。地図と一覧の API と同じ）
+    share = size_share(f)  # 小さく建てた施設（FM-85）。段階工事の機械の割合は除く
+    if share is not None:
+        info["share"] = share
     if not fdef:
         return info
     if power_fuel.is_thermal(defs, f):
@@ -462,7 +462,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
         grade = fac.grade_of(f)
         info["grade_name"] = message(fac.grade_name(defs, f.kind, grade))
         # 小さく建てた施設は、全力の 1 つ分に育つまで段階を上げられない（わけは expand_info）
-        if grade < len(steps) and not small:
+        if grade < len(steps) and share is None:
             info["grade_next"] = {
                 "name": message(fac.grade_name(defs, f.kind, grade + 1)),
                 "materials": goods_list(steps[grade]["materials"]),
@@ -470,6 +470,7 @@ def facility_info(row: m.Facility, island: IslandState, mine: bool = False) -> d
             }
         if any(step["machines"] for step in steps[:grade]):
             info["machines"] = round(fac.machine_ratio(f) / fac.FULL, 3)
+            info["machines_by_use"] = fac.MACHINES_BY_USE in f.ext
     if len(recipes) > 1:
         info["recipe"] = f.recipe
         info["recipe_name"] = defs.recipe_name(f.kind, f.recipe, defs_lang(defs))
@@ -662,7 +663,7 @@ def expand_info(defs, island: IslandState, f: Facility) -> dict[str, Any] | None
     今は命令が通らないとき（民営・工事中・規模の上限など）は problem にわけの文を入れる。"""
     steps = fac.grade_steps(defs, f.kind)
     # 小さく建てた施設（FM-85）は、命令では規模も段階も上げられない（わけは problem に出る）
-    small = fac.PART in f.ext
+    small = size_share(f) is not None
     if steps and not small:
         grade = fac.grade_of(f)
         if grade >= len(steps):
@@ -1682,6 +1683,12 @@ STATUS_HINTS = {
     ),
 }
 
+# 発電所は電気を買わず、水力には原料も無いので、「原料と電力の供給を確かめてください」を省く
+PLANT_HINTS = {
+    "starting": gettext_lazy("次の更新で動き出します。"),
+    "halted": gettext_lazy("停止期間が終わるのを待ってください。"),
+}
+
 
 def status_hint(f: Facility) -> str:
     """施設の状態に対応する持ち主向けの手。画面・API・国の要約で共用する。"""
@@ -1703,6 +1710,10 @@ def status_hint(f: Facility) -> str:
         return gettext(
             "外交の画面で戦争と占領の状況を確かめ、「条約の提案」で停戦や講和を申し込めます。"
         )
+    if row.hint_key in PLANT_HINTS:
+        game = get_game()
+        if fac.recipe_of(game.defs, f)["outputs"].get(game.config.get("power.good")):
+            return PLANT_HINTS[row.hint_key]
     return STATUS_HINTS.get(row.hint_key, "")
 
 

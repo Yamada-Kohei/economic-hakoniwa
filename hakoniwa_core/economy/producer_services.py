@@ -261,9 +261,9 @@ def repair_share(defs: Defs, config: GameConfig, f: Facility, good: str) -> floa
     いる資材は、そこまで傷んでから買い足す。それまでの年数の間に、減らした分も同じ率で傷んで
     「直したい量 ÷ 今の残り」に縮み、浮くのが先になる分の利子も引く。直したい割合は、直近 1 年で一番
     高かった月で見る（操業は月ごとに上下するが、設備は一番動かす月に合わせて直して残る。その月の割合で
-    見ると、同じ工場が保守を月ごとに頼んだりやめたりする）。農場の機械は、操業目標によらず毎月新品まで
-    直すので、いつも 1。"""
-    if good in equipment.machine_goods(defs, f):
+    見ると、同じ工場が保守を月ごとに頼んだりやめたりする）。新品まで直す機械はいつも 1。
+    使う分だけそろえる機械（FM-104）はほかの設備と同じ。"""
+    if fac.MACHINES_BY_USE not in f.ext and good in equipment.machine_goods(defs, f):
         return 1.0
     have = equipment.holdings(defs, f).get(good, 0)
     goal = max(f.economy.get(LEVELS) or [equipment.level(config, f)])

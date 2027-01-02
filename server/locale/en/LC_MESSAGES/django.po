@@ -1714,6 +1714,10 @@ msgstr "Trading volume of {good}"
 msgid "{good}の生産量"
 msgstr "Production of {good}"
 
+#: server/web/power_why.py:313
+msgid "{good}の輸入が足りません"
+msgstr "Not enough {good} is being imported"
+
 #: hakoniwa_core/trade/caretaker.py:152
 msgid "{good}はもう契約で売っているため、留守の間は増やしません"
 msgstr "We already sell {good} under a contract, so we will not add more while the owner is away"
@@ -2152,6 +2156,14 @@ msgstr "{name} ({recipe})"
 msgid "{name}（{x},{y}）の「生産方式の変更」で「{recipe}」に替えれば作れます"
 msgstr "It can be made by switching {name} ({x},{y}) to \"{recipe}\" with \"Change production method\""
 
+#: server/web/power_why.py:253
+msgid "{name}（{x},{y}）は、まだ動き出していません"
+msgstr "{name} ({x},{y}) has not started running yet"
+
+#: server/web/power_why.py:256
+msgid "{name}（{x},{y}）は、全力の {percent}% しか電気を出していません"
+msgstr "{name} ({x},{y}) is generating only {percent}% of its full output"
+
 #: hakoniwa_core/modules/firms/__init__.py:4378
 msgid "{name}（企業 {number}）"
 msgstr "{name} (Company {number})"
@@ -2179,6 +2191,10 @@ msgstr "{now} (to match the current operating target). To make it like new: {ful
 #: server/web/views.py:1446
 msgid "{n} 万"
 msgstr "{n}0 thousand"
+
+#: server/web/power_why.py:208
+msgid "{others} か所の施設が、発電所のある送電網につながっていません"
+msgstr "Facilities not connected to a power grid that has a power plant: {others}"
 
 #: server/web/facility_page.py:66
 msgid "{owner}・{accounting}"
@@ -2292,6 +2308,14 @@ msgstr "{time}– {label} average {avg}{unit}, max {peak}{unit}"
 #: server/board/services.py:543
 msgid "{title} の {number} 番"
 msgstr "{title}, post {number}"
+
+#: server/web/power_why.py:206
+msgid "{towns} か所の町が、発電所のある送電網につながっていません"
+msgstr "Towns not connected to a power grid that has a power plant: {towns}"
+
+#: server/web/power_why.py:202
+msgid "{towns} か所の町と {others} か所の施設が、発電所のある送電網につながっていません"
+msgstr "Not connected to a power grid that has a power plant: towns {towns}, facilities {others}"
 
 #: server/web/display.py:1381
 msgid "{turn_text}まで"
@@ -2544,6 +2568,14 @@ msgstr "\"{title}\": {clauses}"
 msgid "「ほかの外貨でも返す」「ほかの外貨でも受け取る」とある分は、通貨を発行した国が休止中か、持ち主のいない国です。その通貨で払いきれない利子と元本を、借りた国の中央銀行が余らせているほかの外貨で毎ターン払います（貸した国のレートで換えます。帳消しにはなりません）。"
 msgstr "For amounts marked “(repaid in other foreign currency too)” or “(received in other foreign currency too)”, the country that issued the currency is suspended or has no owner. Each turn, the borrower's central bank pays the interest and principal it cannot cover in that currency with other foreign currency it has to spare (converted at the lender's rate; the debt is not written off)."
 
+#: server/web/power_why.py:219
+msgid "「インフラの工事」の送電線で 2 つをつなぎます（余っている送電網の発電所 {x},{y}）"
+msgstr "Connect the two with power lines in \"Infrastructure Works\" (a power plant on the grid with spare electricity is at {x},{y})"
+
+#: server/web/power_why.py:210
+msgid "「インフラの工事」の送電線でつなぎます（要る電気の一番多いマス {x},{y}）"
+msgstr "Connect them with power lines in \"Infrastructure Works\" (the tile that needs the most electricity is {x},{y})"
+
 #: server/web/display.py:1614
 msgid "「インフラの工事」の送電線で発電所と施設をつなげられます。"
 msgstr "With power lines in \"Infrastructure Works\" you can connect power plants and facilities."
@@ -2571,6 +2603,10 @@ msgstr "With \"Change Budget\" you can raise that item's annual budget. Faciliti
 #: server/web/display.py:1695
 msgid "「予算の変更」で公共事業費を増やし、国庫の残高も確かめてください。"
 msgstr "Increase public works funds with \"Change Budget\", and also check the treasury balance."
+
+#: server/web/power_why.py:275
+msgid "「予算の変更」で公共事業費を増やします（国営の設備は公共事業費で直し、国の倉庫の資材を先に使います）"
+msgstr "Raise public works funds with \"Change Budget\" (state-owned equipment is repaired with public works funds, using materials in the state warehouse first)"
 
 #: server/web/display.py:1677
 msgid "「予算の変更」で公共事業費を確保し、修理の資材を供給できます。"
@@ -2752,6 +2788,14 @@ msgstr "Increase universities with \"Build Facility\", or accept engineers with 
 msgid "「施設の建設」で発電所を増やし、「インフラの工事」の送電線でつなげられます。発電所の原料も確かめてください。"
 msgstr "Increase power plants with \"Build Facility\", and connect them with power lines in \"Infrastructure Works\". Also check the power plants' raw materials."
 
+#: server/web/power_why.py:230
+msgid "「施設の建設」で発電所を増やします"
+msgstr "Build more power plants with \"Build Facility\""
+
+#: server/web/power_why.py:191
+msgid "「施設の建設」で発電所を建て、「インフラの工事」の送電線で町と施設につなぎます"
+msgstr "Build a power plant with \"Build Facility\", and connect it to towns and facilities with power lines in \"Infrastructure Works\""
+
 #: server/templates/web/help_start.html:94
 msgid "「概要」で港・商社・船・契約、「為替」で通貨と外貨"
 msgstr "On \"Overview\", ports, trading companies, ships and contracts; on \"Foreign Exchange\", currencies and foreign currency"
@@ -2801,8 +2845,8 @@ msgid "「移民の受け入れ」や「住宅の建設（国の床）」で通�
 msgstr "With \"Immigration Policy\" or \"Housing Construction (State Floors)\" you can increase labor within commuting range."
 
 #: server/templates/web/military.html:76
-msgid "「装備の買い入れと編成」は、補給の備蓄・部隊の装備・軍艦などで共通の予算枠です。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。"
-msgstr "\"Equipment purchases and formation\" is a budget frame shared by supply reserves, unit equipment, warships and so on. If the reserve target is made large, the share going to unit weapons may fall short."
+msgid "「装備の買い入れと編成」は、補給の備蓄・部隊の装備・軍艦などで共通の予算枠です。部隊にいま要る物を先に買い、備蓄の目標は残りの予算で買います。"
+msgstr "\"Equipment purchases and formation\" is a budget frame shared by supply reserves, unit equipment, warships and so on. What units need now is bought first, and reserve targets are bought with what is left of the budget."
 
 #: server/web/display.py:1571
 msgid "「補助金の変更」で救済補助を出せます。国庫直轄の施設は国庫と「予算の変更」の該当費目も確かめてください。"
@@ -3126,6 +3170,10 @@ msgstr "Money amounts are converted using the official standard (the standard cu
 #: server/templates/web/top.html:54
 msgid "お金の額は、公式の基準（基準の通貨は「%(c)s」）の係数で直しています。順位は公式の基準で決まります。"
 msgstr "Money amounts are converted using the coefficient of the official standard (the standard currency is \"%(c)s\"). Rankings are decided by the official standard."
+
+#: server/templates/web/help.html:3575
+msgid "お金は、部隊にいま要る物に先に使い、備蓄の目標は残りで買います。"
+msgstr "Money goes first to what units need now, and reserve targets are bought with what is left."
 
 #: server/templates/web/help.html:2311
 msgid "お金は国庫から一度だけ送ります。"
@@ -3700,6 +3748,10 @@ msgstr "In addition, {rest} remained unsold"
 msgid "そのほかの AI"
 msgstr "Other AIs"
 
+#: server/templates/web/help.html:3577
+msgid "そのほかの食べ物と燃料の備蓄と、輸送船は、値段が高い間は買わずに待ちます。待っていることは、軍の画面の「足りなかった理由」に出ます。売りがあるのに%(turns)sターン続けて1つも買えないと、その間の一番安い売り値に積算し直します。"
+msgstr "Other food and fuel reserves, and transport ships, are not bought while the price is high; the orders wait. \"Reasons for Shortfalls\" on the military screen shows that they are waiting. If goods are on sale but not a single unit can be bought for %(turns)s turns in a row, the estimate is redone at the cheapest asking price seen in that time."
+
 #: server/templates/web/help.html:4088
 msgid "そのマスが占領されたときに見つかります。ただし、反乱軍の占領では見つかりません。"
 msgstr "It is discovered when that tile is occupied. However, it is not discovered by rebel occupation."
@@ -3938,6 +3990,10 @@ msgstr "Every flow puts the same amount in both the current account and the fina
 msgid "どの貿易圏にも入っていないので、その後の輸入は二国間の契約だけになります。"
 msgstr "Since you do not belong to a trade bloc, you will only be able to import through bilateral contracts once the merchants leave."
 
+#: server/web/power_why.py:299
+msgid "どの貿易圏にも入っていないので、市場では輸入できません。貿易圏に入るか、「二国間契約の申し込み」で{good}を輸入します"
+msgstr "You do not belong to a trade bloc, so you cannot import through the market. Join a trade bloc, or import {good} with \"Propose Bilateral Contract\""
+
 #: server/web/todo.py:691
 msgid "どの貿易圏にも入っていないので、足りない{goods}の輸入は二国間の契約だけです"
 msgstr "You are short of {goods}. Since you do not belong to a trade bloc, you can only import these goods through bilateral contracts"
@@ -4120,12 +4176,6 @@ msgstr "The speed of approach is normally one sixth of the difference from the t
 msgid "へ。"
 msgstr "first."
 
-#: server/templates/web/trade_blocs.html:158
-msgid "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
-msgid_plural "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
-msgstr[0] "%(n)s other trade bloc appears only in the table above."
-msgstr[1] "%(n)s other trade blocs appear only in the table above."
-
 #: server/templates/web/trade_fleet.html:64
 msgid "ほか %(n)s 港"
 msgstr "Other ports: %(n)s"
@@ -4165,6 +4215,12 @@ msgstr "Other tender contracts with penalties to decide: {n}"
 #: server/web/todo.py:418
 msgid "ほかに返事をしていない条約の提案が {n} 件あります"
 msgstr "Other treaty proposals awaiting your reply: {n}"
+
+#: server/templates/web/trade_blocs.html:158
+msgid "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgid_plural "ほかの %(n)s 圏は、線に出していません（上の表にあります）。"
+msgstr[0] "%(n)s other trade bloc appears only in the table above."
+msgstr[1] "%(n)s other trade blocs appear only in the table above."
 
 #: server/templates/web/top_about.html:21
 msgid "ほかのプレイヤーの国と、貿易の契約や貿易圏・条約を結びます。通貨は国ごとに違い、為替のレートも動きます。仲がこじれれば、戦争にもなります。"
@@ -6265,6 +6321,10 @@ msgstr "This is the same as your current login name."
 msgid "今の上限"
 msgstr "Current Cap"
 
+#: server/web/power_why.py:237
+msgid "今の不足は、{name} あと {count} つ分"
+msgstr "to cover the current shortage: {count} x {name}"
+
 #: server/templates/web/plan.html:100
 msgid "今の人数"
 msgstr "Current Number of People"
@@ -7550,6 +7610,9 @@ msgstr "Ceasefire Agreement"
 msgid "停止期間"
 msgstr "Suspension Period"
 
+msgid "停止期間が終わるのを待ってください。"
+msgstr "Wait for the suspension period to end."
+
 #: server/web/display.py:1615
 msgid "停止期間が終わるのを待ち、原料と電力の供給を確かめてください。"
 msgstr "Wait for the suspension period to end, and check the supply of raw materials and electricity."
@@ -7945,9 +8008,37 @@ msgstr "Public works hires at position priority 7 for maintenance and 4 for new 
 msgid "公共事業費からは、先に傷んだ分の維持、次に並んだ順の工事に、作業員の賃金と資材の代金を充てます。"
 msgstr "From the public works budget, first the upkeep of damaged portions, then works in queued order, are covered for workers' wages and material costs."
 
-#: server/templates/web/help.html:695
-msgid "電線がつながらずに動けない施設（工事中の物も）へ届く送電線は、列に並べてあれば、並んだ順によらず維持の初めに引きます。並べていない線は引きません。"
-msgstr "Power lines that would connect a facility that cannot run without one (including one still under construction) are built at the start of upkeep, whatever their place in the works queue. Lines that are not in the queue are not built."
+#: server/web/power_why.py:194
+msgid "動かせる発電所がありません"
+msgstr "There is no power plant that can run"
+
+#: server/web/power_why.py:285
+msgid "国の倉庫に{good}が {quantity} {unit}あります。「国の倉庫のこのターンの売り買い」で売り出せます"
+msgstr "The state warehouse has {quantity} {unit} of {good}. You can offer it for sale with \"State Warehouse Trading (This Turn)\""
+
+#: server/web/power_why.py:172
+msgid "施設のページで、働き手・技術者・設備を確かめます"
+msgstr "Check its workers, engineers and equipment on the facility page"
+
+#: server/web/power_why.py:241
+msgid "発電所はどれも目いっぱい動いていますが、要る量に足りません"
+msgstr "Every power plant is running at full output, but demand is still higher"
+
+#: server/web/power_why.py:187
+msgid "発電所はまだ工事中です（{name}: {status}）"
+msgstr "The power plant is still being built ({name}: {status})"
+
+#: server/templates/web/help.html:4293
+msgid "足りないときは、島の持ち主のホームの「注意」と「今月すべきこと」に、いちばん大きいわけ（発電所が無い、送電線がつながっていない、発電所の燃料・人手・設備が足りない、発電所そのものが足りない）と打てる手を出します。"
+msgstr "When electricity falls short, \"Attention\" and \"To do this month\" on the home screen of the island's owner show the biggest reason (no power plant, missing power lines, a power plant short of fuel, workers or equipment, or simply too few power plants) and what can be done about it."
+
+#: server/web/overview.py:1183
+msgid "電力が足りていません"
+msgstr "Electricity is insufficient"
+
+#: server/web/power_why.py:222
+msgid "電気の余っている送電網と、足りない送電網が分かれています"
+msgstr "One power grid has electricity to spare, but it is not connected to the grid that is short"
 
 #: server/web/producer_services.py:95
 msgid "公共事業費が足りない（{hours}）"
@@ -17404,6 +17495,9 @@ msgstr "From the next update, it hires people to match the operating target it h
 msgid "次の更新から、休止の前の操業目標に合わせて人を雇い、手元の原料で動ける分から動かします。"
 msgstr "From the next update, it hires people to match the operating target it had before, and starts with what the materials on hand allow."
 
+msgid "次の更新で動き出します。"
+msgstr "It will start operating at the next update."
+
 #: server/web/display.py:1566
 msgid "次の更新で動き出します。原料と電力の供給を確かめてください。"
 msgstr "It starts moving at the next update. Check the supply of raw materials and electricity."
@@ -17511,6 +17605,10 @@ msgstr "Weapons"
 #: server/templates/web/help.html:769
 msgid "武器・弾薬・軍用車両・艦・ミサイル・迎撃ミサイル・核弾頭などの軍の品目もあります。"
 msgstr "There are also military items such as Weapons, Ammunition, Military Vehicles, ships, Missiles, Interceptor Missiles and Nuclear Warheads."
+
+#: server/templates/web/help.html:3576
+msgid "武器・弾薬・軍艦などの軍事品、兵の食べ物、部隊が次のターンに使う燃料、外国にいる部隊へ送る食べ物と燃料は、それで足りなければ、買える一番低い値段まで上げて、そのターンのうちに買います。上限は今の値段の%(times)s倍です。"
+msgstr "For military goods such as weapons, ammunition and warships, soldiers' food, the fuel units will use next turn, and the food and fuel sent to units abroad, if that is not enough, the bid goes up to the lowest price that gets the goods, so that they are bought within the turn. The cap is %(times)s times the current price."
 
 #: server/templates/web/help.html:3632
 msgid "歩兵は石油燃料を使いません。"
@@ -21559,9 +21657,9 @@ msgstr "Amount used for sailing"
 msgid "航海に出ている輸送船"
 msgstr "Transport Ships at sea"
 
-#: server/templates/web/help.html:3575
-msgid "航海の前に、軍の画面の国防費の「国の倉庫に備える補給の目標」で石油燃料を増やします。国が装備の予算枠で買い足すので、目標と実際の在庫、買い入れの結果を確かめてください。備蓄と部隊の装備は同じ予算枠を使います。"
-msgstr "Before sailing, raise Petroleum Fuel under Defense Spending's \"Supply targets to stock in the state warehouse\" on the military screen. The state buys more within the equipment budget, so check the target, actual stock and purchase results. Reserves and unit equipment use the same budget."
+#: server/templates/web/help.html:3593
+msgid "航海の前に、軍の画面の国防費の「国の倉庫に備える補給の目標」で石油燃料を増やします。国が装備の予算枠で買い足すので、目標と実際の在庫、買い入れの結果を確かめてください。備蓄と部隊の装備は同じ予算枠を使い、部隊にいま要る物を先に買います。"
+msgstr "Before sailing, raise Petroleum Fuel under Defense Spending's \"Supply targets to stock in the state warehouse\" on the military screen. The state buys more within the equipment budget, so check the target, actual stock and purchase results. Reserves and unit equipment use the same budget, and what units need now is bought first."
 
 #: server/templates/web/help.html:1963
 msgid "航海の時間と燃料"
@@ -22139,8 +22237,8 @@ msgid "補給と引き揚げはできます。"
 msgstr "Supply and withdrawal are possible."
 
 #: server/templates/web/military.html:66
-msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。備蓄の目標を大きくすると、部隊の武器に回る分が足りなくなることがあります。実際の不足は「足りなかった理由」で確認してください。"
-msgstr "Supply reserves, unit equipment, and purchases of warships and the like share the budget frame of \"Equipment Purchase & Formation.\" If the supply reserve target is set large, the share for unit weapons may fall short. Check actual shortfalls under \"Reasons for Shortfalls.\""
+msgid "補給の備蓄・部隊の装備・軍艦などの買い入れは、「装備の買い入れと編成」の予算枠を分け合います。部隊にいま要る物を先に買い、備蓄の目標は残りの予算で買います。実際の不足は「足りなかった理由」で確認してください。"
+msgstr "Supply reserves, unit equipment, and purchases of warships and the like share the budget frame of \"Equipment Purchase & Formation.\" What units need now is bought first, and reserve targets are bought with what is left of the budget. Check actual shortfalls under \"Reasons for Shortfalls.\""
 
 #: server/templates/web/military_text.html:40
 msgid "補給の蓄え（トン）"
@@ -22599,6 +22697,18 @@ msgstr "Equipment is worn and output is reduced. If state-run, repair it with th
 #: server/web/facility_page.py:121
 msgid "設備の保守"
 msgstr "Equipment Maintenance"
+
+msgid "民営の設備は、採算が合ってお金もある時に、持ち主が直します。お金の側は「補助金の変更」の生産補助、採算の側は電力の「値段の上限（公共料金など）の変更」で助けられます"
+msgstr "The owner repairs private equipment when it pays off and there is money for it. You can help with the money through a production subsidy (\"Change Subsidies\"), and with the profit through \"Change Price Caps (Utilities etc.)\" for electricity"
+
+msgid "差し押さえ中の発電所の設備は、買い手が付くまで直りません。急ぐときは「施設の建設」で発電所を増やします"
+msgstr "The equipment of a seized power plant is not repaired until a buyer is found. If you are in a hurry, add power plants with \"Build Facility\""
+
+msgid "施設のページで、燃料の在庫と仕入れを確かめます"
+msgstr "Check the fuel stock and purchases on the facility page"
+
+msgid "足りなかった分は届いているので、この理由の止まりは次の更新で解けます"
+msgstr "What was missing has arrived, so this cause of the stoppage will clear at the next update"
 
 #: server/web/reports.py:169
 msgid "設備の保守で防いだ傷みの割合"
@@ -23931,6 +24041,14 @@ msgstr "Military and Units"
 #: server/templates/web/world.html:37
 msgid "軍と部隊の手引き"
 msgstr "Military and Units Guide"
+
+#: server/templates/web/help.html:3572
+msgid "軍のために国が市場で買う物には、国の工事の資材と同じに積算した値段から買い注文を出します。"
+msgstr "For what the state buys on the market for the military, the bid starts at a price estimated the same way as for state works materials."
+
+#: server/templates/web/help.html:3569
+msgid "軍のために国が買う値段"
+msgstr "The price the state pays for military purchases"
 
 #: server/web/display.py:2825
 msgid "軍の備え"
@@ -26272,6 +26390,10 @@ msgstr "Electricity prices are determined by the market for each Power Grid. You
 #: server/templates/web/help.html:829
 msgid "電炉は鉄くずと電力で鋼鉄を作ります。作る鋼鉄の量あたりでは、高炉の製鉄所より働き手と建てる資材が少なく、電力を多く使います。1つの大きさは小さめです。民営の電炉は、島で続けて集められる鉄くずに、ほかの使い手の分を引いても十分な空きがあるときだけ建ちます。"
 msgstr "Electric Arc Furnaces make steel from iron scrap and electricity. For the same amount of steel, they need fewer workers and less construction material than a blast-furnace Steel Mill, and use more electricity. Each one is smaller. Private Electric Arc Furnaces are built only when the iron scrap the island can keep collecting still has enough room after the needs of other users."
+
+#: server/templates/web/help.html:695
+msgid "電線がつながらずに動けない施設（工事中の物も）へ届く送電線は、列に並べてあれば、並んだ順によらず維持の初めに引きます。並べていない線は引きません。"
+msgstr "Power lines that would connect a facility that cannot run without one (including one still under construction) are built at the start of upkeep, whatever their place in the works queue. Lines that are not in the queue are not built."
 
 #: server/templates/web/help.html:3511
 msgid "需要・資材・電力・売れ残りを見ながら使う必要があります。"
