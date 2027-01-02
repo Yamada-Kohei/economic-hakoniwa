@@ -1,0 +1,1774 @@
+{
+ "name": "calm-restock-look-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "calm_probe.py"
+ ],
+ "patches": [
+  "calm.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "cr-off-plan-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-plan-s401"
+   ],
+   "summary": [
+    "cr-off-plan-s401.json",
+    "cr-off-plan-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-plan-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-plan-s402"
+   ],
+   "summary": [
+    "cr-off-plan-s402.json",
+    "cr-off-plan-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-plan-s403",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-plan-s403"
+   ],
+   "summary": [
+    "cr-off-plan-s403.json",
+    "cr-off-plan-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-plan-s404",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "plan",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-plan-s404"
+   ],
+   "summary": [
+    "cr-off-plan-s404.json",
+    "cr-off-plan-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-small-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-small-s401"
+   ],
+   "summary": [
+    "cr-off-small-s401.json",
+    "cr-off-small-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-small-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-small-s402"
+   ],
+   "summary": [
+    "cr-off-small-s402.json",
+    "cr-off-small-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-small-s403",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-small-s403"
+   ],
+   "summary": [
+    "cr-off-small-s403.json",
+    "cr-off-small-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-small-s404",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "small",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-small-s404"
+   ],
+   "summary": [
+    "cr-off-small-s404.json",
+    "cr-off-small-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-open-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-open-s401"
+   ],
+   "summary": [
+    "cr-off-open-s401.json",
+    "cr-off-open-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-open-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "open",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-open-s402"
+   ],
+   "summary": [
+    "cr-off-open-s402.json",
+    "cr-off-open-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-none-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-none-s401"
+   ],
+   "summary": [
+    "cr-off-none-s401.json",
+    "cr-off-none-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-none-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "none",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-none-s402"
+   ],
+   "summary": [
+    "cr-off-none-s402.json",
+    "cr-off-none-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-independent-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-independent-s401"
+   ],
+   "summary": [
+    "cr-off-independent-s401.json",
+    "cr-off-independent-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-independent-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "independent",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-independent-s402"
+   ],
+   "summary": [
+    "cr-off-independent-s402.json",
+    "cr-off-independent-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-war-s401",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-war-s401"
+   ],
+   "summary": [
+    "cr-off-war-s401.json",
+    "cr-off-war-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-off-war-s402",
+   "args": [
+    "--arm",
+    "off",
+    "--scenario",
+    "war",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-off-war-s402"
+   ],
+   "summary": [
+    "cr-off-war-s402.json",
+    "cr-off-war-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-plan-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-plan-s401"
+   ],
+   "summary": [
+    "cr-on-plan-s401.json",
+    "cr-on-plan-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-plan-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-plan-s402"
+   ],
+   "summary": [
+    "cr-on-plan-s402.json",
+    "cr-on-plan-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-plan-s403",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-plan-s403"
+   ],
+   "summary": [
+    "cr-on-plan-s403.json",
+    "cr-on-plan-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-plan-s404",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "plan",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-plan-s404"
+   ],
+   "summary": [
+    "cr-on-plan-s404.json",
+    "cr-on-plan-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-small-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-small-s401"
+   ],
+   "summary": [
+    "cr-on-small-s401.json",
+    "cr-on-small-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-small-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-small-s402"
+   ],
+   "summary": [
+    "cr-on-small-s402.json",
+    "cr-on-small-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-small-s403",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-small-s403"
+   ],
+   "summary": [
+    "cr-on-small-s403.json",
+    "cr-on-small-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-small-s404",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "small",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-small-s404"
+   ],
+   "summary": [
+    "cr-on-small-s404.json",
+    "cr-on-small-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-open-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-open-s401"
+   ],
+   "summary": [
+    "cr-on-open-s401.json",
+    "cr-on-open-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-open-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "open",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-open-s402"
+   ],
+   "summary": [
+    "cr-on-open-s402.json",
+    "cr-on-open-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-none-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-none-s401"
+   ],
+   "summary": [
+    "cr-on-none-s401.json",
+    "cr-on-none-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-none-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "none",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-none-s402"
+   ],
+   "summary": [
+    "cr-on-none-s402.json",
+    "cr-on-none-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-independent-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-independent-s401"
+   ],
+   "summary": [
+    "cr-on-independent-s401.json",
+    "cr-on-independent-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-independent-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "independent",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-independent-s402"
+   ],
+   "summary": [
+    "cr-on-independent-s402.json",
+    "cr-on-independent-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-war-s401",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-war-s401"
+   ],
+   "summary": [
+    "cr-on-war-s401.json",
+    "cr-on-war-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-on-war-s402",
+   "args": [
+    "--arm",
+    "on",
+    "--scenario",
+    "war",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-on-war-s402"
+   ],
+   "summary": [
+    "cr-on-war-s402.json",
+    "cr-on-war-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-plan-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-plan-s401"
+   ],
+   "summary": [
+    "cr-calmx-plan-s401.json",
+    "cr-calmx-plan-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-plan-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-plan-s402"
+   ],
+   "summary": [
+    "cr-calmx-plan-s402.json",
+    "cr-calmx-plan-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-plan-s403",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-plan-s403"
+   ],
+   "summary": [
+    "cr-calmx-plan-s403.json",
+    "cr-calmx-plan-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-plan-s404",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-plan-s404"
+   ],
+   "summary": [
+    "cr-calmx-plan-s404.json",
+    "cr-calmx-plan-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-small-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-small-s401"
+   ],
+   "summary": [
+    "cr-calmx-small-s401.json",
+    "cr-calmx-small-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-small-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-small-s402"
+   ],
+   "summary": [
+    "cr-calmx-small-s402.json",
+    "cr-calmx-small-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-small-s403",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-small-s403"
+   ],
+   "summary": [
+    "cr-calmx-small-s403.json",
+    "cr-calmx-small-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-small-s404",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-small-s404"
+   ],
+   "summary": [
+    "cr-calmx-small-s404.json",
+    "cr-calmx-small-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-open-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "open",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-open-s401"
+   ],
+   "summary": [
+    "cr-calmx-open-s401.json",
+    "cr-calmx-open-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-open-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "open",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-open-s402"
+   ],
+   "summary": [
+    "cr-calmx-open-s402.json",
+    "cr-calmx-open-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-none-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "none",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-none-s401"
+   ],
+   "summary": [
+    "cr-calmx-none-s401.json",
+    "cr-calmx-none-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-none-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "none",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-none-s402"
+   ],
+   "summary": [
+    "cr-calmx-none-s402.json",
+    "cr-calmx-none-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-independent-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-independent-s401"
+   ],
+   "summary": [
+    "cr-calmx-independent-s401.json",
+    "cr-calmx-independent-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-independent-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-independent-s402"
+   ],
+   "summary": [
+    "cr-calmx-independent-s402.json",
+    "cr-calmx-independent-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-war-s401",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "war",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-war-s401"
+   ],
+   "summary": [
+    "cr-calmx-war-s401.json",
+    "cr-calmx-war-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-calmx-war-s402",
+   "args": [
+    "--arm",
+    "calmx",
+    "--scenario",
+    "war",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-calmx-war-s402"
+   ],
+   "summary": [
+    "cr-calmx-war-s402.json",
+    "cr-calmx-war-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-plan-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-plan-s401"
+   ],
+   "summary": [
+    "cr-mid-plan-s401.json",
+    "cr-mid-plan-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-plan-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-plan-s402"
+   ],
+   "summary": [
+    "cr-mid-plan-s402.json",
+    "cr-mid-plan-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-plan-s403",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-plan-s403"
+   ],
+   "summary": [
+    "cr-mid-plan-s403.json",
+    "cr-mid-plan-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-plan-s404",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "plan",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-plan-s404"
+   ],
+   "summary": [
+    "cr-mid-plan-s404.json",
+    "cr-mid-plan-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-small-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-small-s401"
+   ],
+   "summary": [
+    "cr-mid-small-s401.json",
+    "cr-mid-small-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-small-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-small-s402"
+   ],
+   "summary": [
+    "cr-mid-small-s402.json",
+    "cr-mid-small-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-small-s403",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-small-s403"
+   ],
+   "summary": [
+    "cr-mid-small-s403.json",
+    "cr-mid-small-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-small-s404",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "small",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-small-s404"
+   ],
+   "summary": [
+    "cr-mid-small-s404.json",
+    "cr-mid-small-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-open-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-open-s401"
+   ],
+   "summary": [
+    "cr-mid-open-s401.json",
+    "cr-mid-open-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-open-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "open",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-open-s402"
+   ],
+   "summary": [
+    "cr-mid-open-s402.json",
+    "cr-mid-open-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-none-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-none-s401"
+   ],
+   "summary": [
+    "cr-mid-none-s401.json",
+    "cr-mid-none-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-none-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "none",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-none-s402"
+   ],
+   "summary": [
+    "cr-mid-none-s402.json",
+    "cr-mid-none-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-independent-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-independent-s401"
+   ],
+   "summary": [
+    "cr-mid-independent-s401.json",
+    "cr-mid-independent-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-independent-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "independent",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-independent-s402"
+   ],
+   "summary": [
+    "cr-mid-independent-s402.json",
+    "cr-mid-independent-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-war-s401",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-war-s401"
+   ],
+   "summary": [
+    "cr-mid-war-s401.json",
+    "cr-mid-war-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-mid-war-s402",
+   "args": [
+    "--arm",
+    "mid",
+    "--scenario",
+    "war",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-mid-war-s402"
+   ],
+   "summary": [
+    "cr-mid-war-s402.json",
+    "cr-mid-war-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-plan-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-plan-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-plan-s401.json",
+    "cr-midcalmx-plan-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-plan-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-plan-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-plan-s402.json",
+    "cr-midcalmx-plan-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-plan-s403",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-plan-s403"
+   ],
+   "summary": [
+    "cr-midcalmx-plan-s403.json",
+    "cr-midcalmx-plan-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-plan-s404",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "plan",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-plan-s404"
+   ],
+   "summary": [
+    "cr-midcalmx-plan-s404.json",
+    "cr-midcalmx-plan-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-small-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-small-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-small-s401.json",
+    "cr-midcalmx-small-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-small-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-small-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-small-s402.json",
+    "cr-midcalmx-small-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-small-s403",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "403",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-small-s403"
+   ],
+   "summary": [
+    "cr-midcalmx-small-s403.json",
+    "cr-midcalmx-small-s403.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-small-s404",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "small",
+    "--seed",
+    "404",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-small-s404"
+   ],
+   "summary": [
+    "cr-midcalmx-small-s404.json",
+    "cr-midcalmx-small-s404.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-open-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "open",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-open-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-open-s401.json",
+    "cr-midcalmx-open-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-open-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "open",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-open-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-open-s402.json",
+    "cr-midcalmx-open-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-none-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "none",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-none-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-none-s401.json",
+    "cr-midcalmx-none-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-none-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "none",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-none-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-none-s402.json",
+    "cr-midcalmx-none-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-independent-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-independent-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-independent-s401.json",
+    "cr-midcalmx-independent-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-independent-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "independent",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-independent-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-independent-s402.json",
+    "cr-midcalmx-independent-s402.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-war-s401",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "war",
+    "--seed",
+    "401",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-war-s401"
+   ],
+   "summary": [
+    "cr-midcalmx-war-s401.json",
+    "cr-midcalmx-war-s401.ia.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "cr-midcalmx-war-s402",
+   "args": [
+    "--arm",
+    "midcalmx",
+    "--scenario",
+    "war",
+    "--seed",
+    "402",
+    "--turns",
+    "200",
+    "--flip",
+    "101",
+    "--name",
+    "cr-midcalmx-war-s402"
+   ],
+   "summary": [
+    "cr-midcalmx-war-s402.json",
+    "cr-midcalmx-war-s402.ia.json"
+   ],
+   "large": []
+  }
+ ]
+}
