@@ -23,6 +23,7 @@ from hakoniwa_core.economy import (
     household,
 )
 from hakoniwa_core.game import load_game
+from hakoniwa_core.modules.fiscal import Budget
 from hakoniwa_core.modules.population import Population
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state.generate import generate_world
@@ -161,6 +162,34 @@ def test_it_is_set_aside_before_public_works(switched, island):
     funds.open_treasury(island, wants, switched.config.get("fiscal.payment_order"), {})
     assert funds.available(island, Payer(ledger.GOV, CONSTRUCTION)) == 0
     assert funds.available(island, Payer(ledger.GOV, CHILD_ALLOWANCE)) > 0
+
+
+def _short_of_money(island):
+    """公共事業の見積もりが国庫より大きい国にする（前のターンに、国庫の 2 倍を使った）。"""
+    money = funds.government_money(island)
+    island.policy.budget[CONSTRUCTION] = money * 12 * 3
+    island.economy.spending = {CONSTRUCTION: money * 2}
+
+
+def test_the_allowance_is_set_aside_when_the_treasury_is_short(switched, world, island):
+    """始めた月から、要る額を取り置く。前のターンの額（0）だけを見ると、後ろの公共事業が国庫を全部
+    取り置いて、手当はいつまでも払われない（ネオンの見直し #10545）。"""
+    island.policy.child_allowance = _top(switched)
+    _short_of_money(island)
+    Budget().run_island(island, context(switched, world))
+    want = family.monthly_cost(island, switched.config, _top(switched))
+    assert funds.available(island, Payer(ledger.GOV, CHILD_ALLOWANCE)) >= want > 0
+    family.pay(island, switched.config)
+    assert island.stats["child_allowance.paid"] == want
+    assert island.stats["child_allowance.unpaid"] == 0
+
+
+def test_nothing_is_set_aside_after_the_allowance_ends(switched, world, island):
+    """やめた月は、前の月に払っていても取り置かない（その分を公共事業に使える）。"""
+    _short_of_money(island)
+    island.economy.spending[CHILD_ALLOWANCE] = 1_000_000
+    Budget().run_island(island, context(switched, world))
+    assert funds.available(island, Payer(ledger.GOV, CHILD_ALLOWANCE)) == 0
 
 
 # --- 生まれる人 ----------------------------------------------------------------------------

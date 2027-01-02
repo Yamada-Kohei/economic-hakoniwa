@@ -57,6 +57,14 @@ def public_pay(island: IslandState, defs: Defs, config: GameConfig, wage: int) -
     return max(wage, paid // seated if seated else fac.engineer_wage_of(config, None, wage))
 
 
+def outlook(island: IslandState, defs: Defs, config: GameConfig, f: Facility, wage: int) -> int:
+    """施設 f の技術者の賃金の見込み: 今付けている賃金。まだ雇っていない公務の施設（工事中の
+    病院）は、開いた月に付く賃金（public_pay）。"""
+    if "engineer_wage" not in f.economy and is_public_service(defs, f):
+        return public_pay(island, defs, config, wage)
+    return fac.engineer_wage_of(config, f, wage)
+
+
 def entry_enabled(island: IslandState, defs: Defs, config: GameConfig, kind: str) -> bool:
     return bool(
         config.get("firms.entry_engineer_pay")

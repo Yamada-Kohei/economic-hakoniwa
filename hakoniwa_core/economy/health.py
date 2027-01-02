@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import GameConfig
 from hakoniwa_core.defs import Defs
-from hakoniwa_core.economy import HEALTH
+from hakoniwa_core.economy import HEALTH, is_stopped, public_cost
 from hakoniwa_core.geo import distance, within
 from hakoniwa_core.state import Facility, IslandState
 
@@ -29,6 +29,7 @@ __all__ = [
     "enabled",
     "newly_reached",
     "patients",
+    "planned",
     "reach",
     "residents",
     "seats",
@@ -49,14 +50,33 @@ def residents(island: IslandState) -> dict[Pos, int]:
 
 
 def seats(defs: Defs, f: Facility, full: bool = False) -> float:
-    """病院 f が受け持てる人数（病院でなければ 0）。
+    """病院 f が受け持てる人数（病院でなければ 0。占領されたマスの病院も 0）。
 
     full が真なら、工事中も含めて全力で動いたとみる。"""
     spec = defs.facilities[f.kind].get("health")
-    if not spec or not (full or f.built):
+    if not spec or not (full or f.built) or f.ext.get("occupied"):
         return 0.0
     rate = fac.FULL if full else max(0, f.operating_rate)
     return spec["capacity"] * fac.size_of(f) * rate / fac.FULL
+
+
+def planned(island: IslandState, defs: Defs, config: GameConfig) -> dict[str, int]:
+    """国庫の取り置きの見積もりの下限: 建っている病院を全力で動かす 1 か月分（賃金と薬）。
+
+    前のターンの支出だけで見積もると、病院が開いた月は取り置きが無く、国庫の苦しい国では、後ろの
+    公共事業が先に全部を取り置いて、いつまでも開けない（兵の賃金の military.planned と同じ）。"""
+    running = [
+        f
+        for f in island.facilities
+        if defs.facilities[f.kind].get("health")
+        and f.built
+        and not f.ext.get("occupied")
+        and not fac.is_paused(f)
+        and not is_stopped(f)
+    ]
+    if not running:
+        return {}
+    return {HEALTH: sum(public_cost.month(island, defs, config, f) for f in running)}
 
 
 def patients(island: IslandState, defs: Defs, kind: str, pos: Pos) -> dict[Pos, int]:
@@ -110,22 +130,24 @@ def newly_reached(
 
 
 def best_sites(island: IslandState, defs: Defs, kind: str, count: int) -> list[tuple[Pos, int]]:
-    """病院 kind を建てると新しく医療の届く人が多いマスと、その人数（多い順に count か所まで）。
+    """病院 kind を建てる（建て増す）と新しく医療の届く人が多いマスと、その人数（多い順に count か所
+    まで）。
 
-    空いた平地がなければ、今ある病院の建て増し。隣り合うマスばかりにならないよう、2 か所目からは、
-    先に選んだマスから radius マスより離れた所だけ。同じ人数なら首都に近いほう。"""
-    fresh, bigger = [], []
+    新しく建てるマスと、今ある病院の建て増しを、同じ並びで比べる（空き地を先にすると、人のいない
+    遠くに空き地が残っているだけで、町の病院の建て増しを見落とす）。同じ人数なら、新しく建てるほう、
+    首都に近いほうの順。隣り合うマスばかりにならないよう、2 か所目からは、先に選んだマスから
+    radius マスより離れた所だけ。"""
+    bigger = {}  # マス → 建て増しか。並びは首都に近い順
     for pos in within(island, island.capital or (0, 0), island.size):
         if (
-            island.tile(*pos).zone != fac.ZONE_NONE
-            or fac.placement_problem(defs, island, kind, *pos, expand=True) is not None
+            island.tile(*pos).zone == fac.ZONE_NONE
+            and fac.placement_problem(defs, island, kind, *pos, expand=True) is None
         ):
-            continue
-        (fresh if fac.expansion_target(island, kind, *pos) is None else bigger).append(pos)
+            bigger[pos] = fac.expansion_target(island, kind, *pos) is not None
     radius = defs.facilities[kind]["health"]["radius"]
     chosen: list[tuple[Pos, int]] = []
-    gains = newly_reached(island, defs, kind, fresh or bigger)  # 並びは首都に近い順
-    for pos, people in sorted(gains.items(), key=lambda item: -item[1]):
+    gains = newly_reached(island, defs, kind, bigger)
+    for pos, people in sorted(gains.items(), key=lambda item: (-item[1], bigger[item[0]])):
         if people <= 0 or len(chosen) == count:
             break
         if all(distance(pos, other) > radius for other, _ in chosen):

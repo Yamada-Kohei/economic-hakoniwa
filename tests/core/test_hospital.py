@@ -8,18 +8,30 @@ from __future__ import annotations
 
 import copy
 import dataclasses
+import math
 
 import pytest
 
-from hakoniwa_core import autoplan, scale, stops
+from hakoniwa_core import autoplan, ledger, scale, stops
 from hakoniwa_core import facilities as fac
 from hakoniwa_core.config import default_config_path, load_config
 from hakoniwa_core.dates import TURNS_PER_YEAR
 from hakoniwa_core.defs import load_defs
-from hakoniwa_core.economy import HEALTH, debt, engineer_pay, funds, health, is_public_service
+from hakoniwa_core.economy import (
+    CONSTRUCTION,
+    HEALTH,
+    Payer,
+    debt,
+    engineer_pay,
+    funds,
+    health,
+    is_public_service,
+    public_cost,
+)
 from hakoniwa_core.game import Game, world_calendar
 from hakoniwa_core.geo import distance
 from hakoniwa_core.modules import build_registry
+from hakoniwa_core.modules.fiscal import Budget
 from hakoniwa_core.modules.population import Population
 from hakoniwa_core.orders import check_order
 from hakoniwa_core.state import Facility, OrderState
@@ -181,6 +193,59 @@ def test_the_forecast_leaves_out_people_already_reached(game, island):
     )
 
 
+def test_an_occupied_hospital_reaches_nobody(game, island):
+    """占領されたマスの病院は、その月から数えない（前の月の稼働率が残っていても）。"""
+    f = _hospital(island, _site(game, island))
+    assert health.reach(island, game.defs) and health.planned(island, game.defs, game.config)
+    f.ext["occupied"] = True
+    assert health.reach(island, game.defs) == health.reach(island, game.defs, full=True) == {}
+    assert health.planned(island, game.defs, game.config) == {}
+
+
+def _free(game, island):
+    """病院を新しく建てる所に選べるマス（工業団地などに指定していない空き地）。"""
+    return [
+        (t.x, t.y)
+        for t in island.tiles
+        if t.zone == fac.ZONE_NONE
+        and fac.placement_problem(game.defs, island, KIND, t.x, t.y) is None
+    ]
+
+
+def _crowded(game, island, site, others):
+    """site に病院が建ち、そこに受け持てる人数の 3 倍の人が住み、空き地は others だけの島にする。"""
+    _hospital(island, site)
+    _people(island, {site: game.defs.facilities[KIND]["health"]["capacity"] * 3})
+    for t in island.tiles:
+        if (t.x, t.y) not in (site, *others):
+            t.zone = "industrial"
+
+
+def test_an_empty_far_site_does_not_hide_an_expansion(game, island):
+    """人のいない遠くに空き地が残っていても、町の病院の建て増しを勧める（ネオンの見直し #10545）。
+    遠くの村に少しだけ届く空き地より、町の建て増しが先。"""
+    spec = game.defs.facilities[KIND]["health"]
+    near = _site(game, island)
+    far = max(_free(game, island), key=lambda p: distance(p, near))
+    assert distance(far, near) > 2 * spec["radius"]
+    _crowded(game, island, near, [far])
+    assert health.best_sites(island, game.defs, KIND, 3) == [(near, spec["capacity"])]
+    island.tile(*far).population = village = spec["capacity"] // 10
+    assert health.best_sites(island, game.defs, KIND, 3) == [
+        (near, spec["capacity"]),
+        (far, village),
+    ]
+
+
+def test_a_new_site_comes_before_an_expansion_that_reaches_as_many(game, island):
+    capacity = game.defs.facilities[KIND]["health"]["capacity"]
+    near = _site(game, island)
+    beside = min((p for p in _free(game, island) if p != near), key=lambda p: distance(p, near))
+    assert distance(beside, near) <= game.defs.facilities[KIND]["health"]["radius"]
+    _crowded(game, island, near, [beside])
+    assert health.best_sites(island, game.defs, KIND, 1) == [(beside, capacity)]
+
+
 # --- 効き目 --------------------------------------------------------------------------------
 
 
@@ -232,6 +297,24 @@ def test_it_runs_on_the_health_budget_and_stops_without_it(game, world):
         game.engine.run_turn(world)
     assert f.operating_rate == 0 and island.stats["health.reach"] == 0
     assert not island.economy.spending.get(HEALTH)
+
+
+def test_the_month_it_opens_is_set_aside_when_the_treasury_is_short(game, world, island):
+    """開いた月は、前のターンの医療費が 0。後ろの公共事業が国庫を全部取り置く国でも、病院を全力で
+    動かす 1 か月分を、年の予算の月割りまで取り置く（ネオンの見直し #10545）。"""
+    debt.underwrite(island, 1_000_000_000, 12, 200, world.turn)
+    f = _hospital(island, _site(game, island), rate=0)
+    money = funds.government_money(island)
+    month = public_cost.month(island, game.defs, game.config, f)
+    payer = Payer(ledger.GOV, HEALTH)
+    for budget, want in ((month * 2, month), (month // 2, month // 2)):
+        island.policy.budget.update({HEALTH: budget * TURNS_PER_YEAR, CONSTRUCTION: money * 36})
+        island.economy.spending = {CONSTRUCTION: money * 2}
+        Budget().run_island(island, context(game, world, "budget"))
+        assert funds.available(island, payer) == want > 0
+    f.built = False  # 工事中は取り置かない
+    Budget().run_island(island, context(game, world, "budget"))
+    assert funds.available(island, payer) == 0
 
 
 def _staffed(game, world, engineers):
@@ -286,6 +369,25 @@ def test_the_going_pay_leaves_out_hospitals_and_never_falls_below_the_general_pa
     b.economy.update(engineers=30, engineer_wage=1_900)
     assert engineer_pay.public_pay(island, defs, config, 1_000) == 1_800
     assert engineer_pay.public_pay(island, defs, config, 2_000) == 2_000
+
+
+def test_the_budget_of_a_site_counts_the_pay_it_will_give_engineers(game, island):
+    """工事中の病院の医療費は、開いた月に技術者へ払う賃金（ほかの施設が今付けている賃金の平均）で見積もる。"""
+    defs, config = game.defs, game.config
+    wage = island.economy.average_wage
+    site = _hospital(island, _site(game, island), built=False, rate=0)
+    before = public_cost.month(island, defs, config, site)
+    for f in island.facilities:
+        if f.economy.get("engineers") and "engineer_wage" in f.economy:
+            f.economy["engineer_wage"] = wage * 5
+    assert engineer_pay.outlook(island, defs, config, site, wage) == wage * 5
+    after = public_cost.month(island, defs, config, site)
+    ratio = config.get("labor.engineer_wage_ratio")
+    assert after - before > fac.engineers_of(defs, site) * wage * (5 - ratio) / 2
+    yearly = after * TURNS_PER_YEAR * autoplan.EDUCATION_MARGIN
+    assert autoplan._service_cost(island, defs, config, "health") == int(yearly)
+    site.economy["engineer_wage"] = wage * 2  # 開いた後は、自分の記録の賃金
+    assert engineer_pay.outlook(island, defs, config, site, wage) == wage * 2
 
 
 # --- 標準の計画（GT-61） ---------------------------------------------------------------------
@@ -367,6 +469,19 @@ def test_the_standard_plan_picks_the_place_that_reaches_the_most_people(game, is
     assert distance(second, small) <= spec["radius"]
     _hospital(island, second)
     assert _chosen(game, island) is None  # もう足りている
+
+
+def test_the_standard_plan_leaves_places_where_a_hospital_would_stand_idle(game, island):
+    """新しく届く人が、受け持てる人数の HOSPITAL_FILL に届かない所には、建てない。"""
+    _ready(game, island)
+    spec = game.defs.facilities[KIND]["health"]
+    home = _site(game, island)
+    enough = math.ceil(spec["capacity"] * autoplan.HOSPITAL_FILL)
+    _people(island, {home: enough})
+    assert _wanted(game, island) == [KIND]
+    assert distance(_chosen(game, island), home) <= spec["radius"]
+    _people(island, {home: enough - 1})
+    assert _wanted(game, island) == [] and _chosen(game, island) is None
 
 
 def test_the_standard_plan_sets_the_health_budget(game, plain, island):
