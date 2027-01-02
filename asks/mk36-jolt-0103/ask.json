@@ -1,0 +1,2030 @@
+{
+ "name": "mk36-jolt-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "mk36_jolt.py"
+ ],
+ "patches": [
+  "mk36.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "mk36j-off-hard-s739-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s739-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s739-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s739-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s739-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s739-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s740-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s740-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s740-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s740-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s740-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s740-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s741-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s741-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s741-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s741-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s741-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s741-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s742-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s742-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s742-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s742-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s742-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s742-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s743-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s743-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s743-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s743-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s743-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s743-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s744-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s744-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s744-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s744-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s744-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s744-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s745-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s745-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s745-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s745-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s745-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s745-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s746-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s746-j1"
+   ],
+   "summary": [
+    "mk36j-off-hard-s746-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s746-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s746-j1"
+   ],
+   "summary": [
+    "mk36j-all-hard-s746-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s731-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s731-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s731-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s731-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s731-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s731-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s732-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s732-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s732-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s732-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s732-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s732-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s733-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s733-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s733-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s733-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s733-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s733-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s734-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s734-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s734-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s734-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s734-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s734-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s735-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s735-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s735-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s735-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s735-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s735-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s736-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s736-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s736-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s736-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s736-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s736-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s737-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s737-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s737-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s737-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s737-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s737-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s738-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s738-j1"
+   ],
+   "summary": [
+    "mk36j-off-mild-s738-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s738-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s738-j1"
+   ],
+   "summary": [
+    "mk36j-all-mild-s738-j1.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s739-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s739-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s739-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s739-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s739-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s739-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s740-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s740-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s740-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s740-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s740-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s740-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s741-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s741-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s741-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s741-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s741-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s741-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s742-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s742-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s742-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s742-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s742-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s742-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s743-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s743-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s743-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s743-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s743-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s743-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s744-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s744-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s744-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s744-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s744-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s744-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s745-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s745-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s745-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s745-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s745-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s745-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s746-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s746-j2"
+   ],
+   "summary": [
+    "mk36j-off-hard-s746-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s746-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s746-j2"
+   ],
+   "summary": [
+    "mk36j-all-hard-s746-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s731-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s731-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s731-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s731-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s731-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s731-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s732-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s732-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s732-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s732-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s732-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s732-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s733-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s733-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s733-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s733-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s733-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s733-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s734-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s734-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s734-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s734-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s734-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s734-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s735-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s735-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s735-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s735-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s735-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s735-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s736-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s736-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s736-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s736-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s736-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s736-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s737-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s737-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s737-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s737-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s737-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s737-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s738-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s738-j2"
+   ],
+   "summary": [
+    "mk36j-off-mild-s738-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s738-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s738-j2"
+   ],
+   "summary": [
+    "mk36j-all-mild-s738-j2.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s739-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s739-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s739-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s739-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "739",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s739-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s739-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s740-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s740-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s740-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s740-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "740",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s740-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s740-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s741-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s741-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s741-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s741-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "741",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s741-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s741-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s742-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s742-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s742-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s742-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "742",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s742-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s742-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s743-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s743-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s743-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s743-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "743",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s743-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s743-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s744-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s744-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s744-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s744-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "744",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s744-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s744-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s745-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s745-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s745-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s745-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "745",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s745-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s745-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-hard-s746-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-hard-s746-j3"
+   ],
+   "summary": [
+    "mk36j-off-hard-s746-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-hard-s746-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "746",
+    "--push",
+    "hard",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-hard-s746-j3"
+   ],
+   "summary": [
+    "mk36j-all-hard-s746-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s731-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s731-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s731-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s731-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "731",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s731-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s731-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s732-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s732-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s732-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s732-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "732",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s732-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s732-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s733-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s733-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s733-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s733-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "733",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s733-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s733-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s734-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s734-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s734-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s734-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "734",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s734-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s734-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s735-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s735-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s735-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s735-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "735",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s735-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s735-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s736-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s736-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s736-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s736-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "736",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s736-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s736-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s737-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s737-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s737-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s737-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "737",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s737-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s737-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-mild-s738-j3",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "3",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-off-mild-s738-j3"
+   ],
+   "summary": [
+    "mk36j-off-mild-s738-j3.w55.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-mild-s738-j3",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "3",
+    "--crisis",
+    "738",
+    "--push",
+    "mild",
+    "--turns",
+    "204",
+    "--name",
+    "mk36j-all-mild-s738-j3"
+   ],
+   "summary": [
+    "mk36j-all-mild-s738-j3.w55.json"
+   ],
+   "large": []
+  }
+ ]
+}

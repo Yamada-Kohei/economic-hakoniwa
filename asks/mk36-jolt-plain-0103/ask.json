@@ -1,0 +1,718 @@
+{
+ "name": "mk36-jolt-plain-0103",
+ "commit": "1500e639476caa5fcdedb5b9909047131b7d8e95",
+ "pool": "any",
+ "files": [
+  "mk36_jolt.py"
+ ],
+ "patches": [
+  "mk36.diff"
+ ],
+ "needs": [],
+ "runs": [
+  {
+   "name": "mk36j-off-open-s721-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s721-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s721-j1.w55.json",
+    "mk36j-off-open-s721-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s721-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s721-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s721-j1.w55.json",
+    "mk36j-all-open-s721-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s722-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s722-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s722-j1.w55.json",
+    "mk36j-off-open-s722-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s722-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s722-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s722-j1.w55.json",
+    "mk36j-all-open-s722-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s723-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s723-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s723-j1.w55.json",
+    "mk36j-off-open-s723-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s723-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s723-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s723-j1.w55.json",
+    "mk36j-all-open-s723-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s724-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s724-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s724-j1.w55.json",
+    "mk36j-off-open-s724-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s724-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s724-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s724-j1.w55.json",
+    "mk36j-all-open-s724-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s725-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s725-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s725-j1.w55.json",
+    "mk36j-off-open-s725-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s725-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s725-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s725-j1.w55.json",
+    "mk36j-all-open-s725-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s726-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s726-j1"
+   ],
+   "summary": [
+    "mk36j-off-open-s726-j1.w55.json",
+    "mk36j-off-open-s726-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s726-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s726-j1"
+   ],
+   "summary": [
+    "mk36j-all-open-s726-j1.w55.json",
+    "mk36j-all-open-s726-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-plan-s721-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-plan-s721-j1"
+   ],
+   "summary": [
+    "mk36j-off-plan-s721-j1.w55.json",
+    "mk36j-off-plan-s721-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-plan-s721-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-plan-s721-j1"
+   ],
+   "summary": [
+    "mk36j-all-plan-s721-j1.w55.json",
+    "mk36j-all-plan-s721-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-plan-s722-j1",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "1",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-plan-s722-j1"
+   ],
+   "summary": [
+    "mk36j-off-plan-s722-j1.w55.json",
+    "mk36j-off-plan-s722-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-plan-s722-j1",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "1",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-plan-s722-j1"
+   ],
+   "summary": [
+    "mk36j-all-plan-s722-j1.w55.json",
+    "mk36j-all-plan-s722-j1.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s721-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s721-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s721-j2.w55.json",
+    "mk36j-off-open-s721-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s721-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s721-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s721-j2.w55.json",
+    "mk36j-all-open-s721-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s722-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s722-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s722-j2.w55.json",
+    "mk36j-off-open-s722-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s722-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s722-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s722-j2.w55.json",
+    "mk36j-all-open-s722-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s723-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s723-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s723-j2.w55.json",
+    "mk36j-off-open-s723-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s723-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "723",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s723-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s723-j2.w55.json",
+    "mk36j-all-open-s723-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s724-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s724-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s724-j2.w55.json",
+    "mk36j-off-open-s724-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s724-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "724",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s724-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s724-j2.w55.json",
+    "mk36j-all-open-s724-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s725-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s725-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s725-j2.w55.json",
+    "mk36j-off-open-s725-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s725-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "725",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s725-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s725-j2.w55.json",
+    "mk36j-all-open-s725-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-open-s726-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-open-s726-j2"
+   ],
+   "summary": [
+    "mk36j-off-open-s726-j2.w55.json",
+    "mk36j-off-open-s726-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-open-s726-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "open",
+    "--seed",
+    "726",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-open-s726-j2"
+   ],
+   "summary": [
+    "mk36j-all-open-s726-j2.w55.json",
+    "mk36j-all-open-s726-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-plan-s721-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-plan-s721-j2"
+   ],
+   "summary": [
+    "mk36j-off-plan-s721-j2.w55.json",
+    "mk36j-off-plan-s721-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-plan-s721-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "721",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-plan-s721-j2"
+   ],
+   "summary": [
+    "mk36j-all-plan-s721-j2.w55.json",
+    "mk36j-all-plan-s721-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-off-plan-s722-j2",
+   "args": [
+    "--arm",
+    "off",
+    "--jolt",
+    "2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-off-plan-s722-j2"
+   ],
+   "summary": [
+    "mk36j-off-plan-s722-j2.w55.json",
+    "mk36j-off-plan-s722-j2.json"
+   ],
+   "large": []
+  },
+  {
+   "name": "mk36j-all-plan-s722-j2",
+   "args": [
+    "--arm",
+    "all",
+    "--jolt",
+    "2",
+    "--scenario",
+    "plan",
+    "--seed",
+    "722",
+    "--turns",
+    "500",
+    "--name",
+    "mk36j-all-plan-s722-j2"
+   ],
+   "summary": [
+    "mk36j-all-plan-s722-j2.w55.json",
+    "mk36j-all-plan-s722-j2.json"
+   ],
+   "large": []
+  }
+ ]
+}
